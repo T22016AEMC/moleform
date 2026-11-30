@@ -29,11 +29,13 @@ import {
   densityProblem,
   packingKProblem,
   refTgProblem,
+  refEditForChoice,
   type EditorState,
   type RefEdit,
   type Row,
 } from '../formulation/model';
 import type { FormulationStorage } from '../formulation/storage';
+import { referenceChoice, referenceChoices } from '../../core/data/packingCoefficientKSmiles';
 import '../formulation/formulation.css';
 import { analysisKey, polymerLabel, specFromEdit } from '../polymer/model';
 import { AddComponentDialog } from './AddComponentDialog';
@@ -710,9 +712,13 @@ export function Workbench({ storage }: Props) {
   );
 }
 
-/** 聚合物成分的堆積係數 k 與參考聚合物 A（任務 P8-3）：k 用於成分密度（第一順位）；A 只在書的基團加成缺基團時用於 Bondi FFV 相對 Tg */
+const MANUAL_REF = '__manual__';
+const REFERENCE_CHOICES = referenceChoices();
+
+/** 聚合物成分的堆積係數 k 與參考材料 A（任務 P8-3；P8-4 改為從 k／Tg 表選或手動輸入）：k 用於成分密度（第一順位）；A 只在書的基團加成缺基團時用於 Bondi FFV 相對 Tg */
 function PackingFields({ row, onPatch }: { row: Row; onPatch: (patch: Partial<Row>) => void }) {
   const ref: RefEdit = row.refEdit ?? { name: '', smiles: '', tgText: '', packingKText: '' };
+  const choice = ref.tableId ? referenceChoice(ref.tableId) : null;
   const patchRef = (p: Partial<RefEdit>) => onPatch({ refEdit: { ...ref, ...p } });
   const kProblem = packingKProblem(row.packingKText);
   const refKProblem = packingKProblem(ref.packingKText);
@@ -731,15 +737,53 @@ function PackingFields({ row, onPatch }: { row: Row; onPatch: (patch: Partial<Ro
       <small className="auto-note">堆積係數 k（Vm = VvdW／k）：成分密度的第一順位；沒填時，成分名稱與 k 表的材料名稱逐字相同才用 k 表</small>
       {kProblem && <p className="form-error" role="alert">{kProblem}</p>}
       <details>
-        <summary>參考聚合物 A（Bondi FFV 相對 Tg，選填）</summary>
-        <input type="text" aria-label={`${row.name} 參考聚合物 A 名稱`} value={ref.name} placeholder="A 的名稱（與 k 表相同時可帶出 k 與 Tg）" onChange={(e) => patchRef({ name: e.target.value })} />
-        <input type="text" aria-label={`${row.name} 參考聚合物 A 的 SMILES`} value={ref.smiles} placeholder="A 的重複單元 SMILES（含 *）" onChange={(e) => patchRef({ smiles: e.target.value })} />
-        <div className="amount-input">
-          <input type="text" inputMode="decimal" aria-label={`${row.name} 參考聚合物 A 的 Tg`} value={ref.tgText} placeholder="A 的 Tg（錨點）" aria-invalid={tgProblem !== null} onChange={(e) => patchRef({ tgText: e.target.value })} />
-          <span className="amount-unit">°C</span>
-        </div>
-        <input type="text" inputMode="decimal" aria-label={`${row.name} 參考聚合物 A 的堆積係數 k`} value={ref.packingKText} placeholder="A 的堆積係數 k（0–1）" aria-invalid={refKProblem !== null} onChange={(e) => patchRef({ packingKText: e.target.value })} />
-        <small className="auto-note">只在書的基團加成缺基團時使用：Tg_B = Tg_A − Δf／Δα（D61，參考趨勢）。A 由你指定，程式不自行挑選；A 的 Tg 是錨點，不是本成分的實測值</small>
+        <summary>參考材料 A（你的相對 Tg 法，選填）</summary>
+        <select
+          aria-label={`${row.name} 參考材料 A`}
+          value={ref.tableId ? ref.tableId : row.refEdit ? MANUAL_REF : ''}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === '') onPatch({ refEdit: undefined });
+            else if (v === MANUAL_REF) onPatch({ refEdit: { name: '', smiles: '', tgText: '', packingKText: '' } });
+            else onPatch({ refEdit: refEditForChoice(v) });
+          }}
+        >
+          <option value="">不指定（用書的基團加成）</option>
+          {REFERENCE_CHOICES.map((c) => (
+            <option key={c.row.id} value={c.row.id}>
+              {c.row.name}（{c.row.category}）{c.smiles === '' ? '：表中沒有結構' : ''}
+            </option>
+          ))}
+          <option value={MANUAL_REF}>手動輸入</option>
+        </select>
+        {choice && (
+          <small className="auto-note">
+            k／Tg 表：Tg {choice.row.tgText} °C、k {choice.row.packingKText}
+            {choice.smiles === '' ? `；表中沒有結構（${choice.smilesNote}），請在下方填 A 的 SMILES` : '；結構為待審擬稿'}。下列數值已由表帶出，可以改
+          </small>
+        )}
+        {row.refEdit && !choice && (
+          <input type="text" aria-label={`${row.name} 參考聚合物 A 名稱`} value={ref.name} placeholder="A 的名稱（與 k 表相同時可帶出 k 與 Tg）" onChange={(e) => patchRef({ name: e.target.value })} />
+        )}
+        {row.refEdit && (
+          <>
+            <input type="text" aria-label={`${row.name} 參考聚合物 A 的 SMILES`} value={ref.smiles} placeholder="A 的重複單元 SMILES（含 *）" onChange={(e) => patchRef({ smiles: e.target.value })} />
+            <div className="amount-input">
+              <input
+                type="text"
+                inputMode="decimal"
+                aria-label={`${row.name} 參考聚合物 A 的 Tg`}
+                value={ref.tgText}
+                placeholder={choice ? `A 的 Tg（留空＝用表內 ${choice.row.tgText}）` : 'A 的 Tg（錨點）'}
+                aria-invalid={tgProblem !== null}
+                onChange={(e) => patchRef({ tgText: e.target.value })}
+              />
+              <span className="amount-unit">°C</span>
+            </div>
+            <input type="text" inputMode="decimal" aria-label={`${row.name} 參考聚合物 A 的堆積係數 k`} value={ref.packingKText} placeholder="A 的堆積係數 k（0–1）" aria-invalid={refKProblem !== null} onChange={(e) => patchRef({ packingKText: e.target.value })} />
+          </>
+        )}
+        <small className="auto-note">有參考材料 A 時，本成分 Tg 用 Tg_B = Tg_A − Δf／Δα 估算（參考趨勢）；書的基團加成只列為對照。A 的 Tg 是錨點，不是本成分的實測值</small>
         {tgProblem && <p className="form-error" role="alert">{tgProblem}</p>}
         {refKProblem && <p className="form-error" role="alert">{refKProblem}</p>}
       </details>

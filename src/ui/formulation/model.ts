@@ -2,6 +2,7 @@
 import { newId } from '../../core/library/library';
 import type { PolymerSpec } from '../../core/polymer/types';
 import { editFromSpec, specFromEdit, type PolymerEdit } from '../polymer/model';
+import { referenceChoice } from '../../core/data/packingCoefficientKSmiles';
 import { isValidDensity, isValidPackingK, isValidTgC, type Component, type ReferencePolymer, type Formulation, type LiquidCategory, LiquidUnit, PolymerMolBasis, SolidCategory, SolidUnit, TargetBasis } from '../../core/formulation/types';
 
 /** amountTouched：使用者輸入過或離開過用量欄位（只在畫面使用，不存進配方）；在那之前空白用量不顯示錯誤 */
@@ -19,6 +20,8 @@ export type Row = Omit<Component, 'amount' | 'polymer' | 'density' | 'packingK' 
 };
 
 export interface RefEdit {
+  /** 從 k／Tg 表選的材料 id（任務 P8-4）；沒有或空白＝手動輸入 */
+  tableId?: string;
   name: string;
   smiles: string;
   tgText: string;
@@ -104,6 +107,19 @@ function toComponent(row: Row, blankAmount?: number): Component {
 export function refFromEdit(edit: RefEdit | undefined): ReferencePolymer | null {
   if (!edit) return null;
   const ref: ReferencePolymer = {};
+  // 任務 P8-4：從 k／Tg 表選的 A。欄位預先帶出表內值；只有與表內值不同的才存成使用者覆寫值
+  const choice = edit.tableId ? referenceChoice(edit.tableId) : null;
+  if (edit.tableId && choice) {
+    ref.tableId = choice.row.id;
+    ref.name = choice.row.name;
+    const smiles = edit.smiles.trim();
+    if (smiles !== '' && smiles !== choice.smiles) ref.smiles = smiles;
+    const tg = parseNumberText(edit.tgText);
+    if (isValidTgC(tg) && tg !== choice.singleTgC) ref.tgC = tg;
+    const pk = parseNumberText(edit.packingKText);
+    if (isValidPackingK(pk) && pk !== choice.row.packingK) ref.packingK = pk;
+    return ref;
+  }
   if (edit.name.trim() !== '') ref.name = edit.name.trim();
   if (edit.smiles.trim() !== '') ref.smiles = edit.smiles.trim();
   const tgC = parseNumberText(edit.tgText);
@@ -113,8 +129,22 @@ export function refFromEdit(edit: RefEdit | undefined): ReferencePolymer | null 
   return Object.keys(ref).length > 0 ? ref : null;
 }
 
+/** 選了 k／Tg 表的某一列時，欄位預先帶出的值（Tg 是範圍或空白時留空，畫面另顯示原文） */
+export function refEditForChoice(id: string, override: ReferencePolymer = {}): RefEdit {
+  const choice = referenceChoice(id);
+  if (!choice) return { tableId: id, name: override.name ?? '', smiles: override.smiles ?? '', tgText: textOf(override.tgC), packingKText: textOf(override.packingK) };
+  return {
+    tableId: id,
+    name: choice.row.name,
+    smiles: override.smiles ?? choice.smiles,
+    tgText: textOf(override.tgC ?? choice.singleTgC ?? undefined),
+    packingKText: override.packingK !== undefined ? textOf(override.packingK) : choice.row.packingKText,
+  };
+}
+
 function editFromRef(ref: ReferencePolymer | undefined): RefEdit | undefined {
   if (!ref) return undefined;
+  if (ref.tableId) return refEditForChoice(ref.tableId, ref);
   return { name: ref.name ?? '', smiles: ref.smiles ?? '', tgText: textOf(ref.tgC), packingKText: textOf(ref.packingK) };
 }
 

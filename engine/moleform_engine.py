@@ -959,7 +959,11 @@ def _check_tg_fallback_inputs(c: dict) -> str | None:
     if ref is None:
         return None
     if not isinstance(ref, dict):
-        return "referencePolymer 必須是物件 {name?, smiles?, tgC?, packingK?}"
+        return "referencePolymer 必須是物件 {tableId?, name?, smiles?, tgC?, packingK?}"
+    # 任務 P8-4：從 k／Tg 表選的參考材料 A（id 必須在表內）
+    tid = ref.get("tableId")
+    if tid is not None and not (isinstance(tid, str) and 0 < len(tid) <= 32):
+        return "referencePolymer.tableId 必須是 k／Tg 表內的 id（文字）"
     for key in ("name", "smiles"):
         if ref.get(key) is not None and not (isinstance(ref[key], str) and len(ref[key]) <= MAX_SMILES_CHARS):
             return f"referencePolymer.{key} 必須是文字（上限 {MAX_SMILES_CHARS} 字元）"
@@ -1013,15 +1017,23 @@ def handle_tg_mixing(request: object) -> tuple[int, dict]:
     if err is not None:
         return err
     (tm, ctg) = mods
+    for c in comps:
+        tid = c["referencePolymer"].get("tableId") if isinstance(c.get("referencePolymer"), dict) else None
+        if tid is not None and ctg.find_k_row_by_id(tid) is None:
+            return 400, {"ok": False, "errors": [f"referencePolymer.tableId 不在 k／Tg 表內：{tid}"]}
     try:
-        # 任務 P8-3：基團缺失時，條件齊全才改用 Bondi FFV 相對 Tg（component_tg.bondi_fallback）
-        result = tm.compute_formulation_tg(comps, wt, request.get("mn", {}), error_messages=errors, polymer_fallback=ctg.bondi_fallback)
+        # 任務 P8-4：成分 Tg 依序為 k／Tg 表的值 ＞ 相對 Tg 法（有參考材料 A）＞ 書的基團加成（component_tg.resolve_component_tg）
+        # bookOnly（選用）：只用書的基團加成（實測比對腳本用；表內 Tg 不是預測值，不拿來比對，D61）
+        if request.get("bookOnly") is True:
+            result = tm.compute_formulation_tg(comps, wt, request.get("mn", {}), error_messages=errors)
+        else:
+            result = ctg.compute_panel_tg(comps, wt, request.get("mn", {}), error_messages=errors)
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
     if not _json_safe(result):
         return 400, {"ok": False, "errors": ["結果不是有限數字"]}
     quantity = _q(result["tgK"], TEMPERATURE_UNIT, result["model"])
-    return 200, {"ok": True, "quantity": quantity, **{k: result[k] for k in ("status", "confidence", "tgC", "components", "notCounted", "missing", "partial", "excluded", "messages", "notes")}}
+    return 200, {"ok": True, "quantity": quantity, **{k: result[k] for k in ("status", "confidence", "tgC", "components", "notCounted", "missing", "partial", "excluded", "messages", "notes", "componentSources") if k in result}}
 
 
 def handle_tg_flory_fit(request: object) -> tuple[int, dict]:

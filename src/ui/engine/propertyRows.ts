@@ -26,7 +26,7 @@ export const DENSITY_SOURCE_TEXT: Record<string, string> = {
 };
 export const DENSITY_ORDER_NOTE = '成分密度取得順序：堆積係數 k（使用者輸入 ＞ k 表名稱命中）＞ 書 Va ＞ 使用者密度 ＞ D57 類別預設（只在書 Va 算不出時）';
 export const DENSITY_REMEDY = '可以：填寫成分密度（文獻或供應商資料）、把成分名稱改成 k 表的材料名稱、或輸入堆積係數 k';
-export const TG_REMEDY = '可以：在成分的「參考聚合物 A」填 A 的 SMILES、A 的 Tg（錨點）與 A 的堆積係數 k，並輸入本成分的堆積係數 k（名稱與 k 表相同時可由 k 表帶出）';
+export const TG_REMEDY = '可以：在此成分的「參考材料 A」改選其他材料，或選「手動輸入」補上 A 的重複單元 SMILES 與 A 的 Tg（錨點）';
 export const DIELECTRIC_MISSING_NOTE = '混合介電只用書的極化基團表（式 11.8）：缺基團時維持缺值，不從 k 表推估；目前沒有可由使用者補的欄位（共聚物的介電也不計算）';
 export const POLYMER_HSP_MISSING_NOTE = '聚合物 HSP 維持缺值：書 Table 7.10（HSP 基團貢獻）缺這些基團（例如稠環基團），不從其他表推估；目前沒有可由使用者補的欄位';
 
@@ -259,11 +259,24 @@ export function formulationRows(r: FormulationReplies): PropertyRow[] {
         quantity: { value, unit: 'K', source: value === null ? '—' : typeof c.tgModel === 'string' ? c.tgModel : model, status: value === null ? 'missing' : 'predicted' },
         ...(value === null ? { reason: componentTgMissingReason(c) } : componentTgNote(c, flags)),
       });
+      // 任務 P8-4：採用表內值或相對 Tg 法時，書的基團加成算得出只列為對照，不進混合 Tg
+      const book = isObj(c.bookComparison) ? c.bookComparison : null;
+      if (book && typeof book.tgK === 'number') {
+        rows.push({
+          key: `tg-book-${String(c.id)}`,
+          label: `成分 Tg（書的基團加成，對照）：${name}`,
+          quantity: { value: book.tgK, unit: 'K', source: typeof book.model === 'string' ? book.model : '書的基團加成', status: 'predicted' },
+          reason: '只列為對照，不進混合 Tg',
+        });
+      }
     }
   }
+  const sources = Array.isArray(tg.componentSources) ? tg.componentSources.filter(isObj) : [];
+  const sourceNote = sources.length ? `各成分採用的 Tg：${sources.map((x) => `${String(x.name)}＝${String(x.label)}${x.status === 'ok' ? '' : '（缺值）'}`).join('、')}` : '';
   const partial = isObj(tg.partial) ? tg.partial : null;
   const messages = Array.isArray(tg.messages) ? tg.messages.map(String).join('；') : undefined;
-  rows.push(rowFrom('tg-mix', '混合 Tg（Fox）', tg.quantity, 'K', r.tgMixing, () => messages ?? '算不出'));
+  const mixRow = rowFrom('tg-mix', '混合 Tg（Fox）', tg.quantity, 'K', r.tgMixing, () => [messages ?? '算不出', sourceNote].filter((x) => x !== '').join('；'));
+  rows.push(mixRow.reason === undefined && sourceNote !== '' ? { ...mixRow, reason: sourceNote } : mixRow);
   if (partial && typeof partial.tgK === 'number' && isObj(tg.quantity)) {
     rows.push({
       key: 'tg-mix-partial',
@@ -300,24 +313,46 @@ function usedDensityRow(reply: EngineReply | undefined): PropertyRow {
   return { ...row, key: 'density-used', label, reason: [row.reason, DENSITY_ORDER_NOTE].filter((x): x is string => typeof x === 'string' && x !== '').join('；') };
 }
 
-/** 成分 Tg 缺值：書的基團加成原因（含 Bondi FFV 相對 Tg 缺什麼）＋可以怎麼補（只在基團缺失、走過備援判斷時） */
+/** 成分 Tg 缺值：原因＋可以怎麼補（有參考材料 A 但算不出時用引擎的 remedy）；沒指定 A 時附上提示 */
 function componentTgMissingReason(c: Obj): string {
   const why = typeof c.missingReason === 'string' ? c.missingReason : '算不出';
-  return isObj(c.fallback) ? `${why}。${TG_REMEDY}` : why;
+  if (isObj(c.fallback)) return `${why}。${typeof c.fallback.remedy === 'string' ? c.fallback.remedy : TG_REMEDY}`;
+  return typeof c.hint === 'string' ? `${why}；${c.hint}` : why;
 }
 
-/** 成分 Tg 有值時的說明：Bondi FFV 相對 Tg 的備援標出方法與書的缺基團原因 */
+const fmtC = (v: unknown) => (typeof v === 'number' ? `${Number(v.toFixed(2))} °C` : '—');
+
+/** 成分 Tg 有值時的說明（白話）：採用哪個來源、用了哪個 A、A 的 Tg、Δf、Δα 來源、警示 */
 function componentTgNote(c: Obj, flags: string): { reason?: string } {
-  if (c.tgMethod === 'bondiRelativeTg' && isObj(c.relativeTg)) {
-    const rt = c.relativeTg;
+  if (c.tgSource === 'table' && isObj(c.tableTg)) {
+    const t = c.tableTg;
+    const range = typeof t.lowerC === 'number' && t.lowerC !== t.upperC;
     const parts = [
-      `書的基團加成算不出（${typeof rt.bookReason === 'string' ? rt.bookReason : '缺基團'}），改用 Bondi FFV 相對 Tg（D61，參考趨勢；未做分子量修正）`,
-      typeof rt.deltaF === 'number' ? `Δf = ${Number(rt.deltaF.toPrecision(4))}` : '',
-      ...strings(rt.warnings),
+      `採用 k／Tg 表的值：「${String(t.material)}」Tg ${String(t.raw)} °C（組成沒改，不估算）`,
+      range ? `數值欄與混合 Tg 取範圍中點 ${fmtC(t.tgC)}` : '',
+      t.structureReview === 'pending' ? '結構對應待使用者審' : '',
     ];
     return { reason: parts.filter((x) => x !== '').join('；') };
   }
-  return flags ? { reason: `可信度標記${flags}` } : {};
+  if (c.tgMethod === 'bondiRelativeTg' && isObj(c.relativeTg)) {
+    const rt = c.relativeTg;
+    const ref = isObj(rt.reference) ? rt.reference : {};
+    const tgA = isObj(rt.tgA) ? rt.tgA : {};
+    const aName = typeof ref.name === 'string' && ref.name !== '' ? `「${ref.name}」` : '';
+    const aFrom = ref.mode === 'table' ? '從 k／Tg 表選' : '手動輸入';
+    const tgAFrom = tgA.source === 'table' ? `由 k／Tg 表帶出${typeof tgA.raw === 'string' && tgA.raw.includes('–') ? `，原文 ${tgA.raw} °C，取範圍中點` : ''}` : '你輸入的錨點';
+    const parts = [
+      `採用相對 Tg 法：參考材料 A${aName}（${aFrom}）`,
+      `A 的 Tg ${fmtC(tgA.tgC)}（${tgAFrom}）`,
+      typeof rt.deltaF === 'number' ? `Δf = ${Number(rt.deltaF.toPrecision(4))}` : '',
+      typeof rt.alphaLabel === 'string' ? rt.alphaLabel : '',
+      ...strings(rt.warnings),
+      '參考趨勢，未做分子量修正',
+    ];
+    return { reason: parts.filter((x) => x !== '').join('；') };
+  }
+  const parts = [flags ? `可信度標記${flags}` : '', typeof c.hint === 'string' ? c.hint : ''].filter((x) => x !== '');
+  return parts.length ? { reason: parts.join('；') } : {};
 }
 
 /** 混合密度缺值時附上「可以怎麼補」（引擎的 remedy；沒有就用通用說明） */

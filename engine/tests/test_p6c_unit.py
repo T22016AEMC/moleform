@@ -134,7 +134,7 @@ def test_compare_measured_mixture_mode_calls_mixing_without_measured_value(monke
     items = cm.evaluate(rows)
     assert len(items) == 1 and items[0]["mode"] == "mixture" and items[0]["counted"]
     assert items[0]["predicted"] is not None and items[0]["error"] == pytest.approx(items[0]["predicted"] - 123.456)
-    assert len(seen) == 1 and set(seen[0]) == {"components", "wtPct", "mn"} and "123.456" not in repr(seen[0])
+    assert len(seen) == 1 and set(seen[0]) == {"components", "wtPct", "mn", "bookOnly"} and "123.456" not in repr(seen[0])  # bookOnly：任務 P8-4，使用者 2026-11-30 同意
 
 
 def test_compare_measured_relative_mode_anchor_is_input_and_measured_is_not(monkeypatch: pytest.MonkeyPatch) -> None:

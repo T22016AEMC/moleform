@@ -15,6 +15,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => !!value &
 function parseReferencePolymer(value: unknown): ReferencePolymer | null | string {
   if (!isRecord(value)) return '格式錯誤';
   const ref: ReferencePolymer = {};
+  if (typeof value.tableId === 'string' && value.tableId !== '') ref.tableId = value.tableId;
   if (typeof value.name === 'string' && value.name !== '') ref.name = value.name;
   if (typeof value.smiles === 'string' && value.smiles !== '') ref.smiles = value.smiles;
   if (value.tgC != null) {

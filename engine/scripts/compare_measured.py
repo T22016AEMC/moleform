@@ -97,6 +97,8 @@ def predict_mixture_c(parts: list[dict[str, Any]]) -> tuple[float | None, str]:
         "components": components,
         "wtPct": {f"c{i}": p["wt"] for i, p in enumerate(parts)},
         "mn": {f"c{i}": p["mn"] for i, p in enumerate(parts)},
+        # 任務 P8-4：面板的成分 Tg 會優先用 k／Tg 表的值；表內 Tg 不是預測值，不拿來與實測比對（D61），比對只用書的基團加成
+        "bookOnly": True,
     }
     code, body = _engine().handle_tg_mixing(request)
     if code != 200 or not body.get("ok"):

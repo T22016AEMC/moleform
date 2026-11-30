@@ -1,13 +1,16 @@
-"""任務 P8-3：配方成分 Tg 的備援——書的基團加成缺基團時，條件齊全才改用 Bondi FFV 相對 Tg（任務 038、D61）。
+"""配方成分 Tg 的路徑（任務 P8-4 修正 P8-3：以使用者的相對 Tg 法為主，D61、任務 038／038c）。
 
-順序（不改原順序）：先用書的基團加成（`tg_mixing.polymer_component_tg`，Tg∞ − K/Mn）；**只有基團缺失**時才看備援條件：
-  - 參考聚合物 A 的結構（SMILES，VvdW 需要）
-  - 參考聚合物 A 的 Tg（使用者輸入的錨點；或 A 的名稱對到 k／Tg 表且表內有 Tg）——D61：錨點輸入不屬於 D02 禁止的實驗輸入
-  - 本成分的堆積係數 k（使用者輸入，或成分名稱對到 k 表）
-  - 參考聚合物 A 的堆積係數 k（使用者輸入，或 A 的名稱對到 k 表）
-條件不齊就維持 missing，原因寫明缺什麼；程式不自行挑參考聚合物、不自訂 k 或 Δα。
-共聚物成分：B 的組成以「每 1 mol A」為基準（D61 補註、任務 038c）：比例取各單元的莫耳分率，參考成分是與 A 結構相同的那個單元（恰好一個），否則 missing。
-只呼叫現有模組（tg、relative_tg、packing_k、copolymer），沒有新的參數或資料表；不為任何特定化合物寫分支。
+順序（聚合物成分；小分子照舊不計 Tg，D56）：
+  （1）成分是 k／Tg 表內材料且組成沒改（均聚物，重複單元 SMILES 與表內某列相同；或選了該列當參考材料 A 且結構相同）
+       → 直接用表內 Tg，標「k／Tg 表的值」；表內 Tg 是範圍時保留原文，混合 Tg 用範圍中點並標明。
+  （2）有參考材料 A → 呼叫既有的 `relative_tg`（公式、Vm 順序、莫耳數基準都不改）：B ＝ 本成分（均聚物或共聚物整體），
+       共聚物以與 A 同結構的單元為參考成分換算成每 1 mol A（038c）；B 各單元的 k 依既有函式的順序取得
+       （使用者輸入 ＞ k 表；單元結構與表內某列相同時帶入該列名稱，讓既有函式查到 k）。
+  （3）沒有參考材料 A → 書的基團加成（`tg_mixing.polymer_component_tg`），結果不變，另附提示。
+  （4）有 A 但算不出 → missing，寫明缺什麼與怎麼補。
+走（1）（2）（4）時，書的基團加成若算得出只列為「對照」（bookComparison），不進混合 Tg。
+參考材料 A 可從 k／Tg 表選（tableId；Tg、k、SMILES 由表帶出，可由使用者覆寫）或手動輸入（P8-3 欄位）。
+只呼叫現有模組（tg_mixing、relative_tg、packing_k、packing_k_smiles、copolymer）；不為任何特定化合物寫分支。
 """
 
 from __future__ import annotations
@@ -16,16 +19,29 @@ from collections.abc import Mapping
 from typing import Any
 
 from .copolymer import analyze_polymer_units
-from .packing_k import find_packing_k_row, table_tg_of
-from .relative_tg import RELATIVE_TG_MODEL, relative_tg
-from .tg import compute_tg
-from .tg_mixing import _canonical_no_maps
+from .packing_k import TG_LABEL_MIDPOINT, PackingKRow, find_packing_k_row, table_tg_of
+from .packing_k_smiles import PackingKSmilesRow, find_k_row_by_id, find_table_row_by_smiles, smiles_row_of
+from .relative_tg import KELVIN_OFFSET, RELATIVE_TG_MODEL, relative_tg
+from .tg_mixing import FOX_FLORY_MODEL, _canonical_no_maps, compute_formulation_tg
 
 METHOD = "bondiRelativeTg"
-METHOD_LABEL = "Bondi FFV 相對 Tg（任務 038、D61；參考趨勢，非 Fox–Flory 的分子量修正值）"
+METHOD_LABEL = (
+    "相對 Tg 法：Tg_B = Tg_A − Δf／Δα；Δf =（Vf_B − Vf_A）／V_A，Vf = Vm − 1.3 × VvdW；VvdW 用書的 Table 4.2 基團加成（含 Bondi 1964 補充）；"
+    "Δα 取自書的 CTE 模型（式 4.17、4.18）；參考趨勢，非 Fox–Flory 的分子量修正值"
+)
 FLAG_TREND = "參考趨勢"
 FLAG_TABLE = "k／Tg 表內 Tg（非估算）"
-REMEDY = "可以在此成分的「參考聚合物 A」欄位補上：A 的 SMILES、A 的 Tg（錨點）、A 的堆積係數 k；並在此成分輸入堆積係數 k（或把名稱改成 k 表的材料名稱）"
+FLAG_STRUCT_PENDING = "結構對應待使用者審"
+FLAG_MIDPOINT = "取範圍中點"
+SOURCE_LABELS = {"table": "k／Tg 表的值", "relativeTg": "相對 Tg 法", "book": "書的基團加成"}
+BOOK_NO_A_LABEL = "書的基團加成（未指定參考材料 A）"
+BOOK_COMPARISON_LABEL = "書的基團加成（對照）"
+HINT_NO_A = "指定參考材料 A 可改用你的相對 Tg 法"
+TABLE_MODEL = "k／Tg 表的值（使用者提供的 k／Tg 表，來源論文待補，待使用者審；組成沒改，不估算）"
+NEED_A_SMILES = "參考聚合物 A 的結構（SMILES）"
+NEED_A_TG = "參考聚合物 A 的 Tg（錨點）"
+REMEDY = "可以：在此成分的「參考材料 A」改選其他材料，或選「手動輸入」補上 A 的重複單元 SMILES 與 A 的 Tg（錨點）"
+REMEDY_VW = "此結構書的 VW（Table 4.2，含 Bondi 補充）缺基團，目前沒有可由你補的欄位；可以改選結構算得出 VW 的參考材料 A"
 
 
 def _units(c: Mapping[str, Any]) -> list[Mapping[str, Any]]:
@@ -36,112 +52,248 @@ def _units(c: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     return [{"smiles": c["canonicalSmiles"], "fraction": 100}]
 
 
-def _group_missing(units: list[Mapping[str, Any]]) -> bool:
-    for u in units:
-        if compute_tg(u["smiles"])["status"] == "missing":
-            return True
-    return False
+def _ref_of(c: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    ref = c.get("referencePolymer")
+    if not isinstance(ref, Mapping):
+        return None
+    if all(ref.get(k) in (None, "") for k in ("tableId", "name", "smiles", "tgC", "packingK")):
+        return None
+    return ref
 
 
-def _k_of(packing_k: Any, name: Any) -> tuple[float | None, str | None]:
-    if packing_k is not None:
-        return float(packing_k), "使用者輸入"
-    if isinstance(name, str) and name != "":
-        row = find_packing_k_row(name)
-        if row is not None:
-            return row.packing_k, f"k 表「{row.name}」"
-    return None, None
+def _text(v: Any) -> str | None:
+    return v.strip() if isinstance(v, str) and v.strip() != "" else None
 
 
-def _with_reason(r: dict[str, Any], extra: str, needs: list[str] | None = None, message: str | None = None) -> dict[str, Any]:
-    base = r.get("missingReason") or "算不出"
-    out = {**r, "missingReason": f"{base}；{extra}"}
-    out["fallback"] = {"method": METHOD, "status": "missing", "needs": needs or [], "message": message or extra, "remedy": REMEDY}
+def _reference_a(ref: Mapping[str, Any]) -> dict[str, Any]:
+    """參考材料 A：從 k／Tg 表選（tableId）或手動輸入；使用者覆寫值優先於表。"""
+    row: PackingKRow | None = None
+    srow: PackingKSmilesRow | None = None
+    table_id = _text(ref.get("tableId"))
+    if table_id is not None:
+        row = find_k_row_by_id(table_id)
+        srow = smiles_row_of(table_id)
+    name = row.name if row is not None else _text(ref.get("name"))
+    user_smiles = _text(ref.get("smiles"))
+    table_smiles = srow.smiles if (srow is not None and srow.smiles != "") else None
+    smiles = user_smiles if user_smiles is not None else table_smiles
+    if row is None and name is not None:
+        row = find_packing_k_row(name)  # 手動輸入的名稱與 k 表逐字相同（P8-3 規則）
+    return {
+        "row": row,
+        "smilesRow": srow,
+        "name": name,
+        "smiles": smiles,
+        "smilesSource": "user" if user_smiles is not None else "table" if table_smiles is not None else None,
+        "tgC": ref.get("tgC"),
+        "packingK": ref.get("packingK"),
+        "mode": "table" if table_id is not None else "manual",
+    }
+
+
+def _book_comparison(r: Mapping[str, Any]) -> dict[str, Any] | None:
+    if r.get("status") != "ok" or r.get("tgK") is None:
+        return None
+    return {"tgK": r["tgK"], "label": BOOK_COMPARISON_LABEL, "model": FOX_FLORY_MODEL, "flags": list(r.get("flags") or [])}
+
+
+def _missing(r: dict[str, Any], message: str, needs: list[str], remedy: str = REMEDY) -> dict[str, Any]:
+    """（4）有參考材料 A 但算不出：missing，寫明缺什麼與怎麼補；書的值算得出時另列對照。"""
+    out = {**r, "status": "missing", "tgK": None, "missingReason": message, "tgSource": "relativeTg", "tgSourceLabel": SOURCE_LABELS["relativeTg"]}
+    out["fallback"] = {"method": METHOD, "status": "missing", "needs": needs, "message": message, "remedy": remedy}
+    out["bookComparison"] = _book_comparison(r)
     return out
 
 
-def bondi_fallback(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
-    """`tg_mixing.compute_formulation_tg` 的 polymer_fallback：r 是書的基團加成結果（status missing）。"""
-    units = _units(c)
-    if not _group_missing(units):
-        return r  # 不是基團缺失（例如缺 K、缺 Mn）：不走備援，維持原結果
-    ref = c.get("referencePolymer") if isinstance(c.get("referencePolymer"), Mapping) else None
-    needs: list[str] = []
-    ref_smiles = ref.get("smiles") if ref is not None else None
-    if not (isinstance(ref_smiles, str) and ref_smiles.strip() != ""):
-        needs.append("參考聚合物 A 的結構（SMILES）")
-    ref_name = ref.get("name") if ref is not None else None
-    tg_a_c = ref.get("tgC") if ref is not None else None
-    if tg_a_c is None:
-        row = find_packing_k_row(ref_name) if isinstance(ref_name, str) and ref_name != "" else None
-        t = table_tg_of(row) if row is not None else None
-        if t is None or t["status"] != "ok":
-            needs.append("參考聚合物 A 的 Tg（錨點）")
-    k_b, k_b_src = _k_of(c.get("packingK"), c.get("name"))
-    if k_b is None:
-        needs.append("本成分的堆積係數 k（輸入 k，或成分名稱對到 k 表）")
-    k_a, _k_a_src = _k_of(ref.get("packingK") if ref is not None else None, ref_name)
-    if k_a is None:
-        needs.append("參考聚合物 A 的堆積係數 k（輸入 k，或 A 的名稱對到 k 表）")
-    if needs:
-        return _with_reason(r, f"Bondi FFV 相對 Tg（D61）條件不齊：需要{'、'.join(needs)}", needs)
-    assert isinstance(ref_smiles, str) and ref is not None and k_b is not None and k_a is not None
+def _table_result(r: dict[str, Any], row: PackingKRow, srow: PackingKSmilesRow | None) -> dict[str, Any]:
+    """（1）表內材料且組成沒改：直接用表內 Tg（不估算）；範圍保留原文，數值取中點並標明。"""
+    t = table_tg_of(row)
+    base = {
+        **r,
+        "tgSource": "table",
+        "tgSourceLabel": SOURCE_LABELS["table"],
+        "bookComparison": _book_comparison(r),
+        "tableTg": {
+            "id": row.id,
+            "material": row.name,
+            "category": row.category,
+            "raw": row.tg_text,
+            "structureReview": srow.review_status if srow is not None else None,
+        },
+    }
+    if t["status"] != "ok":
+        return {
+            **base,
+            "status": "missing",
+            "tgK": None,
+            "flags": [],
+            "missingReason": f"k／Tg 表的「{row.name}」沒有 Tg（原文「{row.tg_text}」）；組成沒改，不以其他材料的 Tg 估算",
+        }
+    is_range = t["lowerC"] != t["upperC"]
+    flags = [FLAG_TABLE, *(x for x in t["labels"] if not (is_range and x == TG_LABEL_MIDPOINT))]
+    if is_range:
+        flags.append(FLAG_MIDPOINT)
+    if srow is not None and srow.review_status == "pending":
+        flags.append(FLAG_STRUCT_PENDING)
+    base["tableTg"].update({"tgC": t["tgC"], "lowerC": t["lowerC"], "upperC": t["upperC"], "labels": t["labels"]})
+    return {**base, "status": "ok", "tgK": t["tgC"] + KELVIN_OFFSET, "missingReason": None, "flags": flags, "tgMethod": "table", "tgModel": TABLE_MODEL}
 
-    a_monomer: dict[str, Any] = {"smiles": ref_smiles, "packingK": k_a}
-    if isinstance(ref_name, str) and ref_name != "":
-        a_monomer["name"] = ref_name
-    a = {"monomers": [a_monomer]}
+
+def _b_monomer(smiles: str, a_canon: str | None, a_monomer: Mapping[str, Any], packing_k: Any) -> dict[str, Any]:
+    """B 的單元：與 A 同結構 → 帶 A 的名稱與 k；結構與 k 表某列相同 → 帶該列名稱（既有函式由名稱查 k）；其餘只給結構。
+    使用者輸入的本成分 k（選填）是使用者輸入，依既有順序優先於表。"""
+    m: dict[str, Any] = {"smiles": smiles}
+    if a_canon is not None and _canonical_no_maps(smiles) == a_canon:
+        m.update({k: a_monomer[k] for k in ("name", "packingK") if k in a_monomer})
+        return m
+    hit = find_table_row_by_smiles(smiles)
+    if hit is not None:
+        m["name"] = hit[0].name
+    if packing_k is not None:
+        m["packingK"] = packing_k
+    return m
+
+
+def _missing_details(out: Mapping[str, Any]) -> tuple[str, bool]:
+    miss = [m for m in out.get("missing", []) if m.get("message")]
+    details: list[str] = []
+    for m in miss:
+        atoms = [x for x in (m.get("atoms") or []) if isinstance(x, Mapping)]
+        side = "參考材料 A" if m.get("side") == "A" else "本成分"
+        if m.get("what") == "VW":
+            shown = "；".join(x.get("description", "") for x in atoms[:3])
+            more = f"等 {len(atoms)} 個原子" if len(atoms) > 3 else f"{len(atoms)} 個原子"
+            details.append(f"{side}（{m.get('monomer')}）缺 VW：書的 VW 表（Table 4.2，含 Bondi 補充）沒有對應基團（{shown}{'；' if shown else ''}{more}）")
+        else:
+            details.append(f"{side}（{m.get('monomer')}）{m['message']}")
+    return "；".join(details), any(m.get("what") == "VW" for m in miss)
+
+
+def _relative(c: Mapping[str, Any], r: dict[str, Any], a: dict[str, Any], units: list[Mapping[str, Any]]) -> dict[str, Any]:
+    """（2）有參考材料 A：既有 relative_tg；算不出時（4）。"""
+    a_label = a["name"] or "參考材料 A"
+    needs: list[str] = []
+    parts: list[str] = []
+    if a["smiles"] is None:
+        needs.append(NEED_A_SMILES)
+        srow = a["smilesRow"]
+        if srow is not None and srow.notes != "":
+            why = srow.notes[3:] if srow.notes.startswith("留空：") else srow.notes
+            parts.append(f"參考材料 A「{a_label}」在 k／Tg 表沒有結構（SMILES 留空：{why}）")
+        else:
+            parts.append(f"缺參考材料 A「{a_label}」的結構（SMILES）")
+    if a["tgC"] is None:
+        t = table_tg_of(a["row"]) if a["row"] is not None else None
+        if t is None or t["status"] != "ok":
+            needs.append(NEED_A_TG)
+            parts.append(f"k／Tg 表的「{a_label}」沒有 Tg，請輸入 A 的 Tg（錨點）" if t is not None else "缺參考材料 A 的 Tg（錨點）：A 不是 k／Tg 表內材料，請輸入")
+    if needs:
+        return _missing(r, "相對 Tg 法算不出：" + "；".join(parts), needs)
+
+    a_monomer: dict[str, Any] = {"smiles": a["smiles"]}
+    if a["name"] is not None:
+        a_monomer["name"] = a["name"]
+    if a["packingK"] is not None:
+        a_monomer["packingK"] = a["packingK"]
+    a_canon = _canonical_no_maps(a["smiles"])
+    packing_k = c.get("packingK")
     if len(units) == 1:
-        b_monomer: dict[str, Any] = {"smiles": units[0]["smiles"], "packingK": k_b}
-        if c.get("name"):
-            b_monomer["name"] = c["name"]
-        b: dict[str, Any] = {"monomers": [b_monomer]}
+        b: dict[str, Any] = {"monomers": [_b_monomer(units[0]["smiles"], a_canon, a_monomer, packing_k)]}
     else:
         p = c["polymer"]
         analysis = analyze_polymer_units(units[0]["smiles"], {"units": units, "fractionBasis": p.get("fractionBasis") or "mol"})
         if not analysis["ok"]:
-            return _with_reason(r, f"Bondi FFV 相對 Tg：共聚物組成有問題（{analysis['problem']['message']}）")
-        ref_canon = _canonical_no_maps(ref_smiles)
-        matches = [i for i, u in enumerate(analysis["units"]) if ref_canon is not None and _canonical_no_maps(u["smiles"]) == ref_canon]
+            return _missing(r, f"相對 Tg 法算不出：共聚物組成有問題（{analysis['problem']['message']}）", [])
+        matches = [i for i, u in enumerate(analysis["units"]) if a_canon is not None and _canonical_no_maps(u["smiles"]) == a_canon]
         if len(matches) != 1:
-            return _with_reason(
+            return _missing(
                 r,
-                "Bondi FFV 相對 Tg：共聚物以「每 1 mol A」為基準（D61 補註），參考聚合物 A 必須是共聚物其中一個單元（結構相同的單元恰好一個）"
-                f"，目前有 {len(matches)} 個",
+                f"相對 Tg 法算不出：共聚物以「每 1 mol A 的重複單元」為基準，參考材料 A 必須與共聚物其中一個單元結構相同（恰好一個），目前有 {len(matches)} 個",
                 ["參考聚合物 A 改為共聚物其中一個單元的結構"],
+                "可以：把參考材料 A 改選（或手動輸入）與共聚物其中一個單元相同的結構",
             )
         b = {
-            "monomers": [{"smiles": u["smiles"], "packingK": k_b, "amount": u["molFraction"]} for u in analysis["units"]],
+            "monomers": [{**_b_monomer(u["smiles"], a_canon, a_monomer, packing_k), "amount": u["molFraction"]} for u in analysis["units"]],
             "basis": "ratio",
             "referenceIndex": matches[0],
         }
-    inp: dict[str, Any] = {"a": a, "b": b}
-    if tg_a_c is not None:
-        inp["tgA"] = {"value": tg_a_c, "unit": "C"}
+    inp: dict[str, Any] = {"a": {"monomers": [a_monomer]}, "b": b}
+    if a["tgC"] is not None:
+        inp["tgA"] = {"value": a["tgC"], "unit": "C"}
     out = relative_tg(inp)
     if out["status"] == "rejected":
-        return _with_reason(r, f"Bondi FFV 相對 Tg 無法計算：{out['message']}")
+        return _missing(r, f"相對 Tg 法無法計算：{out['message']}", [])
     tg_b = out["tgB"]
-    if tg_b.get("status") not in ("ok", "table"):
-        miss = "；".join(m.get("message", "") for m in out.get("missing", []) if m.get("message"))
-        why = miss or tg_b.get("message") or "Tg_B 算不出"
-        return _with_reason(r, f"Bondi FFV 相對 Tg 算不出：{why}")
-    flags = [FLAG_TREND] if tg_b["status"] == "ok" else [FLAG_TABLE]
+    if tg_b.get("status") == "table":
+        row = find_packing_k_row(tg_b["material"])
+        if row is not None:
+            return _table_result(r, row, smiles_row_of(row.id))
+    if tg_b.get("status") != "ok":
+        why, vw_missing = _missing_details(out)
+        why = why or tg_b.get("message") or "Tg_B 算不出"
+        return _missing(r, f"相對 Tg 法算不出：{why}", ["VW"] if vw_missing else [], REMEDY_VW if vw_missing else REMEDY)
     return {
         **r,
         "status": "ok",
         "tgK": tg_b["tgK"],
         "missingReason": None,
-        "flags": flags,
+        "flags": [FLAG_TREND],
         "tgMethod": METHOD,
-        "tgModel": f"{METHOD_LABEL}；{RELATIVE_TG_MODEL}",
+        "tgModel": METHOD_LABEL,  # 畫面不顯示內部代號（RELATIVE_TG_MODEL 含任務號，另存於 relativeTg.model）
+        "tgSource": "relativeTg",
+        "tgSourceLabel": SOURCE_LABELS["relativeTg"],
+        "bookComparison": _book_comparison(r),
         "relativeTg": {
+            "reference": {
+                "name": a["name"],
+                "mode": a["mode"],
+                "smiles": a["smiles"],
+                "smilesSource": a["smilesSource"],
+                "tableId": a["row"].id if a["row"] is not None else None,
+            },
             "deltaF": out["deltaF"],
             "tgA": out["tgA"],
             "tgB": tg_b,
-            "packingKB": {"value": k_b, "source": k_b_src},
+            "alphaLabel": tg_b.get("label"),
+            "deltaAlpha": tg_b.get("deltaAlphaUsed"),
             "warnings": out["warnings"],
             "notes": out["notes"],
+            "model": RELATIVE_TG_MODEL,
             "bookReason": r.get("missingReason"),
         },
     }
+
+
+def resolve_component_tg(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
+    """`tg_mixing.compute_formulation_tg` 的 polymer_resolver：r 是書的基團加成結果（任何狀態），回傳最後採用的成分 Tg。"""
+    units = _units(c)
+    ref = _ref_of(c)
+    a = _reference_a(ref) if ref is not None else None
+    # （1）表內材料且組成沒改
+    if len(units) == 1:
+        hit = find_table_row_by_smiles(units[0]["smiles"])
+        if hit is not None:
+            return _table_result(r, hit[0], hit[1])
+        if a is not None and a["mode"] == "table" and a["row"] is not None and a["smiles"] is not None:
+            if _canonical_no_maps(a["smiles"]) == _canonical_no_maps(units[0]["smiles"]):
+                return _table_result(r, a["row"], a["smilesRow"])
+    # （3）沒有參考材料 A：書的基團加成，結果不變
+    if a is None:
+        return {**r, "tgSource": "book", "tgSourceLabel": BOOK_NO_A_LABEL, "hint": HINT_NO_A}
+    # （2）／（4）
+    return _relative(c, r, a, units)
+
+
+def compute_panel_tg(solid: Any, wt_pct_by_id: Any, mn_by_id: Any, *, error_messages: Any = None) -> dict[str, Any]:
+    """配方面板的成分 Tg 與混合 Tg：每個聚合物成分用 `resolve_component_tg` 最後採用的 Tg 混合，並逐成分標出來源。"""
+    out = compute_formulation_tg(solid, wt_pct_by_id, mn_by_id, error_messages=error_messages, polymer_resolver=resolve_component_tg)
+    sources: list[dict[str, Any]] = []
+    for comp in out.get("components", []):
+        if comp.get("kind") != "polymer":
+            continue
+        src = comp.get("tgSource", "book")
+        label = SOURCE_LABELS.get(src, src)
+        if FLAG_MIDPOINT in (comp.get("flags") or []):
+            label = f"{label}（取範圍中點）"
+        sources.append({"id": comp["id"], "name": comp["name"], "source": src, "label": label, "status": comp["status"]})
+    return {**out, "componentSources": sources}

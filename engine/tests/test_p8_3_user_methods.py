@@ -95,11 +95,11 @@ def _tg(extra: dict) -> dict:
 
 
 def test_tg_missing_states_what_is_needed() -> None:
+    # 任務 P8-4（使用者 2026-11-30 同意修改）：沒有參考材料 A → 書的結果不變，另附提示；不再要求本成分的堆積係數 k
     c = _tg({})
     assert c["status"] == "missing" and c["tgK"] is None
-    assert "需要參考聚合物 A 的結構（SMILES）" in c["missingReason"]
-    assert "參考聚合物 A 的 Tg（錨點）" in c["missingReason"]
-    assert "本成分的堆積係數 k" in c["missingReason"]
+    assert c["missingReason"] == "缺基團，算不出 Tg∞"
+    assert c["hint"] == "指定參考材料 A 可改用你的相對 Tg 法"
     c2 = _tg({"packingK": 0.6, "referencePolymer": {"smiles": PS, "packingK": 0.62}})
     assert c2["status"] == "missing"
     assert c2["fallback"]["needs"] == ["參考聚合物 A 的 Tg（錨點）"]
@@ -117,11 +117,14 @@ def test_tg_bondi_fallback_when_inputs_complete() -> None:
 
 
 def test_tg_group_ok_component_unchanged() -> None:
-    # 書的基團加成算得出時不走備援（輸入參考聚合物也一樣）
-    comps = [{"id": "p", "name": "樹脂", "category": "Resin", "canonicalSmiles": PS}]
+    # 任務 P8-4（使用者 2026-11-30 同意修改）：有參考材料 A 時採用相對 Tg 法；書的基團加成算得出時只列為對照，數值與沒填 A 時逐位相同
+    cresol_novolac = "[*:1]Cc1cc([*:2])cc(C)c1O"  # 書的基團加成算得出、不在 k／Tg 表
+    comps = [{"id": "p", "name": "樹脂", "category": "Resin", "canonicalSmiles": cresol_novolac}]
     _, base = eng.handle_tg_mixing({"components": comps, "wtPct": {"p": 100}, "mn": {"p": 5000}})
+    assert base["components"][0]["status"] == "ok"
     comps[0]["referencePolymer"] = {"smiles": PMMA, "tgC": 100, "packingK": 0.6}
     comps[0]["packingK"] = 0.6
     _, again = eng.handle_tg_mixing({"components": comps, "wtPct": {"p": 100}, "mn": {"p": 5000}})
-    assert again["components"][0]["tgK"] == base["components"][0]["tgK"]
-    assert "tgMethod" not in again["components"][0]
+    c = again["components"][0]
+    assert c["tgMethod"] == "bondiRelativeTg"
+    assert c["bookComparison"]["tgK"] == base["components"][0]["tgK"]

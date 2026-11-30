@@ -1,0 +1,51 @@
+﻿id,材料名稱,smiles,依據,review_status,備註
+PK01,PHS,*CC(*)c1ccc(O)cc1,Claude 依材料名稱推得：聚(4-羥基苯乙烯)（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,取對位羥基
+PK02,PMMA,*CC(*)(C)C(=O)OC,Claude 依材料名稱推得：聚甲基丙烯酸甲酯（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,未指定立體規整度
+PK03,Poly(tBMA),*CC(*)(C)C(=O)OC(C)(C)C,Claude 依材料名稱推得：聚甲基丙烯酸第三丁酯（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,未指定立體規整度
+PK04,Poly(tBOC-styrene),*CC(*)c1ccc(OC(=O)OC(C)(C)C)cc1,Claude 依材料名稱推得：聚(4-第三丁氧羰氧基苯乙烯)（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,取對位取代
+PK05,Poly(HEMA),*CC(*)(C)C(=O)OCCO,Claude 依材料名稱推得：聚甲基丙烯酸 2-羥乙酯（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,未指定立體規整度
+PK06,Poly(norbornene)，加成型,*C1C2CCC(C2)C1*,"Claude 依材料名稱推得：加成型（乙烯基型）聚降冰片烯，2,3-連接（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,未指定立體化學
+PK07,Poly(maleic anhydride),*C1C(*)C(=O)OC1=O,Claude 依材料名稱推得：聚馬來酸酐（C=C 加成）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,
+PK08,DGEBA（未固化）,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,Claude 依材料名稱推得：雙酚 A 二縮水甘油醚（n = 0 單體）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,小分子樹脂：用分子 SMILES（不是重複單元，沒有 *）；商品可能含少量 n ≥ 1 寡聚物
+PK09,DGEBF（未固化）,,,pending,"留空：雙酚 F 商品為 4,4′／2,4′／2,2′ 異構物混合物，比例依供應商而異，無法以單一結構代表"
+PK10,EPN（未固化）,[*:1]Cc1cc([*:2])ccc1OCC2CO2,與骨架範本 BT03 的單元 SMILES 相同（二手：Claude 依一般化學知識整理，使用者 2026-10-30 同意）,pending,代表單元取鄰、對位連接；實際為鄰／對位連接的混合寡聚物
+PK11,ECN（未固化）,[*:1]Cc1cc([*:2])cc(C)c1OCC2CO2,與骨架範本 BT04 的單元 SMILES 相同（二手：Claude 依一般化學知識整理，使用者 2026-10-30 同意）,pending,代表單元；實際連接位置為混合
+PK12,Phenolic Novolac,[*:1]Cc1cc([*:2])ccc1O,與骨架範本 BT01 的單元 SMILES 相同（二手：Claude 依一般化學知識整理，使用者 2026-10-30 同意）,pending,代表單元取鄰、對位連接；實際為鄰／對位連接的混合寡聚物
+PK13,BCB（未固化樹脂）,,,pending,留空：未固化 BCB 樹脂通常是二乙烯基矽氧烷雙苯並環丁烯（DVS-bisBCB）部分 B-stage 的預聚物，組成不定
+PK14,6FDA-CARDO,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c3ccc(cc3)C4(c5ccccc5-c5ccccc54)c3ccc(*)cc3)C2=O)(C(F)(F)F)C(F)(F)F,"Claude 依材料名稱推得：6FDA ＋ 9,9-雙(4-胺苯基)茀（BAFL）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元；假設 Cardo 二胺為 BAFL，請使用者確認"
+PK15,6FDA-CARDO(Br),,,pending,留空：溴的位置與數目不明
+PK16,6FDA-SBI（PIM-PI-A）,,,pending,"留空：SBI 二胺的胺基位置（5,5′ 或 6,6′）不確定"
+PK17,PIM-1（SBI-based）,,,pending,留空：PIM-1 是梯形（雙股）聚合物，重複單元有四個連接點，無法以兩個 * 的單股重複單元表示
+PK18,6FDA-Durene,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c1c(C)c(C)c(*)c(C)c1C)C2=O)(C(F)(F)F)C(F)(F)F,"Claude 依材料名稱推得：6FDA ＋ 2,3,5,6-四甲基-1,4-苯二胺（Durene 二胺）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元"
+PK19,6FDA-DAM,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c1c(C)c(*)c(C)cc1C)C2=O)(C(F)(F)F)C(F)(F)F,"Claude 依材料名稱推得：6FDA ＋ 2,4,6-三甲基-1,3-苯二胺（DAM）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元"
+PK20,6FDA-BAO,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c1ccc(cc1)-c1nnc(o1)-c1ccc(*)cc1)C2=O)(C(F)(F)F)C(F)(F)F,"Claude 依材料名稱推得：6FDA ＋ 2,5-雙(4-胺苯基)-1,3,4-噁二唑（BAO）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元；BAO 依結構類別「噁二唑」判讀，請使用者確認"
+PK21,6FDA-DABA,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c1cc(*)cc(c1)C(=O)O)C2=O)(C(F)(F)F)C(F)(F)F,"Claude 依材料名稱推得：6FDA ＋ 3,5-二胺基苯甲酸（DABA）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元"
+PK22,6FDA-mPDA,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c1cccc(*)c1)C2=O)(C(F)(F)F)C(F)(F)F,Claude 依材料名稱推得：6FDA ＋ 間苯二胺（mPDA）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元"
+PK23,DABA-6FDA,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c1ccc(cc1)C(=O)Nc1ccc(*)cc1)C2=O)(C(F)(F)F)C(F)(F)F,"Claude 依材料名稱推得：6FDA ＋ 4,4′-二胺基苯甲醯苯胺（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元；此列的 DABA 依結構類別「含醯胺」判讀為 4,4′-二胺基苯甲醯苯胺（與 PK21 的 DABA 不同），請使用者確認"
+PK24,PABA-6FDA,,,pending,留空：PABA 所指的二胺不確定
+PK25,APAB-6FDA,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c1ccc(cc1)C(=O)Oc1ccc(*)cc1)C2=O)(C(F)(F)F)C(F)(F)F,Claude 依材料名稱推得：6FDA ＋ 4-胺基苯甲酸 4-胺苯酯（APAB）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元；APAB 依結構類別「含酯鍵」判讀，請使用者確認"
+PK26,ABHQ-6FDA,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c1ccc(cc1)C(=O)Oc1ccc(cc1)OC(=O)c1ccc(*)cc1)C2=O)(C(F)(F)F)C(F)(F)F,Claude 依材料名稱推得：6FDA ＋ 對苯二酚雙(4-胺基苯甲酸酯)（ABHQ）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元；ABHQ 依結構類別「含酯鍵」判讀，請使用者確認"
+PK27,ODA-6FDA,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c1ccc(cc1)Oc1ccc(*)cc1)C2=O)(C(F)(F)F)C(F)(F)F,"Claude 依材料名稱推得：6FDA ＋ 4,4′-二胺基二苯醚（ODA）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元"
+PK28,TPE-6FDA,,,pending,"留空：TPE 可能是 1,3-（TPE-R）或 1,4-雙(4-胺苯氧基)苯（TPE-Q），名稱未區分"
+PK29,6FDA-6FAP,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c1ccc(c(O)c1)C(c1ccc(O)c(*)c1)(C(F)(F)F)C(F)(F)F)C2=O)(C(F)(F)F)C(F)(F)F,"Claude 依材料名稱推得：6FDA ＋ 2,2-雙(3-胺基-4-羥苯基)六氟丙烷（6FAP）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元"
+PK30,6FDA-HFPB,,,pending,留空：HFPB 所指的二胺不確定
+PK31,6FDA-TFMB,O=C1c2ccc(cc2C(=O)N1*)C(c1ccc2c(c1)C(=O)N(c1ccc(c(c1)C(F)(F)F)-c1ccc(*)cc1C(F)(F)F)C2=O)(C(F)(F)F)C(F)(F)F,"Claude 依材料名稱推得：6FDA ＋ 2,2′-雙(三氟甲基)聯苯胺（TFMB）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,"6FDA＝4,4′-(六氟亞異丙基)二鄰苯二甲酸酐；完全醯亞胺化的重複單元"
+PK32,6FDA-PFODA-trans,,,pending,留空：含全氟環丁基（PFCB）的二胺結構與順反異構的寫法沒有把握
+PK33,6FDA-PFODA-cis,,,pending,留空：含全氟環丁基（PFCB）的二胺結構與順反異構的寫法沒有把握
+PK34,PFODPA-trans-TFMB,,,pending,留空：PFODPA（含 PFCB 的二酐）結構與順反異構的寫法沒有把握
+PK35,PFODPA-cis-TFMB,,,pending,留空：PFODPA（含 PFCB 的二酐）結構與順反異構的寫法沒有把握
+PK36,Polysulfone（PSF）,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)Oc1ccc(cc1)S(=O)(=O)c1ccc(*)cc1,"Claude 依材料名稱推得：雙酚 A ＋ 4,4′-二氯二苯碸的聚醚碸（雙酚 A 型聚碸）（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,
+PK37,Polyethersulfone（PES）,*Oc1ccc(cc1)S(=O)(=O)c1ccc(*)cc1,"Claude 依材料名稱推得：聚(氧-1,4-伸苯基磺醯-1,4-伸苯基)（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,
+PK38,Polyetherimide（PEI）,O=C1c2ccc(cc2C(=O)N1*)Oc1ccc(cc1)C(C)(C)c1ccc(cc1)Oc1ccc2c(c1)C(=O)N(c1cccc(*)c1)C2=O,Claude 依材料名稱推得：雙酚 A 二醚二酐（BPADA）＋ 間苯二胺（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,假設為常見商品型（BPADA–間苯二胺）；其他 PEI 牌號組成不同，請使用者確認
+PK39,BPA Polycarbonate,*OC(=O)Oc1ccc(cc1)C(C)(C)c1ccc(*)cc1,Claude 依材料名稱推得：雙酚 A 聚碳酸酯（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）,pending,
+PK40,BPZ Polycarbonate,*OC(=O)Oc1ccc(cc1)C1(CCCCC1)c1ccc(*)cc1,"Claude 依材料名稱推得：1,1-雙(4-羥苯基)環己烷（雙酚 Z）聚碳酸酯（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,
+PK41,TMBPA Polycarbonate,*OC(=O)Oc1c(C)cc(cc1C)C(C)(C)c1cc(C)c(*)c(C)c1,"Claude 依材料名稱推得：3,3′,5,5′-四甲基雙酚 A 聚碳酸酯（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,
+PK42,Polyphenylene Oxide（PPO）,*Oc1c(C)cc(*)cc1C,"Claude 依材料名稱推得：聚(2,6-二甲基-1,4-伸苯基醚)（二手：依名稱慣例；未以 PubChem 或原論文逐一核對）",pending,
+PK43,Matrimid 5218,,,pending,留空：商品名；DAPI 二胺為 5／6 位胺基異構物混合物
+PK44,P84,,,pending,留空：商品名；為 BTDA 與 TDI／MDI 的共聚醯亞胺，組成依牌號而異
+PK45,3Ph-OH PI（250°C）,,,pending,留空：3Ph-OH 所指的單體不確定；另有熱處理溫度（250°C）條件
+PK46,3Ph-OH TR-PBO（450°C）,,,pending,留空：熱重排（TR）PBO 的轉化程度不定，結構介於前驅物與 PBO 之間
+PK47,4Ph-OH PI（250°C）,,,pending,留空：4Ph-OH 所指的單體不確定；另有熱處理溫度（250°C）條件
+PK48,4Ph-OH TR-PBO（400°C）,,,pending,留空：熱重排（TR）PBO 的轉化程度不定，結構介於前驅物與 PBO 之間
+PK49,Cellulose Acetate（CA）,,,pending,留空：醋酸纖維素的取代度未註明
+PK50,Cellulose Triacetate（CTA）,,,pending,留空：三醋酸纖維素商品取代度通常不到 3，未註明

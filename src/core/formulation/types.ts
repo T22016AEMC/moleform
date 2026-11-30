@@ -66,6 +66,8 @@ export interface Component<Category extends string = string> {
  * 名稱與 k 表「材料名稱」逐字相同時，k 與 Tg 可由 k 表帶出；輸入值優先。
  */
 export interface ReferencePolymer {
+  /** 從 k／Tg 表選的材料 id（任務 P8-4）；Tg、k、SMILES 由表帶出，下列欄位為使用者覆寫值。沒有＝手動輸入（P8-3） */
+  tableId?: string;
   name?: string;
   /** A 的重複單元 SMILES（含 `*`） */
   smiles?: string;
