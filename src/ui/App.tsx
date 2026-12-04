@@ -8,6 +8,7 @@ import { CompoundLibrary } from './library/CompoundLibrary';
 import { Workbench, type AddRequest, type Page } from './workbench/Workbench';
 import { OptimizePage } from './optimize/OptimizePage';
 import './results/results.css';
+import { useZoom, ZOOM_MAX, ZOOM_MIN } from './zoom';
 
 // 只有開發模式才載入；正式建置會整段移除，示範資料不會進入 dist。
 const DevPreview = import.meta.env.DEV ? lazy(() => import('./components/DevPreview')) : null;
@@ -24,6 +25,7 @@ const MAIN_TABS: [Page, string][] = [
 export function App() {
   const [tab, setTab] = useState<Tab>('recipe');
   const [addRequest, setAddRequest] = useState<AddRequest | null>(null);
+  const { zoom, apply } = useZoom();
   // 資料庫按「加入配方」：切到配方頁，開啟加入成分視窗並預先選好那一筆
   const addToFormulation = useCallback((compound: Compound, area: 'solid' | 'liquid') => {
     setAddRequest((prev) => ({ id: (prev?.id ?? 0) + 1, area, compound }));
@@ -42,6 +44,20 @@ export function App() {
         <span className="nav-spacer" aria-hidden="true" />
         <span className="nav-divider" aria-hidden="true" />
         {navButton('library', '資料庫')}
+        <span className="nav-divider" aria-hidden="true" />
+        <span className="zoom-control" role="group" aria-label="介面大小">
+          <span>字體</span>
+          <button type="button" className="secondary" onClick={() => apply('out')} disabled={zoom <= ZOOM_MIN} aria-label="縮小（Ctrl＋減號）" title="縮小（Ctrl＋減號）">
+            A−
+          </button>
+          <output aria-live="polite" title="介面大小（Ctrl＋0 回到 100%）">{zoom}%</output>
+          <button type="button" className="secondary" onClick={() => apply('in')} disabled={zoom >= ZOOM_MAX} aria-label="放大（Ctrl＋加號）" title="放大（Ctrl＋加號）">
+            A＋
+          </button>
+          <button type="button" className="secondary" onClick={() => apply('reset')} disabled={zoom === 100} title="回到 100%（Ctrl＋0）">
+            重設
+          </button>
+        </span>
       </nav>
       {/* 各頁都保持掛載（只是隱藏），切換時不會清除內容；配方與結果兩頁共用同一份配方與分析結果 */}
       <div id="panel-recipe" hidden={tab !== 'recipe' && tab !== 'results'}>

@@ -57,6 +57,54 @@ export const defaultAnalysisSettings = (): AnalysisSettings => ({
   surfaceTemperatureText: '',
 });
 
+const isRec = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const textOr = (v: unknown, d: string) => (typeof v === 'string' ? v : d);
+const idOr = (v: unknown, d: string | null) => (typeof v === 'string' || v === null ? v : d);
+function fieldsOf<T extends object>(v: unknown, d: T): T {
+  if (!isRec(v)) return { ...d };
+  const out = { ...d } as Record<string, unknown>;
+  for (const k of Object.keys(d)) if (typeof v[k] === 'string') out[k] = v[k];
+  return out as T;
+}
+
+/**
+ * 配方檔裡存的分析設定（任務 P8-6）→ AnalysisSettings。舊配方沒有這個欄位、或某個欄位格式不合時，該欄位用預設值。
+ * 成分的選擇（polymerId 等）存的是成分 id；配方檔保留成分 id，所以重開後仍指向同一個成分。
+ */
+export function settingsFromSaved(raw: unknown): AnalysisSettings {
+  const d = defaultAnalysisSettings();
+  if (!isRec(raw)) return d;
+  const solvent = raw.solubilitySolvent;
+  const andrade: Record<string, AndradeFields> = {};
+  if (isRec(raw.andrade)) {
+    for (const [k, v] of Object.entries(raw.andrade)) {
+      const f = fieldsOf<AndradeFields>(v, { mode: 'none', b: '', e: '', t1: '', v1: '', t2: '', v2: '' });
+      andrade[k] = { ...f, mode: f.mode === 'be' || f.mode === 'points' ? f.mode : 'none' };
+    }
+  }
+  return {
+    conversionText: textOr(raw.conversionText, d.conversionText),
+    cureTempText: textOr(raw.cureTempText, d.cureTempText),
+    scanOptionIndex: typeof raw.scanOptionIndex === 'number' && Number.isInteger(raw.scanOptionIndex) && raw.scanOptionIndex >= 0 ? raw.scanOptionIndex : d.scanOptionIndex,
+    scanMinText: textOr(raw.scanMinText, d.scanMinText),
+    scanMaxText: textOr(raw.scanMaxText, d.scanMaxText),
+    scanPointsText: textOr(raw.scanPointsText, d.scanPointsText),
+    rh: typeof raw.rh === 'number' && Number.isFinite(raw.rh) ? raw.rh : d.rh,
+    solubilityPolymerId: idOr(raw.solubilityPolymerId, d.solubilityPolymerId),
+    solubilitySolvent: isRec(solvent) && solvent.kind === 'solvent' && typeof solvent.id === 'string' ? { kind: 'solvent', id: solvent.id } : d.solubilitySolvent,
+    viscosityTemperatureText: textOr(raw.viscosityTemperatureText, d.viscosityTemperatureText),
+    andrade,
+    viscosityPolymerId: idOr(raw.viscosityPolymerId, d.viscosityPolymerId),
+    viscosityFields: fieldsOf(raw.viscosityFields, d.viscosityFields),
+    surfacePolymerId: idOr(raw.surfacePolymerId, d.surfacePolymerId),
+    surfaceLiquidKey: textOr(raw.surfaceLiquidKey, d.surfaceLiquidKey),
+    surfaceTemperatureText: textOr(raw.surfaceTemperatureText, d.surfaceTemperatureText),
+  };
+}
+
+/** 存進配方檔的分析設定（純資料的複本） */
+export const settingsForSave = (s: AnalysisSettings): Record<string, unknown> => JSON.parse(JSON.stringify(s)) as Record<string, unknown>;
+
 /** 分析當下的快照：結果頁只用這份資料 */
 export interface AnalysisSnapshot {
   /** 每按一次「分析」加一；結果頁以它重新掛載，所有項目重新計算 */

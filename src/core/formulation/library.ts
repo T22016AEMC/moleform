@@ -13,6 +13,11 @@ export interface SavedFormulation {
   createdAt: string;
   updatedAt: string;
   formulation: Formulation;
+  /**
+   * 分析設定（任務 P8-6）：轉化率、硬化溫度、掃描範圍、相對濕度、溶解性／黏度／潤濕的選擇等。內容由介面解讀（未知或格式不合的欄位改用預設值）；
+   * 舊配方沒有這個欄位，載入時用預設值。
+   */
+  analysisSettings?: Record<string, unknown>;
 }
 
 export type FormulationLibrary = readonly SavedFormulation[];
@@ -36,23 +41,25 @@ export function saveFormulation(
   formulation: Formulation,
   id?: string,
   now: Date = new Date(),
+  analysisSettings?: Record<string, unknown>,
 ): Validated<{ library: FormulationLibrary; saved: SavedFormulation }> {
   const name = validateName(formulation.name);
   if (!name.ok) return name;
   const stamp = now.toISOString();
   const content: Formulation = { ...formulation, name: name.value };
   const existing = id ? library.find((f) => f.id === id) : undefined;
+  const extra = analysisSettings ? { analysisSettings: structuredClone(analysisSettings) } : {};
   if (existing) {
-    const saved: SavedFormulation = { ...existing, name: name.value, updatedAt: stamp, formulation: content };
+    const saved: SavedFormulation = { ...existing, name: name.value, updatedAt: stamp, formulation: content, ...extra };
     return { ok: true, value: { library: library.map((f) => (f.id === existing.id ? saved : f)), saved } };
   }
-  const saved: SavedFormulation = { id: newId(), name: name.value, createdAt: stamp, updatedAt: stamp, formulation: content };
+  const saved: SavedFormulation = { id: newId(), name: name.value, createdAt: stamp, updatedAt: stamp, formulation: content, ...extra };
   return { ok: true, value: { library: [...library, saved], saved } };
 }
 
 /** 另存：一律新增一筆 */
-export function saveFormulationAs(library: FormulationLibrary, formulation: Formulation, now: Date = new Date()) {
-  return saveFormulation(library, formulation, undefined, now);
+export function saveFormulationAs(library: FormulationLibrary, formulation: Formulation, now: Date = new Date(), analysisSettings?: Record<string, unknown>) {
+  return saveFormulation(library, formulation, undefined, now, analysisSettings);
 }
 
 export function renameFormulation(library: FormulationLibrary, id: string, name: string, now: Date = new Date()): Validated<FormulationLibrary> {
@@ -111,7 +118,8 @@ function parseRow(row: unknown): { ok: true; saved: SavedFormulation } | { ok: f
   if (!isIso(r.createdAt) || !isIso(r.updatedAt)) return { ok: false, reason: '時間格式錯誤' };
   const parsed = parseFormulationData(r.formulation);
   if (!parsed.ok) return { ok: false, reason: `配方內容錯誤：${parsed.error}` };
-  return { ok: true, saved: { id: r.id, name: name.value, createdAt: r.createdAt, updatedAt: r.updatedAt, formulation: parsed.formulation } };
+  const settings = r.analysisSettings && typeof r.analysisSettings === 'object' && !Array.isArray(r.analysisSettings) ? { analysisSettings: r.analysisSettings as Record<string, unknown> } : {};
+  return { ok: true, saved: { id: r.id, name: name.value, createdAt: r.createdAt, updatedAt: r.updatedAt, formulation: parsed.formulation, ...settings } };
 }
 
 /** 合併規則比照化合物庫：id 相同且內容相同 → 略過；內容不同 → updatedAt 較新者為準；id 不存在 → 新增 */

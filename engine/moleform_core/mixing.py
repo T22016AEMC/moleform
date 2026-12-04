@@ -128,6 +128,9 @@ def compute_mixture_density(items: object) -> dict[str, Any]:
         full = _density_full(c, name)
         rho, why, src = full["density"], full["reason"], full["source"]
         row: dict[str, Any] = {"name": name, "w": weights[i], "density": rho}
+        # 任務 P8-6：與密度同一來源的莫耳體積（成分密度本來就算出的值，只多轉給畫面；不改計算）
+        if rho is not None and full.get("vm") is not None:
+            row["vm"] = full["vm"]
         if src == "user":
             row["densitySource"] = "user"
             row["densitySourceLabel"] = USER_DENSITY_LABEL

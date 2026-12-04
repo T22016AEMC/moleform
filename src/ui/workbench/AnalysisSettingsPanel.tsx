@@ -65,7 +65,7 @@ export function AnalysisSettingsPanel({ settings: s, onChange, formulation }: Pr
             <input id="conversion-input" type="text" inputMode="decimal" value={s.conversionText} onChange={(e) => onChange({ conversionText: e.target.value })} />
             <span className="amount-unit">%</span>
           </div>
-          <small>0–100%，預設 100%。兩類官能基的轉化率依化學計量關係換算；比例掃描也用這個轉化率。</small>
+          <small>0–100%，預設 100%。兩類官能基的轉化率依化學計量關係換算；配比掃描也用這個轉化率。</small>
         </div>
         <div className="form-row-inline">
           <label htmlFor="cure-temp-input">硬化溫度</label>
@@ -76,7 +76,7 @@ export function AnalysisSettingsPanel({ settings: s, onChange, formulation }: Pr
           <small>{CURE_TEMP_HINT}</small>
         </div>
         <div className="form-row-inline">
-          <label htmlFor="scan-property">比例掃描的目標物性與方向</label>
+          <label htmlFor="scan-property">配比掃描的目標物性與方向</label>
           <select id="scan-property" value={s.scanOptionIndex} onChange={(e) => onChange({ scanOptionIndex: Number(e.target.value) })}>
             {SCAN_OPTIONS.map((o, i) => (
               <option key={o.label} value={i}>
@@ -189,7 +189,7 @@ export function AnalysisSettingsPanel({ settings: s, onChange, formulation }: Pr
         {polymers.length > 0 && (
           <details>
             <summary>使用者輸入（Mark–Houwink 的 K 與 a、含 B 項、濃溶液）</summary>
-            <small>本引擎不內建任何 K、a：請由使用者輸入並附來源、溫度與溶劑（K、a 依溶劑與溫度而定）。沒有輸入時顯示「資料不足」。</small>
+            <small>本程式不內建任何 K、a：請由使用者輸入並附來源、溫度與溶劑（K、a 依溶劑與溫度而定）。沒有輸入時為缺值。</small>
             <div className="form-row-inline">
               <input aria-label="K（cm³/g，M 以 g/mol 計）" type="text" inputMode="decimal" placeholder="K" value={s.viscosityFields.mhK} onChange={(e) => setFields({ mhK: e.target.value })} />
               <input aria-label="a" type="text" inputMode="decimal" placeholder="a" value={s.viscosityFields.mhA} onChange={(e) => setFields({ mhA: e.target.value })} />

@@ -28,13 +28,15 @@ interface Props {
   formulation: Formulation;
   /** 目前編輯的是哪一筆已儲存的配方（沒有則為 null） */
   currentId: string | null;
-  onLoad: (formulation: Formulation, id: string | null) => void;
+  onLoad: (formulation: Formulation, id: string | null, analysisSettings?: Record<string, unknown>) => void;
+  /** 目前的分析設定（任務 P8-6：一起存進配方檔） */
+  analysisSettings?: Record<string, unknown>;
   /** 儲存完成後，目前編輯的配方對應到這個 id（內容不變） */
   onSaved: (id: string | null) => void;
   storage?: FormulationStorage;
 }
 
-export function FormulationLibrary({ formulation, currentId, onLoad, onSaved, storage: storageProp }: Props) {
+export function FormulationLibrary({ formulation, currentId, onLoad, onSaved, analysisSettings, storage: storageProp }: Props) {
   const storage = useMemo(() => storageProp ?? createFormulationIndexedDbStorage(), [storageProp]);
   const [items, setItems] = useState<SavedFormulation[]>([]);
   const [storageOk, setStorageOk] = useState(true);
@@ -73,7 +75,7 @@ export function FormulationLibrary({ formulation, currentId, onLoad, onSaved, st
   );
 
   async function save(asNew: boolean) {
-    const result = asNew ? saveFormulationAs(itemsRef.current, formulation) : saveFormulation(itemsRef.current, formulation, currentId ?? undefined);
+    const result = asNew ? saveFormulationAs(itemsRef.current, formulation, undefined, analysisSettings) : saveFormulation(itemsRef.current, formulation, currentId ?? undefined, undefined, analysisSettings);
     if (!result.ok) {
       setMessage({ kind: 'error', text: result.error === '請輸入名稱' ? '請先在上方輸入配方名稱' : result.error });
       return;
@@ -193,7 +195,7 @@ export function FormulationLibrary({ formulation, currentId, onLoad, onSaved, st
                     </small>
                   </div>
                   <div className="library-row-actions">
-                    <button type="button" onClick={() => onLoad(item.formulation, item.id)}>載入</button>
+                    <button type="button" onClick={() => onLoad(item.formulation, item.id, item.analysisSettings)}>載入</button>
                     <button type="button" onClick={() => { setRenaming({ id: item.id, name: item.name }); setRenameError(''); setConfirmDeleteId(null); }}>改名</button>
                     <button type="button" onClick={() => exportOne(item)}>匯出此配方</button>
                     {confirmDeleteId === item.id ? (

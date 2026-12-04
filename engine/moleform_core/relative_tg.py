@@ -541,7 +541,9 @@ def _ratio_to_moles_per_a(a: Mapping[str, Any], b: Mapping[str, Any]) -> dict[st
 
 
 def relative_tg(inp: Mapping[str, Any], rows: Sequence[PackingKRow] | None = None) -> dict[str, Any]:
-    """對應 relativeTg：簡易 Tg 相對估算（結構輸入）。A、B 各為組成清單（均聚物只有一項）。"""
+    """對應 relativeTg：簡易 Tg 相對估算（結構輸入）。A、B 各為組成清單（均聚物只有一項）。
+    preferReferenceA = True（任務 P8-6，使用者 2026-12-04 決定，D61 補註）：B 雖是 k／Tg 表內材料，仍以使用者選的 A 估算，不直接回表內 Tg。
+    公式、Vm 順序（B 的 k 照舊由表查）都不變；沒帶這個欄位時行為與之前相同。"""
     rows = load_packing_k_rows() if rows is None else rows
     tg_a_user: float | None = None
     if inp.get("tgA") is not None:
@@ -630,7 +632,7 @@ def relative_tg(inp: Mapping[str, Any], rows: Sequence[PackingKRow] | None = Non
         tg_b = {"status": "notApplicable", "message": RELATIVE_TG_SMALL_MOLECULE}
         if a["kind"] == "polymer":
             notes.append("A 是重複單元、B 是小分子：單位基準不同，只顯示各自的 FFV，不計算 Δf")
-    elif b_row is not None:
+    elif b_row is not None and inp.get("preferReferenceA") is not True:
         t = table_tg_of(b_row)
         if t["status"] == "ok":
             tg_b = {

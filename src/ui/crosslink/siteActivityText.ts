@@ -1,7 +1,7 @@
 // 成分詳細彈窗「位點活性」表的固定文字（任務 P7-5，PLAN 7.3、7.3a；D38、D66）。獨立成檔，讓測試不必載入 React 元件。
 // 這裡只放文字；所有數值與排序由 Python 引擎（`/crosslink/site-activity`）算出，介面不計算任何化學量。
 
-export const SITE_SECTION_TITLE = '位點活性';
+export const SITE_SECTION_TITLE = '反應位點活性（pKa 與位阻）';
 
 /** 兩個排序分開顯示，不合成單一分數 */
 export const SITE_TWO_RANKINGS_NOTE = '電子效應與空間位阻是兩個分開的排序，不合成單一分數；各自只在同一成分、同一官能基類別的位點之間比較（參考趨勢）。';
@@ -14,8 +14,8 @@ export const SITE_STERIC_NOTE =
 
 export const SITE_POLYMER_NOTE = '聚合物以重複單元片段計算（連接點換成甲基，端基不計）。';
 
-export const SITE_NEEDS_RESULT_TEXT = '交聯分析完成後顯示（需要桌面版與引擎）。';
-export const SITE_NO_SITES_TEXT = '第 0 層沒有命中這個成分的反應位點。';
+export const SITE_NEEDS_RESULT_TEXT = '反應判定完成後顯示（需要桌面版的計算程式）。';
+export const SITE_NO_SITES_TEXT = '這個成分沒有參與反應的位點。';
 export const SITE_NOT_RANKED_TEXT = '不排序';
 export const SITE_NO_PKA_TEXT = '無 pKa 類別';
 

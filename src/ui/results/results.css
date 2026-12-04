@@ -1,7 +1,8 @@
 /* 結果頁的條列式（任務 P8-5）：一項一列，名稱、數值、單位、狀態固定位置，靠左對齊 */
 .result-list { list-style: none; margin: var(--space-gap-sm) 0; padding: 0; }
 .result-item { padding: var(--space-gap-sm) 0; border-bottom: 1px solid var(--color-border-row); }
-.result-line { display: grid; grid-template-columns: minmax(12rem, 2fr) minmax(6rem, 1fr) minmax(4rem, 0.8fr) minmax(5rem, 0.8fr); gap: var(--space-gap-sm); align-items: baseline; }
+.result-line { display: grid; grid-template-columns: minmax(14rem, 2.2fr) minmax(10rem, 1.6fr) minmax(5rem, 0.6fr); gap: var(--space-gap-sm); align-items: baseline; }
+.result-range { color: var(--color-text-muted); font-size: var(--font-size-small); }
 .result-name { font-weight: 600; }
 .result-val { font-variant-numeric: tabular-nums; }
 .result-item.is-missing .result-val { color: var(--color-text-muted); }
@@ -41,3 +42,28 @@
 .recipe-page .card h2 { margin-bottom: var(--space-gap-sm); }
 .ref-fields { display: grid; gap: var(--space-gap-sm); width: 100%; }
 .library-item > .structure-image, .library-item > .structure-placeholder { flex: 0 0 auto; }
+
+/* 八類（任務 P8-6） */
+.result-category h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-gap); }
+.category-missing { font-size: var(--font-size-small); font-weight: normal; color: var(--color-error); }
+.category-note { margin: 0 0 var(--space-gap-sm); color: var(--color-text-muted); font-size: var(--font-size-small); }
+.result-subsection + .result-subsection { margin-top: var(--space-gap-lg); }
+.result-segment { margin-top: var(--space-gap-lg); padding-top: var(--space-gap-sm); border-top: 2px solid var(--color-border-row); }
+.result-segment > h3 { margin-top: 0; }
+.result-segment h4 { margin: var(--space-gap) 0 0; font-size: 1rem; }
+.result-plain { margin: var(--space-gap-sm) 0; }
+
+/* 反應位置：以成分分組（任務 P8-6） */
+.reaction-component { margin: var(--space-gap) 0; padding: var(--space-gap); border: 1px solid var(--color-border); border-radius: var(--radius-panel); }
+.reaction-component h4 { margin: 0 0 var(--space-gap-sm); }
+.reaction-units { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+
+/* 共聚物縮圖：所有單元並列並標比例（任務 P8-6） */
+.copolymer-thumb { display: inline-flex; align-items: flex-end; gap: 2px; padding: 2px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); }
+.copolymer-thumb figure { margin: 0; text-align: center; }
+.copolymer-thumb figcaption { font-size: 0.7rem; color: var(--color-text-muted); line-height: 1.1; }
+
+/* 字體縮放（任務 P8-6） */
+.zoom-control { display: inline-flex; align-items: center; gap: 4px; }
+.zoom-control button { min-width: 2.2rem; padding: 0.2rem 0.5rem; }
+.zoom-control output { min-width: 3.2rem; text-align: center; font-variant-numeric: tabular-nums; }

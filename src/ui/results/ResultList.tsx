@@ -1,6 +1,8 @@
-// 結果頁的條列式顯示（任務 P8-5，PLAN 8A.3 第 13 項）：一個物性一列（名稱、數值、單位、狀態），來源與說明放在可展開處。
-// 缺值的列照樣列出，原因寫在名稱下一行。只負責排版，不計算。
+// 結果頁的條列式顯示（任務 P8-5，PLAN 8A.3 第 13 項；任務 P8-6 改為詞表的狀態）：一項一列（名稱、數值含單位、狀態），來源與說明放在可展開處。
+// 缺值的列照樣列出，名稱下一行用白話寫缺什麼、怎麼補（原文放「來源與說明」）。狀態只用詞表的七個詞。只負責排版，不計算。
 import type { ReactNode } from 'react';
+import { useReportMissing } from './Category';
+import { plainText, STATUS_MEANING, statusWord } from './vocabulary';
 import './results.css';
 
 export interface ResultItem {
@@ -9,8 +11,10 @@ export interface ResultItem {
   /** 數字依 digits 格式化；文字原樣顯示；null＝缺值（顯示「—」） */
   value: number | string | null;
   unit?: string;
-  /** 狀態（例如 predicted、missing、直接計算、理論估算、參考趨勢） */
+  /** 狀態：詞表的詞，或引擎／舊卡片的字樣（顯示時一律換成詞表的七個詞，見 vocabulary.ts） */
   status?: string;
+  /** 範圍（例如「2.99～3.01」）；數值後面括號顯示 */
+  range?: string;
   /** 缺值或需要提醒時的原因（名稱下一行） */
   reason?: string;
   /** 來源、模型、說明（可展開）；空字串與 null 略過 */
@@ -33,17 +37,28 @@ export function ResultList({ items, label, format = defaultFormat, children }: {
 
 /** 一列（也可直接放進 <ul className="result-list">） */
 export function ResultItemRow({ item: it, format = defaultFormat }: { item: ResultItem; format?: (v: number) => string }) {
-  const details = (it.details ?? []).filter((d): d is string => typeof d === 'string' && d.trim() !== '');
   const missing = it.value === null;
+  const word = statusWord(it.status, missing, it.reason);
+  const reason = it.reason ? plainText(it.reason) : '';
+  const details = [
+    `狀態：${word}（${STATUS_MEANING[word]}）`,
+    ...(it.reason && reason !== it.reason ? [`完整說明：${it.reason}`] : []),
+    ...(it.details ?? []),
+  ].filter((d): d is string => typeof d === 'string' && d.trim() !== '');
+  useReportMissing(word === '缺值');
+  const valueText = missing ? '—' : typeof it.value === 'number' ? format(it.value) : it.value;
   return (
-    <li className={`result-item${missing ? ' is-missing' : ''}`}>
+    <li className={`result-item${missing ? ' is-missing' : ''}`} data-status={word}>
       <div className="result-line">
         <span className="result-name">{it.label}</span>
-        <span className="result-val">{missing ? '—' : typeof it.value === 'number' ? format(it.value) : it.value}</span>
-        <span className="result-unit">{it.unit ?? ''}</span>
-        <span className="result-status">{it.status ?? ''}</span>
+        <span className="result-val">
+          {valueText}
+          {!missing && it.unit ? <span className="result-unit"> {it.unit}</span> : null}
+          {it.range ? <span className="result-range">（範圍 {it.range}{it.unit && !missing ? ` ${it.unit}` : ''}）</span> : null}
+        </span>
+        <span className="result-status">{word}</span>
       </div>
-      {it.reason && <p className="result-reason">{it.reason}</p>}
+      {reason && <p className="result-reason">{reason}</p>}
       {details.length > 0 && (
         <details className="result-more">
           <summary>來源與說明</summary>

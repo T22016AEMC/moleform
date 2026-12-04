@@ -31,9 +31,10 @@ import { NAME_MAX, NOTES_MAX, summaryText, type Compound } from '../../core/libr
 import { validateInput } from '../../worker/client';
 import { specFromEdit, editFromSpec, hasMolecularWeightText, polymerLabel, setupFromEdit, type PolymerEdit } from '../polymer/model';
 import { drawSource } from '../workbench/model';
-import { StructureImage } from '../workbench/StructureImage';
+import { ComponentThumb, type ThumbUnit } from '../workbench/StructureImage';
 import { downloadText } from '../download';
 import { LIBRARY_CHANGED_EVENT } from '../workbench/libraryBridge';
+import { AddComponentDialog } from '../workbench/AddComponentDialog';
 import { createIndexedDbStorage, STORAGE_FAILED_MESSAGE, type LibraryStorage } from './storage';
 import './library.css';
 
@@ -65,7 +66,16 @@ interface Editing {
 }
 
 /** 資料庫清單上的聚合物說明（任務 P8-5）：已填分子量 → 既有說明；沒填 → 單元數與「加回配方時再填」 */
-export function compoundPolymerText(compound: Compound): string | null {
+export /** 共聚物縮圖的單元與比例（任務 P8-6）：所有單元，不只第一種；均聚物與小分子回傳 null */
+function compoundThumbUnits(compound: Compound): ThumbUnit[] | null {
+  const spec = compound.polymer ?? compound.polymerSetup;
+  const units = spec?.units ?? [];
+  if (units.length < 2) return null;
+  const basis = (spec?.fractionBasis ?? 'mol') === 'mol' ? 'mol%' : 'wt%';
+  return units.map((u) => ({ smiles: u.smiles, ratioText: `${Number(u.fraction.toFixed(2))} ${basis}` }));
+}
+
+function compoundPolymerText(compound: Compound): string | null {
   if (compound.polymer) return polymerLabel(compound.polymer);
   if (!compound.canonicalSmiles.includes('*')) return null;
   const n = compound.polymerSetup?.units?.length ?? 1;
@@ -87,6 +97,8 @@ export function CompoundLibrary({ onAddToFormulation, storage: storageProp }: Pr
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('updated');
   const [message, setMessage] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
+  // 「＋新增結構」視窗（任務 P8-6 補充）
+  const [adding, setAdding] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [editError, setEditError] = useState('');
@@ -250,8 +262,23 @@ export function CompoundLibrary({ onAddToFormulation, storage: storageProp }: Pr
 
   return (
     <section className="card compound-library" aria-labelledby="library-title">
-      <h2 id="library-title">資料庫</h2>
-      <p>化合物、聚合物與共聚物。要新增：在配方頁的「＋加入成分」或成分詳細視窗按「存進資料庫」。</p>
+      <div className="library-head">
+        <h2 id="library-title">資料庫</h2>
+        <button type="button" className="library-add-button" onClick={() => setAdding(true)}>
+          ＋新增結構
+        </button>
+      </div>
+      <p>化合物、聚合物與共聚物。新增有兩個入口：這裡的「＋新增結構」（畫好或貼上結構後直接存進資料庫，不加入配方），或配方頁的「＋加入成分」與成分詳細視窗裡的「存進資料庫」。</p>
+      {adding && (
+        <AddComponentDialog
+          area="solid"
+          existingCount={0}
+          purpose="library"
+          onAdd={() => undefined}
+          onClose={() => setAdding(false)}
+          onSaved={(name) => setMessage({ kind: 'info', text: `已存進資料庫：「${name}」` })}
+        />
+      )}
       <p className="library-warning">
         資料只存在這台電腦的這個瀏覽器。清除瀏覽器資料、換電腦或換瀏覽器都會看不到，請定期匯出備份。
       </p>
@@ -342,7 +369,7 @@ export function CompoundLibrary({ onAddToFormulation, storage: storageProp }: Pr
                 </div>
               ) : (
                 <>
-                  <StructureImage label={`${compound.name} 的結構`} source={drawSource(compound)} width={96} height={64} polymer={compound.canonicalSmiles.includes('*')} />
+                  <ComponentThumb label={`${compound.name} 的結構`} source={drawSource(compound)} units={compoundThumbUnits(compound)} width={96} height={64} polymer={compound.canonicalSmiles.includes('*')} />
                   <div className="library-item-main">
                     <strong className="library-name">{compound.name}</strong>
                     {compoundPolymerText(compound) && (

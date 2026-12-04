@@ -185,3 +185,6 @@
 @media (max-width: 600px) {
   .modal-form-row, .modal-preview { grid-template-columns: 1fr; }
 }
+/* 共聚物縮圖（任務 P8-6）：所有單元並列並標比例，按鈕依內容放大，不裁掉比例文字 */
+.thumb-button:has(.copolymer-thumb) { width: auto; height: auto; padding: 0; }
+.thumb-button .copolymer-thumb { border: none; }

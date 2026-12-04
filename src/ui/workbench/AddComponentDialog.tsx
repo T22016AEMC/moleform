@@ -29,11 +29,14 @@ import {
   drawSource,
   initialForm,
   isPolymerSmiles,
+  libraryInputFromRow,
+  librarySaveProblem,
   rowFromCandidate,
   type AddForm,
   type Candidate,
 } from './model';
 import { StructureImage } from './StructureImage';
+import { saveCompoundToLibrary } from './libraryBridge';
 
 type Method = 'smiles' | 'library' | 'ketcher' | 'file' | 'solvent';
 const METHODS: [Method, string][] = [
@@ -54,11 +57,19 @@ interface Props {
   onClose: () => void;
   /** 從資料庫按「加入配方」時預先選好的那一筆（任務 P8-5） */
   initialCompound?: Compound;
+  /**
+   * 用途（任務 P8-6 補充）：formulation＝加入配方（預設）；library＝從資料庫頁「＋新增結構」開啟，
+   * 輸入方式與聚合物、共聚物設定相同，最後按「存進資料庫」，不加入配方。名稱必填，分子量可留空。
+   */
+  purpose?: 'formulation' | 'library';
+  /** library 用途存好之後（名稱） */
+  onSaved?: (name: string) => void;
 }
 
 const firstError = (v: StructureValidation) => v.problems.find((p) => p.level === 'error')?.message ?? '這不是可用的結構，無法加入';
 
-export function AddComponentDialog({ area, existingCount, onAdd, onClose, initialCompound }: Props) {
+export function AddComponentDialog({ area, existingCount, onAdd, onClose, initialCompound, purpose = 'formulation', onSaved }: Props) {
+  const forLibrary = purpose === 'library';
   const categories: readonly string[] = area === 'solid' ? SOLID_CATEGORIES : LIQUID_CATEGORIES;
   const defaultCategory = area === 'solid' ? 'Small Molecule' : 'Solvent';
   const [method, setMethod] = useState<Method>(initialCompound ? 'library' : 'smiles');
@@ -185,7 +196,9 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose, initia
     templatePending.current = null;
     setForm((f) => {
       const fresh = initialForm(candidate, existingCount, f.category);
-      return { ...f, name: nameTouched && !candidate?.name ? f.name : fresh.name, polymerEdit: pending && pending.key === candidateKey ? pending.edit : fresh.polymerEdit };
+      // 存進資料庫：名稱必填，不給「成分 N」這種預設名稱
+      const freshName = forLibrary ? candidate?.name ?? '' : fresh.name;
+      return { ...f, name: nameTouched && !candidate?.name ? f.name : freshName, polymerEdit: pending && pending.key === candidateKey ? pending.edit : fresh.polymerEdit };
     });
     // 只在結構（candidateKey）改變時重設
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -223,13 +236,37 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose, initia
     onClose();
   }
 
+  // ---- 存進資料庫（library 用途）：名稱必填、分子量可留空；同結構已存在時先問 ----
+  const [libDuplicate, setLibDuplicate] = useState<string | null>(null);
+  const [libError, setLibError] = useState('');
+  const [libSaving, setLibSaving] = useState(false);
+  const libRow = candidate ? { name: form.name, canonicalSmiles: candidate.canonicalSmiles, molfile: candidate.molfile, polymerEdit: polymer ? form.polymerEdit : undefined } : null;
+  const libProblem = libRow ? librarySaveProblem(libRow) : '還沒有可存的結構';
+  async function saveToLibrary(force = false) {
+    if (!libRow || libProblem) return;
+    setLibSaving(true);
+    try {
+      const outcome = await saveCompoundToLibrary(libraryInputFromRow({ ...libRow, name: libRow.name.trim() }), { force });
+      if (outcome.kind === 'duplicate') {
+        setLibDuplicate(outcome.names);
+        return;
+      }
+      if (outcome.kind === 'saved') {
+        onSaved?.(outcome.name);
+        onClose();
+      } else setLibError(outcome.message);
+    } finally {
+      setLibSaving(false);
+    }
+  }
+
   const previewValidation = method === 'smiles' ? smilesView.validation : method === 'ketcher' ? ketcher : method === 'file' ? fileView : null;
   const problems = previewValidation?.problems ?? [];
 
   return (
-    <Modal title={`加入成分（${area === 'solid' ? 'Solid' : 'Liquid'}）`} onRequestClose={requestClose}>
+    <Modal title={forLibrary ? '新增結構（存進資料庫）' : `加入成分（${area === 'solid' ? 'Solid' : 'Liquid'}）`} onRequestClose={requestClose}>
       <div className="modal-tabs" role="tablist" aria-label="加入方式">
-        {(area === 'liquid' ? [...METHODS, SOLVENT_METHOD] : METHODS).map(([id, label]) => (
+        {(forLibrary ? METHODS.filter(([id]) => id !== 'library') : area === 'liquid' ? [...METHODS, SOLVENT_METHOD] : METHODS).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={method === id} aria-pressed={method === id} onClick={() => setMethod(id)}>
             {label}
           </button>
@@ -347,7 +384,7 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose, initia
         <div className="modal-section modal-form">
           <div className="modal-form-row">
             <div className="field">
-              <label htmlFor="add-name">名稱</label>
+              <label htmlFor="add-name">{forLibrary ? '名稱（必填）' : '名稱'}</label>
               <input
                 id="add-name"
                 type="text"
@@ -360,19 +397,19 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose, initia
                 }}
               />
             </div>
-            <div className="field">
+            {!forLibrary && <div className="field">
               <label htmlFor="add-category">分類</label>
               <select id="add-category" value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}>
                 {categories.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
-            </div>
+            </div>}
           </div>
 
           {polymer && (
             <div className="polymer-row">
-              <span className="field-label">聚合物（Mw、Mn、DP 擇一；可加單元成為共聚物）</span>
+              <span className="field-label">{forLibrary ? '聚合物（Mw、Mn、DP 可留空，加入配方時再填；可加單元成為共聚物）' : '聚合物（Mw、Mn、DP 擇一；可加單元成為共聚物）'}</span>
               {currentAnalysis?.ok === false && <p className="form-error" role="alert">{currentAnalysis.problem.message}</p>}
               {templateError && <p className="form-error" role="alert">{templateError}</p>}
               <PolymerFields idPrefix="add-polymer" edit={form.polymerEdit} onChange={(polymerEdit) => setForm((f) => ({ ...f, polymerEdit }))} analysis={currentAnalysis} firstSmiles={polymerSmiles} onDrawUnit={draw.request} onApplyTemplate={applyTemplate} />
@@ -382,7 +419,7 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose, initia
         </div>
       )}
 
-      {candidate && <LibrarySavePanel row={{ name: form.name, canonicalSmiles: candidate.canonicalSmiles, molfile: candidate.molfile, polymerEdit: polymer ? form.polymerEdit : undefined }} />}
+      {candidate && !forLibrary && <LibrarySavePanel row={{ name: form.name, canonicalSmiles: candidate.canonicalSmiles, molfile: candidate.molfile, polymerEdit: polymer ? form.polymerEdit : undefined }} />}
 
       {confirmClose && (
         <div className="structure-notice" role="alertdialog" aria-label="放棄修改確認">
@@ -394,8 +431,24 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose, initia
         </div>
       )}
 
+      {forLibrary && candidate && libProblem && <p className="form-warning" role="status">{libProblem}</p>}
+      {forLibrary && libDuplicate && (
+        <div className="structure-notice" role="alertdialog" aria-label="重複結構確認">
+          <p>資料庫已有相同結構：{libDuplicate}。仍要另存一筆嗎？</p>
+          <div className="library-row-actions">
+            <button type="button" onClick={() => { setLibDuplicate(null); void saveToLibrary(true); }}>仍要存</button>
+            <button type="button" className="secondary" onClick={() => setLibDuplicate(null)}>不存</button>
+          </div>
+        </div>
+      )}
+      {forLibrary && libError && <p className="form-error" role="alert">無法存進資料庫：{libError}</p>}
+
       <div className="modal-actions">
-        <button type="button" disabled={!candidate} onClick={submit}>加入配方</button>
+        {forLibrary ? (
+          <button type="button" disabled={!candidate || libProblem !== null || libSaving} onClick={() => void saveToLibrary()}>存進資料庫</button>
+        ) : (
+          <button type="button" disabled={!candidate} onClick={submit}>加入配方</button>
+        )}
         <button type="button" className="secondary" onClick={requestClose}>取消</button>
       </div>
     </Modal>

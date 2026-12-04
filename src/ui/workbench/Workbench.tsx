@@ -33,14 +33,15 @@ import type { FormulationStorage } from '../formulation/storage';
 import { referenceChoice, referenceChoices } from '../../core/data/packingCoefficientKSmiles';
 import '../formulation/formulation.css';
 import { analysisKey, polymerLabel, specFromEdit } from '../polymer/model';
-import { analysisInputKey, analysisStatus, defaultAnalysisSettings, type AnalysisSettings, type AnalysisSnapshot } from '../results/analysis';
+import { analysisInputKey, analysisStatus, defaultAnalysisSettings, settingsForSave, settingsFromSaved, type AnalysisSettings, type AnalysisSnapshot } from '../results/analysis';
 import { ResultsPage } from '../results/ResultsPage';
 import { setLatestCrosslinkResult } from '../crosslink/latestCrosslink';
 import { AddComponentDialog } from './AddComponentDialog';
 import { AnalysisSettingsPanel } from './AnalysisSettingsPanel';
 import { ComponentDetailDialog } from './ComponentDetailDialog';
 import { drawSource, isPolymerSmiles } from './model';
-import { StructureImage } from './StructureImage';
+import { ComponentThumb, type ThumbUnit } from './StructureImage';
+import { previewUnits } from './LibrarySavePanel';
 import './workbench.css';
 
 const THUMB_WIDTH = 96;
@@ -77,6 +78,14 @@ function polymerSummary(row: Row): string {
   const spec = row.polymerEdit ? specFromEdit(row.polymerEdit, row.canonicalSmiles) : null;
   if (!spec) return '尚未設定 Mw／PDI';
   return polymerLabel(spec);
+}
+
+/** 共聚物縮圖的單元與比例（任務 P8-6）；均聚物與小分子回傳 null */
+function thumbUnits(row: Row): ThumbUnit[] | null {
+  const units = previewUnits(row);
+  if (units.length < 2) return null;
+  const basis = (row.polymerEdit?.fractionBasis ?? 'mol') === 'mol' ? 'mol%' : 'wt%';
+  return units.map((u) => ({ smiles: u.smiles, ratioText: u.fractionText.trim() === '' ? '' : `${u.fractionText.trim()} ${basis}` }));
 }
 
 // ---------- 區域（Solid／Liquid） ----------
@@ -186,7 +195,7 @@ function AreaCard({ area, state, setState, issues, units, onAdd, onOpenDetail, d
             return (
               <li key={row.id} id={`field-comp-${row.id}`} className={`component-item comp-row${invalid ? ' has-error' : ''}`}>
                 <button type="button" className="thumb-button" aria-label={`${row.name || '成分'}：開啟成分詳細`} onClick={() => onOpenDetail(row.id)}>
-                  <StructureImage label={`${row.name || '成分'} 的結構`} source={drawSource(row)} width={THUMB_WIDTH} height={THUMB_HEIGHT} polymer={polymer} />
+                  <ComponentThumb label={`${row.name || '成分'} 的結構`} source={drawSource(row)} units={thumbUnits(row)} width={THUMB_WIDTH} height={THUMB_HEIGHT} polymer={polymer} />
                 </button>
                 <div className="comp-main">
                   <div className="comp-title">
@@ -478,8 +487,10 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
   const otherFormulationIssues = issues.filter((i) => i.area === 'formulation' && !i.code.startsWith('TARGET'));
 
   // 載入存檔或開新配方：換了一份配方，之前的分析結果不屬於它 → 結果頁回到「尚未分析」（任務 P8-5）
-  const loadFormulation = useCallback((f: Formulation, id: string | null) => {
+  const loadFormulation = useCallback((f: Formulation, id: string | null, savedSettings?: Record<string, unknown>) => {
     setStateRaw(fromFormulation(f));
+    // 任務 P8-6：分析設定跟著配方檔；舊配方或新配方沒有 → 預設值
+    setSettings(settingsFromSaved(savedSettings));
     setCurrentId(id);
     setDialog(null);
     setSnapshot(null);
@@ -525,7 +536,7 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
           {currentId && <small>目前編輯的是已儲存的配方（按「儲存」會覆蓋它，「另存」會新增一筆）。</small>}
           <details className="workbench-library">
             <summary>我的配方（儲存、另存、載入、匯出入）</summary>
-            <FormulationLibrary formulation={formulation} currentId={currentId} onLoad={loadFormulation} onSaved={setCurrentId} storage={storage} />
+            <FormulationLibrary formulation={formulation} currentId={currentId} onLoad={loadFormulation} onSaved={setCurrentId} analysisSettings={settingsForSave(settings)} storage={storage} />
           </details>
           {hasPolymerRow && (
             <div className="form-row-inline" role="radiogroup" aria-label="聚合物 mol% 基準">
@@ -711,7 +722,7 @@ function PackingFields({ row, onPatch }: { row: Row; onPatch: (patch: Partial<Ro
             <input type="text" inputMode="decimal" aria-label={`${row.name} 參考聚合物 A 的堆積係數 k`} value={ref.packingKText} placeholder="A 的堆積係數 k（0–1）" aria-invalid={refKProblem !== null} onChange={(e) => patchRef({ packingKText: e.target.value })} />
           </>
         )}
-        <small className="auto-note">本成分 Tg 用 Tg_B = Tg_A − Δf／Δα 估算（參考趨勢）；本成分就是所選的 A 且組成沒改時，直接用表內 Tg。書的基團加成只列為對照。A 的 Tg 是錨點，不是本成分的實測值</small>
+        <small className="auto-note">本成分 Tg 用 Tg_B = Tg_A − Δf／Δα，以你選的參考材料 A 估算（估算值，參考趨勢）。只有 A 選的正是本成分（同一列、組成沒改）時才直接用表內 Tg；本成分在表內但 A 選了別的材料時，照所選的 A 估算。A 的 Tg 是錨點，不是本成分的實測值</small>
         {!row.refEdit && <p className="form-warning" role="status">相對 Tg 法需要參考材料 A：請從上面的選單選一個，或選「手動輸入」</p>}
         {tgProblem && <p className="form-error" role="alert">{tgProblem}</p>}
         {refKProblem && <p className="form-error" role="alert">{refKProblem}</p>}

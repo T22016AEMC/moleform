@@ -73,3 +73,6 @@
   font-size: var(--font-size-small);
 }
 .polymer-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap-sm); }.library-edit { grid-column: 1 / -1; }
+/* 「＋新增結構」（任務 P8-6 補充）：放在標題旁，顯眼 */
+.library-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
+.library-add-button { font-size: 1.05rem; padding: 0.5rem 1.4rem; }

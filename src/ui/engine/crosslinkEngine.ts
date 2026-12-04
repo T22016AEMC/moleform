@@ -13,7 +13,7 @@ import { cureTgChoiceFields, packingKFields, userDensityFields } from './propert
 
 export type EngineOutcome<T> = { ok: true; value: T } | { ok: false; error: string };
 
-export const MESSAGE_NO_ENGINE = '需要桌面版與引擎';
+export const MESSAGE_NO_ENGINE = '需要桌面版的計算程式';
 const STATUS_POLL_MS = 300;
 const STATUS_POLL_MAX = 100; // 最多等約 30 秒（引擎啟動通常 1 秒左右）
 
@@ -26,10 +26,10 @@ async function waitForEngine(): Promise<string | null> {
   for (let i = 0; i < STATUS_POLL_MAX; i++) {
     const s = await bridge.status();
     if (s.state === 'ready') return null;
-    if (s.state === 'unavailable') return `引擎無法使用：${s.error ?? '未啟動'}`;
+    if (s.state === 'unavailable') return `計算程式無法使用：${s.error ?? '未啟動'}`;
     await sleep(STATUS_POLL_MS);
   }
-  return '引擎無法使用：啟動逾時';
+  return '計算程式無法使用：啟動逾時';
 }
 
 /** 一次 POST；引擎以 HTTP 400 拒絕時，error 是引擎回報的原因 */
@@ -38,9 +38,12 @@ async function post(path: string, body: Record<string, unknown>): Promise<{ ok: 
   if (why !== null) return { ok: false, error: why, rejected: false };
   const reply = await getBridge()!.call(path, body);
   if (!reply.ok) return { ok: false, error: reply.error, rejected: false };
+  // 任務 P8-6 修正：/crosslink/prepare 對不支援的體系回 HTTP 200、ok = false、supported = false 並附原因（不是呼叫錯誤）；
+  // 之前這裡當成錯誤，畫面只顯示「回應 HTTP 200」而看不到原因
+  if (reply.status === 200 && reply.body.supported === false) return { ok: true, body: reply.body };
   if (reply.status !== 200 || reply.body.ok !== true) {
     const errors = Array.isArray(reply.body.errors) ? reply.body.errors.filter((e): e is string => typeof e === 'string') : [];
-    return { ok: false, error: errors.length > 0 ? errors.join('；') : `引擎回應 HTTP ${reply.status}`, rejected: true };
+    return { ok: false, error: errors.length > 0 ? errors.join('；') : `計算程式回應 HTTP ${reply.status}`, rejected: true };
   }
   return { ok: true, body: reply.body };
 }

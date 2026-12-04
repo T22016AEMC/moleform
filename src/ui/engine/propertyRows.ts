@@ -7,6 +7,10 @@ export interface PropertyRow {
   quantity: EngineQuantity;
   /** missing 或需要補充說明時的原因／備註 */
   reason?: string;
+  /** 數值的來歷（任務 P8-6，結果頁的狀態詞用）：table＝取自 k／Tg 表、user＝使用者輸入、class＝類別預設；沒有＝照 quantity.status */
+  origin?: 'table' | 'user' | 'class';
+  /** 與密度同一來源的莫耳體積（cm³/mol；任務 P8-6，只有成分密度列才有） */
+  vm?: number;
 }
 
 type Obj = Record<string, unknown>;
@@ -49,11 +53,11 @@ export function describeMissing(missing: unknown): string | undefined {
 
 /** 整個請求失敗（引擎錯誤、HTTP 400、橋接拒絕）時的原因 */
 function failure(reply: EngineReply | undefined): string | undefined {
-  if (!reply) return '尚未取得引擎回應';
+  if (!reply) return '尚未取得計算結果';
   if (!reply.ok) return reply.error;
   if (reply.status !== 200 || reply.body.ok !== true) {
     const errors = reply.body.errors;
-    return Array.isArray(errors) && errors.length ? errors.map(String).join('；') : `引擎回應 HTTP ${reply.status}`;
+    return Array.isArray(errors) && errors.length ? errors.map(String).join('；') : `計算程式回應 HTTP ${reply.status}`;
   }
   return undefined;
 }
@@ -67,8 +71,8 @@ function bodyReason(body: Obj, missing?: unknown): string | undefined {
 
 function rowFrom(key: string, label: string, q: unknown, unit: string, reply: EngineReply | undefined, reasonIfMissing: () => string | undefined): PropertyRow {
   const failed = failure(reply);
-  if (failed !== undefined || !isQuantity(q)) return { key, label, quantity: absent(unit), reason: failed ?? '引擎沒有回傳此項' };
-  if (q.status === 'missing' || q.value === null) return { key, label, quantity: q, reason: reasonIfMissing() ?? '引擎沒有說明原因' };
+  if (failed !== undefined || !isQuantity(q)) return { key, label, quantity: absent(unit), reason: failed ?? '計算程式沒有回傳此項' };
+  if (q.status === 'missing' || q.value === null) return { key, label, quantity: q, reason: reasonIfMissing() ?? '計算程式沒有說明原因' };
   return { key, label, quantity: q };
 }
 
@@ -95,7 +99,7 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
       key: 'tg',
       label: 'Tg',
       quantity: { value: null, unit: 'K', source: 'D56', status: 'missing' },
-      reason: '不適用：小分子不計算 Tg，只給 Tm（Tb／Tf 見下）（D56）',
+      reason: '不適用：小分子不計算 Tg，熔點與沸點見下（D56）',
     });
   }
 
@@ -309,7 +313,7 @@ function usedDensityRow(reply: EngineReply | undefined): PropertyRow {
   const failed = failure(reply);
   if (failed !== undefined) return { key: 'density-used', label, quantity: absent('g/cm³'), reason: failed };
   const row = componentDensityRows(bodyOf(reply), 'density-used-')[0];
-  if (!row) return { key: 'density-used', label, quantity: absent('g/cm³'), reason: '引擎沒有回傳此項' };
+  if (!row) return { key: 'density-used', label, quantity: absent('g/cm³'), reason: '計算程式沒有回傳此項' };
   return { ...row, key: 'density-used', label, reason: [row.reason, DENSITY_ORDER_NOTE].filter((x): x is string => typeof x === 'string' && x !== '').join('；') };
 }
 
@@ -345,7 +349,7 @@ export function unitKText(units: unknown, side: string): string {
 }
 
 /** 成分 Tg 有值時的說明（白話）：採用哪個來源、用了哪個 A、A 的 Tg、Δf、Δα 來源、警示 */
-function componentTgNote(c: Obj, flags: string): { reason?: string } {
+function componentTgNote(c: Obj, flags: string): { reason?: string; origin?: 'table' } {
   if (c.tgSource === 'table' && isObj(c.tableTg)) {
     const t = c.tableTg;
     const range = typeof t.lowerC === 'number' && t.lowerC !== t.upperC;
@@ -354,7 +358,7 @@ function componentTgNote(c: Obj, flags: string): { reason?: string } {
       range ? `數值欄與混合 Tg 取範圍中點 ${fmtC(t.tgC)}` : '',
       t.structureReview === 'pending' ? '結構對應待使用者審' : '',
     ];
-    return { reason: parts.filter((x) => x !== '').join('；') };
+    return { reason: parts.filter((x) => x !== '').join('；'), origin: 'table' };
   }
   if (c.tgMethod === 'bondiRelativeTg' && isObj(c.relativeTg)) {
     const rt = c.relativeTg;
@@ -410,11 +414,14 @@ export function componentDensityRows(body: Obj, keyPrefix = 'density-'): Propert
       units.length > 1 ? `共聚物：${units.map((u) => `單元 ${String(u.index)}（x = ${typeof u.molFraction === 'number' ? Number(u.molFraction.toPrecision(4)) : '—'}，${typeof u.source === 'string' ? DENSITY_SOURCE_TEXT[u.source] ?? u.source : '—'}）`).join('、')}，按莫耳分率加權 Σx·M ÷ Σx·Vm` : '',
       ...strings(c.densityNotes),
     ].filter((x) => x !== '');
+    const origin = src === 'user' || src === 'given' ? 'user' : src === 'class' ? 'class' : undefined;
     return {
       key: `${keyPrefix}${i}`,
       label,
       quantity: { value, unit: 'g/cm³', source: sourceText, status: 'predicted' },
       ...(notes.length ? { reason: notes.join('；') } : {}),
+      ...(origin ? { origin } : {}),
+      ...(typeof c.vm === 'number' ? { vm: c.vm } : {}),
     };
   });
 }

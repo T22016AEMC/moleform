@@ -180,8 +180,9 @@ def _unit_k_sources(side: Mapping[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def _relative(c: Mapping[str, Any], r: dict[str, Any], a: dict[str, Any], units: list[Mapping[str, Any]]) -> dict[str, Any]:
-    """（2）有參考材料 A：既有 relative_tg；算不出時（4）。"""
+def _relative(c: Mapping[str, Any], r: dict[str, Any], a: dict[str, Any], units: list[Mapping[str, Any]], prefer_a: bool = False) -> dict[str, Any]:
+    """（2）有參考材料 A：既有 relative_tg；算不出時（4）。
+    prefer_a（任務 P8-6，使用者選了「相對 Tg 法」時）：本成分雖是 k／Tg 表內材料，也照使用者選的 A 估算（A 優先）。"""
     a_label = a["name"] or "參考材料 A"
     needs: list[str] = []
     parts: list[str] = []
@@ -229,6 +230,8 @@ def _relative(c: Mapping[str, Any], r: dict[str, Any], a: dict[str, Any], units:
             "referenceIndex": matches[0],
         }
     inp: dict[str, Any] = {"a": {"monomers": [a_monomer]}, "b": b}
+    if prefer_a:
+        inp["preferReferenceA"] = True
     if a["tgC"] is not None:
         inp["tgA"] = {"value": a["tgC"], "unit": "C"}
     out = relative_tg(inp)
@@ -286,13 +289,14 @@ def _simple(r: dict[str, Any]) -> dict[str, Any]:
 
 
 def _relative_choice(c: Mapping[str, Any], r: dict[str, Any], units: list[Mapping[str, Any]], a: dict[str, Any] | None) -> dict[str, Any]:
-    """任務 P8-5「相對 Tg 法」：成分就是所選的 A（從 k／Tg 表選、結構相同、均聚物）→ 表內 Tg；否則呼叫既有的相對 Tg 法；沒選 A → 缺值。"""
+    """任務 P8-5「相對 Tg 法」：成分就是所選的 A（從 k／Tg 表選、結構相同、均聚物）→ 表內 Tg；否則呼叫既有的相對 Tg 法；沒選 A → 缺值。
+    任務 P8-6（使用者 2026-12-04 決定）：使用者選的 A 優先——成分本身在 k／Tg 表內但 A 選了別的材料時，用所選的 A 以相對 Tg 法計算，不回表內 Tg。"""
     if a is None:
         return _missing(r, NEED_A_CHOICE, [NEED_A_SMILES, NEED_A_TG])
     if len(units) == 1 and a["mode"] == "table" and a["row"] is not None and a["smiles"] is not None:
         if _canonical_no_maps(a["smiles"]) == _canonical_no_maps(units[0]["smiles"]):
             return _table_result(r, a["row"], a["smilesRow"])
-    return _relative(c, r, a, units)
+    return _relative(c, r, a, units, prefer_a=True)
 
 
 def resolve_component_tg(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:

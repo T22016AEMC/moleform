@@ -2,7 +2,7 @@
 // 計算由 Python 引擎完成（`/crosslink/site-activity`，經桌面橋接，沿用 I05 的做法）；這裡只送請求、顯示結果，不計算任何化學量。
 // 兩個排序分開顯示、不合成單一分數：電子效應（pKa，附 σ 明細）與空間位阻（3D 相對可及表面積，幾何描述量、非文獻公式）。缺值顯示原因，不填數字。
 import { useMemo } from 'react';
-import { UnifiedNote } from '../components/UnifiedNote';
+import { plainText } from '../results/vocabulary';
 import { computeSiteActivityViaEngine, siteActivityBody, type SiteActivityData, type SiteRank, type SiteRow } from '../engine/crosslinkEngine';
 import { useEngineCall } from './Layer1Cards';
 import { useLatestCrosslinkResult } from './latestCrosslink';
@@ -34,19 +34,32 @@ function siteItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
   );
   return {
     key: String(i),
-    label: `${r.groupName}（${where}）`,
-    value: hasPka ? fixed(p.quantity.value as number, 2) : p.applicable ? null : SITE_NO_PKA_TEXT,
-    unit: hasPka ? 'pKa' : '',
-    status: `電子效應排名 ${rankText(r.electronic)}`,
-    ...(p.applicable && !hasPka ? { reason: `pKa 缺值：${p.reason}` } : {}),
+    label: `pKa 估算— ${r.groupName}（${where}）`,
+    value: hasPka ? fixed(p.quantity.value as number, 2) : null,
+    unit: '',
+    status: hasPka ? '估算值' : p.applicable ? 'missing' : '不適用',
+    ...(p.applicable && !hasPka ? { reason: `pKa 缺值：${p.reason}` } : !p.applicable ? { reason: `不適用：${SITE_NO_PKA_TEXT}` } : {}),
     details: [
+      `電子效應排名：${rankText(r.electronic)}`,
       `基團類別：${p.className ?? '—'}`,
       hasPka ? `${SITE_DETAIL_SUMMARY}：${p.equation?.text ?? ''}；${p.equation?.reference ?? ''}；${p.equation?.table ?? ''}` : null,
       ...(hasPka ? (sigma.length ? sigma : ['沒有取代基（Σ = 0）']) : []),
       hasPka ? `Σ = ${p.sigmaSum === null || p.sigmaSum === undefined ? '—' : fixed(p.sigmaSum, 2)}` : null,
-      `相對可及表面積：${r.sasa.status === 'predicted' && r.sasa.relative !== null ? fixed(r.sasa.relative, 2) : `缺值（${r.sasa.reason}）`}`,
-      `位阻排名：${rankText(r.steric)}`,
     ],
+  };
+}
+
+/** 位點暴露程度（相對可及表面積）一列：數值＝0（完全被遮蔽）到 1（完全暴露），位阻排名放說明 */
+function sasaItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
+  const where = `原子 ${r.atoms.map((a) => a + 1).join('、')}${multiUnit && r.unitIndex !== null ? `（單元 ${r.unitIndex + 1}）` : ''}`;
+  const ok = r.sasa.status === 'predicted' && r.sasa.relative !== null;
+  return {
+    key: `sasa-${i}`,
+    label: `位點暴露程度（相對可及表面積）— ${r.groupName}（${where}）`,
+    value: ok ? fixed(r.sasa.relative as number, 2) : null,
+    status: ok ? '估算值' : 'missing',
+    ...(ok ? {} : { reason: r.sasa.reason ?? '算不出' }),
+    details: [`位阻排名：${rankText(r.steric)}（1 ＝ 最暴露）`, '0 ＝ 完全被遮蔽、1 ＝ 完全暴露；3D 構型的幾何描述量'],
   };
 }
 
@@ -60,7 +73,7 @@ export function SiteActivityCard({ componentId, name }: { componentId: string; n
   useReportProgress(`site-${componentId}`, state?.kind === 'working');
   return (
     <div className="site-activity">
-      <h3>{name}</h3>
+      <h4>{name}</h4>
       {body === null && <p role="status">{SITE_NEEDS_RESULT_TEXT}</p>}
       {body !== null && state === null && <p role="status">正在準備…</p>}
       {state?.kind === 'working' && <p role="status">計算中…</p>}
@@ -71,19 +84,29 @@ export function SiteActivityCard({ componentId, name }: { componentId: string; n
       )}
       {state?.kind === 'done' && component && (
         <>
-          {component.status === 'missing' && <p className="crosslink-warn">缺值：{component.reason}</p>}
-          {component.status === 'ok' && component.sites.length === 0 && <p role="status">{component.reason ?? SITE_NO_SITES_TEXT}</p>}
+          {component.status === 'missing' && <p className="crosslink-warn">缺值：{plainText(component.reason ?? '')}</p>}
+          {component.status === 'ok' && component.sites.length === 0 && <p role="status">{plainText(component.reason ?? SITE_NO_SITES_TEXT)}</p>}
           {component.sites.length > 0 && (
-            <ResultList label={`${name} 的位點活性`} items={component.sites.map((r, i) => siteItem(r, i, new Set(component.sites.map((x) => x.unitIndex)).size > 1))} />
+            <ResultList
+              label={`${name} 的位點活性`}
+              items={component.sites.flatMap((r, i) => {
+                const multi = new Set(component.sites.map((x) => x.unitIndex)).size > 1;
+                return [siteItem(r, i, multi), sasaItem(r, i, multi)];
+              })}
+            />
           )}
-          <p className="crosslink-notes">{SITE_TWO_RANKINGS_NOTE}</p>
-          <p className="crosslink-notes">{SITE_ELECTRONIC_NOTE}</p>
-          <p className="crosslink-notes">{SITE_STERIC_NOTE}</p>
-          {component.isPolymer && <p className="crosslink-notes">{SITE_POLYMER_NOTE}</p>}
-          <p className="crosslink-notes">
-            {state.value.model}：{state.value.electronicTrend}；{state.value.stericTrend}
-          </p>
-          <UnifiedNote />
+          <details className="result-more">
+            <summary>排序方法與限制</summary>
+            <ul>
+              <li>{SITE_TWO_RANKINGS_NOTE}</li>
+              <li>{SITE_ELECTRONIC_NOTE}</li>
+              <li>{SITE_STERIC_NOTE}</li>
+              {component.isPolymer && <li>{SITE_POLYMER_NOTE}</li>}
+              <li>
+                {state.value.model}：{state.value.electronicTrend}；{state.value.stericTrend}
+              </li>
+            </ul>
+          </details>
         </>
       )}
     </div>

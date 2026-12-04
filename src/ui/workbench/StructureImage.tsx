@@ -81,3 +81,28 @@ export function StructureImage({ label, className, ...options }: ImageProps) {
     </div>
   );
 }
+
+/** 共聚物縮圖的一個單元：SMILES 與比例文字（例如「70 mol%」）；比例沒填時為空字串 */
+export interface ThumbUnit {
+  smiles: string;
+  ratioText: string;
+}
+
+/**
+ * 成分縮圖（任務 P8-6）：均聚物與小分子照舊一張圖；共聚物在同一個框內並列所有單元，每個單元下標比例。
+ * 共聚物是一個成分，單元只是它的組成，所以只有一個框、一個名稱。
+ */
+export function ComponentThumb({ label, source, units, width, height, polymer }: { label: string; source: string; units: ThumbUnit[] | null; width: number; height: number; polymer: boolean }) {
+  if (!units || units.length < 2) return <StructureImage label={label} source={source} width={width} height={height} polymer={polymer} />;
+  const w = Math.max(64, Math.round(width / Math.min(units.length, 3)));
+  return (
+    <div className="copolymer-thumb" role="group" aria-label={`${label}（共聚物，${units.length} 個單元：${units.map((u, i) => `單元 ${i + 1} ${u.ratioText || '比例未填'}`).join('、')}）`}>
+      {units.map((u, i) => (
+        <figure key={i}>
+          {u.smiles !== '' ? <StructureImage label={`單元 ${i + 1} 的結構`} source={u.smiles} width={w} height={height} polymer /> : <div className="structure-image structure-image-empty" style={{ width: w, height }} />}
+          <figcaption>{u.ratioText || '—'}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}

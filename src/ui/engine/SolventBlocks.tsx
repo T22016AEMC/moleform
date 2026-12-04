@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { UnifiedNote } from '../components/UnifiedNote';
-import { ResultBlock } from '../workbench/ResultBlock';
+import { SubSection } from '../results/Category';
+import { plainText } from '../results/vocabulary';
 import { bundledSolventOptions } from '../workbench/solvents';
 import { getBridge, type EngineQuantity, type EngineReply, type EngineStatus } from './engineClient';
 import { POLYMER_HSP_MISSING_NOTE } from './propertyRows';
@@ -31,9 +32,9 @@ export function useEngineStatus(): { bridge: ReturnType<typeof getBridge>; statu
 
 /** 引擎無法使用時的說明；可以使用（ready）回傳 null */
 export function unavailable(bridge: ReturnType<typeof getBridge>, status: EngineStatus | null) {
-  if (!bridge) return <p role="status">需要桌面版與引擎</p>;
-  if (status === null || status.state === 'starting') return <p role="status">引擎啟動中…</p>;
-  if (status.state !== 'ready') return <p className="form-error" role="alert">引擎無法使用：{status.error ?? '未啟動'}。其餘功能不受影響。</p>;
+  if (!bridge) return <p role="status">需要桌面版的計算程式</p>;
+  if (status === null || status.state === 'starting') return <p role="status">計算程式啟動中…</p>;
+  if (status.state !== 'ready') return <p className="form-error" role="alert">計算程式無法使用：{status.error ?? '未啟動'}。其餘功能不受影響。</p>;
   return null;
 }
 
@@ -42,7 +43,7 @@ export function replyBody(reply: EngineReply | null): { body: Record<string, unk
   if (!reply.ok) return { body: null, error: reply.error };
   if (reply.status !== 200 || reply.body.ok !== true) {
     const errors = reply.body.errors;
-    return { body: null, error: Array.isArray(errors) ? errors.map(String).join('；') : '引擎回報錯誤' };
+    return { body: null, error: Array.isArray(errors) ? errors.map(String).join('；') : '計算程式回報錯誤' };
   }
   return { body: reply.body, error: null };
 }
@@ -102,26 +103,24 @@ export function LiquidVolumeBlock({ formulation, outcome }: Props) {
   let content;
   const off = unavailable(bridge, status);
   if (off) content = off;
-  else if (planned.request === null) content = <p role="status">{planned.reason}</p>;
+  else if (planned.request === null) content = <p role="status">{plainText(planned.reason ?? "")}</p>;
   else if (error) content = <p className="form-error" role="alert">{error}</p>;
-  else if (busy || body === null) content = <p role="status">引擎計算中…</p>;
+  else if (busy || body === null) content = <p role="status">計算中…</p>;
   else {
     content = (
       <>
-        <p className="result-meta">
-          模型：Liquid 體積百分率（質量 ÷ 密度的體積加成）　<span className="confidence-tag confidence-direct">直接計算</span>
-        </p>
         <ResultList
-          label="Liquid 體積比"
+          label="溶劑體積比例"
           format={(v) => fmt(v)}
           items={rows.map((r, i) => ({
             key: `${r.name}-${i}`,
-            label: `${r.name}：vol%`,
+            label: `溶劑體積比例（vol%）— ${r.name}`,
             value: r.volPct.value,
             unit: '%',
-            status: r.volPct.status,
+            status: r.volPct.value === null ? 'missing' : '換算值',
             ...(r.volPct.value === null && r.volPct.reason ? { reason: r.volPct.reason } : {}),
             details: [
+              '方法：質量 ÷ 密度的體積加成（理想混合，無過量體積）',
               r.density
                 ? `密度 ${fmt(r.density.value)} g/cm³（${r.density.basis === 'user' ? '使用者輸入' : '溶劑資料表'}${r.density.temperatureC === null ? '' : `，${r.density.temperatureC} °C`}；${r.density.source}）`
                 : `密度：${r.densityReason ?? '—'}`,
@@ -129,15 +128,14 @@ export function LiquidVolumeBlock({ formulation, outcome }: Props) {
             ],
           }))}
         />
-        <small>密度取成分上填的值（含從溶劑資料表帶入的），沒有時依結構對應溶劑資料表（最接近 25 °C 的一列，標出溫度）；缺密度的成分會讓 vol% 回報 missing。理想體積加成，無過量體積。</small>
+        <small>密度取成分上填的值（含從溶劑資料表帶入的），沒有時依結構對應溶劑資料表（最接近 25 °C 的一列）；缺密度的溶劑體積比例為缺值。</small>
       </>
     );
   }
   return (
-    <ResultBlock id="liquid-volume" title="Liquid 體積比（vol%）">
+    <SubSection title="溶劑體積比例（vol%）">
       {content}
-      <UnifiedNote />
-    </ResultBlock>
+    </SubSection>
   );
 }
 
@@ -169,6 +167,7 @@ interface SolubilityReply {
 }
 
 const HSP_LABEL = { deltaD: ' δD', deltaP: ' δP', deltaH: ' δH', delta: ' 總 δ' } as const;
+const HSP_NAME = { deltaD: '分散 δD', deltaP: '極性 δP', deltaH: '氫鍵 δH', delta: '總和 δ' } as const;
 
 function polymerSet(q: SolubilityReply['polymer']['quantities']): HspSet {
   return { deltaD: q.deltaD.value, deltaP: q.deltaP.value, deltaH: q.deltaH.value, delta: q.delta.value };
@@ -191,7 +190,7 @@ export function SolubilityBlock({ formulation, outcome, polymerId, choice }: Sol
   const { body, error } = replyBody(reply);
   const r = body as unknown as SolubilityReply | null;
   useReportProgress('solubility', engineBusy(bridge, status, planned.request !== null && (busy || reply === null)));
-  const solventName = choice.kind === 'liquid' ? '配方的 Liquid 成分（混合溶劑）' : (() => {
+  const solventName = choice.kind === 'liquid' ? '配方的溶劑區（混合溶劑）' : (() => {
     const o = choices.find((x) => x.id === choice.id);
     return o ? `單一溶劑：${o.nameZh || o.nameEn}` : '單一溶劑';
   })();
@@ -205,24 +204,24 @@ export function SolubilityBlock({ formulation, outcome, polymerId, choice }: Sol
         <small>
           聚合物成分：{activePolymer ? activePolymer.name || '（未命名）' : '（Solid 區沒有聚合物）'}；溶劑：{solventName}（在配方頁的分析設定修改）
         </small>
-        {activePolymer && (activePolymer.polymer?.units?.length ?? 0) > 1 && <small>共聚物：以第一種單元計算（共聚物的混合 HSP 本版不處理）。</small>}
+        {activePolymer && (activePolymer.polymer?.units?.length ?? 0) > 1 && <small>共聚物：溶解度參數只用第一種單元計算（各單元加權尚未提供）。</small>}
         {planned.request === null ? (
-          <p role="status">{planned.reason}</p>
+          <p role="status">{plainText(planned.reason ?? "")}</p>
         ) : error ? (
           <p className="form-error" role="alert">{error}</p>
         ) : busy || r === null ? (
-          <p role="status">引擎計算中…</p>
+          <p role="status">計算中…</p>
         ) : (
-          <SolubilityResult r={r} />
+          <SolubilityResult r={r} polymerName={activePolymer?.name || '（未命名）'} />
         )}
       </>
     );
   }
   return (
-    <ResultBlock id="solubility" title="溶解性（HSP、Ra、RED、χ）">
+    <SubSection title="溶解性">
       {content}
       <UnifiedNote />
-    </ResultBlock>
+    </SubSection>
   );
 }
 
@@ -230,77 +229,75 @@ function qItem(key: string, label: string, q: Quantity, reason?: string): Result
   return quantityItem(key, label, q, reason && q.value === null ? { reason } : {}) as ResultItem;
 }
 
-function SolubilityResult({ r }: { r: SolubilityReply }) {
+function SolubilityResult({ r, polymerName }: { r: SolubilityReply; polymerName: string }) {
   const poly = polymerSet(r.polymer.quantities);
   const sol: HspSet | null = r.solvent.hsp ?? null;
   const polyReasons = Array.from(new Set(Object.values(r.polymer.reasons)));
+  const mixed = r.solvent.components.length > 1;
+  const solventLabel = mixed ? '混合溶劑' : r.solvent.components[0]?.label ?? '溶劑';
+  const hspText = (set: HspSet | { deltaD: number; deltaP: number; deltaH: number }, keys: readonly ('deltaD' | 'deltaP' | 'deltaH' | 'delta')[]) =>
+    keys.map((k) => `${HSP_LABEL[k].trim()} ${set[k as keyof typeof set] === null || set[k as keyof typeof set] === undefined ? '—' : fmt(set[k as keyof typeof set] as number, 3)}`).join('、');
+  // 名稱下的一行只寫缺什麼、能不能補；缺基團清單與完整原因放「來源與說明」
+  const polyMissing = r.polymer.missing.length ? '書的溶解度參數基團表缺此結構的部分基團，目前沒有可由你補的欄位' : polyReasons.join('；');
+  const polyMissingDetail = [polyReasons.join('；'), r.polymer.missing.length ? `缺基團：${r.polymer.missing.map((m) => m.description).join('；')}` : '', r.polymer.missing.length ? POLYMER_HSP_MISSING_NOTE : ''].filter((x) => x !== '').join('；');
+  const literature = r.tableMatch
+    ? [
+        `文獻 HSP 對照：書的聚合物表「${r.tableMatch.name}」${hspText(r.tableMatch, ['deltaD', 'deltaP', 'deltaH'])} MPa^0.5`,
+        r.bookCenter.ra.value !== null ? `以文獻 HSP 計算的溶解度參數距離（Ra）：${fmt(r.bookCenter.ra.value, 4)} ${r.bookCenter.ra.unit}` : null,
+        r.bookCenter.red.value !== null ? `以文獻 HSP 計算的相對距離（RED）：${fmt(r.bookCenter.red.value, 4)}` : null,
+      ]
+    : [];
   return (
     <>
-      <p className="result-meta">
-        模型：HSP 基團貢獻（Hoftyzer–Van Krevelen）、Hansen Ra／RED、Flory–Huggins χ　<span className="confidence-tag confidence-trend">參考趨勢</span>
-      </p>
       <ResultList
-        label="HSP"
+        label="溶解度參數"
         format={(v) => fmt(v, 3)}
         items={[
           ...(['deltaD', 'deltaP', 'deltaH', 'delta'] as const).map((k) => ({
             key: `poly-${k}`,
-            label: `聚合物（基團貢獻）${HSP_LABEL[k]}`,
+            label: `溶解度參數（HSP）— ${polymerName}：${HSP_NAME[k]}`,
             value: poly[k],
             unit: 'MPa^0.5',
             status: r.polymer.quantities[k].status,
-            details: [r.polymer.quantities[k].source ? `來源：${r.polymer.quantities[k].source}` : null],
+            ...(poly[k] === null && polyMissing !== '' ? { reason: polyMissing } : {}),
+            details: [r.polymer.quantities[k].source ? `來源：${r.polymer.quantities[k].source}` : null, '方法：基團貢獻（Hoftyzer–Van Krevelen）', poly[k] === null ? polyMissingDetail : null, ...(k === 'delta' ? literature : [])],
           })),
           ...(['deltaD', 'deltaP', 'deltaH', 'delta'] as const).map((k) => ({
             key: `sol-${k}`,
-            label: `${r.solvent.components.length > 1 ? '混合溶劑（體積分率加權）' : '溶劑（Hansen 2007，25 °C）'}${HSP_LABEL[k]}`,
+            label: `溶解度參數（HSP）— ${solventLabel}：${HSP_NAME[k]}`,
             value: sol ? sol[k] : null,
             unit: 'MPa^0.5',
-            status: sol ? '文獻' : 'missing',
+            status: sol ? (mixed ? '換算值' : '文獻值') : 'missing',
+            ...(sol ? {} : { reason: r.solvent.reason ?? '溶劑的溶解度參數算不出' }),
+            details: [
+              mixed ? '各溶劑的文獻值按體積分率加權' : '出處：Hansen 溶解度參數手冊（2007），25 °C',
+              mixed && r.solvent.status === 'ok' ? `體積分率：${r.solvent.components.map((c) => `${c.label} ${c.volumeFraction === undefined ? '—' : fmt(c.volumeFraction * 100, 3)}%`).join('、')}` : null,
+            ],
           })),
-          ...(r.tableMatch
-            ? (['deltaD', 'deltaP', 'deltaH'] as const).map((k) => ({
-                key: `book-${k}`,
-                label: `對照：書 Table 7.8 的 ${r.tableMatch!.name} ${HSP_LABEL[k]}`,
-                value: r.tableMatch![k],
-                unit: 'MPa^0.5',
-                status: '文獻',
-              }))
-            : []),
         ]}
       />
-      {polyReasons.length > 0 && <small className="form-warning">聚合物 HSP 缺值：{polyReasons.join('；')}</small>}
-      {r.polymer.missing.length > 0 && <small className="form-warning"> 缺基團：{r.polymer.missing.map((m) => m.description).join('；')}</small>}
-      {r.polymer.missing.length > 0 && <small className="form-warning"> {POLYMER_HSP_MISSING_NOTE}</small>}
-      {r.solvent.status !== 'ok' && <p className="form-error" role="alert">混合溶劑算不出：{r.solvent.reason}</p>}
-      {r.solvent.components.length > 1 && r.solvent.status === 'ok' && (
-        <small>
-          體積分率：{r.solvent.components.map((c) => `${c.label} ${c.volumeFraction === undefined ? '—' : fmt(c.volumeFraction * 100, 3)}%`).join('、')}
-        </small>
-      )}
       <ResultList
-        label="Ra、RED、χ"
+        label="溶解判斷"
         items={[
-          qItem('ra', 'Ra（Hansen 距離）', r.ra, r.reasons.ra),
-          qItem('r0', 'R0（書 Table 7.8）', r.r0, r.reasons.r0),
-          qItem('red', 'RED = Ra / R0', r.red, r.reasons.red),
-          qItem('chi', `Flory–Huggins χ（${fmt(r.temperatureK, 5)} K）`, r.chi, r.reasons.chi),
-          ...(r.tableMatch ? [qItem('book-ra', '對照：Ra（聚合物取書 Table 7.8 的 δ）', r.bookCenter.ra), qItem('book-red', '對照：RED（同上）', r.bookCenter.red)] : []),
+          qItem('ra', '溶解度參數距離（Ra）', r.ra, r.reasons.ra),
+          qItem('r0', '溶解球半徑（R0）', r.r0, r.reasons.r0),
+          { ...qItem('red', '相對距離（RED）', r.red, r.reasons.red), details: ['RED = Ra ÷ R0；小於 1 可溶、大於 1 不易溶', r.red.source ? `來源：${r.red.source}` : null] },
+          qItem('chi', `相互作用參數（χ，${fmt(r.temperatureK - 273.15, 4)} °C）`, r.chi, r.reasons.chi),
         ]}
       />
       <div className="structure-notice" role="status">
         <p>
-          <strong>判斷：{r.judgement.overall}</strong>
+          <strong>判斷：{r.judgement.overall}</strong>（相對距離 RED 小於 1 可溶、大於 1 不易溶）
         </p>
         <ul>
           {r.judgement.parts.map((p) => (
-            <li key={p.basis}>{p.text}</li>
+            <li key={p.basis}>{plainText(p.text)}</li>
           ))}
         </ul>
-        <p>{r.judgement.note}</p>
+        <p>{plainText(r.judgement.note)}</p>
       </div>
       {(r.polymer.warnings ?? []).map((w) => (
-        <small key={w} className="form-warning"> {w}</small>
+        <small key={w} className="form-warning"> {plainText(w)}</small>
       ))}
     </>
   );
