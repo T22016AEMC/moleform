@@ -37,6 +37,9 @@ SOURCE_LABELS = {"table": "k／Tg 表的值", "relativeTg": "相對 Tg 法", "bo
 BOOK_NO_A_LABEL = "書的基團加成（未指定參考材料 A）"
 BOOK_COMPARISON_LABEL = "書的基團加成（對照）"
 HINT_NO_A = "指定參考材料 A 可改用你的相對 Tg 法"
+BOOK_SIMPLE_LABEL = "書的基團加成（簡易）"
+HINT_SIMPLE = "可改用相對 Tg 法並選參考材料 A"
+NEED_A_CHOICE = "相對 Tg 法需要參考材料 A：請在此成分選參考材料 A（從 k／Tg 表選或手動輸入）"
 TABLE_MODEL = "k／Tg 表的值（使用者提供的 k／Tg 表，來源論文待補，待使用者審；組成沒改，不估算）"
 NEED_A_SMILES = "參考聚合物 A 的結構（SMILES）"
 NEED_A_TG = "參考聚合物 A 的 Tg（錨點）"
@@ -169,6 +172,14 @@ def _missing_details(out: Mapping[str, Any]) -> tuple[str, bool]:
     return "；".join(details), any(m.get("what") == "VW" for m in miss)
 
 
+def _unit_k_sources(side: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """相對 Tg 法各單元用的堆積係數 k 與來源（既有函式的輸出，只轉給畫面顯示；任務 P8-5）。"""
+    return [
+        {"label": m.get("label"), "packingK": m.get("packingK"), "packingKSource": m.get("packingKSource"), "vmSource": m.get("vmSource"), "vmLabel": m.get("vmLabel")}
+        for m in side.get("monomers", [])
+    ]
+
+
 def _relative(c: Mapping[str, Any], r: dict[str, Any], a: dict[str, Any], units: list[Mapping[str, Any]]) -> dict[str, Any]:
     """（2）有參考材料 A：既有 relative_tg；算不出時（4）。"""
     a_label = a["name"] or "參考材料 A"
@@ -253,6 +264,8 @@ def _relative(c: Mapping[str, Any], r: dict[str, Any], a: dict[str, Any], units:
             },
             "deltaF": out["deltaF"],
             "tgA": out["tgA"],
+            "aUnits": _unit_k_sources(out["a"]),
+            "bUnits": _unit_k_sources(out["b"]),
             "tgB": tg_b,
             "alphaLabel": tg_b.get("label"),
             "deltaAlpha": tg_b.get("deltaAlphaUsed"),
@@ -264,11 +277,37 @@ def _relative(c: Mapping[str, Any], r: dict[str, Any], a: dict[str, Any], units:
     }
 
 
+def _simple(r: dict[str, Any]) -> dict[str, Any]:
+    """任務 P8-5「簡易」：書的基團加成，結果與既有書的路徑相同（不用 k／Tg 表的 Tg、不用參考材料 A）；缺值時附上改用相對 Tg 法的提示。"""
+    out = {**r, "tgSource": "book", "tgSourceLabel": BOOK_SIMPLE_LABEL}
+    if r.get("status") != "ok":
+        out["hint"] = HINT_SIMPLE
+    return out
+
+
+def _relative_choice(c: Mapping[str, Any], r: dict[str, Any], units: list[Mapping[str, Any]], a: dict[str, Any] | None) -> dict[str, Any]:
+    """任務 P8-5「相對 Tg 法」：成分就是所選的 A（從 k／Tg 表選、結構相同、均聚物）→ 表內 Tg；否則呼叫既有的相對 Tg 法；沒選 A → 缺值。"""
+    if a is None:
+        return _missing(r, NEED_A_CHOICE, [NEED_A_SMILES, NEED_A_TG])
+    if len(units) == 1 and a["mode"] == "table" and a["row"] is not None and a["smiles"] is not None:
+        if _canonical_no_maps(a["smiles"]) == _canonical_no_maps(units[0]["smiles"]):
+            return _table_result(r, a["row"], a["smilesRow"])
+    return _relative(c, r, a, units)
+
+
 def resolve_component_tg(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
-    """`tg_mixing.compute_formulation_tg` 的 polymer_resolver：r 是書的基團加成結果（任何狀態），回傳最後採用的成分 Tg。"""
+    """`tg_mixing.compute_formulation_tg` 的 polymer_resolver：r 是書的基團加成結果（任何狀態），回傳最後採用的成分 Tg。
+
+    成分帶 tgChoice（任務 P8-5，使用者逐成分選）時照選擇走：simple → 書的基團加成；relative → 相對 Tg 法。
+    沒有 tgChoice 的請求維持 P8-4 的順序（下方）。"""
     units = _units(c)
     ref = _ref_of(c)
     a = _reference_a(ref) if ref is not None else None
+    choice = c.get("tgChoice")
+    if choice == "simple":
+        return _simple(r)
+    if choice == "relative":
+        return _relative_choice(c, r, units, a)
     # （1）表內材料且組成沒改
     if len(units) == 1:
         hit = find_table_row_by_smiles(units[0]["smiles"])

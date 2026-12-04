@@ -1,4 +1,5 @@
-// 「成分詳細」彈窗（任務 018，D45）：大的 2D 結構（標出反應原子）、小分子 3D、聚合物的 Mn／DP、用 Ketcher 修改結構、存進化合物庫。
+// 「成分詳細」彈窗（任務 018，D45）：大的 2D 結構（標出反應原子）、小分子 3D、聚合物的 Mn／DP、用 Ketcher 修改結構、存進資料庫。
+// 任務 P8-5：併入原「分子工具」的 canonical SMILES 複製與 MOL／SDF 下載；存進資料庫有預覽、不需分子量；位點活性（計算結果）移到結果頁。
 // 不顯示分子量、官能基數量與當量（D09）；聚合物顯示重複單元片段的 3D（連接處以甲基代替，D05、任務 024）；不使用瀏覽器對話框。
 import { useEffect, useState } from 'react';
 import type { RepeatUnitAnalysis } from '../../core/polymer/types';
@@ -12,13 +13,13 @@ import { UnitDrawPanel } from '../polymer/UnitDrawPanel';
 import { UnitFragment3D } from '../polymer/UnitFragment3D';
 import { useUnitDrawing } from '../polymer/useUnitDrawing';
 import { Conformer3DCard } from '../structure/Conformer3DCard';
-import { saveCompoundToLibrary } from './libraryBridge';
+import { LibrarySavePanel } from './LibrarySavePanel';
+import { StructureExportTools } from './StructureFileTools';
 import { KetcherPane } from './KetcherPane';
 import { Modal } from './Modal';
-import { applyStructureToRow, candidateFromValidation, isPolymerSmiles, libraryInputFromRow } from './model';
+import { applyStructureToRow, candidateFromValidation, isPolymerSmiles } from './model';
 import { StructureImage, useStructureDrawing } from './StructureImage';
-import { usePairedGroups } from '../crosslink/latestCrosslink';
-import { SiteActivityCard } from '../crosslink/SiteActivityCard';
+import { useLatestCrosslinkResult, usePairedGroups } from '../crosslink/latestCrosslink';
 
 interface Props {
   row: Row;
@@ -65,6 +66,7 @@ export function ComponentDetailDialog({ row, area, onChange, onClose }: Props) {
   const source = polymer ? row.canonicalSmiles : molblock || row.canonicalSmiles;
   // 只標這個成分在目前配方中配到對的官能基（P7-1B 修正 2）；編號是 source（Molfile）的原子順序，與下方 3D 畫面相同
   const pairedGroups = usePairedGroups(row.id);
+  const latestResult = useLatestCrosslinkResult();
   const drawing = useStructureDrawing({ source, width: 440, height: 300, mark: true, polymer, groupIds: pairedGroups });
 
   // 共聚物：所有單元並排顯示（第一種單元是成分本身的結構）
@@ -130,19 +132,6 @@ export function ComponentDetailDialog({ row, area, onChange, onClose }: Props) {
     stopEditing();
   }
 
-  // ---- 存進化合物庫 ----
-  const [libraryMessage, setLibraryMessage] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
-  const [duplicate, setDuplicate] = useState<string | null>(null);
-  async function saveToLibrary(force = false) {
-    const outcome = await saveCompoundToLibrary(libraryInputFromRow({ ...row, molfile: molblock || row.molfile }), { force });
-    if (outcome.kind === 'duplicate') {
-      setDuplicate(outcome.names);
-      return;
-    }
-    setDuplicate(null);
-    setLibraryMessage(outcome.kind === 'saved' ? { kind: 'info', text: `已存進化合物庫：「${outcome.name}」` } : { kind: 'error', text: outcome.message });
-  }
-
   return (
     <Modal title={`成分詳細：${row.name || '（未命名）'}`} onRequestClose={requestClose} wide>
       <div className="modal-section">
@@ -180,11 +169,14 @@ export function ComponentDetailDialog({ row, area, onChange, onClose }: Props) {
             <p className="structure-placeholder">{drawing.kind === 'loading' ? '繪製中…' : '無法繪圖'}</p>
           )}
         </div>
+        <StructureExportTools smiles={row.canonicalSmiles} molblock={molblock} />
         {drawing.kind === 'done' && (
           <small>
             {drawing.drawn.marked > 0
-              ? `以強調色標出可參與反應的原子；編號從 1 起算，與下方 3D 畫面的原子編號一致。${polymer ? '聚合物顯示重複單元。' : ''}`
-              : `這個結構沒有已登錄的反應官能基。${polymer ? '聚合物顯示重複單元。' : ''}`}
+              ? `以強調色標出最近一次分析中配到的反應原子；編號從 1 起算，與下方 3D 畫面的原子編號一致。${polymer ? '聚合物顯示重複單元。' : ''}`
+              : latestResult === null
+                ? `按配方頁的「分析」後，這裡會標出配方中配到的反應原子。${polymer ? '聚合物顯示重複單元。' : ''}`
+                : `最近一次分析中，這個成分沒有配到的反應官能基。${polymer ? '聚合物顯示重複單元。' : ''}`}
           </small>
         )}
       </div>
@@ -213,7 +205,6 @@ export function ComponentDetailDialog({ row, area, onChange, onClose }: Props) {
         <Conformer3DCard structure={molblock ? { valid: true, molblock, canonicalSmiles: row.canonicalSmiles } : null} componentId={row.id} />
       )}
 
-      <SiteActivityCard componentId={row.id} />
 
       <div className="modal-section">
         <h3>修改結構</h3>
@@ -245,23 +236,7 @@ export function ComponentDetailDialog({ row, area, onChange, onClose }: Props) {
         </div>
       )}
 
-      <div className="modal-section">
-        <h3>化合物庫</h3>
-        {duplicate !== null ? (
-          <div className="library-duplicate" role="alertdialog" aria-label="重複結構確認">
-            <p>化合物庫已有相同結構：「{duplicate}」。仍要再存一筆嗎？</p>
-            <div className="library-row-actions">
-              <button type="button" onClick={() => void saveToLibrary(true)}>仍要存入</button>
-              <button type="button" className="secondary" onClick={() => setDuplicate(null)}>不存</button>
-            </div>
-          </div>
-        ) : (
-          <button type="button" onClick={() => void saveToLibrary()}>存進化合物庫</button>
-        )}
-        {libraryMessage && (
-          <p className={libraryMessage.kind === 'error' ? 'error' : 'library-message'} role={libraryMessage.kind === 'error' ? 'alert' : 'status'}>{libraryMessage.text}</p>
-        )}
-      </div>
+      <LibrarySavePanel row={{ ...row, molfile: molblock || row.molfile }} />
 
       <div className="modal-actions">
         <button type="button" onClick={requestClose}>完成</button>

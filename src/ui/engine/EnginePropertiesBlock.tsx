@@ -1,12 +1,14 @@
-// 最小「物性」面板（任務 I01）：呼叫桌面版的 Python 引擎，顯示單一聚合物單元／小分子，或配方（混合）的物性。
+// 最小「物性」面板（任務 I01；任務 P8-5 改為按「分析」才計算、條列顯示）：呼叫桌面版的 Python 引擎，顯示單一聚合物單元／小分子，或配方（混合）的物性。
 // 沿用工作台右欄的 ResultBlock 與既有表格樣式；TypeScript 版物性計算不在此呼叫。純網頁沒有引擎：顯示「需要桌面版與引擎」。
 import { useEffect, useMemo, useState } from 'react';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { UnifiedNote } from '../components/UnifiedNote';
 import { ResultBlock } from '../workbench/ResultBlock';
 import { getBridge, type EngineReply, type EngineStatus } from './engineClient';
-import { DEFAULT_RH, MOISTURE_RH, componentDensityRequest, formulationRequests, isCopolymer, isPolymerSmiles, thermalRequests, unitRequests, type EngineRequest } from './propertyRequests';
+import { componentDensityRequest, formulationRequests, isCopolymer, isPolymerSmiles, thermalRequests, unitRequests, type EngineRequest } from './propertyRequests';
 import { DENSITY_ORDER_NOTE, formulationRows, unitRows, type PropertyRow } from './propertyRows';
+import { ResultList, type ResultItem } from '../results/ResultList';
+import { useReportProgress } from '../results/progress';
 
 const FORMULATION = '__formulation__';
 
@@ -21,52 +23,38 @@ async function run(requests: EngineRequest[]): Promise<Record<string, EngineRepl
   return Object.fromEntries(entries);
 }
 
-function PropertyTable({ rows }: { rows: PropertyRow[] }) {
-  return (
-    <div className="table-wrap">
-      <table className="result-table">
-        <thead>
-          <tr>
-            <th scope="col">物性</th>
-            <th scope="col">value</th>
-            <th scope="col">unit</th>
-            <th scope="col">source</th>
-            <th scope="col">status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key}>
-              <th scope="row">{r.label}</th>
-              <td className={`number${r.quantity.value === null ? ' cell-na' : ''}`}>{r.quantity.value === null ? '—' : fmtValue(r.quantity.value)}</td>
-              <td>{r.quantity.unit}</td>
-              <td><small>{r.quantity.source}</small></td>
-              <td>
-                {r.quantity.status}
-                {r.reason && <small> — {r.reason}</small>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+/** 物性列 → 條列（任務 P8-5）：一個物性一列；來源與說明放可展開處 */
+export function propertyItems(rows: PropertyRow[]): ResultItem[] {
+  return rows.map((r) => {
+    const missing = r.quantity.value === null;
+    return {
+      key: r.key,
+      label: r.label,
+      value: r.quantity.value === null ? null : fmtValue(r.quantity.value),
+      unit: r.quantity.unit,
+      status: r.quantity.status,
+      ...(missing && r.reason ? { reason: r.reason } : {}),
+      details: [r.quantity.source && r.quantity.source !== '—' ? `來源：${r.quantity.source}` : null, !missing ? r.reason : null],
+    };
+  });
 }
 
 interface Props {
-  /** 已延遲重算的配方（與換算結果同一份） */
+  /** 分析當下的配方（與換算結果同一份） */
   formulation: Formulation;
   outcome: FormulationOutcome | null;
   /** 成分 id → 每分子質量（小分子）或 Mn（聚合物）；由 formulation/compute 的呼叫端換算 */
   mnById: Readonly<Record<string, number | undefined>>;
+  /** 吸濕性的相對濕度（配方頁的分析設定） */
+  rh: number;
 }
 
-export function EnginePropertiesBlock({ formulation, outcome, mnById }: Props) {
+/** 按「分析」時一次算完配方（混合）與每個成分；「對象」選單只切換顯示，不重新計算（任務 P8-5） */
+export function EnginePropertiesBlock({ formulation, outcome, mnById, rh }: Props) {
   const bridge = getBridge();
   const [status, setStatus] = useState<EngineStatus | null>(null);
   const [target, setTarget] = useState<string>(FORMULATION);
-  const [rows, setRows] = useState<PropertyRow[] | null>(null);
-  const [rh, setRh] = useState<number>(DEFAULT_RH);
+  const [rowsById, setRowsById] = useState<Record<string, PropertyRow[]> | null>(null);
 
   const components = useMemo(() => [...formulation.solid.components, ...formulation.liquid.components], [formulation]);
   const selected = components.find((c) => c.id === target) ?? null;
@@ -80,45 +68,42 @@ export function EnginePropertiesBlock({ formulation, outcome, mnById }: Props) {
     };
   }, [bridge]);
 
-  // 請求內容（含換算後的質量分率、Mn）改變才重算
-  const plan = useMemo(() => {
-    if (selected) {
-      // 任務 P8-3：另送單一成分的 /mixture-density，顯示與配方混合密度同一順序的密度採用值
-      const requests = [...unitRequests(selected), ...thermalRequests(selected, rh), componentDensityRequest(selected)];
-      return { kind: 'unit' as const, requests, polymer: isPolymerSmiles(selected.canonicalSmiles) };
-    }
-    return { kind: 'formulation' as const, req: formulationRequests(formulation, outcome, mnById) };
-  }, [selected, formulation, outcome, mnById, rh]);
-  const planKey = JSON.stringify(plan);
-
   const ready = status?.state === 'ready';
+  useReportProgress('engine-properties', !!bridge && (status === null || status.state === 'starting' || (status.state === 'ready' && rowsById === null)));
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
-    setRows(null);
+    setRowsById(null);
     void (async () => {
-      let result: PropertyRow[];
-      if (plan.kind === 'unit') {
-        result = unitRows(await run(plan.requests), plan.polymer);
-      } else {
-        const { tgMixing, density, dielectric, mixReason } = plan.req;
-        const replies = await run([tgMixing, density, dielectric].filter((r): r is EngineRequest => r !== null));
-        result = formulationRows({
-          tgMixing: replies['/tg/mixing'] ?? { ok: false, error: mixReason ?? '沒有成分' },
-          ...(replies['/mixture-density'] ? { density: replies['/mixture-density'] } : {}),
-          ...(replies['/mixture-dielectric'] ? { dielectric: replies['/mixture-dielectric'] } : {}),
-          mixReason,
-        });
-      }
-      if (!cancelled) setRows(result);
+      const out: Record<string, PropertyRow[]> = {};
+      const req = formulationRequests(formulation, outcome, mnById);
+      const { tgMixing, density, dielectric, mixReason } = req;
+      const jobs: Promise<void>[] = [
+        run([tgMixing, density, dielectric].filter((r): r is EngineRequest => r !== null)).then((replies) => {
+          out[FORMULATION] = formulationRows({
+            tgMixing: replies['/tg/mixing'] ?? { ok: false, error: mixReason ?? '沒有成分' },
+            ...(replies['/mixture-density'] ? { density: replies['/mixture-density'] } : {}),
+            ...(replies['/mixture-dielectric'] ? { dielectric: replies['/mixture-dielectric'] } : {}),
+            mixReason,
+          });
+        }),
+        ...components.map((c) =>
+          run([...unitRequests(c), ...thermalRequests(c, rh), componentDensityRequest(c)]).then((replies) => {
+            out[c.id] = unitRows(replies, isPolymerSmiles(c.canonicalSmiles));
+          }),
+        ),
+      ];
+      await Promise.all(jobs);
+      if (!cancelled) setRowsById(out);
     })();
     return () => {
       cancelled = true;
     };
-    // planKey 代表 plan 的內容
+    // 分析快照（formulation 等）只在按「分析」時改變
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, planKey]);
+  }, [ready, formulation, outcome, mnById, rh]);
 
+  const rows = rowsById ? rowsById[selected ? selected.id : FORMULATION] ?? [] : null;
   let body;
   if (!bridge) body = <p role="status">需要桌面版與引擎</p>;
   else if (status === null || status.state === 'starting') body = <p role="status">引擎啟動中…</p>;
@@ -128,7 +113,7 @@ export function EnginePropertiesBlock({ formulation, outcome, mnById }: Props) {
     body = (
       <>
         <div className="form-row-inline">
-          <label htmlFor="engine-target">對象</label>
+          <label htmlFor="engine-target">顯示對象</label>
           <select id="engine-target" value={selected ? selected.id : FORMULATION} onChange={(e) => setTarget(e.target.value)}>
             <option value={FORMULATION}>配方（混合）</option>
             {components.map((c) => (
@@ -138,21 +123,10 @@ export function EnginePropertiesBlock({ formulation, outcome, mnById }: Props) {
             ))}
           </select>
         </div>
-        {selected && isPolymerSmiles(selected.canonicalSmiles) && (
-          <div className="form-row-inline">
-            <label htmlFor="engine-rh">吸濕性的相對濕度</label>
-            <select id="engine-rh" value={rh} onChange={(e) => setRh(Number(e.target.value))}>
-              {MOISTURE_RH.map((v) => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        {selected && isPolymerSmiles(selected.canonicalSmiles) && <small>吸濕性的相對濕度：{rh}（在配方頁的分析設定修改）</small>}
         {selected && isCopolymer(selected) && <small>共聚物：自由體積與「密度（採用值）」按莫耳分率加權各單元；其餘單一對象物性以第一種單元計算。</small>}
         {!selected && <small>配方混合只混 Solid 區成分（Catalyst/Initiator 與揮發／分解成分不混入）。{DENSITY_ORDER_NOTE}。</small>}
-        {rows === null ? <p role="status">引擎計算中…</p> : <PropertyTable rows={rows} />}
+        {rows === null ? <p role="status">引擎計算中…</p> : <ResultList items={propertyItems(rows)} label="物性" />}
       </>
     );
   }

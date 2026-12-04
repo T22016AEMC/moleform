@@ -27,6 +27,20 @@ export function referenceFields(c: Pick<Component, 'referencePolymer'>): Record<
 }
 
 /**
+ * 成分 Tg 的算法（任務 P8-5）：/tg/mixing 的聚合物成分一律送 tgChoice（沒選＝simple 簡易）。參考材料 A 照舊附上，
+ * 但引擎在簡易模式不使用 A，也不用 k／Tg 表的 Tg。小分子不送（D56：不計 Tg）。
+ */
+export function tgChoiceFields(c: Pick<Component, 'canonicalSmiles' | 'tgChoice' | 'referencePolymer'>): Record<string, unknown> {
+  if (!isPolymerSmiles(c.canonicalSmiles)) return {};
+  return { tgChoice: c.tgChoice === 'relative' ? 'relative' : 'simple', ...referenceFields(c) };
+}
+
+/** 固化預測的 Tg,0（任務 P8-5）：只有選「相對 Tg 法」的成分才送 tgChoice 與 A；簡易＝不送，引擎照既有做法（書的基團加成） */
+export function cureTgChoiceFields(c: Pick<Component, 'canonicalSmiles' | 'tgChoice' | 'referencePolymer'>): Record<string, unknown> {
+  return isPolymerSmiles(c.canonicalSmiles) && c.tgChoice === 'relative' ? { tgChoice: 'relative', ...referenceFields(c) } : {};
+}
+
+/**
  * 成分密度的結構欄位（任務 P8-3）：均聚物／小分子送 smiles；共聚物送 units 與 fractionBasis（不送 smiles，不用第一種單元代表），
  * 引擎按莫耳分率加權各單元的 Vm 與單元質量。
  */
@@ -145,7 +159,7 @@ export function formulationRequests(
         ...(c.polymer ? { polymer: c.polymer } : {}),
         ...(c.volatileFlag ? { volatileFlag: true } : {}),
         ...packingKFields(c),
-        ...referenceFields(c),
+        ...tgChoiceFields(c),
       })),
       wtPct,
       mn,

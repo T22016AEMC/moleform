@@ -9,7 +9,7 @@ import type { ScanOption, ScanResult, ScanSettings } from '../../core/crosslink/
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { averageWeightOf, drawCrosslinkInWorker } from '../../worker/client';
 import { getBridge } from './engineClient';
-import { packingKFields, userDensityFields } from './propertyRequests';
+import { cureTgChoiceFields, packingKFields, userDensityFields } from './propertyRequests';
 
 export type EngineOutcome<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -128,6 +128,7 @@ export function cureBody(
         ...(c.volatileFlag ? { volatileFlag: true } : {}),
         ...userDensityFields(c),
         ...packingKFields(c),
+        ...cureTgChoiceFields(c),
       })),
     },
     wtPct: base.wtPct,
@@ -219,7 +220,14 @@ export interface CureTgInfEnd extends CureTgPoint {
   kCrl: number;
   source: string;
 }
-export type CureTg0 = { status: 'predicted'; tgK: number; tgC: number; model: string; messages: string[] } | { status: 'missing'; reason: string; model: string; messages: string[] };
+/** 任務 P8-5：有成分選了 Tg 算法時，引擎逐成分標出採用的 Tg 來源 */
+export interface CureTgSource {
+  id: string;
+  name: string;
+  label: string;
+  status: string;
+}
+export type CureTg0 = ({ status: 'predicted'; tgK: number; tgC: number; model: string; messages: string[] } | { status: 'missing'; reason: string; model: string; messages: string[] }) & { componentSources?: CureTgSource[] };
 export type CureMCrl = { status: 'predicted'; value: number; unit: string } | { status: 'missing'; reason: string };
 export type CureTgInf =
   | { status: 'predicted'; low: CureTgInfEnd; high: CureTgInfEnd; deltaLowK: number; deltaHighK: number }

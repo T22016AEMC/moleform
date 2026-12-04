@@ -1,7 +1,7 @@
 // 化合物庫的純函式（任務 012）。每個函式回傳新的陣列，不修改傳入的資料，Node 即可測試。
 import { parsePolymerSpec } from '../polymer/convert';
 import type { PolymerSpec } from '../polymer/types';
-import { NAME_MAX, NOTES_MAX, type Compound, type Library } from './types';
+import { NAME_MAX, NOTES_MAX, type Compound, type Library, type PolymerSetup } from './types';
 
 export type Validated<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -30,6 +30,22 @@ export interface NewCompoundInput {
   notes?: string;
   /** 聚合物設定；有值時 canonicalSmiles 必須含連接點 `*` */
   polymer?: PolymerSpec;
+  /** 還沒填分子量的聚合物設定（任務 P8-5）；有 polymer 時忽略 */
+  polymerSetup?: PolymerSetup;
+}
+
+/**
+ * 沒有分子量的聚合物設定（任務 P8-5）：單元、比例與端基用與聚合物設定相同的規則檢查（借一個暫時的 DP 讓既有檢查跑過，檢查完就拿掉）。
+ * 空的設定回傳 undefined（均聚物不需要存任何東西）。
+ */
+export function checkPolymerSetup(setup: PolymerSetup | undefined, smiles: string): Validated<PolymerSetup | undefined> {
+  if (setup === undefined) return { ok: true, value: undefined };
+  if (!smiles.includes('*')) return { ok: false, error: '聚合物的重複單元需要連接點（*）' };
+  const parsed = parsePolymerSpec({ units: setup.units, fractionBasis: setup.fractionBasis, endGroups: setup.endGroups, dpInput: 1 });
+  if (!parsed.ok) return { ok: false, error: parsed.reason };
+  const { units, fractionBasis, endGroups } = parsed.spec;
+  const value: PolymerSetup = { ...(units ? { units } : {}), ...(fractionBasis ? { fractionBasis } : {}), ...(endGroups ? { endGroups } : {}) };
+  return { ok: true, value: Object.keys(value).length > 0 ? value : undefined };
 }
 
 function checkPolymer(polymer: PolymerSpec | undefined, smiles: string): Validated<PolymerSpec | undefined> {
@@ -54,6 +70,8 @@ export function addCompound(
   if (input.canonicalSmiles.trim() === '') return { ok: false, error: '沒有可儲存的結構' };
   const polymer = checkPolymer(input.polymer, input.canonicalSmiles);
   if (!polymer.ok) return polymer;
+  const setup = polymer.value ? ({ ok: true, value: undefined } as const) : checkPolymerSetup(input.polymerSetup, input.canonicalSmiles);
+  if (!setup.ok) return setup;
   if (library.some((c) => c.id === id)) return { ok: false, error: '編號重複' };
   const stamp = now.toISOString();
   const compound: Compound = {
@@ -63,6 +81,7 @@ export function addCompound(
     molfile: input.molfile ?? '',
     notes: notes.value,
     ...(polymer.value ? { polymer: polymer.value } : {}),
+    ...(setup.value ? { polymerSetup: setup.value } : {}),
     createdAt: stamp,
     updatedAt: stamp,
   };
@@ -96,7 +115,16 @@ export function editPolymer(library: Library, id: string, polymer: PolymerSpec, 
   if (!target) return { ok: false, error: '找不到這筆化合物' };
   const checked = checkPolymer(polymer, target.canonicalSmiles);
   if (!checked.ok) return checked;
-  return updateOne(library, id, (c) => ({ ...c, polymer: checked.value, updatedAt: now.toISOString() }));
+  return updateOne(library, id, ({ polymerSetup: _setup, ...c }) => ({ ...c, polymer: checked.value, updatedAt: now.toISOString() }));
+}
+
+/** 把聚合物改成「還沒填分子量」（任務 P8-5）：保留單元、比例與端基，拿掉分子量；只能用在含連接點的化合物 */
+export function editPolymerSetup(library: Library, id: string, setup: PolymerSetup, now: Date = new Date()): Validated<Library> {
+  const target = library.find((c) => c.id === id);
+  if (!target) return { ok: false, error: '找不到這筆化合物' };
+  const checked = checkPolymerSetup(setup, target.canonicalSmiles);
+  if (!checked.ok) return checked;
+  return updateOne(library, id, ({ polymer: _polymer, polymerSetup: _old, ...c }) => ({ ...c, ...(checked.value ? { polymerSetup: checked.value } : {}), updatedAt: now.toISOString() }));
 }
 
 export function removeCompound(library: Library, id: string): Library {
@@ -137,6 +165,7 @@ export function sameCompound(a: Compound, b: Compound): boolean {
     a.polymer?.dpInput === b.polymer?.dpInput &&
     a.polymer?.pdiInput === b.polymer?.pdiInput &&
     JSON.stringify([a.polymer?.units, a.polymer?.fractionBasis, a.polymer?.endGroups]) === JSON.stringify([b.polymer?.units, b.polymer?.fractionBasis, b.polymer?.endGroups]) &&
+    JSON.stringify(a.polymerSetup ?? null) === JSON.stringify(b.polymerSetup ?? null) &&
     a.createdAt === b.createdAt &&
     a.updatedAt === b.updatedAt
   );

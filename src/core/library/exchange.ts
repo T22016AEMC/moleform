@@ -3,7 +3,7 @@
 import { parsePolymerSpec } from '../polymer/convert';
 import type { PolymerSpec } from '../polymer/types';
 import { parseSdf } from '../structure/sdf';
-import { newId, sameCompound, validateName, validateNotes } from './library';
+import { checkPolymerSetup, newId, sameCompound, validateName, validateNotes } from './library';
 import {
   NAME_MAX,
   NOTES_MAX,
@@ -13,6 +13,7 @@ import {
   type ImportSummary,
   type Library,
   type LibraryFile,
+  type PolymerSetup,
 } from './types';
 
 /** 回傳 canonical SMILES；無法解析時回傳 null */
@@ -78,6 +79,14 @@ function parseRow(row: unknown): { ok: true; compound: Compound } | { ok: false;
     if (!r.canonicalSmiles.includes('*')) return { ok: false, reason: '聚合物的重複單元沒有連接點（*）' };
     polymer = parsed.spec;
   }
+  // 還沒填分子量的聚合物設定（任務 P8-5）：與聚合物設定同一套規則；舊檔沒有
+  let polymerSetup: PolymerSetup | undefined;
+  if (r.polymerSetup != null && !polymer) {
+    if (typeof r.polymerSetup !== 'object' || Array.isArray(r.polymerSetup)) return { ok: false, reason: '聚合物設定格式錯誤' };
+    const checked = checkPolymerSetup(r.polymerSetup as PolymerSetup, r.canonicalSmiles);
+    if (!checked.ok) return { ok: false, reason: checked.error };
+    polymerSetup = checked.value;
+  }
   return {
     ok: true,
     compound: {
@@ -87,6 +96,7 @@ function parseRow(row: unknown): { ok: true; compound: Compound } | { ok: false;
       molfile: (r.molfile as string | null | undefined) ?? '',
       notes: notes.value,
       ...(polymer ? { polymer } : {}),
+      ...(polymerSetup ? { polymerSetup } : {}),
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
     },
@@ -125,7 +135,7 @@ export async function importLibraryJson(library: Library, text: string, canonica
     return rejected(library, '這不是有效的 JSON 檔案，未匯入任何資料。');
   }
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    return rejected(library, '檔案格式不是 MoleForm 的化合物庫，未匯入任何資料。');
+    return rejected(library, '檔案格式不是 MoleForm 的資料庫匯出檔，未匯入任何資料。');
   }
   const file = data as Record<string, unknown>;
   if (file.schemaVersion !== SCHEMA_VERSION) {
@@ -194,6 +204,15 @@ ${JSON.stringify({ units: compound.polymer.units, fractionBasis: compound.polyme
 ${JSON.stringify(compound.polymer.endGroups)}
 `);
         if (compound.polymer.pdiInput !== undefined) props.push(`> <MoleForm_PDI>\n${compound.polymer.pdiInput}\n`);
+      } else if (compound.polymerSetup) {
+        // 還沒填分子量的聚合物（任務 P8-5）：另一個類型，只附單元與端基
+        props.push('> <MoleForm_Type>\npolymer-setup\n');
+        if (compound.polymerSetup.units) props.push(`> <MoleForm_Units>
+${JSON.stringify({ units: compound.polymerSetup.units, fractionBasis: compound.polymerSetup.fractionBasis ?? 'mol' })}
+`);
+        if (compound.polymerSetup.endGroups) props.push(`> <MoleForm_EndGroups>
+${JSON.stringify(compound.polymerSetup.endGroups)}
+`);
       }
       return `${lines.join('\n')}\n${props.join('\n')}\n$$$$\n`;
     })
@@ -264,6 +283,24 @@ export async function importLibrarySdf(
       }
       polymer = parsed.spec;
     }
+    // 還沒填分子量的聚合物（任務 P8-5）
+    let polymerSetup: PolymerSetup | undefined;
+    if (record.properties.MoleForm_Type?.trim() === 'polymer-setup') {
+      let setup: unknown;
+      try {
+        const units = record.properties.MoleForm_Units?.trim();
+        const ends = record.properties.MoleForm_EndGroups?.trim();
+        setup = { ...(units ? (JSON.parse(units) as object) : {}), ...(ends ? { endGroups: JSON.parse(ends) as unknown } : {}) };
+      } catch {
+        setup = null;
+      }
+      const parsed = setup && typeof setup === 'object' ? checkPolymerSetup(setup as PolymerSetup, checked.canonicalSmiles) : null;
+      if (!parsed || !parsed.ok) {
+        reasons.add('聚合物設定不合規則（需有連接點，單元與比例要正確）');
+        continue;
+      }
+      polymerSetup = parsed.value;
+    }
     // 重複偵測（含本次檔案中先前已加入的）：名稱與結構都相同 → 略過；結構相同但名稱不同 → 仍新增並列出
     const sameStructure = merged.filter((c) => c.canonicalSmiles === checked.canonicalSmiles);
     if (sameStructure.some((c) => c.name === name)) {
@@ -278,6 +315,7 @@ export async function importLibrarySdf(
       molfile: checked.molfile,
       notes,
       ...(polymer ? { polymer } : {}),
+      ...(polymerSetup ? { polymerSetup } : {}),
       createdAt: stamp,
       updatedAt: stamp,
     });

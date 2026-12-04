@@ -27,6 +27,32 @@ declare global {
   }
 }
 
+/**
+ * 同時送給引擎的請求上限（任務 P8-5）：按「分析」會一次送出所有項目的請求；全部同時送會讓引擎在單一請求的等候時限內來不及回應，
+ * 所以排隊、一次送一個（引擎實際上一次只算一個）。只影響送出的時機，不影響請求內容與計算結果。
+ */
+export const MAX_CONCURRENT_ENGINE_CALLS = 1;
+
+let active = 0;
+const waiting: (() => void)[] = [];
+let limited: { raw: MoleformEngineBridge; bridge: MoleformEngineBridge } | null = null;
+
+async function withSlot<T>(run: () => Promise<T>): Promise<T> {
+  // 有空位就佔用；沒有就排隊，前一個做完時直接把位子交給下一個（不先釋放，避免新請求插隊超過上限）
+  if (active < MAX_CONCURRENT_ENGINE_CALLS) active += 1;
+  else await new Promise<void>((resolve) => waiting.push(resolve));
+  try {
+    return await run();
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else active -= 1;
+  }
+}
+
 export function getBridge(): MoleformEngineBridge | null {
-  return typeof window !== 'undefined' && window.moleformEngine ? window.moleformEngine : null;
+  const raw = typeof window !== 'undefined' && window.moleformEngine ? window.moleformEngine : null;
+  if (!raw) return null;
+  if (limited?.raw !== raw) limited = { raw, bridge: { call: (path, body) => withSlot(() => raw.call(path, body)), status: () => raw.status() } };
+  return limited.bridge;
 }

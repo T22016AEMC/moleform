@@ -1,112 +1,57 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import './theme.css';
 import './base.css';
 import { Header } from './Header';
 import { Footer } from './Footer';
-import type { StructureValidation } from '../core/structure/validate';
-import { StructureInput, type LoadRequest } from './structure/StructureInput';
+import type { Compound } from '../core/library/types';
 import { CompoundLibrary } from './library/CompoundLibrary';
-import { Workbench } from './workbench/Workbench';
-import { Conformer3DCard } from './structure/Conformer3DCard';
-import type { PolymerSpec } from '../core/polymer/types';
-import type { BackboneTemplateRow } from '../core/data/backboneTemplates';
-import { applyBackboneTemplate, drawTargetNumber, editFromSpec, tabLeaveNeedsConfirm } from './polymer/model';
-import { PolymerSettings } from './polymer/PolymerSettings';
-import { UnitFragment3D } from './polymer/UnitFragment3D';
-import { usePolymerInput } from './polymer/usePolymerInput';
-import { useUnitDrawing } from './polymer/useUnitDrawing';
+import { Workbench, type AddRequest, type Page } from './workbench/Workbench';
+import { OptimizePage } from './optimize/OptimizePage';
+import './results/results.css';
 
 // 只有開發模式才載入；正式建置會整段移除，示範資料不會進入 dist。
 const DevPreview = import.meta.env.DEV ? lazy(() => import('./components/DevPreview')) : null;
 
-// 三個分頁（D45）：配方工作台（預設）、分子工具（原「結構」）、化合物庫（原「我的化合物」）
-const TABS = [
-  ['workbench', '配方工作台'],
-  ['tools', '分子工具'],
-  ['library', '化合物庫'],
-] as const;
+// 頂端導覽（任務 P8-5，取代 D45 的三個分頁）：左邊是主流程「配方、結果、優化」，右側以分隔區開「資料庫」。
+// 原「分子工具」併入配方頁的成分新增與編輯，不再是獨立分頁。
+type Tab = Page | 'library';
+const MAIN_TABS: [Page, string][] = [
+  ['recipe', '配方'],
+  ['results', '結果'],
+  ['optimize', '優化'],
+];
 
 export function App() {
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('workbench');
-  const [structure, setStructure] = useState<StructureValidation | null>(null);
-  const [loadRequest, setLoadRequest] = useState<LoadRequest | null>(null);
-  const { context: polymer, setEdit: setPolymerEdit } = usePolymerInput(structure);
-  // 共聚物單元用 Ketcher 畫時借用「分子工具」的 Ketcher（同一時間只有一個，D28）
-  const [mainUnverified, setMainUnverified] = useState(false); // 分子工具的結構畫布有尚未驗證的筆畫
-  const unitDrawing = useUnitDrawing(mainUnverified);
-  const [pendingTab, setPendingTab] = useState<(typeof TABS)[number][0] | null>(null);
-  // 離開分子工具時，單元繪圖有未套用的修改 → 先確認；沒有就直接切換（單元繪圖由下面的 effect 收掉）
-  const requestTab = (next: (typeof TABS)[number][0]) => {
-    if (tabLeaveNeedsConfirm(tab, next, unitDrawing)) setPendingTab(next);
-    else setTab(next);
-  };
-  // 離開「分子工具」就收掉單元繪圖（釋放 Ketcher，避免和配方工作台的彈窗同時有兩個）
-  const closeUnitDrawing = unitDrawing.close;
-  useEffect(() => {
-    if (tab !== 'tools') closeUnitDrawing();
-  }, [tab, closeUnitDrawing]);
-  const loadIntoStructure = useCallback(
-    (input: string, polymerSpec?: PolymerSpec) => {
-      setLoadRequest((prev) => ({ id: (prev?.id ?? 0) + 1, input }));
-      // 載入聚合物時一併還原 Mw／Mn／DP 與 PDI；一般化合物不改動已填的值
-      if (polymerSpec) setPolymerEdit(editFromSpec(polymerSpec));
-      // 結構載入「分子工具」，順便切過去讓使用者看到
-      setTab('tools');
-    },
-    [setPolymerEdit],
-  );
-  // 重複單元片段的 3D（任務 024）：第一種單元是目前的結構，其餘依單元清單順序
-  const fragmentUnits = useMemo(
-    () => [polymer.smiles, ...(polymer.edit.extraUnits ?? []).map((u) => u.smiles.trim()).filter((s) => s !== '' && s.includes('*'))],
-    [polymer.smiles, polymer.edit.extraUnits],
-  );
-  // 骨架範本（任務 023，D51）：結構換成範本的單元，端基換成範本的端基；分子量欄位不動
-  const applyTemplate = useCallback(
-    (row: BackboneTemplateRow) => {
-      setLoadRequest((prev) => ({ id: (prev?.id ?? 0) + 1, input: row.unitSmiles }));
-      setPolymerEdit((edit) => applyBackboneTemplate(edit, row));
-    },
-    [setPolymerEdit],
+  const [tab, setTab] = useState<Tab>('recipe');
+  const [addRequest, setAddRequest] = useState<AddRequest | null>(null);
+  // 資料庫按「加入配方」：切到配方頁，開啟加入成分視窗並預先選好那一筆
+  const addToFormulation = useCallback((compound: Compound, area: 'solid' | 'liquid') => {
+    setAddRequest((prev) => ({ id: (prev?.id ?? 0) + 1, area, compound }));
+    setTab('recipe');
+  }, []);
+  const navButton = (id: Tab, label: string) => (
+    <button key={id} type="button" aria-pressed={tab === id} aria-controls={`panel-${id === 'results' ? 'recipe' : id}`} onClick={() => setTab(id)}>
+      {label}
+    </button>
   );
   return (
-    <main className={tab === 'workbench' ? 'main-wide' : undefined}>
+    <main className={tab === 'library' ? undefined : 'main-wide'}>
       <Header />
-      <div className="tab-cards" aria-label="功能分頁">
-        {TABS.map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={tab === id} aria-controls={`panel-${id}`} onClick={() => requestTab(id)}>
-            {label}
-          </button>
-        ))}
+      <nav className="top-nav" aria-label="功能分頁">
+        {MAIN_TABS.map(([id, label]) => navButton(id, label))}
+        <span className="nav-spacer" aria-hidden="true" />
+        <span className="nav-divider" aria-hidden="true" />
+        {navButton('library', '資料庫')}
+      </nav>
+      {/* 各頁都保持掛載（只是隱藏），切換時不會清除內容；配方與結果兩頁共用同一份配方與分析結果 */}
+      <div id="panel-recipe" hidden={tab !== 'recipe' && tab !== 'results'}>
+        <Workbench page={tab === 'results' ? 'results' : 'recipe'} onNavigate={setTab} addRequest={addRequest} />
       </div>
-      {pendingTab && unitDrawing.target && (
-        <div className="structure-notice" role="alertdialog" aria-label="離開分頁確認">
-          <p>單元 {drawTargetNumber(unitDrawing.target, polymer.edit)} 在 Ketcher 裡有尚未套用的修改，離開會放棄這些修改。確定要離開嗎？</p>
-          <div className="library-row-actions">
-            <button
-              type="button"
-              className="library-danger"
-              onClick={() => {
-                setTab(pendingTab);
-                setPendingTab(null);
-              }}
-            >
-              放棄並離開
-            </button>
-            <button type="button" onClick={() => setPendingTab(null)}>取消</button>
-          </div>
-        </div>
-      )}
-      {/* 各分頁都保持掛載（只是隱藏），切換時不會清除各頁的內容；Ketcher 只在「分子工具」顯示時才載入 */}
-      <div id="panel-workbench" hidden={tab !== 'workbench'}>
-        <Workbench />
-      </div>
-      <div id="panel-tools" hidden={tab !== 'tools'}>
-        <StructureInput onStructureChange={setStructure} loadRequest={loadRequest} active={tab === 'tools' && !unitDrawing.target} onUnverifiedChange={setMainUnverified} />
-        <PolymerSettings context={polymer} onChange={setPolymerEdit} draw={unitDrawing} onApplyTemplate={applyTemplate} />
-        {polymer.hasMark ? <UnitFragment3D units={fragmentUnits} /> : <Conformer3DCard structure={structure} />}
+      <div id="panel-optimize" hidden={tab !== 'optimize'}>
+        <OptimizePage />
       </div>
       <div id="panel-library" hidden={tab !== 'library'}>
-        <CompoundLibrary structure={structure} polymer={polymer} onLoad={loadIntoStructure} />
+        <CompoundLibrary onAddToFormulation={addToFormulation} />
       </div>
       {DevPreview && (
         <Suspense fallback={null}>

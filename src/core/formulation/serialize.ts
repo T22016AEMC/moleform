@@ -58,6 +58,11 @@ function parseComponent(value: unknown, where: string): Component | string {
     if (typeof ref === 'string') return `${where}的參考聚合物 A ${ref}`;
     if (ref) component.referencePolymer = ref;
   }
+  // Tg 算法（任務 P8-5）：選填；舊檔沒有＝簡易。只接受 simple／relative
+  if (value.tgChoice != null) {
+    if (value.tgChoice !== 'simple' && value.tgChoice !== 'relative') return `${where}的 Tg 算法必須是 simple（簡易）或 relative（相對 Tg 法）`;
+    if (value.tgChoice === 'relative') component.tgChoice = 'relative';
+  }
   if (value.polymer != null) {
     const parsed = parsePolymerSpec(value.polymer);
     if (!parsed.ok) return `${where}的${parsed.reason}`;

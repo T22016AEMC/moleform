@@ -32,7 +32,7 @@
 .library-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-gap); }
 .library-item {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto;
   gap: var(--space-gap-lg);
   align-items: start;
   padding: var(--padding-panel);
@@ -72,4 +72,4 @@
   color: var(--color-heading);
   font-size: var(--font-size-small);
 }
-.polymer-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap-sm); }
+.polymer-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap-sm); }.library-edit { grid-column: 1 / -1; }

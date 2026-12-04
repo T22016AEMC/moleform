@@ -1,6 +1,6 @@
 // 本機化合物庫的資料模型（任務 012）。純資料，不含分子量、官能基數量或當量（D09）。
 
-import type { PolymerSpec } from '../polymer/types';
+import type { EndGroups, FractionBasis, PolymerSpec, PolymerUnit } from '../polymer/types';
 
 // 任務 015 新增的 polymer 是選用欄位，沒有它的舊版檔案照舊可讀，所以版本維持 1。
 export const SCHEMA_VERSION = 1;
@@ -23,9 +23,21 @@ export interface Compound {
    * Mn 或 DP 擇一。舊版檔案沒有這個欄位，視為一般化合物。
    */
   polymer?: PolymerSpec;
+  /**
+   * 還沒填分子量的聚合物或共聚物（任務 P8-5）：單元與比例、端基先存，Mw、PDI 等加回配方時再填。
+   * 有 polymer（已填分子量）時不會有這個欄位；共聚物仍是一筆（canonicalSmiles 是第一種單元，units 含所有單元）。舊資料沒有，視為沒有。
+   */
+  polymerSetup?: PolymerSetup;
   /** ISO 時間 */
   createdAt: string;
   updatedAt: string;
+}
+
+/** 聚合物的結構設定（不含分子量）：單元與比例、比例基準、端基；都可省略（均聚物、沒有端基） */
+export interface PolymerSetup {
+  units?: PolymerUnit[];
+  fractionBasis?: FractionBasis;
+  endGroups?: EndGroups;
 }
 
 /** 化合物庫整體格式（匯出檔的內容；schemaVersion 供日後轉換舊資料） */

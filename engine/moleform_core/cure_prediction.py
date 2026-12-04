@@ -176,11 +176,36 @@ def compute_tg0(solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float |
 
     既有混合 Tg 不處理共聚物成分（回報缺值）；這裡改以 `copolymer_component_tg` 取得共聚物成分的 Tg 再混合，
     其餘成分（均聚物、小分子、排除的成分）的處理與既有混合 Tg 完全相同。"""
-    mix = compute_formulation_tg(solid, wt_pct, mn_by_id)
-    cop_ids = {c["id"] for c in solid if _is_copolymer(c)}
+    # 任務 P8-5：成分帶 tgChoice（使用者逐成分選的 Tg 算法）時，選「相對 Tg 法」的成分用 component_tg 的相對 Tg 法；
+    # 選「簡易」或沒有 tgChoice 的成分照既有做法（書的基團加成；共聚物照下方的共聚物處理）。請求都沒有 tgChoice 時與既有結果完全相同。
+    chosen = any(c.get("tgChoice") in ("simple", "relative") for c in solid)
+    if chosen:
+        from .component_tg import SOURCE_LABELS, resolve_component_tg  # 延後匯入：component_tg 也匯入 tg_mixing
+
+        def resolver(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
+            return resolve_component_tg(c, r) if c.get("tgChoice") == "relative" else r
+
+        mix = compute_formulation_tg(solid, wt_pct, mn_by_id, polymer_resolver=resolver)
+    else:
+        mix = compute_formulation_tg(solid, wt_pct, mn_by_id)
+    cop_ids = {c["id"] for c in solid if _is_copolymer(c) and c.get("tgChoice") != "relative"}
     if mix["status"] in ("complete", "incomplete") and any(m["id"] in cop_ids for m in mix["components"] if m["status"] == "missing"):
         mix = _mix_with_copolymers(solid, mix, cop_ids)
-    base = {"model": mix["model"], "messages": mix["messages"]}
+    base: dict[str, Any] = {"model": mix["model"], "messages": mix["messages"]}
+    if chosen:
+        by_id = {c["id"]: c for c in solid}
+        base["componentSources"] = [
+            {
+                "id": m["id"],
+                "name": m["name"],
+                "label": SOURCE_LABELS.get(m.get("tgSource", "book"), "書的基團加成")
+                if by_id.get(m["id"], {}).get("tgChoice") == "relative"
+                else "書的基團加成（簡易）",
+                "status": m["status"],
+            }
+            for m in mix["components"]
+            if m.get("kind") == "polymer"
+        ]
     if mix["status"] == "complete":
         return {"status": "predicted", "tgK": mix["tgK"], "tgC": mix["tgC"], **base}
     if mix["status"] == "incomplete":

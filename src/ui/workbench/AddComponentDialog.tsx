@@ -1,4 +1,5 @@
-// 「加入成分」彈窗（任務 018，D45）：貼 SMILES、從化合物庫搜尋、用 Ketcher 畫，三種方式擇一。
+// 「加入成分」彈窗（任務 018，D45）：貼 SMILES、從資料庫搜尋、用 Ketcher 畫、匯入 MOL／SDF（任務 P8-5 併入原「分子工具」），擇一。
+// 任務 P8-5：結構可用就有「存進資料庫」（預覽、名稱必填、不需分子量）；顯示並可複製 canonical SMILES、下載 MOL／SDF。
 // 結構通過驗證（任務 010）後顯示 2D 預覽；含連接點 * 時直接設定 Mn 或 DP（任務 015）。
 // 不顯示分子量、官能基數量與當量（D09）；不使用瀏覽器對話框。
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -16,7 +17,8 @@ import { analysisKey, applyBackboneTemplate, specFromEdit, templateCardVisible, 
 import { BackboneTemplatePicker, PolymerFields } from '../polymer/PolymerFields';
 import { UnitDrawPanel } from '../polymer/UnitDrawPanel';
 import { useUnitDrawing } from '../polymer/useUnitDrawing';
-import { saveCompoundToLibrary } from './libraryBridge';
+import { LibrarySavePanel } from './LibrarySavePanel';
+import { StructureExportTools, StructureFileImport } from './StructureFileTools';
 import { bundledSolventOptions } from './solvents';
 import { KetcherPane } from './KetcherPane';
 import { Modal } from './Modal';
@@ -27,18 +29,18 @@ import {
   drawSource,
   initialForm,
   isPolymerSmiles,
-  libraryInputFromRow,
   rowFromCandidate,
   type AddForm,
   type Candidate,
 } from './model';
 import { StructureImage } from './StructureImage';
 
-type Method = 'smiles' | 'library' | 'ketcher' | 'solvent';
+type Method = 'smiles' | 'library' | 'ketcher' | 'file' | 'solvent';
 const METHODS: [Method, string][] = [
   ['smiles', '貼 SMILES'],
-  ['library', '從化合物庫搜尋'],
+  ['library', '從資料庫搜尋'],
   ['ketcher', '用 Ketcher 畫'],
+  ['file', '匯入 MOL／SDF'],
 ];
 /** Liquid 區多一個方式：從溶劑資料表選取（帶入結構與密度，D72；任務 P8-1） */
 const SOLVENT_METHOD: [Method, string] = ['solvent', '從溶劑資料表選取'];
@@ -50,14 +52,16 @@ interface Props {
   existingCount: number;
   onAdd: (row: Row) => void;
   onClose: () => void;
+  /** 從資料庫按「加入配方」時預先選好的那一筆（任務 P8-5） */
+  initialCompound?: Compound;
 }
 
 const firstError = (v: StructureValidation) => v.problems.find((p) => p.level === 'error')?.message ?? '這不是可用的結構，無法加入';
 
-export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Props) {
+export function AddComponentDialog({ area, existingCount, onAdd, onClose, initialCompound }: Props) {
   const categories: readonly string[] = area === 'solid' ? SOLID_CATEGORIES : LIQUID_CATEGORIES;
   const defaultCategory = area === 'solid' ? 'Small Molecule' : 'Solvent';
-  const [method, setMethod] = useState<Method>('smiles');
+  const [method, setMethod] = useState<Method>(initialCompound ? 'library' : 'smiles');
 
   // 三種方式各自保留自己的結果，切換時不清掉
   const [smilesText, setSmilesText] = useState('');
@@ -65,8 +69,9 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
   const [compounds, setCompounds] = useState<Compound[] | null>(null);
   const [libraryNote, setLibraryNote] = useState('');
   const [query, setQuery] = useState('');
-  const [picked, setPicked] = useState<Compound | null>(null);
+  const [picked, setPicked] = useState<Compound | null>(initialCompound ?? null);
   const [ketcher, setKetcher] = useState<StructureValidation | null>(null);
+  const [fileView, setFileView] = useState<StructureValidation | null>(null);
   // 從溶劑資料表選取（只有 Liquid 區）：選了溶劑後以它的 SMILES 走同一套結構驗證
   const solventChoices = useMemo(() => bundledSolventOptions(), []);
   const [solventId, setSolventId] = useState('');
@@ -96,10 +101,7 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
   const [form, setForm] = useState<AddForm>(() => initialForm(null, existingCount, defaultCategory));
   const [nameTouched, setNameTouched] = useState(false);
   const [analysis, setAnalysis] = useState<{ key: string; value: RepeatUnitAnalysis | null } | null>(null);
-  const [message, setMessage] = useState('');
-  const [duplicate, setDuplicate] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   // ---- 貼 SMILES：輸入後稍等再驗證 ----
   useEffect(() => {
@@ -129,7 +131,7 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
       .then((loaded) => {
         if (cancelled) return;
         setCompounds(loaded.ok ? loaded.value : []);
-        if (!loaded.ok) setLibraryNote('無法讀取「化合物庫」（瀏覽器儲存不可用）');
+        if (!loaded.ok) setLibraryNote('無法讀取「資料庫」（瀏覽器儲存不可用）');
       });
     return () => {
       cancelled = true;
@@ -149,7 +151,9 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
           ? pickedSolvent
             ? candidateFromSolvent(solventView, pickedSolvent, densitySourceText(pickedSolvent))
             : null
-          : candidateFromValidation(ketcher);
+          : method === 'file'
+            ? candidateFromValidation(fileView)
+            : candidateFromValidation(ketcher);
   const candidateKey = candidate ? `${method}|${candidate.canonicalSmiles}|${candidate.compoundId ?? ''}` : '';
   const polymer = candidate ? isPolymerSmiles(candidate.canonicalSmiles) : false;
 
@@ -183,8 +187,6 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
       const fresh = initialForm(candidate, existingCount, f.category);
       return { ...f, name: nameTouched && !candidate?.name ? f.name : fresh.name, polymerEdit: pending && pending.key === candidateKey ? pending.edit : fresh.polymerEdit };
     });
-    setDuplicate(null);
-    setMessage('');
     // 只在結構（candidateKey）改變時重設
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candidateKey]);
@@ -215,30 +217,13 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
     onClose();
   }
 
-  async function submit(force = false) {
+  function submit() {
     if (!candidate) return;
-    const row = rowFromCandidate(area, candidate, form, existingCount);
-    if (form.saveToLibrary) {
-      setSaving(true);
-      try {
-        const outcome = await saveCompoundToLibrary(libraryInputFromRow(row), { force });
-        if (outcome.kind === 'duplicate') {
-          setDuplicate(outcome.names);
-          return;
-        }
-        if (outcome.kind === 'error') {
-          setMessage(`無法存進化合物庫：${outcome.message}`);
-          return;
-        }
-      } finally {
-        setSaving(false);
-      }
-    }
-    onAdd(row);
+    onAdd(rowFromCandidate(area, candidate, form, existingCount));
     onClose();
   }
 
-  const previewValidation = method === 'smiles' ? smilesView.validation : method === 'ketcher' ? ketcher : null;
+  const previewValidation = method === 'smiles' ? smilesView.validation : method === 'ketcher' ? ketcher : method === 'file' ? fileView : null;
   const problems = previewValidation?.problems ?? [];
 
   return (
@@ -281,6 +266,12 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
         </div>
       )}
 
+      {method === 'file' && (
+        <div className="modal-section">
+          <StructureFileImport onStructure={setFileView} />
+        </div>
+      )}
+
       {method === 'library' && (
         <div className="modal-section">
           <label htmlFor="add-library-search">搜尋（名稱或 SMILES）</label>
@@ -289,7 +280,7 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
           {compounds === null ? (
             <small role="status">讀取中…</small>
           ) : compounds.length === 0 ? (
-            <p className="library-empty">「化合物庫」還沒有資料。</p>
+            <p className="library-empty">「資料庫」還沒有資料。</p>
           ) : shownCompounds.length === 0 ? (
             <p className="library-empty">沒有符合「{query}」的化合物。</p>
           ) : (
@@ -299,7 +290,7 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
                   <button type="button" className={picked?.id === c.id ? 'is-picked' : ''} aria-pressed={picked?.id === c.id} onClick={() => setPicked(c)}>
                     <StructureImage label={`${c.name} 的結構`} source={drawSource(c)} width={72} height={48} polymer={isPolymerSmiles(c.canonicalSmiles)} />
                     <span className="modal-pick-name">{c.name}</span>
-                    {isPolymerSmiles(c.canonicalSmiles) && <span className="polymer-tag">聚合物</span>}
+                    {isPolymerSmiles(c.canonicalSmiles) && <span className="polymer-tag">{(c.polymer?.units ?? c.polymerSetup?.units ?? []).length > 1 ? '共聚物' : '聚合物'}</span>}
                   </button>
                 </li>
               ))}
@@ -330,12 +321,15 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
               {problems.map((p) => (
                 <p key={p.code + p.message} className="structure-notice" role="status">{p.message}</p>
               ))}
+              <StructureExportTools smiles={candidate.canonicalSmiles} molblock={candidate.molfile} />
             </div>
           </>
         ) : method === 'smiles' && smilesView.validation && !smilesView.validation.valid ? (
           <p className="error" role="alert">{smilesView.validation.empty ? '請輸入結構' : firstError(smilesView.validation)}</p>
         ) : method === 'ketcher' && ketcher && !ketcher.valid && !ketcher.empty ? (
           <p className="error" role="alert">{firstError(ketcher)}</p>
+        ) : method === 'file' && fileView && !fileView.valid ? (
+          <p className="error" role="alert">{firstError(fileView)}</p>
         ) : (
           <p className="structure-placeholder">{method === 'library' ? '請從清單選一個化合物。' : method === 'solvent' ? '請從清單選一個溶劑。' : '還沒有可用的結構。'}</p>
         )}
@@ -385,31 +379,10 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
             </div>
           )}
 
-          <label className="check modal-check">
-            <input type="checkbox" checked={form.saveToLibrary} onChange={(e) => setForm((f) => ({ ...f, saveToLibrary: e.target.checked }))} />
-            同時存進化合物庫
-          </label>
         </div>
       )}
 
-      {duplicate !== null && (
-        <div className="library-duplicate" role="alertdialog" aria-label="重複結構確認">
-          <p>化合物庫已有相同結構：「{duplicate}」。仍要再存一筆嗎？</p>
-          <div className="library-row-actions">
-            <button type="button" onClick={() => void submit(true)}>仍要存入並加入</button>
-            <button
-              type="button"
-              onClick={() => {
-                setForm((f) => ({ ...f, saveToLibrary: false }));
-                setDuplicate(null);
-              }}
-            >
-              不存進化合物庫
-            </button>
-          </div>
-        </div>
-      )}
-      {message && <p className="error" role="alert">{message}</p>}
+      {candidate && <LibrarySavePanel row={{ name: form.name, canonicalSmiles: candidate.canonicalSmiles, molfile: candidate.molfile, polymerEdit: polymer ? form.polymerEdit : undefined }} />}
 
       {confirmClose && (
         <div className="structure-notice" role="alertdialog" aria-label="放棄修改確認">
@@ -422,7 +395,7 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose }: Prop
       )}
 
       <div className="modal-actions">
-        <button type="button" disabled={!candidate || saving} onClick={() => void submit()}>加入</button>
+        <button type="button" disabled={!candidate} onClick={submit}>加入配方</button>
         <button type="button" className="secondary" onClick={requestClose}>取消</button>
       </div>
     </Modal>

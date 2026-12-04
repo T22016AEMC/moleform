@@ -59,7 +59,14 @@ export interface Component<Category extends string = string> {
   packingK?: number;
   /** Bondi FFV 相對 Tg（任務 038、D61）的參考聚合物 A（選填；任務 P8-3）。只在書的基團加成缺基團時使用 */
   referencePolymer?: ReferencePolymer;
+  /**
+   * 聚合物成分的 Tg 算法（任務 P8-5，使用者逐成分選）：'simple'＝簡易（書的基團加成，預設）、'relative'＝相對 Tg 法（D61，需參考材料 A）。
+   * 舊檔沒有這個欄位，視為簡易；簡易不寫入（存檔與舊檔一致）。
+   */
+  tgChoice?: TgChoice;
 }
+
+export type TgChoice = 'simple' | 'relative';
 
 /**
  * 參考聚合物 A：由使用者指定，程式不自行挑選。Tg 是錨點（D61：不屬於 D02 禁止的實驗輸入），不是本成分的實測值。

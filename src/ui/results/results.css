@@ -1,0 +1,43 @@
+/* 結果頁的條列式（任務 P8-5）：一項一列，名稱、數值、單位、狀態固定位置，靠左對齊 */
+.result-list { list-style: none; margin: var(--space-gap-sm) 0; padding: 0; }
+.result-item { padding: var(--space-gap-sm) 0; border-bottom: 1px solid var(--color-border-row); }
+.result-line { display: grid; grid-template-columns: minmax(12rem, 2fr) minmax(6rem, 1fr) minmax(4rem, 0.8fr) minmax(5rem, 0.8fr); gap: var(--space-gap-sm); align-items: baseline; }
+.result-name { font-weight: 600; }
+.result-val { font-variant-numeric: tabular-nums; }
+.result-item.is-missing .result-val { color: var(--color-text-muted); }
+.result-unit, .result-status { color: var(--color-text-muted); font-size: var(--font-size-small); }
+.result-reason { margin: 2px 0 0; color: var(--color-text-muted); font-size: var(--font-size-small); }
+.result-more { margin-top: 2px; font-size: var(--font-size-small); }
+.result-more ul { margin: 4px 0 0; padding-left: 1.2rem; }
+.result-sub { margin: var(--space-gap) 0 0; font-size: 1rem; }
+
+/* 結果頁頁首：尚未分析／分析中／已過期 */
+.results-status { padding: var(--space-gap) var(--space-gap-lg); border-radius: var(--radius-control); border: 1px solid var(--color-border-tint); background: var(--color-tint); }
+.results-status.is-stale { border-color: var(--color-warn-border); background: var(--color-warn-bg); }
+.results-status.is-stale strong { color: var(--color-error); }
+.results-stale .result-block { opacity: 0.75; }
+
+/* 頂端導覽：左三個主流程，右側以分隔區開 */
+.top-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap-sm); margin: var(--space-gap-lg) 0; }
+.top-nav .nav-spacer { flex: 1 1 auto; }
+.top-nav .nav-divider { width: 1px; align-self: stretch; background: var(--color-border-strong); margin: 0 var(--space-gap-sm); }
+.top-nav button { background: var(--color-tint); color: var(--color-accent); border: 2px solid var(--color-border-strong); }
+.top-nav button[aria-pressed='true'] { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
+
+/* 配方頁的分析按鈕列 */
+.analyze-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); position: sticky; bottom: 0; z-index: 2; background: var(--color-bg); padding: var(--space-gap) 0; border-top: 1px solid var(--color-border-row); }
+.analyze-bar .analyze-button { font-size: 1.1rem; padding: 0.5rem 2rem; }
+.settings-group { display: grid; gap: var(--space-gap-sm); }
+.settings-group h3 { margin: var(--space-gap) 0 0; }
+
+/* 資料庫的存檔預覽 */
+.library-preview { display: grid; gap: var(--space-gap-sm); padding: var(--space-gap); border: 1px dashed var(--color-border-row); border-radius: var(--radius-control); }
+.library-preview-units { display: flex; flex-wrap: wrap; gap: var(--space-gap); }
+.library-preview-units figure { margin: 0; text-align: center; }
+
+/* 配方頁與結果頁（任務 P8-5）：單欄，寬度限制在工作台的最大寬度內 */
+.recipe-page, .results-page { max-width: var(--workbench-max-width); margin: 0 auto; }
+.recipe-page > .card, .results-page > .card { margin-top: var(--space-gap-lg); }
+.recipe-page .card h2 { margin-bottom: var(--space-gap-sm); }
+.ref-fields { display: grid; gap: var(--space-gap-sm); width: 100%; }
+.library-item > .structure-image, .library-item > .structure-placeholder { flex: 0 0 auto; }

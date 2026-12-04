@@ -5,7 +5,7 @@ import type { Compound } from '../../core/library/types';
 import type { PolymerSpec } from '../../core/polymer/types';
 import type { StructureValidation } from '../../core/structure/validate';
 import { newRow, type Row } from '../formulation/model';
-import { editFromSpec, emptyPolymerEdit, specFromEdit, type PolymerEdit } from '../polymer/model';
+import { editFromSpec, emptyPolymerEdit, setupFromEdit, specFromEdit, type PolymerEdit } from '../polymer/model';
 
 /** 通過驗證、可以變成成分的結構 */
 export interface Candidate {
@@ -26,7 +26,6 @@ export interface AddForm {
   name: string;
   category: string;
   polymerEdit: PolymerEdit;
-  saveToLibrary: boolean;
 }
 
 export const isPolymerSmiles = (smiles: string) => smiles.includes('*');
@@ -46,7 +45,8 @@ export function candidateFromCompound(compound: Compound): Candidate {
     molfile: compound.molfile,
     name: compound.name,
     compoundId: compound.id,
-    ...(compound.polymer ? { polymer: compound.polymer } : {}),
+    // 資料庫裡還沒填分子量的聚合物（任務 P8-5）：帶入單元、比例與端基，分子量加回配方時再填
+    ...(compound.polymer ? { polymer: compound.polymer } : compound.polymerSetup ? { polymer: { ...compound.polymerSetup } } : {}),
   };
 }
 
@@ -67,7 +67,6 @@ export function initialForm(candidate: Candidate | null, existingCount: number, 
     name: candidate?.name ?? defaultComponentName(existingCount),
     category: defaultCategory,
     polymerEdit: candidate && isPolymerSmiles(candidate.canonicalSmiles) ? editFromSpec(candidate.polymer) : emptyPolymerEdit(),
-    saveToLibrary: false,
   };
 }
 
@@ -89,15 +88,34 @@ export function rowFromCandidate(area: 'solid' | 'liquid', candidate: Candidate,
   };
 }
 
-/** 勾選「同時存進化合物庫」時，要新增的化合物 */
+/**
+ * 按「存進資料庫」時要新增的化合物（任務 P8-5 起不需要分子量）：填了分子量就存完整的聚合物設定；
+ * 沒填就只存單元、比例與端基（polymerSetup），加回配方時再填分子量。共聚物是一筆，不拆成各單元。
+ */
 export function libraryInputFromRow(row: Pick<Row, 'name' | 'canonicalSmiles' | 'molfile' | 'polymerEdit'>): NewCompoundInput {
-  const polymer = isPolymerSmiles(row.canonicalSmiles) && row.polymerEdit ? specFromEdit(row.polymerEdit, row.canonicalSmiles) : null;
+  const isPolymer = isPolymerSmiles(row.canonicalSmiles) && row.polymerEdit;
+  const polymer = isPolymer ? specFromEdit(row.polymerEdit!, row.canonicalSmiles) : null;
+  const setup = isPolymer && !polymer ? setupFromEdit(row.polymerEdit!, row.canonicalSmiles) : null;
   return {
     name: row.name,
     canonicalSmiles: row.canonicalSmiles,
     molfile: row.molfile ?? '',
     ...(polymer ? { polymer } : {}),
+    ...(setup && Object.keys(setup).length > 0 ? { polymerSetup: setup } : {}),
   };
+}
+
+/**
+ * 存進資料庫前的檢查（任務 P8-5）：名稱必填；共聚物的單元與比例要填好。分子量、PDI 不必填。
+ * 回傳 null＝可以存；否則為畫面上的說明。
+ */
+export function librarySaveProblem(row: Pick<Row, 'name' | 'canonicalSmiles' | 'polymerEdit'>): string | null {
+  if (row.name.trim() === '') return '請先填名稱（名稱必填）';
+  if (row.canonicalSmiles.trim() === '') return '還沒有可存的結構';
+  if (isPolymerSmiles(row.canonicalSmiles) && row.polymerEdit && (row.polymerEdit.extraUnits ?? []).length > 0 && setupFromEdit(row.polymerEdit, row.canonicalSmiles) === null) {
+    return '共聚物的每個單元都要有含兩個 * 的 SMILES 與比例，才能存進資料庫';
+  }
+  return null;
 }
 
 /**

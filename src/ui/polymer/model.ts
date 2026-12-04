@@ -139,6 +139,20 @@ export function specFromEdit(edit: PolymerEdit, firstSmiles?: string): PolymerSp
   return spec;
 }
 
+/** 分子量欄（Mw、Mn 或 DP）是否填了文字 */
+export const hasMolecularWeightText = (edit: PolymerEdit): boolean => edit.text.trim() !== '';
+
+/**
+ * 存進資料庫用（任務 P8-5）：不需要分子量的聚合物結構設定（單元與比例、比例基準、端基）。
+ * 共聚物的單元 SMILES 或比例沒填好時回傳 null（不能存成不完整的共聚物）；均聚物沒有端基時回傳空物件。
+ */
+export function setupFromEdit(edit: PolymerEdit, firstSmiles: string): { units?: PolymerUnit[]; fractionBasis?: FractionBasis; endGroups?: PolymerSpec['endGroups'] } | null {
+  const spec = specFromEdit({ ...edit, basis: 'dp', text: '1', pdiText: '' }, firstSmiles);
+  if (!spec) return null;
+  const { units, fractionBasis, endGroups } = spec;
+  return { ...(units ? { units } : {}), ...(fractionBasis ? { fractionBasis } : {}), ...(endGroups ? { endGroups } : {}) };
+}
+
 /** 用 Ketcher 畫共聚物的單元（任務 021）：畫第二種單元以後的某一列（index 為 extraUnits 的索引），或新增一列 */
 export type DrawTarget = { kind: 'edit'; index: number } | { kind: 'new' };
 
@@ -196,12 +210,14 @@ export function polymerLabel(spec: PolymerSpec): string {
   return spec.mwInput !== undefined ? `${kind}${main}，${MESSAGE_PDI_DEFAULT}` : `${kind}${main}（${MESSAGE_PDI_LEGACY}）`;
 }
 
+/** 還原編輯狀態；沒有分子量（資料庫裡還沒填分子量的聚合物，任務 P8-5）時分子量欄留空，但單元、比例與端基照樣還原 */
 export function editFromSpec(spec: PolymerSpec | undefined): PolymerEdit {
   const pdiText = spec?.pdiInput !== undefined ? String(spec.pdiInput) : '';
   let edit: PolymerEdit;
   if (spec?.mwInput !== undefined) edit = { basis: 'mw', text: String(spec.mwInput), pdiText };
   else if (spec?.mnInput !== undefined) edit = { basis: 'mn', text: String(spec.mnInput), pdiText };
   else if (spec?.dpInput !== undefined) edit = { basis: 'dp', text: String(spec.dpInput), pdiText };
+  else if (spec && (spec.units || spec.endGroups)) edit = emptyPolymerEdit();
   else return emptyPolymerEdit();
   if (spec.units && spec.units.length > 1) {
     const [first, ...rest] = spec.units;

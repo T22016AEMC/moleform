@@ -322,6 +322,28 @@ function componentTgMissingReason(c: Obj): string {
 
 const fmtC = (v: unknown) => (typeof v === 'number' ? `${Number(v.toFixed(2))} °C` : '—');
 
+/** 堆積係數 k 的來源（相對 Tg 法各單元；任務 P8-5）→ 白話 */
+export const PACKING_K_SOURCE_TEXT: Record<string, string> = {
+  user: '使用者輸入',
+  table: '表內（k／Tg 表）',
+  class: '類別預設，非材料值',
+};
+
+/** 相對 Tg 法各單元用的 k 與來源：「PS 單元 k = 0.5988（類別預設，非材料值）」；沒有 k 時寫 Vm 的來源 */
+export function unitKText(units: unknown, side: string): string {
+  const list = Array.isArray(units) ? units.filter(isObj) : [];
+  if (list.length === 0) return '';
+  const parts = list.map((u) => {
+    const label = typeof u.label === 'string' ? u.label : '單元';
+    if (typeof u.packingK === 'number') {
+      const src = typeof u.packingKSource === 'string' ? PACKING_K_SOURCE_TEXT[u.packingKSource] ?? u.packingKSource : '來源不明';
+      return `${label} k = ${Number(u.packingK.toPrecision(4))}（${src}）`;
+    }
+    return `${label} 沒有 k（${typeof u.vmLabel === 'string' ? u.vmLabel : 'Vm 缺值'}）`;
+  });
+  return `${side}各單元的堆積係數 k：${parts.join('、')}`;
+}
+
 /** 成分 Tg 有值時的說明（白話）：採用哪個來源、用了哪個 A、A 的 Tg、Δf、Δα 來源、警示 */
 function componentTgNote(c: Obj, flags: string): { reason?: string } {
   if (c.tgSource === 'table' && isObj(c.tableTg)) {
@@ -344,14 +366,16 @@ function componentTgNote(c: Obj, flags: string): { reason?: string } {
     const parts = [
       `採用相對 Tg 法：參考材料 A${aName}（${aFrom}）`,
       `A 的 Tg ${fmtC(tgA.tgC)}（${tgAFrom}）`,
+      unitKText(rt.aUnits, 'A '),
+      unitKText(rt.bUnits, '本成分（B）'),
       typeof rt.deltaF === 'number' ? `Δf = ${Number(rt.deltaF.toPrecision(4))}` : '',
-      typeof rt.alphaLabel === 'string' ? rt.alphaLabel : '',
+      typeof rt.alphaLabel === 'string' ? (rt.alphaLabel.includes('Δα') ? rt.alphaLabel : `Δα：${rt.alphaLabel}`) : '',
       ...strings(rt.warnings),
       '參考趨勢，未做分子量修正',
     ];
     return { reason: parts.filter((x) => x !== '').join('；') };
   }
-  const parts = [flags ? `可信度標記${flags}` : '', typeof c.hint === 'string' ? c.hint : ''].filter((x) => x !== '');
+  const parts = [c.tgSource === 'book' ? '書的基團加成' : '', flags ? `可信度標記${flags}` : '', typeof c.hint === 'string' ? c.hint : ''].filter((x) => x !== '');
   return parts.length ? { reason: parts.join('；') } : {};
 }
 

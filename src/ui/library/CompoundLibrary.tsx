@@ -1,4 +1,6 @@
-// 「化合物庫」卡片（任務 012，Phase 2.8）：儲存、搜尋、載入、改名、刪除、匯出入。
+// 「資料庫」（原「化合物庫」，任務 012，Phase 2.8；任務 P8-5 改名）：搜尋、加入配方、改名、刪除、匯出入。
+// 任務 P8-5：存檔改在成分的新增與編輯（「存進資料庫」）；這裡加上結構縮圖、共聚物一筆顯示、未填分子量的聚合物，以及「加入配方」。
+// 儲存位置與格式不變（同一個瀏覽器資料庫），舊資料照常讀取。
 // 資料只存在使用者自己的瀏覽器（IndexedDB，D23），不經過任何伺服器；不存也不顯示分子量、官能基數量或當量（D09）。
 // 刪除用畫面內的確認按鈕，不使用瀏覽器對話框。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -17,20 +19,19 @@ import {
   displayDate,
   editNotes,
   editPolymer,
+  editPolymerSetup,
   findDuplicates,
   removeCompound,
   renameCompound,
   searchCompounds,
   sortCompounds,
-  validateName,
   type SortKey,
 } from '../../core/library/library';
 import { NAME_MAX, NOTES_MAX, summaryText, type Compound } from '../../core/library/types';
-import type { PolymerSpec } from '../../core/polymer/types';
-import type { StructureValidation } from '../../core/structure/validate';
 import { validateInput } from '../../worker/client';
-import { specFromEdit, editFromSpec, polymerLabel, type PolymerEdit } from '../polymer/model';
-import type { PolymerContext } from '../polymer/usePolymerInput';
+import { specFromEdit, editFromSpec, hasMolecularWeightText, polymerLabel, setupFromEdit, type PolymerEdit } from '../polymer/model';
+import { drawSource } from '../workbench/model';
+import { StructureImage } from '../workbench/StructureImage';
 import { downloadText } from '../download';
 import { LIBRARY_CHANGED_EVENT } from '../workbench/libraryBridge';
 import { createIndexedDbStorage, STORAGE_FAILED_MESSAGE, type LibraryStorage } from './storage';
@@ -63,27 +64,28 @@ interface Editing {
   polymer?: PolymerEdit;
 }
 
+/** 資料庫清單上的聚合物說明（任務 P8-5）：已填分子量 → 既有說明；沒填 → 單元數與「加回配方時再填」 */
+export function compoundPolymerText(compound: Compound): string | null {
+  if (compound.polymer) return polymerLabel(compound.polymer);
+  if (!compound.canonicalSmiles.includes('*')) return null;
+  const n = compound.polymerSetup?.units?.length ?? 1;
+  return `${n > 1 ? `共聚物 ${n} 種單元，` : ''}${compound.polymerSetup?.endGroups ? '含端基，' : ''}未填分子量（加回配方時再填）`;
+}
+
 interface Props {
-  /** 目前「結構輸入」的驗證結果；有效時才能儲存 */
-  structure: StructureValidation | null;
-  /** 「均聚物設定」的目前狀態；結構含連接點時，儲存會存成聚合物 */
-  polymer: PolymerContext;
-  /** 把化合物送進結構輸入（Molfile 或 SMILES）；聚合物一併帶出 Mn 或 DP */
-  onLoad: (input: string, polymer?: PolymerSpec) => void;
+  /** 把這一筆加進配方（開啟加入成分視窗並預先選好；任務 P8-5） */
+  onAddToFormulation: (compound: Compound, area: 'solid' | 'liquid') => void;
   /** 測試或預覽時可換成其他儲存實作；預設為瀏覽器 IndexedDB */
   storage?: LibraryStorage;
 }
 
-export function CompoundLibrary({ structure, polymer, onLoad, storage: storageProp }: Props) {
+export function CompoundLibrary({ onAddToFormulation, storage: storageProp }: Props) {
   const storage = useMemo(() => storageProp ?? createIndexedDbStorage(), [storageProp]);
   const [library, setLibrary] = useState<Compound[]>([]);
   const [storageOk, setStorageOk] = useState(true);
   const [lastExport, setLastExport] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('updated');
-  const [saveName, setSaveName] = useState('');
-  const [duplicateOf, setDuplicateOf] = useState<string | null>(null);
-  const [formError, setFormError] = useState('');
   const [message, setMessage] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -107,7 +109,7 @@ export function CompoundLibrary({ structure, polymer, onLoad, storage: storagePr
     };
   }, [storage]);
 
-  // 配方工作台的彈窗把成分存進化合物庫後，重新讀取（任務 018）；否則這裡的舊清單之後會覆蓋新存的資料
+  // 配方頁的彈窗把成分存進資料庫後，重新讀取（任務 018）；否則這裡的舊清單之後會覆蓋新存的資料
   useEffect(() => {
     const reload = () => {
       void storage.loadAll().then((loaded) => {
@@ -127,56 +129,6 @@ export function CompoundLibrary({ structure, polymer, onLoad, storage: storagePr
     },
     [storage],
   );
-
-  const canSave = !!structure?.valid;
-
-  async function save(force: boolean) {
-    if (!structure?.valid) return;
-    const name = validateName(saveName);
-    if (!name.ok) {
-      setFormError(name.error);
-      return;
-    }
-    // 含連接點的結構視為均聚物：須符合連接點規則，並填好 Mn 或 DP
-    if (polymer.hasMark) {
-      if (!polymer.analysis) {
-        setFormError('正在檢查連接點，請稍後再儲存');
-        return;
-      }
-      if (!polymer.analysis.ok) {
-        setFormError(`含連接點的結構需符合均聚物規則才能儲存：${polymer.analysis.problem.message}`);
-        return;
-      }
-      if (!polymer.spec) {
-        setFormError('這是聚合物的重複單元，請先在「均聚物設定」填入 Mw（或 Mn、DP）');
-        return;
-      }
-    }
-    const duplicates = findDuplicates(libraryRef.current, structure.canonicalSmiles);
-    if (duplicates.length && !force) {
-      setDuplicateOf(duplicates.map((d) => d.name).join('、'));
-      return;
-    }
-    const added = addCompound(libraryRef.current, {
-      name: saveName,
-      canonicalSmiles: structure.canonicalSmiles,
-      molfile: structure.molblock,
-      ...(polymer.hasMark && polymer.spec ? { polymer: polymer.spec } : {}),
-    });
-    if (!added.ok) {
-      setFormError(added.error);
-      return;
-    }
-    setFormError('');
-    setDuplicateOf(null);
-    setSaveName('');
-    setMessage({ kind: 'info', text: `已儲存「${added.value.compound.name}」` });
-    await commit([...added.value.library]);
-  }
-
-  function cancelDuplicate() {
-    setDuplicateOf(null);
-  }
 
   async function confirmDelete(id: string) {
     setConfirmDeleteId(null);
@@ -198,9 +150,23 @@ export function CompoundLibrary({ structure, polymer, onLoad, storage: storagePr
     }
     let next = noted.value;
     if (editing.polymer) {
-      const spec = specFromEdit(editing.polymer, library.find((c) => c.id === editing.id)?.canonicalSmiles);
+      const smiles = library.find((c) => c.id === editing.id)?.canonicalSmiles ?? '';
+      // 分子量留空 → 存成「未填分子量」（單元、比例與端基保留；任務 P8-5）
+      if (!hasMolecularWeightText(editing.polymer)) {
+        const setup = setupFromEdit(editing.polymer, smiles);
+        const changed = setup ? editPolymerSetup(next, editing.id, setup) : ({ ok: false, error: '共聚物的單元或比例不完整' } as const);
+        if (!changed.ok) {
+          setEditError(changed.error);
+          return;
+        }
+        setEditError('');
+        setEditing(null);
+        await commit([...changed.value]);
+        return;
+      }
+      const spec = specFromEdit(editing.polymer, smiles);
       if (!spec) {
-        setEditError('請輸入大於 0 的 Mw（或 Mn、DP），PDI 若有填需為數字');
+        setEditError('請輸入大於 0 的 Mw（或 Mn、DP），PDI 若有填需為數字；或把分子量留空，加回配方時再填');
         return;
       }
       const changed = editPolymer(next, editing.id, spec);
@@ -213,10 +179,6 @@ export function CompoundLibrary({ structure, polymer, onLoad, storage: storagePr
     setEditError('');
     setEditing(null);
     await commit([...next]);
-  }
-
-  function load(compound: Compound) {
-    onLoad(compound.molfile || compound.canonicalSmiles, compound.polymer);
   }
 
   async function markExported(now: Date) {
@@ -288,7 +250,8 @@ export function CompoundLibrary({ structure, polymer, onLoad, storage: storagePr
 
   return (
     <section className="card compound-library" aria-labelledby="library-title">
-      <h2 id="library-title">化合物庫</h2>
+      <h2 id="library-title">資料庫</h2>
+      <p>化合物、聚合物與共聚物。要新增：在配方頁的「＋加入成分」或成分詳細視窗按「存進資料庫」。</p>
       <p className="library-warning">
         資料只存在這台電腦的這個瀏覽器。清除瀏覽器資料、換電腦或換瀏覽器都會看不到，請定期匯出備份。
       </p>
@@ -297,38 +260,6 @@ export function CompoundLibrary({ structure, polymer, onLoad, storage: storagePr
       </p>
       {!storageOk && (
         <p className="error" role="alert">{STORAGE_FAILED_MESSAGE}</p>
-      )}
-
-      <div className="library-save">
-        <label htmlFor="library-name">名稱</label>
-        <input
-          id="library-name"
-          type="text"
-          value={saveName}
-          maxLength={NAME_MAX}
-          autoComplete="off"
-          placeholder={canSave ? '例如：BADGE' : '請先在「結構輸入」輸入有效的結構'}
-          disabled={!canSave}
-          onChange={(event) => {
-            setSaveName(event.target.value);
-            setFormError('');
-            setDuplicateOf(null);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') void save(false);
-          }}
-        />
-        <button type="button" disabled={!canSave} onClick={() => void save(false)}>儲存目前結構</button>
-      </div>
-      {formError && <p className="error" role="alert">{formError}</p>}
-      {duplicateOf && (
-        <div className="library-duplicate" role="alert">
-          <p>已有相同結構：{duplicateOf}</p>
-          <div className="library-row-actions">
-            <button type="button" onClick={() => void save(true)}>仍要另存</button>
-            <button type="button" onClick={cancelDuplicate}>取消</button>
-          </div>
-        </div>
       )}
 
       <div className="library-tools">
@@ -349,7 +280,7 @@ export function CompoundLibrary({ structure, polymer, onLoad, storage: storagePr
       </div>
 
       {library.length === 0 ? (
-        <p className="library-empty">還沒有儲存的化合物。</p>
+        <p className="library-empty">還沒有儲存的資料。</p>
       ) : shown.length === 0 ? (
         <p className="library-empty">沒有符合「{query}」的化合物。</p>
       ) : (
@@ -376,7 +307,7 @@ export function CompoundLibrary({ structure, polymer, onLoad, storage: storagePr
                   />
                   {editing.polymer && (
                     <div className="polymer-edit">
-                      <label htmlFor={`edit-polymer-basis-${compound.id}`}>聚合物設定（Mw、Mn、DP 擇一；PDI 留空使用預設值 2）</label>
+                      <label htmlFor={`edit-polymer-basis-${compound.id}`}>聚合物設定（Mw、Mn、DP 擇一；PDI 留空使用預設值 2；分子量也可以留空，加回配方時再填）</label>
                       <select
                         id={`edit-polymer-basis-${compound.id}`}
                         value={editing.polymer.basis}
@@ -411,17 +342,19 @@ export function CompoundLibrary({ structure, polymer, onLoad, storage: storagePr
                 </div>
               ) : (
                 <>
+                  <StructureImage label={`${compound.name} 的結構`} source={drawSource(compound)} width={96} height={64} polymer={compound.canonicalSmiles.includes('*')} />
                   <div className="library-item-main">
                     <strong className="library-name">{compound.name}</strong>
-                    {compound.polymer && (
-                      <span className="library-badge">聚合物　{polymerLabel(compound.polymer)}</span>
+                    {compoundPolymerText(compound) && (
+                      <span className="library-badge">{(compound.polymer?.units ?? compound.polymerSetup?.units ?? []).length > 1 ? '共聚物' : '聚合物'}　{compoundPolymerText(compound)}</span>
                     )}
                     <code className="library-smiles" title={compound.canonicalSmiles}>{truncate(compound.canonicalSmiles)}</code>
                     <small className="library-date">更新：{displayDate(compound.updatedAt)}</small>
                     {compound.notes && <p className="library-notes">{compound.notes}</p>}
                   </div>
                   <div className="library-row-actions">
-                    <button type="button" onClick={() => load(compound)}>載入</button>
+                    <button type="button" onClick={() => onAddToFormulation(compound, 'solid')}>加入配方（Solid）</button>
+                    <button type="button" onClick={() => onAddToFormulation(compound, 'liquid')}>加入配方（Liquid）</button>
                     <button
                       type="button"
                       onClick={() => {
@@ -429,7 +362,7 @@ export function CompoundLibrary({ structure, polymer, onLoad, storage: storagePr
                           id: compound.id,
                           name: compound.name,
                           notes: compound.notes,
-                          ...(compound.polymer ? { polymer: editFromSpec(compound.polymer) } : {}),
+                          ...(compound.polymer || compound.polymerSetup || compound.canonicalSmiles.includes('*') ? { polymer: editFromSpec(compound.polymer ?? (compound.polymerSetup ? { ...compound.polymerSetup } : undefined)) } : {}),
                         });
                         setEditError('');
                         setConfirmDeleteId(null);

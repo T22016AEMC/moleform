@@ -955,6 +955,10 @@ def _check_tg_fallback_inputs(c: dict) -> str | None:
     k = c.get("packingK")
     if k is not None and not (_is_number(k) and 0 < k < 1):
         return "packingK（堆積係數 k，選用）必須是 0 與 1 之間的數字"
+    # 任務 P8-5：使用者逐成分選的 Tg 算法（選用）；沒有時維持既有順序
+    choice = c.get("tgChoice")
+    if choice is not None and choice not in ("simple", "relative"):
+        return "tgChoice（Tg 算法，選用）必須是 simple（簡易）或 relative（相對 Tg 法）"
     ref = c.get("referencePolymer")
     if ref is None:
         return None
@@ -1263,6 +1267,10 @@ def handle_crosslink_cure(request: object) -> tuple[int, dict]:
             return 400, {"ok": False, "errors": ["userDensitySource（密度來源）必須是不超過 500 字的文字"]}
         if c.get("packingK") is not None and not (_is_number(c["packingK"]) and 0 < c["packingK"] < 1):
             return 400, {"ok": False, "errors": ["packingK（使用者輸入的堆積係數 k，選用）必須是 0 與 1 之間的數字"]}
+        # 任務 P8-5：Tg 算法（tgChoice）與參考材料 A，只用於未交聯 Tg,0（與配方面板同一套檢查）
+        problem = _check_tg_fallback_inputs(c)
+        if problem is not None:
+            return 400, {"ok": False, "errors": [problem]}
     ids = {c["id"] for c in solid["components"]}
     if len(ids) != len(solid["components"]):
         return 400, {"ok": False, "errors": ["solid.components 的 id 不可重複"]}
@@ -1782,6 +1790,12 @@ class EngineHandler(BaseHTTPRequestHandler):
     do_PATCH = do_PUT
 
 
+PRELOAD_CORE_MODULES = (
+    "tables", "vm", "tg", "tg_fit", "tg_mixing", "component_tg", "relative_tg", "free_volume", "dielectric", "joback", "tpsa_logp",
+    "mixing", "liquid_volume", "hsp", "viscosity", "parachor", "interfacial", "crosslink", "layer1", "cure_prediction", "pka", "site_activity",
+)
+
+
 def main() -> int:
     token = sys.stdin.readline().strip()
     if len(token) < 32:
@@ -1789,6 +1803,10 @@ def main() -> int:
         return 2
     server = EngineServer(token)
     del token
+    # 任務 P8-5：計算模組在「父程式監看」執行緒開始讀 stdin 之前先全部載入。Windows 上，若另一個執行緒正卡在讀取 stdin 管線，
+    # 請求中途第一次載入某些 RDKit 擴充模組（例如位點活性的 3D 相關模組）會互相卡住，之後整個引擎不再回應。
+    # 結果頁按「分析」會一次送出所有項目（含位點活性），所以啟動時先載入。只影響載入時機，不影響任何計算。
+    _import_core(*PRELOAD_CORE_MODULES)
 
     def watch_parent() -> None:
         # 父程式關閉 stdin（或父程式結束）→ 讀到 EOF → 關閉伺服器
