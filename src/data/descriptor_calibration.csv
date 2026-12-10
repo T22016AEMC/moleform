@@ -1,0 +1,39 @@
+物性,變體,項目,係數,說明,校準筆數,校準R²,出處,稽核狀態
+density,xtb,b0,0.629942,截距,72,0.9732,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+density,xtb,arom,0.0189751,芳香比例,72,0.9732,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+density,xtb,rotH,-0.0123426,可轉動鍵/重原子,72,0.9732,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+density,xtb,hbdH,0.148191,氫鍵供體/重原子,72,0.9732,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+density,xtb,polar,0.179008,TPSA/SASA,72,0.9732,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+refractive_index,xtb,s0,1.0532,r_calc 的尺度,39,0.8879,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+refractive_index,xtb,s1,0.0166525,r_calc × 芳香比例,39,0.8879,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+dielectric_constant,xtb,g,1.06642,μ²/V_m 的係數（D²·mol/cm³）,15,-0.8535,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,xtb,b0,438.672,截距（K）,49,0.7001,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,xtb,rotH,-224.6,可轉動鍵/重原子,49,0.7001,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,xtb,arom,51.0915,芳香比例,49,0.7001,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,xtb,ringH,-66.9461,（環＋稠環）/重原子,49,0.7001,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,xtb,hbdH,428.322,氫鍵供體/重原子,49,0.7001,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,xtb,mu2V,-440.756,μ²/V_W（D²/Å³）,49,0.7001,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+solubility_parameter,xtb,b0,-265.373,截距（MPa）,29,0.7631,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+solubility_parameter,xtb,aV,5240.04,α′/V_W,29,0.7631,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+solubility_parameter,xtb,mu2V,958.375,μ²/V_W（D²/Å³）,29,0.7631,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+solubility_parameter,xtb,hbdV,124.191,100·氫鍵供體/V_W（1/Å³）,29,0.7631,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+solubility_parameter,xtb,polar,477.111,TPSA/SASA,29,0.7631,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+density,rdkit,b0,0.629942,截距,72,0.9732,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+density,rdkit,arom,0.0189751,芳香比例,72,0.9732,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+density,rdkit,rotH,-0.0123426,可轉動鍵/重原子,72,0.9732,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+density,rdkit,hbdH,0.148191,氫鍵供體/重原子,72,0.9732,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+density,rdkit,polar,0.179008,TPSA/SASA,72,0.9732,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+refractive_index,rdkit,s0,1.01225,r_calc 的尺度,39,0.8818,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+refractive_index,rdkit,s1,0.00332861,r_calc × 芳香比例,39,0.8818,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+dielectric_constant,rdkit,g,1.80861,μ²/V_m 的係數（D²·mol/cm³）,15,-1.5520,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,rdkit,b0,412.475,截距（K）,49,0.6450,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,rdkit,rotH,-201.947,可轉動鍵/重原子,49,0.6450,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,rdkit,arom,56.4487,芳香比例,49,0.6450,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,rdkit,ringH,-23.5383,（環＋稠環）/重原子,49,0.6450,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,rdkit,hbdH,404.631,氫鍵供體/重原子,49,0.6450,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+tg,rdkit,mu2V,-282.987,μ²/V_W（D²/Å³）,49,0.6450,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+solubility_parameter,rdkit,b0,-239.833,截距（MPa）,29,0.7629,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+solubility_parameter,rdkit,aV,4815.03,α′/V_W,29,0.7629,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+solubility_parameter,rdkit,mu2V,1475.66,μ²/V_W（D²/Å³）,29,0.7629,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+solubility_parameter,rdkit,hbdV,131.705,100·氫鍵供體/V_W（1/Å³）,29,0.7629,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending
+solubility_parameter,rdkit,polar,572.254,TPSA/SASA,29,0.7629,任務 P8-7：以 src/data/benchmark_polymers.csv 的校準組（van Krevelen & te Nijenhuis 2009 實測值表）最小平方法擬合；描述值見 docs/MODELS.md,pending

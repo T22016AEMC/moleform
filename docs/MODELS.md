@@ -229,3 +229,27 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 | Young 式與鋪展係數 | γLV·cosθ = γSV − γSL ≈ γS − γSL（式 8.6，πeq ≈ 0，黏附張力）；S = γLV + γSL − γSV；**書原文：完全潤濕時 S 為負**（S < 0 或 cosθ ≥ 1 → 完全潤濕；0 ≤ cosθ < 1 → 部分潤濕；cosθ < 0 → 不潤濕）。γSV ≈ γS（Table 8.7 的 γs） | 同上 | 判斷方向照書，不自行反向；Zisman 的 γcr 只作資料顯示（Table 8.7 的 γc 欄），不另做擬合 | 式 8.6 與鋪展係數（書頁 232） |
 
 驗證：`engine/tests/test_p8_2.py`（資料表正反例與列數、端點可用、Parachor 手算〔PMMA：39.0 + 4.8 + 2×(39.0 + 17.1) + (4.8 + 60) = 220.8，V = 86.5 → (220.8/86.5)^4 = 42.46；另兩組 229.2、223.8〕、缺基團回報、Mark–Houwink 缺 K 時 missing、單一溫度黏度不外推、Andrade 與範圍檢查手算、混合溶劑 missing、Owens–Wendt 手算〔聚乙烯／水：(√35.7 − √21.8)² + (0 − √51)² = 52.705〕、cosθ 與 S 手算）、`tests/engine-ui/viscositySurfaceRequests.test.ts`（請求本文）。對照結果見 `docs/verification/phase8-黏度與界面-輸出.md`：Table 8.2（算得出 16／35 列；其餘因 Table 8.1 沒有的元素或 Vm 模組缺基團）、Example 8.1（Ps 220.8 相符；V 取 Vm 模組 91.07 而書用 86.5，所以 γ 不同）、Example 8.3（把書的 γSd 40.1、γSp 1.5 代回式 8.23，cosθ 與書一致）、Example 8.4（γ12 3.47、0.87、1.67 與書 3.5、0.9、1.7 相符，Wadh 為負、判定分離；書自己的算式用了 3.4 而非 3.5，Wadh 印 −0.8，未四捨五入為 −0.94）、式 8.13 的 PMMA 算例（40.71／34.93 對書 40.73／34.95，用書的 298、373 K 為 40.73／34.94）、Table 9.4（25 列 ΣJi 與 Z 全部與書相同，KΘ 與書 calc. 欄差在 0.0015 內）。
+
+## 本機計算描述值與校準關係（任務 P8-7，PLAN 8A 第 1b 項第一步；Python 引擎 `engine/moleform_core/descriptors.py`、`descriptor_models.py`，`POST /descriptors`、`/descriptors/job`、`/descriptors/cancel`、`/descriptors/cache-clear`；未接畫面，未替換任何既有算法）
+
+**出處：待使用者審。** 比對資料集 `src/data/benchmark_polymers.csv`（van Krevelen & te Nijenhuis 2009 的實測值表，看圖謄錄，每列附表號與頁，`pending`）；係數 `src/data/descriptor_calibration.csv`（`pending`）。D05、D06、D07、D15 的 2026-12-10 補註：xtb、偶極矩、極化率、能隙、折射率、寡聚物 3D 在此為計算中間值。
+
+| 條目 | 公式／做法 | 適用條件 | 限制 | 出處 |
+|---|---|---|---|---|
+| 3D 構象 | 加氫 → ETKDGv3（亂數種子 20261210）→ MMFF94 最佳化（沒有參數時 UFF），單一構象 | 小分子、重複單元的寡聚物 | 單一構象，不做構象搜尋 | RDKit 2026.09.1 |
+| 重複單元換算（三聚體） | 恰好兩個 `*`：頭接尾接成三聚體、兩端補氫，另算兩端補氫的單體；可加成量（體積、表面積、TPSA、logP、MR、可轉動鍵、環、稠環、芳香原子、重原子、氫鍵供體／受體、分子量、極化率）每單元 ＝（三聚體 − 單體）÷ 2（兩者都有兩個端氫，端基相減抵銷）；μ²每單元 ＝ μ²(三聚體) ÷ 3（視各單元偶極不相關）；能隙取三聚體；鍵級取三聚體中間單元主鏈（兩連接原子間最短路徑）與兩側連接鍵的最小 Wiberg 鍵級 | `*` 為 0 個：整個分子；不是 0 或 2 個：全部補氫當成一個分子並註明 | 立體規整度不考慮 | 本專案定義 |
+| RDKit 描述值 | 3D 凡得瓦體積 `ComputeMolVolume`（格點 0.2 Å、邊界 2.0 Å）；可及表面積 FreeSASA（探針 1.4 Å）；TPSA（2D，Ertl 2000）；Crippen logP、MR（Wildman & Crippen 1999）；可轉動鍵、環（SSSR）、稠環（與其他環共用鍵的環數）、芳香原子比例、氫鍵供體／受體、分子量 | 全部結構 | — | RDKit 2026.09.1 |
+| xtb 描述值 | GFN2-xTB 幾何最佳化（`--gfn 2 --opt --chrg 0`）後的偶極矩（D）、各向同性極化率 α(0)（au × 0.1481847 → Å³）、HOMO–LUMO 能隙（eV）、Wiberg 鍵級；子程序呼叫，可取消，可設時間上限（預設不設） | xtb 執行檔：`MOLEFORM_XTB` ＞ 引擎旁 `xtb/bin` ＞ PATH | 中性、閉殼層 | xtb 6.8.0（LGPL-3.0）；Bannwarth, Ehlert & Grimme 2019 |
+| 退路（不回缺值） | xtb 未安裝、取消、逾時或失敗：α′ ＝ 3·MR ÷ (4π·N_A)；μ ＝ \|Σqᵢrᵢ\|（Gasteiger 電荷 × MMFF94 座標）；鍵級改用形式鍵級（標 assumed）；能隙沒有退路（missing 並說明；物性關係不用能隙） | 結果標明用了哪個方法 | 退路值用自己的一組係數（變體 rdkit） | Wildman & Crippen 1999；Gasteiger & Marsili 1980（RDKit 實作） |
+| 快取 | 鍵 ＝ SHA-256（版本 ‖ xtb／rdkit ‖ 標準化 SMILES）；位置 `MOLEFORM_CACHE_DIR` ＞ `%LOCALAPPDATA%/MoleForm/descriptor-cache`；`/descriptors/cache-clear` 清除 | 取消、逾時、失敗的退路結果不寫成 xtb 快取 | — | — |
+| 密度 | ρ ＝ k·M ÷ V_W(3D)；k ＝ b0 ＋ b1·芳香比例 ＋ b2·可轉動鍵/重原子 ＋ b3·氫鍵供體/重原子 ＋ b4·TPSA/SASA | 聚合物（校準只用聚合物） | 小分子液體未校準 | k 的概念：van Krevelen 4.3 節 V/V_W |
+| 折射率 | Lorentz–Lorenz：r ＝ (4π/3)·N_A·α′ ÷ V_m（V_m 由上式），r ← r·(s0 ＋ s1·芳香比例)，n ＝ √((1＋2r)/(1−r)) | 同上 | — | van Krevelen 式 10.14 的同一關係 |
+| 介電常數 | (ε−1)/(ε+2) ＝ r_n ＋ g·μ²/V_m（Clausius–Mossotti 加 Debye 取向項；g 唯一校準係數） | 同上 | 校準只有 15 筆，校準 R² 為負：**不可靠** | van Krevelen 11.2.5 節式 11.12 的形式 |
+| Tg | Tg ＝ b0 ＋ b1·可轉動鍵/重原子 ＋ b2·芳香比例 ＋ b3·（環＋稠環）/重原子 ＋ b4·氫鍵供體/重原子 ＋ b5·μ²/V_W | 同上 | 檢驗 MAE 約 35 K，超過 D54 的 20 K | 描述值迴歸（本專案） |
+| 溶解度參數 | δ² ＝ b0 ＋ b1·α′/V_W ＋ b2·μ²/V_W ＋ b3·100·氫鍵供體/V_W ＋ b4·TPSA/SASA（δ² 為內聚能密度）；擇此式而不用 Fedors 補正 | 同上 | 檢驗 R² 低 | 描述值迴歸（本專案） |
+| 分組與校準 | 每個物性的可採用列依（名稱小寫, SMILES）排序，索引 % 4 == 3 為檢驗組（約 25%），其餘校準組；最小平方法（numpy），只用校準組；xtb、rdkit 兩變體各自校準 | 事先固定，不依結果調整 | — | 任務 P8-7 |
+
+校準筆數與 R²（xtb／rdkit）：密度 72 筆 0.973／0.973；折射率 39 筆 0.888／0.882；介電常數 15 筆 −0.85／−1.55；Tg 49 筆 0.700／0.645；溶解度參數 29 筆 0.763／0.763。
+檢驗誤差（xtb 變體，檢驗組全部）：密度 MAE 0.022 g/cm³（23 筆）；折射率 0.012（12 筆）；介電常數 0.37（5 筆）；Tg 34.6 K（16 筆）；溶解度參數 2.6 MPa½（9 筆）。舊方法對照見 `docs/reports/P8-7-結果.md`。
+
+驗證：`engine/tests/test_p8_7_descriptors.py`（端點可用、三聚體建構與每單元換算〔MR 與手算一致〕、xtb 未安裝與取消時退回 RDKit 估算、快取命中與清除、分組規則固定、資料集每列有表號與 pending、係數表可預測）。比對腳本 `engine/scripts/p8_7_benchmark.py`。

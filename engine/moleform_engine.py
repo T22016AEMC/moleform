@@ -12,6 +12,7 @@
   /tg/mixing、/tg/flory-fit、/dielectric、/tpsa-logp、/crosslink/analyze、/crosslink/prepare、/crosslink/layer1、/crosslink/layer1/scan；任務 P7-3 起新增 /crosslink/cure（固化預測）；
   除此之外不含任何物性公式。尚未接到介面，TypeScript 仍是預設計算來源。
 - 任務 P7-5 起新增 POST /pka（pKa 估算，Hammett／Taft）與 /crosslink/site-activity（反應位點相對活性：電子效應與空間位阻兩個分開的排序）。
+- 任務 P8-7 起新增 POST /descriptors（本機計算描述值：RDKit 3D 與 xtb 子程序）、/descriptors/job、/descriptors/cancel、/descriptors/cache-clear。
 - 任務 P6B 起新增 POST /tm（結晶熔點）、/td（半分解溫度）、/moisture（吸濕性）、/modulus（體積模數 K、剪切模數 G、泊松比 ν、楊氏模數 E；任務 P6E 補完）。
 """
 
@@ -1671,7 +1672,75 @@ def handle_wetting(request: object) -> tuple[int, dict]:
     return 200, {"ok": True, **result, "disclaimer": itf.INTERFACIAL_DISCLAIMER}
 
 
+def handle_descriptors(request: object) -> tuple[int, dict]:
+    """本機計算描述值（任務 P8-7）。請求 {"smiles": "<小分子或含 * 的重複單元>", "xtb"?: true／false, "async"?: true／false, "timeoutSeconds"?: 數字}。
+    同步（預設）：直接回傳描述值。async: true：回傳 {"jobId"}，再以 /descriptors/job 查進度與結果、/descriptors/cancel 取消。
+    xtb 未安裝、取消、逾時或失敗：極化率與偶極矩退回 RDKit 估算並標明，不回缺值。無法解析、空白、含多個分子：400。"""
+    smiles, error = _read_smiles(request)
+    if error is not None:
+        return error
+    assert smiles is not None and isinstance(request, dict)
+    use_xtb = request.get("xtb", True)
+    if not isinstance(use_xtb, bool):
+        return 400, {"ok": False, "errors": ["xtb 必須是 true 或 false"]}
+    timeout = request.get("timeoutSeconds")
+    if timeout is not None and not (_is_number(timeout) and timeout > 0):
+        return 400, {"ok": False, "errors": ["timeoutSeconds 必須是大於 0 的數字"]}
+    mods, err = _import_core("descriptors")
+    if err is not None:
+        return err
+    (ds,) = mods
+    try:
+        if request.get("async") is True:
+            return 200, {"ok": True, "jobId": ds.start_job(smiles, use_xtb, None if timeout is None else float(timeout))}
+        result = ds.compute_descriptors(smiles, use_xtb, True, None if timeout is None else float(timeout))
+    except ValueError as e:
+        return 400, {"ok": False, "errors": [str(e)]}
+    except Exception as e:  # noqa: BLE001
+        return _computation_error(e)
+    return 200, {"ok": True, **result}
+
+
+def handle_descriptors_job(request: object) -> tuple[int, dict]:
+    """背景描述值工作的進度與結果。請求 {"jobId": "..."}；回應 {"done", "stage", "fraction", "elapsedSeconds", "result"?}。"""
+    job_id = request.get("jobId") if isinstance(request, dict) else None
+    if not isinstance(job_id, str):
+        return 400, {"ok": False, "errors": ["請求需要字串欄位 jobId"]}
+    mods, err = _import_core("descriptors")
+    if err is not None:
+        return err
+    status = mods[0].job_status(job_id)
+    if status is None:
+        return 404, {"ok": False, "errors": ["找不到這個工作"]}
+    return 200, {"ok": True, **status}
+
+
+def handle_descriptors_cancel(request: object) -> tuple[int, dict]:
+    """取消背景描述值工作的 xtb 部分（結果改用 RDKit 估算並標明）。請求 {"jobId": "..."}。"""
+    job_id = request.get("jobId") if isinstance(request, dict) else None
+    if not isinstance(job_id, str):
+        return 400, {"ok": False, "errors": ["請求需要字串欄位 jobId"]}
+    mods, err = _import_core("descriptors")
+    if err is not None:
+        return err
+    if not mods[0].cancel_job(job_id):
+        return 404, {"ok": False, "errors": ["找不到這個工作"]}
+    return 200, {"ok": True, "cancelled": True}
+
+
+def handle_descriptors_cache_clear(request: object) -> tuple[int, dict]:
+    """清除描述值快取（使用者資料夾）。請求 {}。"""
+    mods, err = _import_core("descriptors")
+    if err is not None:
+        return err
+    return 200, {"ok": True, "removed": mods[0].cache_clear(), "cacheDir": mods[0].cache_dir()}
+
+
 POST_ROUTES = {
+    "/descriptors": handle_descriptors,
+    "/descriptors/job": handle_descriptors_job,
+    "/descriptors/cancel": handle_descriptors_cancel,
+    "/descriptors/cache-clear": handle_descriptors_cache_clear,
     "/viscosity": handle_viscosity,
     "/surface-tension": handle_surface_tension,
     "/interfacial": handle_interfacial,
@@ -1793,6 +1862,7 @@ class EngineHandler(BaseHTTPRequestHandler):
 PRELOAD_CORE_MODULES = (
     "tables", "vm", "tg", "tg_fit", "tg_mixing", "component_tg", "relative_tg", "free_volume", "dielectric", "joback", "tpsa_logp",
     "mixing", "liquid_volume", "hsp", "viscosity", "parachor", "interfacial", "crosslink", "layer1", "cure_prediction", "pka", "site_activity",
+    "descriptors", "descriptor_models",
 )
 
 
