@@ -276,5 +276,5 @@ def test_density_includes_only_mixed_components_and_marks_copolymer() -> None:
     d = cs.formulation_density([cop], {"P": 100})
     # 任務 P8-3（使用者 2026-11-19 同意改此行）：共聚物按莫耳分率加權各單元，不再回 missing；第 1 單元書 Va 缺基團 → 類別預設並標示
   # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
-    assert d["status"] == "predicted" and d["components"][0]["densitySource"] == "newMethod" and "新方法" in d["components"][0]["detail"]
+    assert d["status"] == "predicted" and d["components"][0]["densitySource"] == "newMethod" and "RDKit 3D 描述值" in d["components"][0]["detail"]
     assert cs.formulation_density([solid[1]], {"C": 100})["status"] == "missing"

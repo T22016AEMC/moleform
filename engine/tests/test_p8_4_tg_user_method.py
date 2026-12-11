@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import moleform_engine as eng  # noqa: E402
@@ -17,6 +18,7 @@ from moleform_core.component_tg import HINT_NO_A, compute_panel_tg  # noqa: E402
 from moleform_core.packing_k import load_packing_k_rows  # noqa: E402
 from moleform_core.packing_k_smiles import load_packing_k_smiles_rows, smiles_row_of  # noqa: E402
 from moleform_core.relative_tg import relative_tg  # noqa: E402
+from moleform_core.vdw_source import relative_tg_volumes, vdw_volume  # noqa: E402
 
 PMMA = "*CC(*)(C)C(=O)OC"
 PS = "*CC(*)c1ccccc1"
@@ -67,12 +69,15 @@ def test_selected_a_brings_tg_and_k_from_table() -> None:
     rt = c["relativeTg"]
     assert rt["tgA"]["source"] == "table" and rt["tgA"]["raw"] == "115–120"
     assert rt["reference"]["smilesSource"] == "table" and rt["reference"]["smiles"] == PMMA
-    direct = relative_tg({"a": {"monomers": [{"name": "PMMA", "smiles": PMMA}]}, "b": {"monomers": [{"smiles": PS}]}})
+  # 任務 P8-9（D77）：相對 Tg 法的 VvdW 改為 3D 凡德瓦體積優先、Vω 表退路（原本綁書的 VW）
+    with relative_tg_volumes():
+        direct = relative_tg({"a": {"monomers": [{"name": "PMMA", "smiles": PMMA}]}, "b": {"monomers": [{"smiles": PS}]}})
     assert c["tgK"] == direct["tgB"]["tgK"]
     # 使用者覆寫 Tg 與 k
     c2 = _panel(_comp("p", PS, referencePolymer={"tableId": "PK02", "tgC": 100, "packingK": 0.65}))["components"][0]
     assert c2["relativeTg"]["tgA"]["source"] == "user"
-    direct2 = relative_tg({"a": {"monomers": [{"name": "PMMA", "smiles": PMMA, "packingK": 0.65}]}, "b": {"monomers": [{"smiles": PS}]}, "tgA": {"value": 100, "unit": "C"}})
+    with relative_tg_volumes():
+        direct2 = relative_tg({"a": {"monomers": [{"name": "PMMA", "smiles": PMMA, "packingK": 0.65}]}, "b": {"monomers": [{"smiles": PS}]}, "tgA": {"value": 100, "unit": "C"}})
     assert c2["tgK"] == direct2["tgB"]["tgK"]
 
 
@@ -90,10 +95,11 @@ def test_no_reference_same_as_before() -> None:
 
 
 def test_reference_with_missing_vw_explains() -> None:
+  # 任務 P8-9（D77）：相對 Tg 法的 VvdW 改為 3D 凡德瓦體積優先、Vω 表退路（原本綁書的 VW）
+    # 書的 VW 缺基團的 A（6FDA-Durene）現在由 3D 體積補上，算得出並寫明體積來源
     c = _panel(_comp("p", PS, referencePolymer={"tableId": "PK18"}))["components"][0]
-    assert c["status"] == "missing" and c["tgK"] is None
-    assert "缺 VW" in c["missingReason"] and "6FDA-Durene" in c["missingReason"]
-    assert c["fallback"]["remedy"].startswith("此結構書的 VW")
+    assert c["status"] == "ok" and c["tgK"] is not None
+    assert c["relativeTg"]["aUnits"][0]["vwSource"].startswith("3D 凡德瓦體積")
     blank = _panel(_comp("p", PS, referencePolymer={"tableId": "PK43"}))["components"][0]
     assert "SMILES 留空" in blank["missingReason"] and blank["fallback"]["remedy"].startswith("可以：")
 
@@ -108,7 +114,9 @@ def test_acceptance_example_via_panel_equals_existing_function() -> None:
         referencePolymer={"smiles": CARDO, "tgC": 350, "packingK": 0.628},
     )
     c = _panel(comp)["components"][0]
-    direct = relative_tg(
+  # 任務 P8-9（D77）：相對 Tg 法的 VvdW 改為 3D 凡德瓦體積優先、Vω 表退路（原本綁書的 VW）
+    with relative_tg_volumes():
+      direct = relative_tg(
         {
             "a": {"monomers": [{"smiles": CARDO, "packingK": 0.628}]},
             "b": {"monomers": [{"smiles": CARDO, "packingK": 0.628, "amount": 1}, {"smiles": NAPH_CH, "packingK": 0.628, "amount": 1}]},
@@ -117,8 +125,8 @@ def test_acceptance_example_via_panel_equals_existing_function() -> None:
     )
     assert c["relativeTg"]["deltaF"] == direct["deltaF"]
     assert c["tgK"] == direct["tgB"]["tgK"]
-    v_cardo = vw.compute_vdw_volume(CARDO)["vw"]
-    v_naph = vw.compute_vdw_volume(NAPH_CH)["vw"]
+    v_cardo = vdw_volume(CARDO)["value"]
+    v_naph = vdw_volume(NAPH_CH)["value"]
     assert direct["deltaF"] == pytest.approx((1 - 1.3 * 0.628) * v_naph / v_cardo, rel=1e-12)
 
 
@@ -129,8 +137,9 @@ def test_copolymer_hand_calc() -> None:
         "p", PMMA, polymer={"units": [{"smiles": PMMA, "fraction": 200 / 3}, {"smiles": PS, "fraction": 100 / 3}], "fractionBasis": "mol"}, packingK=0.62, referencePolymer={"tableId": "PK02"}
     )
     c = _panel(comp)["components"][0]
-    v_pmma = vw.compute_vdw_volume(PMMA)["vw"]
-    v_ps = vw.compute_vdw_volume(PS)["vw"]
+  # 任務 P8-9（D77）：相對 Tg 法的 VvdW 改為 3D 凡德瓦體積優先、Vω 表退路（原本綁書的 VW）
+    v_pmma = vdw_volume(PMMA)["value"]
+    v_ps = vdw_volume(PS)["value"]
     d_f = 0.5 * v_ps * (1 / 0.62 - 1.3) / (v_pmma / 0.66)
     assert c["relativeTg"]["deltaF"] == pytest.approx(d_f, rel=1e-9)
     assert c["tgK"] - 273.15 == pytest.approx(117.5 - d_f / (0.55e-3 * 0.66), rel=1e-9)

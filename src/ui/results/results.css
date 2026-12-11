@@ -1,14 +1,16 @@
 /* 結果頁的條列式（任務 P8-5）：一項一列，名稱、數值、單位、狀態固定位置，靠左對齊 */
 .result-list { list-style: none; margin: var(--space-gap-sm) 0; padding: 0; }
 .result-item { padding: var(--space-gap-sm) 0; border-bottom: 1px solid var(--color-border-row); }
-.result-line { display: grid; grid-template-columns: minmax(14rem, 2.2fr) minmax(10rem, 1.6fr) minmax(5rem, 0.6fr); gap: var(--space-gap-sm); align-items: baseline; }
+.result-line { display: grid; grid-template-columns: minmax(14rem, 2.2fr) minmax(10rem, 1.6fr) minmax(4.5rem, 0.5fr) minmax(9rem, 1.2fr); gap: var(--space-gap-sm); align-items: baseline; }
+.result-method, .result-pm { color: var(--color-text-muted); font-size: var(--font-size-small); }
 .result-range { color: var(--color-text-muted); font-size: var(--font-size-small); }
 .result-name { font-weight: 600; }
 .result-val { font-variant-numeric: tabular-nums; }
 .result-item.is-missing .result-val { color: var(--color-text-muted); }
 .result-unit, .result-status { color: var(--color-text-muted); font-size: var(--font-size-small); }
 .result-reason { margin: 2px 0 0; color: var(--color-text-muted); font-size: var(--font-size-small); }
-.result-more { margin-top: 2px; font-size: var(--font-size-small); }
+.result-more { margin-top: 0; font-size: var(--font-size-small); }
+.result-more > summary { color: var(--color-text-muted); }
 .result-more ul { margin: 4px 0 0; padding-left: 1.2rem; }
 .result-sub { margin: var(--space-gap) 0 0; font-size: 1rem; }
 
@@ -67,3 +69,20 @@
 .zoom-control { display: inline-flex; align-items: center; gap: 4px; }
 .zoom-control button { min-width: 2.2rem; padding: 0.2rem 0.5rem; }
 .zoom-control output { min-width: 3.2rem; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* 任務 P8-9：隱藏列的說明、頁首摘要卡、配方組成表 */
+.category-hidden-rows { margin-top: var(--space-gap); color: var(--color-text-muted); font-size: var(--font-size-small); }
+.category-hidden-rows p { margin: 2px 0; }
+.link-button { background: none; border: none; padding: 0 0.3em; color: var(--color-accent, inherit); text-decoration: underline; cursor: pointer; font: inherit; }
+.results-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-gap); margin-top: var(--space-gap); }
+.results-head .unified-note { flex: 1 1 30rem; margin: 0; }
+.summary-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-gap-sm); margin-top: var(--space-gap); padding: var(--space-gap) var(--space-gap-lg); }
+.summary-card h2 { grid-column: 1 / -1; margin: 0; font-size: 1rem; }
+.summary-tile { display: flex; flex-direction: column; gap: 2px; padding: var(--space-gap-sm); border: 1px solid var(--color-border-row); border-radius: var(--radius-control); }
+.summary-tile .summary-label { color: var(--color-text-muted); font-size: var(--font-size-small); }
+.summary-tile .summary-value { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.summary-tile .summary-sub { color: var(--color-text-muted); font-size: var(--font-size-small); }
+.composition-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.composition-table th, .composition-table td { padding: 4px 8px; border-bottom: 1px solid var(--color-border-row); text-align: right; }
+.composition-table th:first-child, .composition-table td:first-child { text-align: left; }
+.composition-note { color: var(--color-text-muted); font-size: var(--font-size-small); }

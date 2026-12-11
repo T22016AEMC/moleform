@@ -26,9 +26,15 @@ export interface CatalogInput {
   formulation: PropertyRow[] | null;
   /** 吸濕量的相對濕度（0–1） */
   rh: number;
+  /** 任務 P8-9：「要算哪些」有勾的列才顯示（類別、性質）；省略＝全部顯示 */
+  shown?: (cat: CategoryId, prop: string) => boolean;
 }
 
 const ORIGIN_STATUS = { table: '文獻值', user: '使用者輸入', class: '預設值' } as const;
+
+/** Joback 法的預估誤差：Joback & Reid (1987) Chem. Eng. Commun. 57, 233–243，Table VI（書頁 240，看圖確認，任務 P8-9） */
+export const JOBACK_TB_ERROR = '預估誤差 ±12.9 K（依 438 個化合物檢驗；Joback & Reid 1987 Table VI，頁 240）';
+export const JOBACK_TF_ERROR = '預估誤差 ±22.6 K（依 388 個化合物檢驗；Joback & Reid 1987 Table VI，頁 240）';
 
 const nameOf = (c: CatalogComponent) => (c.name.trim() === '' ? '（未命名）' : c.name);
 
@@ -39,7 +45,16 @@ function unitNote(c: CatalogComponent): string | null {
 }
 
 /** 一個引擎列 → 一列。extra.details 放在原本的來源與說明之後 */
-export function rowItem(key: string, label: string, row: PropertyRow | undefined, extra: { details?: (string | null | undefined)[]; range?: string; status?: string } = {}): ResultItem | null {
+/** 成分 Tg 的一行方法名稱（任務 P8-9）：依採用的來源（列的說明），不用混合 Tg 的模型名稱 */
+export function tgMethod(row: PropertyRow): string {
+  const r = row.reason ?? '';
+  if (r.includes('相對 Tg 法')) return '相對 Tg 法';
+  if (r.includes('k／Tg 表')) return 'k／Tg 表';
+  if (r.includes('新方法')) return 'RDKit 3D 描述值＋文獻資料校準';
+  return '書：基團加成';
+}
+
+export function rowItem(key: string, label: string, row: PropertyRow | undefined, extra: { details?: (string | null | undefined)[]; range?: string; status?: string; method?: string } = {}): ResultItem | null {
   if (!row) return null;
   const q = row.quantity;
   const missing = q.value === null;
@@ -51,6 +66,8 @@ export function rowItem(key: string, label: string, row: PropertyRow | undefined
     status: extra.status ?? (row.origin && !missing ? ORIGIN_STATUS[row.origin] : q.status),
     ...(missing && row.reason ? { reason: row.reason } : {}),
     ...(extra.range ? { range: extra.range } : {}),
+    ...(!missing && q.uncertainty ? { pm: String(Number(q.uncertainty.value.toPrecision(3))) } : {}),
+    ...(extra.method ? { method: extra.method } : {}),
     details: [q.source && q.source !== '—' ? `來源：${q.source}` : null, !missing ? row.reason : null, ...(extra.details ?? [])],
   };
 }
@@ -97,17 +114,17 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
 
   // ---- 熱性質 ----
   if (c.polymer) {
-    put('thermal', 'tg', tgRow ? rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, tgRow, { details: units ? [units] : [] }) : rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, { key: 'tg', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '成分 Tg 只計算配方固體區的成分：此成分不在固體區' }));
+    put('thermal', 'tg', tgRow ? rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, tgRow, { details: units ? [units] : [], method: tgMethod(tgRow) }) : rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, { key: 'tg', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '成分 Tg 只計算配方固體區的成分：此成分不在固體區' }));
   } else {
     put('thermal', 'tg', rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, find(rows, 'tg')));
   }
   const tm = find(rows, 'tm');
   const tf = find(rows, 'tf');
   if (c.polymer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tm, { details: [...firstOnly, tf && val(tf) !== null ? `小分子方法（Joback）的熔點：${fmtValue(val(tf) as number)} K（只供參考）` : null] }));
-  else put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, { details: ['方法：Joback 基團貢獻（小分子）'] }));
+  else put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, { details: ['方法：Joback 基團貢獻（小分子）', JOBACK_TF_ERROR] }));
   const tb = find(rows, 'tb');
   if (c.polymer && val(tb) === null) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, { key: 'tb', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '不適用：沸點只算小分子（含連接點 * 的重複單元不計算）' }, { details: [tb?.reason ? `原因：${tb.reason}` : null] }));
-  else put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb, { details: firstOnly }));
+  else put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb, { details: [...firstOnly, JOBACK_TB_ERROR] }));
   put('thermal', 'td', rowItem(k('td'), `分解溫度（Td，失重一半）— ${n}`, find(rows, 'td'), { details: firstOnly }));
   put('thermal', 'cte-rubbery', rowItem(k('cte-r'), `熱膨脹係數（Tg 以上）— ${n}`, find(rows, 'cte-rubbery'), { details: firstOnly }));
   put('thermal', 'cte-glassy', glassyCteItem(k('cte-g'), `熱膨脹係數（Tg 以下）— ${n}`, find(rows, 'cte-glassy'), find(rows, 'cte-glassy-tg'), firstOnly));
@@ -179,13 +196,15 @@ function formulationItems(rows: PropertyRow[]): Partial<Record<CategoryId, Recor
   };
   const partial = find(rows, 'tg-mix-partial');
   put('thermal', 'tg', rowItem('mix-tg', '玻璃轉移溫度（Tg）— 配方', find(rows, 'tg-mix'), {
+    method: 'Fox 混合（固體區）',
     details: ['方法：Fox 混合（只混固體區，催化劑／起始劑與揮發／分解成分不混入）', partial && val(partial) !== null ? `去除缺 Tg 的成分後的部分值：${fmtValue(val(partial) as number)} K（${partial.reason ?? ''}）` : null],
   }));
-  put('density', 'density', rowItem('mix-density', '密度— 配方', find(rows, 'mix-density'), { details: ['方法：體積加成（只混固體區）'] }));
+  put('density', 'density', rowItem('mix-density', '密度— 配方', find(rows, 'mix-density'), { method: '體積加成（固體區）', details: ['方法：體積加成（只混固體區）'] }));
   const lich = find(rows, 'mix-eps-lich');
   const up = val(find(rows, 'mix-eps-upper'));
   const lo = val(find(rows, 'mix-eps-lower'));
   put('electrical', 'epsilon', rowItem('mix-eps', '介電常數（ε）— 配方', lich, {
+    method: 'Lichtenecker 混合',
     ...(up !== null && lo !== null && val(lich) !== null && lo !== up ? { range: rangeText(lo, up) } : {}),
     details: ['主值：Lichtenecker 對數混合；範圍：Wiener 下界～上界', up !== null ? `Wiener 上界：${fmtValue(up)}` : null, lo !== null ? `Wiener 下界：${fmtValue(lo)}` : null],
   }));
@@ -207,6 +226,7 @@ export function catalogItems(input: CatalogInput): Partial<Record<CategoryId, Re
   for (const [cat, props] of Object.entries(order) as [CategoryId, string[]][]) {
     const list: ResultItem[] = [];
     for (const p of props) {
+      if (input.shown && !input.shown(cat, p)) continue;
       for (const c of per) list.push(...(c[cat]?.[p] ?? []));
       list.push(...(mix[cat]?.[p] ?? []));
     }

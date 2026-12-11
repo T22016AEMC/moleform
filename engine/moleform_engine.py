@@ -126,9 +126,16 @@ def handle_vw(request: object) -> tuple[int, dict]:
     if result["status"] == "invalid":
         return 400, {"ok": False, "errors": [result["message"]]}
     if result["status"] == "missing":
-        quantity = {"value": None, "unit": VW_UNIT, "source": vw.VW_MODEL, "status": "missing"}
         body = {k: result[k] for k in ("polymer", "groups", "missing", "bondiSupplement")}
-        return 200, {"ok": True, "quantity": quantity, **body, "disclaimer": vw.VW_DISCLAIMER}
+        # 任務 P8-9（D77）：書的 Table 4.2 缺基團時，用 3D 凡德瓦體積（RDKit 3D）補，標明來源；書算得出時照用書
+        from moleform_core import vdw_source
+
+        v3, why = vdw_source.vdw_3d(smiles)
+        if v3 is not None:
+            quantity = {"value": v3, "unit": VW_UNIT, "source": f"{vdw_source.LABEL_3D}；書的 Table 4.2 缺基團（{vw.VW_MODEL}）", "status": "predicted"}
+            return 200, {"ok": True, "quantity": quantity, **body, "vwSource": "3d", "disclaimer": vw.VW_DISCLAIMER}
+        quantity = {"value": None, "unit": VW_UNIT, "source": vw.VW_MODEL, "status": "missing"}
+        return 200, {"ok": True, "quantity": quantity, **body, "vwSourceReason": why, "disclaimer": vw.VW_DISCLAIMER}
     quantity = {"value": result["vw"], "unit": VW_UNIT, "source": vw.VW_MODEL, "status": "predicted"}
     keys = ("polymer", "groups", "corrections", "sources", "bondiSupplement", "bondiNotes", "sumMi", "formulaMass", "massDelta", "massWithinTolerance")
     return 200, {"ok": True, "quantity": quantity, **{k: result[k] for k in keys}, "disclaimer": vw.VW_DISCLAIMER}
@@ -794,13 +801,14 @@ def handle_free_volume(request: object) -> tuple[int, dict]:
     problem = _check_spec(request)
     if problem is not None:
         return 400, {"ok": False, "errors": [problem]}
-    mods, err = _import_core("free_volume")
+    mods, err = _import_core("free_volume", "vdw_source")
     if err is not None:
         return err
-    (fv,) = mods
+    (fv, vs) = mods
     spec = {k: request[k] for k in ("units", "fractionBasis", "endGroups") if request.get(k) is not None}
     try:
-        result = fv.compute_free_volume(smiles, spec if spec else None)
+        # 任務 P8-9（D77）：凡德瓦體積 3D 優先、Vω 表退路
+        result = vs.compute_free_volume(smiles, spec if spec else None)
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
     if result["status"] == "invalid":
@@ -809,8 +817,9 @@ def handle_free_volume(request: object) -> tuple[int, dict]:
         return 200, {"ok": True, "quantity": _q(None, FV_UNIT, fv.FREE_VOLUME_MODEL), "components": result["components"], "message": result["message"], "disclaimer": fv.FREE_VOLUME_DISCLAIMER}
     if not _json_safe(result):
         return 400, {"ok": False, "errors": ["結果不是有限數字"]}
-    keys = ("polymer", "copolymer", "vomega", "effectiveCoefficient", "components", "va", "vaNote", "vfOverVa", "sources")
-    return 200, {"ok": True, "quantity": _q(result["vf"], FV_UNIT, fv.FREE_VOLUME_MODEL), **{k: result[k] for k in keys}, "disclaimer": fv.FREE_VOLUME_DISCLAIMER}
+    keys = ("polymer", "copolymer", "volume", "effectiveCoefficient", "components", "volumeSources")
+    return 200, {"ok": True, "quantity": _q(result["vf"], FV_UNIT, result["model"]), **{k: result[k] for k in keys}, "disclaimer": fv.FREE_VOLUME_DISCLAIMER,
+                 "methodNote": f"凡德瓦體積來源：{'、'.join(result['volumeSources'])}"}
 
 
 def _check_composition(comp: object, name: str) -> str | None:
@@ -866,7 +875,10 @@ def handle_relative_tg(request: object) -> tuple[int, dict]:
     (rt,) = mods
     inp = {k: request[k] for k in ("a", "b", "tgA", "alphaOverride") if request.get(k) is not None}
     try:
-        result = rt.relative_tg(inp)
+        from moleform_core.vdw_source import relative_tg_volumes
+
+        with relative_tg_volumes():  # 任務 P8-9（D77）：VvdW 用 3D ＞ Vω 表
+            result = rt.relative_tg(inp)
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
     if result["status"] == "rejected":
@@ -1573,23 +1585,17 @@ def handle_hsp(request: object) -> tuple[int, dict]:
 
 
 def _resolved_polymer_hsp(smiles: str, spec: dict, volume: float | None, density: float | None) -> dict:
-    """任務 P8-8（D74 補註）：書的 HSP（固定寫法）三分量齊全用書；否則共聚物書的加成 ＞ 小分子文獻值 ＞ 新方法（不含 xtb）補齊。"""
+    """任務 P8-9（D77）：小分子 文獻值 ＞ SP2008；聚合物 書 Table 7.8 ＞ 書的 Hoftyzer–Van Krevelen（三分量齊全）＞ SP2008。"""
     from moleform_core import method_resolve as mr
 
-    book = mr.book_hsp(smiles, volume, density)
-    if book["status"] == "invalid":
-        return book
-    filled = mr.fill_hsp(smiles, spec, book)
-    if filled is None:
-        return {**book, "method": "book"}
-    q = filled["quantities"]
-    notes = {k: q[k].get("note", "") for k in q}
-    why = "；".join(dict.fromkeys(v for v in (book.get("reasons") or {}).values() if v))
+    res = mr.resolve_hsp(smiles, spec, volume, density)
+    if res.get("status") == "invalid":
+        return res
+    q = res["quantities"]
     return {
-        **book, "status": "ok", "method": filled["method"], "reasons": {},
-        "quantities": {k: {f: q[k][f] for f in ("value", "unit", "source", "status")} for k in q}, "methodNotes": notes,
-        "bookReasons": why, "bookMissing": book.get("missing", []),
-        "volume": {"value": filled["volume"], "unit": "cm³/mol", "basis": "新方法" if filled["method"] == "newMethod" else "共聚物加成"} if filled.get("volume") else book.get("volume"),
+        **res, "smiles": smiles, "polymer": "*" in smiles,
+        "quantities": {k: {f: q[k].get(f) for f in ("value", "unit", "source", "status", "uncertainty")} for k in q},
+        "methodNotes": {k: q[k].get("note", "") for k in q}, "reasons": res.get("reasons", {}),
     }  # fmt: skip
 
 
@@ -1986,7 +1992,7 @@ class EngineHandler(BaseHTTPRequestHandler):
 PRELOAD_CORE_MODULES = (
     "tables", "vm", "tg", "tg_fit", "tg_mixing", "component_tg", "relative_tg", "free_volume", "dielectric", "joback", "tpsa_logp",
     "mixing", "liquid_volume", "hsp", "viscosity", "parachor", "interfacial", "crosslink", "layer1", "cure_prediction", "pka", "site_activity",
-    "descriptors", "descriptor_models", "book_writing", "property_methods", "method_resolve",
+    "descriptors", "descriptor_models", "book_writing", "property_methods", "method_resolve", "hsp_sp2008", "vdw_source",
 )
 
 

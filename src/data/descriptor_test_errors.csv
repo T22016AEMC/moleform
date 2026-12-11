@@ -9,15 +9,28 @@ polymer,dielectric_constant,xtb,descriptor_calibration_p8_8.csv,6,0.276,0.535,,,
 polymer,dielectric_constant,rdkit,descriptor_calibration_p8_8.csv,6,0.167,0.394,,,任務 P8-8 報告附錄
 polymer,solubility_parameter,xtb,descriptor_calibration.csv,9,2.6,7.4,MPa^0.5,,任務 P8-7 報告檢驗組
 polymer,solubility_parameter,rdkit,descriptor_calibration.csv,9,2.0,7.4,MPa^0.5,,任務 P8-7 報告檢驗組
-small,density,xtb,descriptor_calibration.csv,22,0.118,0.269,g/cm³,否,任務 P8-8 報告附錄：小分子檢驗組（Hansen 2007）；小分子係數 0.075 也未達標準 0.022
-small,density,rdkit,descriptor_calibration.csv,22,0.118,0.269,g/cm³,否,任務 P8-8 報告附錄
-small,refractive_index,xtb,descriptor_calibration.csv,11,0.072,0.101,,否,任務 P8-8 報告附錄：小分子檢驗組（Burdick & Jackson）；小分子係數 0.018 也未達標準 0.012
-small,refractive_index,rdkit,descriptor_calibration.csv,11,0.073,0.100,,否,任務 P8-8 報告附錄
-small,dielectric_constant,xtb,descriptor_calibration_p8_8.csv,10,14.1,33.3,,否,任務 P8-8 報告附錄：小分子檢驗組（Burdick & Jackson）；以聚合物係數計
-small,dielectric_constant,rdkit,descriptor_calibration_p8_8.csv,10,14.5,34.6,,否,任務 P8-8 報告附錄
+small,density,xtb,descriptor_calibration_p8_8.csv（small-xtb 小分子係數）,22,0.075,0.344,g/cm³,採用（P8-9）,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py：P8-8 小分子檢驗組，小分子係數
+small,density,rdkit,descriptor_calibration_p8_8.csv（small-rdkit 小分子係數）,22,0.075,0.344,g/cm³,採用（P8-9）,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py：P8-8 小分子檢驗組，小分子係數
+small,refractive_index,xtb,descriptor_calibration_p8_8.csv（small-xtb 小分子係數）,11,0.018,0.039,,採用（P8-9）,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py：P8-8 小分子檢驗組，小分子係數
+small,refractive_index,rdkit,descriptor_calibration_p8_8.csv（small-rdkit 小分子係數）,11,0.0215,0.039,,採用（P8-9）,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py：P8-8 小分子檢驗組，小分子係數
+small,dielectric_constant,xtb,descriptor_calibration_p8_8.csv（small-xtb 小分子係數）,10,9.48,28.4,,採用（P8-9）,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py：P8-8 小分子檢驗組，小分子係數
+small,dielectric_constant,rdkit,descriptor_calibration_p8_8.csv（small-rdkit 小分子係數）,10,12.4,30.6,,採用（P8-9）,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py：P8-8 小分子檢驗組，小分子係數
 small,solubility_parameter,xtb,descriptor_calibration_p8_8.csv,22,1.91,7.25,MPa^0.5,是,任務 P8-8 報告附錄：小分子檢驗組（Hansen 2007），小分子係數，達標準 2.6
 small,solubility_parameter,rdkit,descriptor_calibration.csv,22,1.69,7.92,MPa^0.5,否,任務 P8-8 報告附錄：小分子係數 2.29 未達標準 2.0，改用聚合物係數
-any,hsp_d,rdkit,descriptor_calibration_p8_8.csv,22,1.05,2.69,MPa^0.5,,任務 P8-8 報告附錄：Hansen 2007 小分子檢驗組
-any,hsp_p,rdkit,descriptor_calibration_p8_8.csv,22,3.22,11.6,MPa^0.5,,任務 P8-8 報告附錄
-any,hsp_h,rdkit,descriptor_calibration_p8_8.csv,22,4.42,11.8,MPa^0.5,,任務 P8-8 報告附錄
-any,hsp_ra,rdkit,descriptor_calibration_p8_8.csv,22,6.60,16.4,MPa^0.5,,任務 P8-8 報告附錄：新方法三分量與 Hansen 值之間的 Ra
+small,hsp_d,sp2008,hsp_sp2008_groups.csv,81,0.795,4.63,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py：Hansen 2007 Table A.1（small_molecule_benchmark.csv 89 個分子中 SP2008 算得出者）
+small,hsp_p,sp2008,hsp_sp2008_groups.csv,85,2.40,15.9,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py
+small,hsp_h,sp2008,hsp_sp2008_groups.csv,85,2.59,34.3,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py
+small,hsp_total,sp2008,hsp_sp2008_groups.csv,80,2.06,25.9,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py
+polymer,hsp_d,sp2008,hsp_sp2008_groups.csv,8,1.57,2.12,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py：van Krevelen 2009 Table 7.8（hsp_polymers.csv 有 SMILES 的 8 個聚合物）
+polymer,hsp_p,sp2008,hsp_sp2008_groups.csv,8,1.69,3.84,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py
+polymer,hsp_h,sp2008,hsp_sp2008_groups.csv,8,1.53,3.45,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py
+polymer,hsp_total,sp2008,hsp_sp2008_groups.csv,8,1.64,2.51,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py
+polymer,hsp_d,book_hvk,hsp_groups.csv,5,1.48,3.10,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py：van Krevelen 2009 Table 7.8 中書的 Hoftyzer–Van Krevelen 三分量算得出的 5 個聚合物
+polymer,hsp_p,book_hvk,hsp_groups.csv,5,3.51,5.01,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py
+polymer,hsp_h,book_hvk,hsp_groups.csv,5,3.52,7.20,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py
+polymer,hsp_total,book_hvk,hsp_groups.csv,5,2.17,4.28,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py
+small,hsp_d_from_n,rdkit,descriptor_calibration_p8_8.csv（hsp_components）,22,1.05,2.69,MPa^0.5,,任務 P8-8 報告附錄 B：Hansen 2007 小分子檢驗組（P8-9 重跑相同）
+polymer,hsp_d_from_n,rdkit,descriptor_calibration_p8_8.csv（hsp_components）,8,1.33,3.13,MPa^0.5,,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py：van Krevelen 2009 Table 7.8 的 8 個聚合物（使用者 2026-12-11 指定）
+book,tg,book,yg_groups.csv,6,21.0,,K,,任務 P8-8 報告附錄 A：重跑 P8-7 比對的檢驗組（書的方法算得出者）
+book,density,book,molar_volume_polymer_groups.csv,4,0.013,,g/cm³,,任務 P8-8 報告附錄 A
+book,dielectric_constant,book,polarization_groups.csv,4,0.11,,,,任務 P8-8 報告附錄 A

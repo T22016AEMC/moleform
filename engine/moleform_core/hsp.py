@@ -407,7 +407,7 @@ def _positive(v: object, label: str) -> float:
 
 
 def _not_in_table(comp: dict[str, Any], it: Mapping[str, Any], label: str) -> None:
-    """任務 P8-8（D76）：不在溶劑資料表的溶劑——HSP 用小分子文獻值，沒有時用新方法（不含 xtb）；密度用文獻值 ＞ 使用者輸入 ＞ 新方法。"""
+    """任務 P8-8（D76）、P8-9（D77）：不在溶劑資料表的溶劑——HSP 用小分子文獻值，沒有時用 SP2008；密度用文獻值 ＞ 使用者輸入 ＞ 新方法。"""
     from rdkit.Chem import Descriptors
 
     from . import method_resolve as mr
@@ -417,10 +417,12 @@ def _not_in_table(comp: dict[str, Any], it: Mapping[str, Any], label: str) -> No
     mol = Chem.MolFromSmiles(smiles)
     if mol is None or "*" in smiles:
         raise ValueError("結構無法解析或不是小分子")
-    filled = mr.fill_hsp(smiles, {"smiles": smiles}, {})
-    q = filled["quantities"]  # type: ignore[index]
+    filled = mr.resolve_hsp(smiles, {"smiles": smiles})
+    q = filled["quantities"]
+    if filled["status"] != "ok":
+        raise ValueError(f"HSP 算不出：{'；'.join(dict.fromkeys(filled.get('reasons', {}).values()))}")
     comp["hsp"] = {"deltaD": q["deltaD"]["value"], "deltaP": q["deltaP"]["value"], "deltaH": q["deltaH"]["value"], "temperatureC": None,
-                   "method": filled["method"], "source": q["delta"]["source"]}  # type: ignore[index]
+                   "method": filled["method"], "source": q["delta"]["source"]}
     comp["molecularWeight"] = Descriptors.MolWt(mol)
     user = it.get("userDensity")
     lit = pm.small_literature(smiles, "density")
@@ -577,7 +579,7 @@ def compute_solubility(
     default_r0: bool = False,
 ) -> dict[str, Any]:
     """聚合物（重複單元 SMILES）與（混合）溶劑的 HSP、Ra、RED、χ 與溶解性判斷。
-    任務 P8-8：polymer_result＝呼叫端已取捨好的聚合物 HSP（書或新方法補，`method_resolve.fill_hsp`）；
+    任務 P8-9：polymer_result＝呼叫端已取捨好的聚合物 HSP（`method_resolve.resolve_hsp`）；
     default_r0＝書 Table 7.8 沒有此聚合物的 R0 時，用 Table 7.8 所有 R0 的中位數並標明（使用者 2026-12-11 決定）。"""
     if not (isinstance(temperature_k, (int, float)) and not isinstance(temperature_k, bool) and math.isfinite(temperature_k) and 100 <= temperature_k <= 700):
         raise ValueError("temperatureK 必須是 100 到 700 之間的數字（K）")

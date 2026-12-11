@@ -263,14 +263,28 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 | 折射率 | 新方法（D07 補註 2）；小分子有文獻值時用文獻值 | 理論估算 | P8-7 係數 | — |
 | 介電常數 | 書（式 11.8；共聚物 ε ＝ (Σx·ΣP_V ÷ Σx·M)²）＞ 小分子文獻值 ＞ 新方法（係數 g 以書＋公開文獻重新校準） | 理論估算 | descriptor_calibration_p8_8.csv | D08 補註 2、D39 補註 |
 | Tg（簡易） | 書的基團加成（固定寫法；有 K 與 Mn 時照原本 Fox–Flory 修正，修正量不變；缺 K 或 Mn 時用書的 Tg∞ 並標「未做分子量修正」；共聚物 Tg ＝ Σx·ΣYg ÷ Σx·ΣM）＞ 新方法（標參考趨勢，未做分子量修正）。下游：式 4.27 的 CTE、固化 Tg,0 用同一個 Tg | 參考趨勢 | P8-7 係數 | D74 補註 |
-| 溶解度參數 | 書（Hoftyzer–Van Krevelen）三分量齊全用書；共聚物各單元 ΣFd、ΣFp²、ΣEh、V 依莫耳分率加成；否則小分子文獻值，聚合物用新方法（不含 xtb）補齊 δD、δP、δH、δ。RED：書 Table 7.8 沒有 R0 時用 Table 7.8 所有 R0 的中位數，標「預設 R0，非該聚合物的值」。不在溶劑資料表的溶劑：HSP 用小分子文獻值或新方法 | 參考趨勢 | descriptor_calibration_p8_8.csv | D74 補註；使用者 2026-12-11 決定 |
-| HSP 三分量（新方法） | δD² ＝ c0 ＋ c1·(n²−1)/(n²+2)（n 為新方法折射率；Hansen 2007 沒有由 n 算 δD 的式子，故以校準式表示）；δP ＝ s·37.4·μ/V^½（Hansen 2007 式 1.13，書頁 16；μ 為 RDKit Gasteiger 偶極，s 校正尺度）；δH ＝ √max(0, δ² − δD² − δP²)，負時取 0 並標明 | 參考趨勢 | Hansen 2007 Table A.1 校準組 67 筆：c0 −139.28、c1 1650.44、s 0.9792 | 任務 P8-8 |
-| 小分子校準 | 關係式同聚合物，只用小分子校準組擬合（small-xtb、small-rdkit）；檢驗誤差 ≤ P8-7 聚合物檢驗誤差（事先定）的物性才用小分子係數並標「小分子校準」，其餘用聚合物係數並標「未經小分子校準」 | — | small_molecule_benchmark.csv | 任務 P8-8 |
+| 溶解度參數〔P8-9 起由下節取代〕 | 書（Hoftyzer–Van Krevelen）三分量齊全用書；共聚物各單元 ΣFd、ΣFp²、ΣEh、V 依莫耳分率加成；否則小分子文獻值，聚合物用新方法（不含 xtb）補齊 δD、δP、δH、δ。RED：書 Table 7.8 沒有 R0 時用 Table 7.8 所有 R0 的中位數，標「預設 R0，非該聚合物的值」。不在溶劑資料表的溶劑：HSP 用小分子文獻值或新方法 | 參考趨勢 | descriptor_calibration_p8_8.csv | D74 補註；使用者 2026-12-11 決定 |
+| HSP 三分量（新方法）〔P8-9：δP、δH 兩段已刪除，δD 只留作 SP2008 只缺 δD 時的例外，見下節〕 | δD² ＝ c0 ＋ c1·(n²−1)/(n²+2)（n 為新方法折射率；Hansen 2007 沒有由 n 算 δD 的式子，故以校準式表示）；δP ＝ s·37.4·μ/V^½（Hansen 2007 式 1.13，書頁 16；μ 為 RDKit Gasteiger 偶極，s 校正尺度）；δH ＝ √max(0, δ² − δD² − δP²)，負時取 0 並標明 | 參考趨勢 | Hansen 2007 Table A.1 校準組 67 筆：c0 −139.28、c1 1650.44、s 0.9792 | 任務 P8-8 |
+| 小分子校準〔P8-9：小分子一律用小分子係數，見下節〕 | 關係式同聚合物，只用小分子校準組擬合（small-xtb、small-rdkit）；檢驗誤差 ≤ P8-7 聚合物檢驗誤差（事先定）的物性才用小分子係數並標「小分子校準」，其餘用聚合物係數並標「未經小分子校準」 | — | small_molecule_benchmark.csv | 任務 P8-8 |
 | 共聚物加權（新方法） | 各單元分別計算：ρ ＝ Σx·M ÷ Σx·Vm；n、ε 以 (n²−1)/(n²+2)·Vm、(ε−1)/(ε+2)·Vm 加成；δ 與三分量以 δ²·Vm 加成；Tg 用 Fox 式，w ＝ x·M ÷ Σx·M | 同各物性 | — | 任務 P8-8 |
-| xtb（選配） | 設定頁指定路徑（每台電腦各自記）→ `/settings/xtb`；沒有或找不到時用 RDKit 估算，不顯示錯誤；溶解度參數一律用 RDKit 版 | — | — | D06 補註、D76 |
+| xtb（選配）〔P8-9：介面移除，引擎一律用 RDKit，見 D77〕 | 設定頁指定路徑（每台電腦各自記）→ `/settings/xtb`；沒有或找不到時用 RDKit 估算，不顯示錯誤；溶解度參數一律用 RDKit 版 | — | — | D06 補註、D76 |
 
 資料筆數（全部 pending）：small_molecule_benchmark.csv 542 列（Hansen 2007 Table A.1 依「編號為 12 的倍數」事先挑出 79 個分子的密度〔M ÷ V〕、δD、δP、δH、總 δ，排除 8 個混合物、二聚體或名稱看不出結構者；Burdick & Jackson 溶劑表 42 個折射率、39 個介電常數）；polymer_dielectric_literature.csv 20 列（Wang et al. 2023 Polymers 15, 590 Table 1；Luo et al. 2022 Adv. Sci. 9, 2202438 Table 1；採用 14 列，其中 8 列與書重複不進校準）。分組規則同 P8-7。
 
 檢驗誤差（平均絕對誤差；descriptor_test_errors.csv，畫面「來源與說明」引用）：聚合物介電常數重新校準後 xtb 0.276、RDKit 0.167（6 筆；P8-7 係數為 0.345、0.31）；小分子（聚合物係數）密度 0.118 g/cm³、折射率 0.072、介電常數 14.1、總 δ 1.27（xtb）／1.69（RDKit）MPa½；小分子係數只有總 δ（xtb，1.91）達標準；HSP 三分量 δD 1.05、δP 3.22、δH 4.42 MPa½，Ra 平均 6.6（22 筆）。適用範圍：介電常數的小分子誤差大（高極性溶劑超出 Clausius–Mossotti 的範圍），小分子盡量用文獻值。
 
 驗證：`engine/tests/test_p8_8_methods.py`（不同寫法結果相同、小分子文獻值優先、新方法補值標示、xtb 未設定時退回 RDKit、共聚物加權與手算一致）；`tests/engine-ui/p8_8Methods.test.ts`。校準腳本 `engine/scripts/p8_8_calibration.py`。
+
+## HSP 改用 SP2008、3D 凡德瓦體積、小分子係數（任務 P8-9；DECISIONS D77；`engine/moleform_core/hsp_sp2008.py`、`vdw_source.py`、`method_resolve.resolve_hsp`）
+
+| 項目 | 規則 | 可信度 | 資料 | 來源 |
+|---|---|---|---|---|
+| HSP（SP2008） | δd ＝ ΣNiCi ＋ W·ΣMjDj ＋ 17.3231；δp、δhb 同式，常數 7.3548、7.9793（式 24–26）；W：有二階基團為 1。δp 或 δhb < 3 時改用式 27、28（常數 2.7467、1.3720）與 Table 5、6；Table 5、6 缺值時維持式 25、26 並註明；二階基團缺值時該分量用一階近似（W ＝ 0）；負值取 0。總 δ ＝ √(δd² ＋ δp² ＋ δhb²)。切分：一階基團依優先序找不重疊命中，有原子沒被涵蓋就算不出；二階基團可重疊 | 理論估算 | hsp_sp2008_groups.csv（Table 3：76、Table 4：37、Table 5：43、Table 6：11 列，看圖謄錄，pending） | Stefanis & Panayiotou 2008，頁 573–582；算例：1-己醛（Table 7–10）、茜素（Table 11–16） |
+| HSP 重複單元 | 以 H 封端的兩單元、三單元寡聚物各切分一次，每單元的基團數 ＝ 三單元 − 兩單元，再代入式 24–28（常數加一次）；共聚物各單元以 δ²·Vm 依莫耳分率加權（Vm 用新方法） | 理論估算 | — | 任務 P8-9 |
+| HSP 使用順序 | 小分子：Hansen 文獻值（溶劑資料表 ＞ small_molecule_benchmark.csv）＞ SP2008；聚合物：書 Table 7.8 ＞ 書的 Hoftyzer–Van Krevelen（三分量齊全）＞ SP2008；書只算出部分分量時整組改用 SP2008。只缺 δD（SP2008 印 ***，例如 NH）時 δD ＝ √(c0 ＋ c1·(n²−1)/(n²+2))，n 為新方法折射率（小分子用小分子係數），δP、δH 照用 SP2008 | 理論估算 | P8-8 係數 c0、c1 | D77（1） |
+| HSP 預估誤差 | 小分子（Hansen 2007 Table A.1，89 個分子中算得出者）：δD 0.80、δP 2.40、δH 2.59、總 δ 2.06 MPa½；聚合物（書 Table 7.8 的 8 列）：δD 1.57、δP 1.69、δH 1.53、總 δ 1.64；書 HvK（5 列）：1.48、3.51、3.52、2.17；δD 由折射率：小分子 1.05（22 筆）、聚合物 1.33（8 列） | — | descriptor_test_errors.csv | `engine/scripts/p8_9_sp2008_check.py` |
+| 凡德瓦體積來源 | 自由體積（Vf ＝ V × 經驗係數，係數表與判定規則不變）與相對 Tg 法的 VvdW：3D 凡德瓦體積（RDKit ComputeMolVolume，重複單元為（三聚體 − 單體）÷ 2，Å³ × 0.6022 ＝ cm³/mol）＞ 使用者的 Vω 表。書的 VW（Table 4.2）缺基團時，「凡得瓦體積」列也用 3D 體積並標明。`free_volume.py`、`relative_tg.py` 本身不改（黃金檔一致），相對 Tg 法以 ContextVar 注入 | 理論估算 | — | D77（2） |
+| 小分子係數 | 不在溶劑表、只能估算的小分子：密度、折射率、介電常數一律用小分子係數（descriptor_calibration_p8_8.csv 的 small-rdkit）；預估誤差 密度 0.075 g/cm³、折射率 0.0215、介電常數 12.4（RDKit） | 理論估算 | — | D77（3） |
+| 預估誤差的顯示 | 結果列的「±」＝ 檢驗組平均絕對誤差；書的 Tg 21.0 K（6 筆）、密度 0.013、介電常數 0.11（4 筆）取自 P8-8 報告附錄 A；Joback Tb 12.9 K、Tf 22.6 K 取自 Joback & Reid 1987 Table VI（頁 240）；沒有檢驗值的估算列不顯示「±」 | — | descriptor_test_errors.csv | D77（3） |
+
+驗證：`engine/tests/test_p8_9_sp2008.py`（論文兩個算例、每個基團的正例與反例、式 27、三單元減兩單元、只缺 δD、使用順序、xtb 路徑三種情況）；`tests/workbench/p8_9FieldRules.test.ts`（欄位範圍、要算哪些的相依與舊檔、結果列精簡）。

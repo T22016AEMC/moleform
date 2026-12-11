@@ -1,13 +1,13 @@
 // 結果頁的「反應」類（任務 016、017、P7-3、P7-5；任務 P8-6 把原本的四個區塊合成一類，分五段：反應判定 → 配比 → 凝膠與網路 → 固化 → 位點活性）。
 // 標題與說明不把反應寫死成交聯：反應規則表含交聯、鏈延長、封端、鏈增長、自反應等；不支援凝膠計算的反應體系寫明不計算，不留空。
 // 依 D09，畫面不顯示各成分的官能基數量、當量與分子量；判定只依結構與反應規則表的計數（D17）。計算由引擎完成，反應原子標記圖由 Worker 的 RDKit.js 繪製。
+import { REACTION_SEGMENT_ITEMS } from '../results/selection';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { MESSAGE_PENDING_REVIEW, PAIR_KIND_LABEL, type CrosslinkComponent, type CrosslinkResult, type Verdict } from '../../core/crosslink/types';
 import { DEFAULT_MARK_COLOR } from '../../core/crosslink/draw';
 import { pairedGroupIds } from '../../core/crosslink/pairedGroups';
 import type { Formulation } from '../../core/formulation/types';
 import { analyzeCrosslinkViaEngine } from '../engine/crosslinkEngine';
-import { UnifiedNote } from '../components/UnifiedNote';
 import { ResultList } from '../results/ResultList';
 import { useReportProgress } from '../results/progress';
 import { GEL_NOT_COMPUTED, NO_REACTION_TEXT, plainText, REACTION_SEGMENTS, unsupportedKind } from '../results/vocabulary';
@@ -67,6 +67,8 @@ export interface CrosslinkSettings {
   scanMinText: string;
   scanMaxText: string;
   scanPointsText: string;
+  /** 「要算哪些」沒勾的項目（任務 P8-9）：沒勾的反應段不顯示（需要的中間結果照算） */
+  deselected?: readonly string[];
 }
 
 function Segment({ index, children }: { index: number; children: ReactNode }) {
@@ -148,25 +150,25 @@ function ReactionSegments({ result, svgs, formulation, settings }: { result: Cro
   const l = useLayer1(result, formulation, settings);
   const problem = layer1Problem(l);
   const waiting = l.prepState !== null && l.prepState.kind === 'working';
+  const show = (i: number) => !(settings.deselected ?? []).includes(REACTION_SEGMENT_ITEMS[i]);
   const siteComponents = (formulation ? [...formulation.solid.components, ...formulation.liquid.components] : []).filter((c) => c.canonicalSmiles.trim() !== '');
   return (
     <>
-      <Segment index={0}>
+      {show(0) && <Segment index={0}>
         <VerdictSegment result={result} svgs={svgs} />
-      </Segment>
-      <Segment index={1}>
+      </Segment>}
+      {show(1) && <Segment index={1}>
         {waiting ? <p role="status">計算中…</p> : problem !== null ? <NotComputed label="理論配比" reason={problem} systemText="此反應體系不計算理論配比與配比掃描" /> : <StoichSegmentBody l={l} settings={settings} />}
-      </Segment>
-      <Segment index={2}>
+      </Segment>}
+      {show(2) && <Segment index={2}>
         {waiting ? <p role="status">計算中…</p> : problem !== null ? <NotComputed label="凝膠點（轉化率）" reason={problem} systemText={GEL_NOT_COMPUTED} /> : <NetworkSegmentBody l={l} />}
-      </Segment>
-      <Segment index={3}>
+      </Segment>}
+      {show(3) && <Segment index={3}>
         <CureSegmentBody result={result} formulation={formulation} tempText={settings.cureTempText} />
-      </Segment>
-      <Segment index={4}>
+      </Segment>}
+      {show(4) && <Segment index={4}>
         {siteComponents.length === 0 ? <p className="structure-placeholder">配方裡還沒有成分。</p> : siteComponents.map((c) => <SiteActivityCard key={c.id} componentId={c.id} name={c.name || '（未命名）'} />)}
-      </Segment>
-      <UnifiedNote />
+      </Segment>}
     </>
   );
 }

@@ -47,7 +47,8 @@ def test_simple_equals_book_only_and_no_table_hit() -> None:
 def test_relative_with_phs_matches_p8_4_and_lists_k_sources() -> None:
     c = _tg(_comp(PS, tgChoice="relative", referencePolymer={"tableId": "PK01"}))
     assert c["status"] == "ok" and c["tgSource"] == "relativeTg"
-    assert c["tgK"] - 273.15 == pytest.approx(36.19, abs=0.01)
+  # 任務 P8-9（D77）：相對 Tg 法的 VvdW 改為 3D 凡德瓦體積優先、Vω 表退路（原本綁書的 VW）
+    assert c["tgK"] - 273.15 == pytest.approx(32.93, abs=0.01)  # 書的 VW 時為 36.19
     b_units = c["relativeTg"]["bUnits"]
     assert len(b_units) == 1 and b_units[0]["packingKSource"] == "class" and b_units[0]["packingK"] is not None
     assert c["relativeTg"]["aUnits"][0]["packingKSource"] == "table"

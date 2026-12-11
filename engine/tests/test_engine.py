@@ -120,11 +120,13 @@ class EngineProcessTest(unittest.TestCase):
         self.assertAlmostEqual(q["value"], 62.83, places=9)  # 10.23 + 52.6（Table 4.2）
         self.assertTrue(body["polymer"])
         self.assertEqual([g["id"] for g in body["groups"]], ["V01", "V02"])
-        # 缺基團（噻吩的 S 與芳香碳）：不計算，列出原子
+        # 缺基團（噻吩的 S 與芳香碳）：書不計算，列出原子
+        # 任務 P8-9（D77）：書的 Table 4.2 缺基團時改用 3D 凡德瓦體積補值並標明來源（原本綁「缺值」）
         status, body = self.request("POST", "/vw", {"smiles": "c1ccsc1"})
         self.assertEqual(status, 200)
-        self.assertEqual(body["quantity"]["status"], "missing")
-        self.assertIsNone(body["quantity"]["value"])
+        self.assertEqual(body["quantity"]["status"], "predicted")
+        self.assertEqual(body["vwSource"], "3d")
+        self.assertIn("3D 凡德瓦體積", body["quantity"]["source"])
         self.assertTrue(body["missing"])
         self.assertEqual({m["element"] for m in body["missing"]} >= {"S"}, True)
         # 無法解析、空字串、多個分子、缺欄位、型別錯誤
@@ -294,7 +296,8 @@ class EngineProcessTest(unittest.TestCase):
         PS = "*CC(*)c1ccccc1"
         status, body = self.request("POST", "/free-volume", {"smiles": PS})
         self.assertEqual((status, body["quantity"]["unit"], body["quantity"]["status"]), (200, "cm³/mol", "predicted"))
-        self.assertEqual(self.request("POST", "/free-volume", {"smiles": "*C#N"})[1]["quantity"]["status"], "missing")
+        # 任務 P8-9（D77）：Vω 表缺基團（–C≡N）時改用 3D 凡德瓦體積，不再缺值
+        self.assertEqual(self.request("POST", "/free-volume", {"smiles": "*C#N"})[1]["quantity"]["status"], "predicted")
         status, body = self.request("POST", "/joback", {"smiles": "CCO"})
         self.assertEqual((status, body["quantities"]["tb"]["unit"], body["quantities"]["tb"]["status"]), (200, "K", "predicted"))
         self.assertTrue(self.request("POST", "/joback", {"smiles": PS})[1]["notApplicable"])

@@ -31,13 +31,15 @@ import {
 } from '../formulation/model';
 import type { FormulationStorage } from '../formulation/storage';
 import { referenceChoice, referenceChoices } from '../../core/data/packingCoefficientKSmiles';
+import { checkField, checkFractions, checkMn, FIELD_RULES, usedInText, type FieldError, type FieldKey } from './fieldRules';
 import '../formulation/formulation.css';
 import { analysisKey, polymerLabel, specFromEdit } from '../polymer/model';
 import { analysisInputKey, analysisStatus, defaultAnalysisSettings, settingsForSave, settingsFromSaved, type AnalysisSettings, type AnalysisSnapshot } from '../results/analysis';
 import { ResultsPage } from '../results/ResultsPage';
 import { setLatestCrosslinkResult } from '../crosslink/latestCrosslink';
 import { AddComponentDialog } from './AddComponentDialog';
-import { AnalysisSettingsPanel } from './AnalysisSettingsPanel';
+import { AnalysisSettingsPanel, FieldNote, settingsFieldErrors } from './AnalysisSettingsPanel';
+import { SelectionPanel } from './SelectionPanel';
 import { ComponentDetailDialog } from './ComponentDetailDialog';
 import { drawSource, isPolymerSmiles } from './model';
 import { ComponentThumb, type ThumbUnit } from './StructureImage';
@@ -255,6 +257,7 @@ function AreaCard({ area, state, setState, issues, units, onAdd, onOpenDetail, d
                       <span className="amount-unit">{UNIT_SUFFIX[unit] ?? unit}</span>
                     </div>
                     )}
+                    <small className="field-used-in">{usedInText('amount')}</small>
                   </div>
                   {isSolid && (
                     <div className="component-checks">
@@ -294,7 +297,7 @@ function AreaCard({ area, state, setState, issues, units, onAdd, onOpenDetail, d
                           ? '請填文獻或供應商資料的密度（g/cm³）；用於混合密度與固化收縮'
                           : '用於 Liquid 的 vol% 換算與混合溶劑的體積分率；從溶劑資料表選取的溶劑已帶入密度，未填時依結構對應溶劑資料表'}
                       </small>
-                      {densityProblem(row.densityText) && <p className="form-error" role="alert">{densityProblem(row.densityText)}</p>}
+                      <FieldNote k="density" error={densityProblem(row.densityText)} />
                     </div>
                   )}
                   {isSolid && row.canonicalSmiles.includes('*') && (
@@ -519,6 +522,33 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
     onNavigate('results');
   };
 
+  // 任務 P8-9：欄位範圍檢查（超出範圍時「分析」停用並寫出是哪一欄）
+  const fieldErrors = useMemo<FieldError[]>(() => {
+    const out: FieldError[] = [...settingsFieldErrors(settings)];
+    const add = (key: FieldKey, where: string, message: string | null) => {
+      if (message) out.push({ key, where, message });
+    };
+    for (const row of [...state.solidRows, ...state.liquidRows]) {
+      const where = row.name.trim() === '' ? '（未命名）' : row.name;
+      add('density', where, densityProblem(row.densityText));
+      add('packingK', where, packingKProblem(row.packingKText));
+      if (row.refEdit) {
+        add('refTg', where, refTgProblem(row.refEdit.tgText));
+        add('refK', where, packingKProblem(row.refEdit.packingKText));
+      }
+      if (isPolymerSmiles(row.canonicalSmiles) && row.polymerEdit) {
+        const e = row.polymerEdit;
+        add('pdi', where, checkField('pdi', e.pdiText));
+        const extras = e.extraUnits ?? [];
+        if (extras.length > 0) add('copolymerFractions', where, checkFractions([e.firstFractionText ?? '', ...extras.map((u) => u.fractionText)].map((t) => (t.trim() === '' ? Number.NaN : Number(t)))));
+        const unit = units[analysisKey(row.canonicalSmiles, specFromEdit(e, row.canonicalSmiles))];
+        add('mn', where, checkMn(mnById[row.id] ?? null, unit?.ok ? unit.mUnit : null));
+      }
+    }
+    for (const i of issues) if (i.severity === 'error') out.push({ key: 'amount', where: '配方', message: i.message });
+    return out;
+  }, [settings, state.solidRows, state.liquidRows, units, mnById, issues]);
+
   const hasPolymerRow = [...state.solidRows, ...state.liquidRows].some((r) => isPolymerSmiles(r.canonicalSmiles));
   const detailRow = dialog?.kind === 'detail' ? [...state.solidRows, ...state.liquidRows].find((r) => r.id === dialog.rowId) : undefined;
   const detailArea = detailRow && state.solidRows.some((r) => r.id === detailRow.id) ? 'solid' : 'liquid';
@@ -595,12 +625,16 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
           </div>
         )}
 
+        <SelectionPanel deselected={settings.deselected} onChange={(deselected) => setSettings((x) => ({ ...x, deselected }))} />
+
         <div className="analyze-bar">
-          <button type="button" className="analyze-button" disabled={componentCount === 0 || outcome === null} onClick={analyze}>
+          <button type="button" className="analyze-button" disabled={componentCount === 0 || outcome === null || fieldErrors.length > 0} onClick={analyze}>
             分析
           </button>
-          <span role="status">
-            {componentCount === 0
+          <span role="status" className={fieldErrors.length > 0 ? 'form-error' : undefined}>
+            {fieldErrors.length > 0
+              ? `「分析」已停用：${fieldErrors[0].where}的「${FIELD_RULES[fieldErrors[0].key].label}」——${fieldErrors[0].message}${fieldErrors.length > 1 ? `（另有 ${fieldErrors.length - 1} 欄有問題）` : ''}`
+              : componentCount === 0
               ? '請先加入成分'
               : outcome === null
                 ? '正在讀取成分的結構資料…'
@@ -636,7 +670,8 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
 }
 
 const MANUAL_REF = '__manual__';
-const REFERENCE_CHOICES = referenceChoices();
+/** 任務 P8-9：參考材料 A 的選單只列結構與 Tg 都齊全的材料（舊配方選過的不完整材料仍顯示，方便改選） */
+const REFERENCE_CHOICES = referenceChoices().filter((c) => c.smiles !== '' && c.row.tgLowerC !== null);
 
 /**
  * 聚合物成分的堆積係數 k、Tg 算法與參考材料 A（任務 P8-3；P8-4 改為從 k／Tg 表選或手動輸入；P8-5 加上 Tg 算法）：
@@ -662,7 +697,7 @@ function PackingFields({ row, onPatch }: { row: Row; onPatch: (patch: Partial<Ro
         onChange={(e) => onPatch({ packingKText: e.target.value })}
       />
       <small className="auto-note">堆積係數 k（Vm = VvdW／k）：成分密度的第一順位；沒填時，成分名稱與 k 表的材料名稱逐字相同才用 k 表</small>
-      {kProblem && <p className="form-error" role="alert">{kProblem}</p>}
+      <FieldNote k="packingK" error={kProblem} />
       <div className="polymer-basis" role="radiogroup" aria-label={`${row.name} 的 Tg 算法`}>
         <span>Tg 算法</span>
         <label className="check">
@@ -688,7 +723,7 @@ function PackingFields({ row, onPatch }: { row: Row; onPatch: (patch: Partial<Ro
           }}
         >
           <option value="">請選參考材料 A</option>
-          {REFERENCE_CHOICES.map((c) => (
+          {(choice && !REFERENCE_CHOICES.some((x) => x.row.id === choice.row.id) ? [...REFERENCE_CHOICES, choice] : REFERENCE_CHOICES).map((c) => (
             <option key={c.row.id} value={c.row.id}>
               {c.row.name}（{c.row.category}）{c.smiles === '' ? '：表中沒有結構' : ''}
             </option>
@@ -724,8 +759,8 @@ function PackingFields({ row, onPatch }: { row: Row; onPatch: (patch: Partial<Ro
         )}
         <small className="auto-note">本成分 Tg 用 Tg_B = Tg_A − Δf／Δα，以你選的參考材料 A 估算（估算值，參考趨勢）。只有 A 選的正是本成分（同一列、組成沒改）時才直接用表內 Tg；本成分在表內但 A 選了別的材料時，照所選的 A 估算。A 的 Tg 是錨點，不是本成分的實測值</small>
         {!row.refEdit && <p className="form-warning" role="status">相對 Tg 法需要參考材料 A：請從上面的選單選一個，或選「手動輸入」</p>}
-        {tgProblem && <p className="form-error" role="alert">{tgProblem}</p>}
-        {refKProblem && <p className="form-error" role="alert">{refKProblem}</p>}
+        {row.refEdit && <FieldNote k="refTg" error={tgProblem} />}
+        {row.refEdit && <FieldNote k="refK" error={refKProblem} />}
       </div>
       )}
     </div>

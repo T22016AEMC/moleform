@@ -60,12 +60,14 @@ def test_small_molecule_uses_literature_first() -> None:
 def test_new_method_fill_is_labelled() -> None:
     code, body = eng.handle_tg({"smiles": PAN})
     assert code == 200 and body["method"] == "newMethod" and body["bookMissing"]
-    assert body["quantity"]["source"].startswith("新方法") and "檢驗誤差" in body["methodNote"] and "參考趨勢" in body["methodNote"]
+    assert body["quantity"]["source"].startswith("RDKit 3D 描述值") and "預估誤差" in body["methodNote"] and "參考趨勢" in body["methodNote"]
     code, body = eng.handle_mixture_density({"components": [{"name": "樹脂", "w": 1.0, "smiles": PS}]})
     comp = body["components"][0]
     assert comp["densitySource"] == "newMethod" and any("書 Va" in n for n in comp["densityNotes"])
     small = pm.predict_unit("CC(=O)OCC(C)OC")  # 不在任何資料表的小分子
-    assert "未經小分子校準" in pm.new_quantity(small, "density")["source"]
+    # 任務 P8-9（D77）：小分子用小分子係數，附預估誤差（取代「未經小分子校準」）
+    q = pm.new_quantity(small, "density")
+    assert "小分子係數" in q["source"] and q["uncertainty"]["n"] == 22 and "依 22 個已知小分子檢驗" in q["note"]
 
 
 def test_without_xtb_falls_back_to_rdkit_quietly(tmp_path) -> None:

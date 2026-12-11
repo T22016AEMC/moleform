@@ -7,6 +7,7 @@ import { computeFormulation } from '../../core/formulation/compute';
 import type { Formulation } from '../../core/formulation/types';
 import { ResultList, type ResultItem } from '../results/ResultList';
 import { useReportProgress } from '../results/progress';
+import { usePublishSummary } from '../results/summary';
 import { computeCureViaEngine, cureBody, type CureData, type CureOutcome, type CureShrinkage, type CureTemperatureRanges } from '../engine/crosslinkEngine';
 import { plainText, unsupportedKind } from '../results/vocabulary';
 import {
@@ -194,6 +195,7 @@ function ShrinkageSection({ data }: { data: CureShrinkage }) {
 
 function CureOutput({ data }: { data: CureData }) {
   const { tg0, mCrl, tgInf, postCure, td, notes } = data;
+  usePublishSummary('tgInf', tgInf.status === 'predicted' ? { value: `${round(tgInf.low.tgC, 4)}～${round(tgInf.high.tgC, 4)} °C`, sub: '完全固化後（書式 6.13）' } : null);
   const est = '估算值';
   const sources = data.tg0.componentSources ?? [];
   const sourceNote = sources.length ? `各成分採用的 Tg：${sources.map((x) => `${x.name}＝${x.label}${x.status === 'ok' ? '' : '（缺值）'}`).join('、')}` : null;

@@ -27,6 +27,5 @@ solubility_parameter,small-rdkit,hbdV,-36.4276,100·氫鍵供體/V_W（1/Å³）
 solubility_parameter,small-rdkit,polar,1688.32,TPSA/SASA,67,0.5316,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
 hsp_components,rdkit,dD_c0,-139.28,δD² 的截距（MPa）,67,,任務 P8-8：以 small_molecule_benchmark.csv 的 Hansen 2007 Table A.1 校準組擬合 δD² ＝ c0 ＋ c1·r、δP ＝ s·37.4·μ/V^½（Hansen 2007 式 1.13）,pending
 hsp_components,rdkit,dD_c1,1650.44,δD² 對 (n²−1)/(n²+2) 的斜率（MPa）,67,,任務 P8-8：以 small_molecule_benchmark.csv 的 Hansen 2007 Table A.1 校準組擬合 δD² ＝ c0 ＋ c1·r、δP ＝ s·37.4·μ/V^½（Hansen 2007 式 1.13）,pending
-hsp_components,rdkit,dP_s,0.979183,37.4·μ/V^½ 的尺度,67,,任務 P8-8：以 small_molecule_benchmark.csv 的 Hansen 2007 Table A.1 校準組擬合 δD² ＝ c0 ＋ c1·r、δP ＝ s·37.4·μ/V^½（Hansen 2007 式 1.13）,pending
 dielectric_constant,xtb,g,1.58743,μ²/V_m 的係數（D²·mol/cm³）,20,-0.1334,任務 P8-8：以 benchmark_polymers.csv（van Krevelen 2009）＋ polymer_dielectric_literature.csv 的校準組重新擬合；取代 descriptor_calibration.csv 的同一列,pending
 dielectric_constant,rdkit,g,3.05804,μ²/V_m 的係數（D²·mol/cm³）,20,-0.1607,任務 P8-8：以 benchmark_polymers.csv（van Krevelen 2009）＋ polymer_dielectric_literature.csv 的校準組重新擬合；取代 descriptor_calibration.csv 的同一列,pending

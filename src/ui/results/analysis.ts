@@ -3,6 +3,7 @@
 // 純資料與純函式，Node 即可測試；不計算任何化學量。
 import { DEFAULT_CURE_TEMP_TEXT } from '../crosslink/cureText';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
+import { defaultDeselected, deselectedFromSaved } from './selection';
 import { DEFAULT_RH } from '../engine/propertyRequests';
 import type { SolventChoice } from '../engine/solventRequests';
 import { emptyPolymerFields, type AndradeFields, type PolymerViscosityFields } from '../engine/viscositySurfaceRequests';
@@ -36,6 +37,8 @@ export interface AnalysisSettings {
   /** '' ＝預設（第一個 Liquid 成分，沒有時取書的液體表第一列） */
   surfaceLiquidKey: string;
   surfaceTemperatureText: string;
+  /** 「要算哪些」沒勾的項目（任務 P8-9 第 10a 點）；舊配方沒有＝全勾（較久項目除外） */
+  deselected: string[];
 }
 
 export const defaultAnalysisSettings = (): AnalysisSettings => ({
@@ -55,6 +58,7 @@ export const defaultAnalysisSettings = (): AnalysisSettings => ({
   surfacePolymerId: null,
   surfaceLiquidKey: '',
   surfaceTemperatureText: '',
+  deselected: defaultDeselected(),
 });
 
 const isRec = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -99,6 +103,7 @@ export function settingsFromSaved(raw: unknown): AnalysisSettings {
     surfacePolymerId: idOr(raw.surfacePolymerId, d.surfacePolymerId),
     surfaceLiquidKey: textOr(raw.surfaceLiquidKey, d.surfaceLiquidKey),
     surfaceTemperatureText: textOr(raw.surfaceTemperatureText, d.surfaceTemperatureText),
+    deselected: deselectedFromSaved(raw.deselected),
   };
 }
 

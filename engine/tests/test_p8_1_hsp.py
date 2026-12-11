@@ -60,11 +60,12 @@ def test_endpoints_exist_and_follow_quantity_format() -> None:
     assert eng.POST_ROUTES["/hsp"] is eng.handle_hsp
     assert eng.POST_ROUTES["/solubility"] is eng.handle_solubility
     assert eng.POST_ROUTES["/liquid-volume"] is eng.handle_liquid_volume
+    # 任務 P8-9（D77）：聚合物在書 Table 7.8 時用書的值（文獻值）；量多了「預估誤差」欄位
     code, body = eng.handle_hsp({"smiles": "*CC(*)c1ccccc1"})
-    assert code == 200 and body["status"] == "ok"
+    assert code == 200 and body["status"] == "ok" and body["method"] == "table7.8"
     for k in ("deltaD", "deltaP", "deltaH", "delta"):
         q = body["quantities"][k]
-        assert set(q) == {"value", "unit", "source", "status"} and q["status"] == "predicted" and q["unit"] == "MPa^0.5"
+        assert set(q) == {"value", "unit", "source", "status", "uncertainty"} and q["status"] == "literature" and q["unit"] == "MPa^0.5"
     code, body = eng.handle_hsp({"solventId": "acetone"})
     assert code == 200 and body["quantities"]["deltaD"]["value"] == pytest.approx(15.5)  # Hansen 2007 Table A.1
     assert eng.handle_hsp({"smiles": ""})[0] == 400
@@ -73,8 +74,9 @@ def test_endpoints_exist_and_follow_quantity_format() -> None:
 
 def test_book_example_7_3_diacetone_alcohol() -> None:
     """書 Example 7.3：雙丙酮醇，V = 123.8 cm³/mol → δd 15.8、δp 7.4、δh 13.3（書印的位數）。"""
-    code, body = eng.handle_hsp({"smiles": "CC(=O)CC(C)(C)O", "volume": 123.8})
-    assert code == 200
+    # 任務 P8-9（D77）：小分子在結果頁改為 文獻值 ＞ SP2008，書的式 7.22–7.24 直接以模組測試
+    body = hsp.compute_hsp("CC(=O)CC(C)(C)O", 123.8)
+    assert body["status"] == "ok"
     q = body["quantities"]
     assert q["deltaD"]["value"] == pytest.approx(1960 / 123.8)  # ΣFdi/V
     assert q["deltaP"]["value"] == pytest.approx((770**2 + 500**2) ** 0.5 / 123.8)  # √ΣFpi²/V
@@ -85,17 +87,14 @@ def test_book_example_7_3_diacetone_alcohol() -> None:
 def test_missing_group_is_reported_with_the_group_list() -> None:
     # Si 不在 Table 7.10：切分有缺基團，全部分量 missing，並列出缺的原子
     code, body = eng.handle_hsp({"smiles": "*[Si](C)(C)O*"})
-  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
-    assert code == 200 and body["method"] == "newMethod"
-    assert all(body["quantities"][k]["status"] == "predicted" for k in ("deltaD", "deltaP", "deltaH", "delta"))
-    assert any(m["element"] == "Si" for m in body["bookMissing"])
-    # PTFE（V 用輸入的測試值 40 cm³/mol）：Fpi、Ehi 在書中是「–」→ 只有 δd 算得出，δp、δh 回報 missing 並指出是 –F
+  # 任務 P8-9（D77）：書缺基團時改用 SP2008；SP2008 也沒有 Si 的基團 → 全部 missing 並說明（不再用 P8-8 的新方法補）
+    assert code == 200 and body["method"] == "sp2008"
+    assert all(body["quantities"][k]["status"] == "missing" for k in ("deltaD", "deltaP", "deltaH", "delta"))
+    assert "Si" in body["reasons"]["delta"] and body["bookReasons"]
+    # PTFE：書只算得出 δd（–F 的 Fpi、Ehi 印「–」）→ 整組改用 SP2008；SP2008 的 CF2 δp、δhb 印 *** → 全部 missing（仍缺表）
     code, body = eng.handle_hsp({"smiles": "*C(F)(F)C(F)(F)*", "volume": 40.0})
-    assert code == 200
-    assert body["quantities"]["deltaD"]["status"] == "predicted"
-  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
-    assert body["method"] == "newMethod" and "–F" in body["bookReasons"]
-    assert body["quantities"]["delta"]["status"] == "predicted"
+    assert code == 200 and body["method"] == "sp2008" and "–F" in body["bookReasons"]
+    assert body["quantities"]["delta"]["status"] == "missing" and "CF2" in body["reasons"]["delta"]
 
 
 def test_red_is_missing_when_r0_is_not_in_table_7_8() -> None:

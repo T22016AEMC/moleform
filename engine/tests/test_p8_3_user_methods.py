@@ -60,7 +60,7 @@ def test_user_density_before_class_default_and_class_default_is_labelled() -> No
     cls = _one({"name": "茀單元", "smiles": FLUORENE})
     comp = cls["components"][0]
   # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
-    assert comp["densitySource"] == "newMethod" and "新方法" in comp["detail"]
+    assert comp["densitySource"] == "newMethod" and "RDKit 3D 描述值" in comp["detail"]
 
 
 def test_copolymer_mole_fraction_weighted_density_hand_calc() -> None:

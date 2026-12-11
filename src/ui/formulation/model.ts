@@ -3,6 +3,7 @@ import { newId } from '../../core/library/library';
 import type { PolymerSpec } from '../../core/polymer/types';
 import { editFromSpec, specFromEdit, type PolymerEdit } from '../polymer/model';
 import { referenceChoice } from '../../core/data/packingCoefficientKSmiles';
+import { checkField } from '../workbench/fieldRules';
 import { isValidDensity, isValidPackingK, isValidTgC, type Component, type ReferencePolymer, type Formulation, type LiquidCategory, LiquidUnit, PolymerMolBasis, SolidCategory, SolidUnit, TargetBasis } from '../../core/formulation/types';
 
 /** amountTouched：使用者輸入過或離開過用量欄位（只在畫面使用，不存進配方）；在那之前空白用量不顯示錯誤 */
@@ -157,13 +158,13 @@ export function packingKProblem(text: string | undefined): string | null {
 /** 參考聚合物 A 的 Tg 欄位錯誤說明；空白或有效回傳 null */
 export function refTgProblem(text: string | undefined): string | null {
   if (text === undefined || text.trim() === '') return null;
-  return isValidTgC(parseNumberText(text)) ? null : 'Tg 必須是高於絕對零度的數字（°C）';
+  return isValidTgC(parseNumberText(text)) ? checkField('refTg', text) : 'Tg 必須是高於絕對零度的數字（°C）';
 }
 
 /** 密度欄位的錯誤說明；空白或有效回傳 null */
 export function densityProblem(text: string | undefined): string | null {
   if (text === undefined || text.trim() === '') return null;
-  return isValidDensity(parseNumberText(text)) ? null : '密度必須是大於 0 的數字（g/cm³）';
+  return isValidDensity(parseNumberText(text)) ? checkField('density', text) : '密度必須是大於 0 的數字（g/cm³）';
 }
 
 export function toFormulation(state: EditorState): Formulation {

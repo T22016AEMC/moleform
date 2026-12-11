@@ -32,6 +32,7 @@ import type { Formulation } from '../../core/formulation/types';
 import { confidenceLabel, type CalcResult, type Confidence } from '../../core/result';
 import { ResultList, type ResultItem } from '../results/ResultList';
 import { useReportProgress } from '../results/progress';
+import { usePublishSummary } from '../results/summary';
 import type { CrosslinkSettings } from './CrosslinkPage';
 import { computeLayer1ViaEngine, prepareBody, prepareLayer1ViaEngine, scanLayer1ViaEngine, type Layer1Computed } from '../engine/crosslinkEngine';
 
@@ -149,6 +150,8 @@ const MM = LAYER1_MODEL_NAME;
 /** 「凝膠與網路」段：成鍵數、殘留官能基、凝膠點、溶膠分率、連入網路的分子數、交聯密度、交聯點間分子量 */
 export function NetworkSegmentBody({ l }: { l: Layer1State }) {
   const { prep, conv, convValid, convText, layer1State: state } = l;
+  const doneResult = convValid && prep !== null && state !== null && state.kind !== 'working' && state.kind !== 'error' ? state.value.result : null;
+  usePublishSummary('gel', doneResult && doneResult.gelConversion !== null ? { value: `${round(doneResult.gelConversion * 100, 4)} %`, sub: '限量官能基轉化率（Miller–Macosko）' } : null);
   if (!convValid) return <p className="form-error" role="alert">轉化率必須是 0–100 的數字（請在配方頁的分析設定修改後重新分析）。</p>;
   if (prep === null || state === null || state.kind === 'working') return <p role="status">計算中…</p>;
   if (state.kind === 'error') return <p className="structure-notice" role="status">無法計算：{state.message}</p>;

@@ -175,7 +175,8 @@ def _missing_details(out: Mapping[str, Any]) -> tuple[str, bool]:
 def _unit_k_sources(side: Mapping[str, Any]) -> list[dict[str, Any]]:
     """相對 Tg 法各單元用的堆積係數 k 與來源（既有函式的輸出，只轉給畫面顯示；任務 P8-5）。"""
     return [
-        {"label": m.get("label"), "packingK": m.get("packingK"), "packingKSource": m.get("packingKSource"), "vmSource": m.get("vmSource"), "vmLabel": m.get("vmLabel")}
+        {"label": m.get("label"), "packingK": m.get("packingK"), "packingKSource": m.get("packingKSource"), "vmSource": m.get("vmSource"), "vmLabel": m.get("vmLabel"),
+         "vwSource": next((n[len("VvdW 來源："):] for n in m.get("notes", []) if isinstance(n, str) and n.startswith("VvdW 來源：")), "書的 VW（Table 4.2）")}
         for m in side.get("monomers", [])
     ]
 
@@ -313,6 +314,8 @@ def _simple(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
         if tr is not None and tr["method"] == "book" and inf is not None and r.get("tgK") is not None:
             out["tgK"] = tr["value"] - (inf - r["tgK"])  # 同一個 K/Mn 修正量，套在固定寫法的 Tg∞ 上
             out["tgInfGroupK"] = tr["value"]
+        if tr is not None and tr["method"] == "book" and tr.get("note"):
+            out["tgNote"] = tr["note"]  # 任務 P8-9：預估誤差（說明文字，不影響數值）
         return out
     if tr is None or tr["value"] is None:
         out["hint"] = HINT_SIMPLE
@@ -339,6 +342,14 @@ def _relative_choice(c: Mapping[str, Any], r: dict[str, Any], units: list[Mappin
 
 
 def resolve_component_tg(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
+    """任務 P8-9（D77）：相對 Tg 法的 VvdW 用 3D 凡德瓦體積，算不出才用使用者的 Vω 表（vdw_source.relative_tg_volumes）。"""
+    from .vdw_source import relative_tg_volumes
+
+    with relative_tg_volumes():
+        return _resolve_component_tg(c, r)
+
+
+def _resolve_component_tg(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     """`tg_mixing.compute_formulation_tg` 的 polymer_resolver：r 是書的基團加成結果（任何狀態），回傳最後採用的成分 Tg。
 
     成分帶 tgChoice（任務 P8-5，使用者逐成分選）時照選擇走：simple → 書的基團加成；relative → 相對 Tg 法。

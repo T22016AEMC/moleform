@@ -9,6 +9,7 @@ import { MESSAGE_PDI_DEFAULT, MESSAGE_PDI_RANGE, resolvePolymer, type PolymerBas
 import { FRACTION_TOLERANCE } from '../../core/polymer/copolymer';
 import { StructureImage } from '../workbench/StructureImage';
 import { validateInput } from '../../worker/client';
+import { checkMn, usedInText } from '../workbench/fieldRules';
 import { BACKBONE_TEMPLATE_CONFIRM, BACKBONE_TEMPLATE_HINT, endFromEdit, endGroupHint, specFromEdit, templateHasOtherContent, templateReplaceNeedsConfirm,type EndEdit, type DrawTarget, type PolymerEdit, type UnitEdit } from './model';
 
 interface Props {
@@ -245,9 +246,18 @@ export function BackboneTemplatePicker({ idPrefix, edit, firstSmiles, onApply }:
   );
 }
 
+/** 任務 P8-9：Mn 不得小於一個重複單元的分子量、不得大於 10⁷ */
+function mnProblem(edit: PolymerEdit, analysis: RepeatUnitAnalysis | null, firstSmiles: string | undefined): string | null {
+  const spec = specFromEdit(edit, firstSmiles);
+  if (!spec || !analysis || !analysis.ok) return null;
+  const resolved = resolvePolymer(spec, analysis.mUnit, { mEnds: analysis.mEnds ?? 0, filled: analysis.endsFilled ?? [false, false] });
+  return resolved.ok ? checkMn(resolved.mn, analysis.mUnit) : null;
+}
+
 export function PolymerFields({ idPrefix, edit, onChange, analysis, firstSmiles, onReplaceFirst, onDrawUnit, onApplyTemplate }: Props) {
   const name = `${idPrefix}-basis`;
   const pdiMessage = pdiHelper(edit);
+  const mnError = mnProblem(edit, analysis, firstSmiles);
   const extras = edit.extraUnits ?? [];
   return (
     <div className="polymer-fields">
@@ -303,6 +313,8 @@ export function PolymerFields({ idPrefix, edit, onChange, analysis, firstSmiles,
       </div>
       <small className="polymer-helper" role="status">{helper(edit, analysis, firstSmiles)}</small>
       <small className="polymer-helper" role="status">{pdiMessage}</small>
+      {mnError && <p className="form-error field-error" role="alert">{mnError}</p>}
+      <small className="field-used-in">{usedInText('mn')}；PDI {usedInText('pdi')}</small>
     </div>
   );
 }

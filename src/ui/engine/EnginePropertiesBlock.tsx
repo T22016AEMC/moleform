@@ -9,6 +9,7 @@ import { catalogItems } from '../results/propertyCatalog';
 import type { ResultItem } from '../results/ResultList';
 import { useReportProgress } from '../results/progress';
 import type { CategoryId } from '../results/vocabulary';
+import { PROP_ITEM } from '../results/selection';
 
 async function run(requests: EngineRequest[]): Promise<Record<string, EngineReply>> {
   const bridge = getBridge();
@@ -45,10 +46,12 @@ interface Args {
   outcome: FormulationOutcome | null;
   mnById: Readonly<Record<string, number | undefined>>;
   rh: number;
+  /** 任務 P8-9：「要算哪些」沒勾的項目（只影響顯示；計算照舊，因為相依的中間結果也來自這批請求） */
+  deselected?: readonly string[];
 }
 
 /** 分析快照的物性：配方（混合）與每個成分各送一次請求，結果依八類整理 */
-export function useEngineProperties({ formulation, outcome, mnById, rh }: Args): EnginePropertiesState {
+export function useEngineProperties({ formulation, outcome, mnById, rh, deselected = [] }: Args): EnginePropertiesState {
   const bridge = getBridge();
   const [status, setStatus] = useState<EngineStatus | null>(null);
   const [data, setData] = useState<{ byComponent: Record<string, PropertyRow[]>; formulation: PropertyRow[] } | null>(null);
@@ -111,8 +114,12 @@ export function useEngineProperties({ formulation, outcome, mnById, rh }: Args):
       byComponent: data.byComponent,
       formulation: data.formulation,
       rh,
+      shown: (cat, prop) => {
+        const id = PROP_ITEM[`${cat}/${prop}`];
+        return id === undefined || !deselected.includes(id);
+      },
     });
-  }, [data, components, rh]);
+  }, [data, components, rh, deselected]);
 
   if (!bridge) return { kind: 'no-engine' };
   if (status === null || status.state === 'starting') return { kind: 'starting' };

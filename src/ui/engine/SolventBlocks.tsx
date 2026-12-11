@@ -2,12 +2,11 @@
 // 沿用 ResultBlock 與既有表格樣式；純網頁沒有引擎：顯示「需要桌面版與引擎」。數值由引擎計算，這裡只顯示。
 import { useEffect, useMemo, useState } from 'react';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
-import { UnifiedNote } from '../components/UnifiedNote';
 import { SubSection } from '../results/Category';
+import { usePublishSummary } from '../results/summary';
 import { plainText } from '../results/vocabulary';
 import { bundledSolventOptions } from '../workbench/solvents';
 import { getBridge, type EngineQuantity, type EngineReply, type EngineStatus } from './engineClient';
-import { POLYMER_HSP_MISSING_NOTE } from './propertyRows';
 import { liquidVolumeRequest, solubilityPolymers, solubilityRequest, type SolventChoice } from './solventRequests';
 import { quantityItem, ResultList, type ResultItem } from '../results/ResultList';
 import { useReportProgress } from '../results/progress';
@@ -151,7 +150,7 @@ interface HspSet {
 type Quantity = EngineQuantity;
 
 interface SolubilityReply {
-  polymer: { status: string; quantities: Record<'deltaD' | 'deltaP' | 'deltaH' | 'delta', Quantity>; reasons: Record<string, string>; warnings?: string[]; groups: { name: string }[]; missing: { description: string }[]; volume: { value: number; basis: string } | null; method?: string; methodNotes?: Record<string, string>; bookReasons?: string };
+  polymer: { status: string; quantities: Record<'deltaD' | 'deltaP' | 'deltaH' | 'delta', Quantity>; reasons: Record<string, string>; warnings?: string[]; groups?: { name: string }[]; missing?: { description: string }[]; volume?: { value: number; basis: string } | null; method?: string; methodNotes?: Record<string, string>; bookReasons?: string };
   r0Default?: boolean;
   solvent: { status: string; components: { label: string; volumeFraction?: number; density?: { value: number; source: string; temperatureC: number | null; basis: string }; hsp?: { method?: string; source?: string } }[]; hsp?: { deltaD: number; deltaP: number; deltaH: number; delta: number }; molarVolume?: number; reason?: string };
   ra: Quantity;
@@ -171,8 +170,10 @@ const HSP_LABEL = { deltaD: ' δD', deltaP: ' δP', deltaH: ' δH', delta: ' 總
 const HSP_NAME = { deltaD: '分散 δD', deltaP: '極性 δP', deltaH: '氫鍵 δH', delta: '總和 δ' } as const;
 
 /** 任務 P8-8：聚合物 HSP 用了哪個方法 */
+/** 任務 P8-9（D77）：小分子 文獻值 ＞ SP2008；聚合物 書 Table 7.8 ＞ 書的 Hoftyzer–Van Krevelen ＞ SP2008 */
 export function hspMethodText(method: string | undefined): string {
-  if (method === 'newMethod') return '方法：新方法（不含 xtb 的描述值＋文獻實測值校準；書的基團貢獻算不出時補齊）';
+  if (method === 'sp2008') return '方法：Stefanis–Panayiotou（2008）基團貢獻（書的方法算不出或只算出部分分量）';
+  if (method === 'table7.8') return '方法：書 Table 7.8 的聚合物 HSP（文獻值）';
   if (method === 'literature') return '方法：文獻值';
   return '方法：基團貢獻（Hoftyzer–Van Krevelen）';
 }
@@ -181,27 +182,41 @@ function polymerSet(q: SolubilityReply['polymer']['quantities']): HspSet {
   return { deltaD: q.deltaD.value, deltaP: q.deltaP.value, deltaH: q.deltaH.value, delta: q.delta.value };
 }
 
-interface SolubilityProps extends Props {
-  /** 配方頁的分析設定：聚合物成分（null＝第一個）與（混合）溶劑 */
-  polymerId: string | null;
-  choice: SolventChoice;
-}
+const LIQUID_KEY = '__liquid__';
+const choiceKey = (c: SolventChoice) => (c.kind === 'liquid' ? LIQUID_KEY : c.id);
 
-export function SolubilityBlock({ formulation, outcome, polymerId, choice }: SolubilityProps) {
+/**
+ * 溶解性（任務 P8-9 第 14 點）：聚合物成分與溶劑的選擇在結果頁；分析時先算好所有「聚合物 × 溶劑」組合（配方的溶劑區＋溶劑資料表每一種），
+ * 切換只換顯示，不必重新分析。
+ */
+export function SolubilityBlock({ formulation, outcome }: Props) {
   const { bridge, status } = useEngineStatus();
   const polymers = useMemo(() => solubilityPolymers(formulation), [formulation]);
   const choices = useMemo(() => bundledSolventOptions(), []);
-  const activePolymer = polymers.find((c) => c.id === polymerId) ?? polymers[0] ?? null;
-  const planned = useMemo(() => solubilityRequest(formulation, outcome, activePolymer?.id ?? null, choice), [formulation, outcome, activePolymer, choice]);
+  const allChoices = useMemo<SolventChoice[]>(() => [{ kind: 'liquid' }, ...choices.map((o) => ({ kind: 'solvent', id: o.id }) as SolventChoice)], [choices]);
+  const [polymerId, setPolymerId] = useState<string | null>(null);
+  const [choice, setChoice] = useState<string>(LIQUID_KEY);
   const ready = status?.state === 'ready';
-  const { reply, busy } = useEngineReply(planned.request, ready);
+  const plans = useMemo(() => polymers.flatMap((p) => allChoices.map((c) => ({ key: `${p.id}|${choiceKey(c)}`, planned: solubilityRequest(formulation, outcome, p.id, c) }))), [polymers, allChoices, formulation, outcome]);
+  const [replies, setReplies] = useState<Record<string, EngineReply> | null>(null);
+  useEffect(() => {
+    if (!ready || !bridge) return;
+    let cancelled = false;
+    setReplies(null);
+    void Promise.all(plans.filter((x) => x.planned.request !== null).map(async (x) => [x.key, await bridge.call(x.planned.request!.path, x.planned.request!.body)] as const)).then((entries) => {
+      if (!cancelled) setReplies(Object.fromEntries(entries));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, bridge, plans]);
+  useReportProgress('solubility', engineBusy(bridge, status, plans.some((x) => x.planned.request !== null) && replies === null));
+  const activePolymer = polymers.find((c) => c.id === polymerId) ?? polymers[0] ?? null;
+  const activeKey = activePolymer ? `${activePolymer.id}|${choice}` : '';
+  const planned = plans.find((x) => x.key === activeKey)?.planned ?? solubilityRequest(formulation, outcome, null, { kind: 'liquid' });
+  const reply = replies?.[activeKey] ?? null;
   const { body, error } = replyBody(reply);
   const r = body as unknown as SolubilityReply | null;
-  useReportProgress('solubility', engineBusy(bridge, status, planned.request !== null && (busy || reply === null)));
-  const solventName = choice.kind === 'liquid' ? '配方的溶劑區（混合溶劑）' : (() => {
-    const o = choices.find((x) => x.id === choice.id);
-    return o ? `單一溶劑：${o.nameZh || o.nameEn}` : '單一溶劑';
-  })();
 
   let content;
   const off = unavailable(bridge, status);
@@ -209,15 +224,32 @@ export function SolubilityBlock({ formulation, outcome, polymerId, choice }: Sol
   else {
     content = (
       <>
-        <small>
-          聚合物成分：{activePolymer ? activePolymer.name || '（未命名）' : '（Solid 區沒有聚合物）'}；溶劑：{solventName}（在配方頁的分析設定修改）
-        </small>
-        {activePolymer && (activePolymer.polymer?.units?.length ?? 0) > 1 && <small>共聚物：溶解度參數依各單元加成。</small>}
+        <div className="form-row-inline solubility-pickers">
+          <label htmlFor="sol-polymer-view">聚合物成分</label>
+          <select id="sol-polymer-view" value={activePolymer?.id ?? ''} disabled={polymers.length === 0} onChange={(e) => setPolymerId(e.target.value)}>
+            {polymers.length === 0 && <option value="">（Solid 區沒有聚合物）</option>}
+            {polymers.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name || '（未命名）'}
+              </option>
+            ))}
+          </select>
+          <label htmlFor="sol-solvent-view">溶劑</label>
+          <select id="sol-solvent-view" value={choice} onChange={(e) => setChoice(e.target.value)}>
+            <option value={LIQUID_KEY}>配方的溶劑區（混合溶劑）</option>
+            {choices.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.nameZh || o.nameEn}
+              </option>
+            ))}
+          </select>
+          <small>所有組合都已算好，切換不必重新分析。</small>
+        </div>
         {planned.request === null ? (
-          <p role="status">{plainText(planned.reason ?? "")}</p>
+          <p role="status">{plainText(planned.reason ?? '')}</p>
         ) : error ? (
           <p className="form-error" role="alert">{error}</p>
-        ) : busy || r === null ? (
+        ) : r === null ? (
           <p role="status">計算中…</p>
         ) : (
           <SolubilityResult r={r} polymerName={activePolymer?.name || '（未命名）'} />
@@ -225,12 +257,7 @@ export function SolubilityBlock({ formulation, outcome, polymerId, choice }: Sol
       </>
     );
   }
-  return (
-    <SubSection title="溶解性">
-      {content}
-      <UnifiedNote />
-    </SubSection>
-  );
+  return <SubSection title="溶解性">{content}</SubSection>;
 }
 
 function qItem(key: string, label: string, q: Quantity, reason?: string): ResultItem {
@@ -238,6 +265,7 @@ function qItem(key: string, label: string, q: Quantity, reason?: string): Result
 }
 
 function SolubilityResult({ r, polymerName }: { r: SolubilityReply; polymerName: string }) {
+  usePublishSummary('solubility', { value: r.judgement.overall, sub: r.red.value !== null ? `RED ${fmt(r.red.value, 3)}（${polymerName}）` : polymerName });
   const poly = polymerSet(r.polymer.quantities);
   const sol: HspSet | null = r.solvent.hsp ?? null;
   const polyReasons = Array.from(new Set(Object.values(r.polymer.reasons)));
@@ -246,8 +274,9 @@ function SolubilityResult({ r, polymerName }: { r: SolubilityReply; polymerName:
   const hspText = (set: HspSet | { deltaD: number; deltaP: number; deltaH: number }, keys: readonly ('deltaD' | 'deltaP' | 'deltaH' | 'delta')[]) =>
     keys.map((k) => `${HSP_LABEL[k].trim()} ${set[k as keyof typeof set] === null || set[k as keyof typeof set] === undefined ? '—' : fmt(set[k as keyof typeof set] as number, 3)}`).join('、');
   // 名稱下的一行只寫缺什麼、能不能補；缺基團清單與完整原因放「來源與說明」
-  const polyMissing = r.polymer.missing.length ? '書的溶解度參數基團表缺此結構的部分基團，目前沒有可由你補的欄位' : polyReasons.join('；');
-  const polyMissingDetail = [polyReasons.join('；'), r.polymer.missing.length ? `缺基團：${r.polymer.missing.map((m) => m.description).join('；')}` : '', r.polymer.missing.length ? POLYMER_HSP_MISSING_NOTE : ''].filter((x) => x !== '').join('；');
+  const missingGroups = r.polymer.missing ?? [];
+  const polyMissing = polyReasons.join('；') || (missingGroups.length ? '書與 SP2008 的基團表都缺此結構的部分基團' : '');
+  const polyMissingDetail = [polyReasons.join('；'), missingGroups.length ? `缺基團：${missingGroups.map((m) => m.description).join('；')}` : ''].filter((x) => x !== '').join('；');
   const literature = r.tableMatch
     ? [
         `文獻 HSP 對照：書的聚合物表「${r.tableMatch.name}」${hspText(r.tableMatch, ['deltaD', 'deltaP', 'deltaH'])} MPa^0.5`,
@@ -268,11 +297,14 @@ function SolubilityResult({ r, polymerName }: { r: SolubilityReply; polymerName:
             unit: 'MPa^0.5',
             status: r.polymer.quantities[k].status,
             ...(poly[k] === null && polyMissing !== '' ? { reason: polyMissing } : {}),
+            ...(r.polymer.quantities[k].uncertainty ? { pm: String(Number((r.polymer.quantities[k].uncertainty as { value: number }).value.toPrecision(3))) } : {}),
+            method: r.polymer.method === 'sp2008' ? (/折射率/.test(r.polymer.quantities[k].source) && (k === 'deltaD' || k === 'delta') ? 'SP2008（δD 由折射率換算）' : 'SP2008 基團貢獻') : r.polymer.method === 'table7.8' ? '書的聚合物表（文獻值）' : r.polymer.method === 'literature' ? '文獻值' : '書：HSP 基團貢獻',
             details: [
               r.polymer.quantities[k].source ? `來源：${r.polymer.quantities[k].source}` : null,
               hspMethodText(r.polymer.method),
+              r.polymer.quantities[k].uncertainty ? `預估誤差 ±${Number((r.polymer.quantities[k].uncertainty as { value: number }).value.toPrecision(3))} MPa^0.5（${(r.polymer.quantities[k].uncertainty as { basis?: string }).basis ?? '檢驗平均誤差'}）` : null,
               r.polymer.methodNotes?.[k] ?? null,
-              r.polymer.method === 'newMethod' && r.polymer.bookReasons ? `書的基團貢獻算不出：${r.polymer.bookReasons}` : null,
+              r.polymer.method === 'sp2008' && r.polymer.bookReasons ? `書的基團貢獻算不出：${r.polymer.bookReasons}` : null,
               poly[k] === null ? polyMissingDetail : null,
               ...(k === 'delta' ? literature : []),
             ],
@@ -282,11 +314,11 @@ function SolubilityResult({ r, polymerName }: { r: SolubilityReply; polymerName:
             label: `溶解度參數（HSP）— ${solventLabel}：${HSP_NAME[k]}`,
             value: sol ? sol[k] : null,
             unit: 'MPa^0.5',
-            status: sol ? (mixed ? '換算值' : r.solvent.components[0]?.hsp?.method === 'newMethod' ? '估算值' : '文獻值') : 'missing',
+            status: sol ? (mixed ? '換算值' : r.solvent.components[0]?.hsp?.method === 'sp2008' ? '估算值' : '文獻值') : 'missing',
             ...(sol ? {} : { reason: r.solvent.reason ?? '溶劑的溶解度參數算不出' }),
             details: [
               mixed ? '各溶劑的值按體積分率加權' : r.solvent.components[0]?.hsp?.source ? `來源：${r.solvent.components[0].hsp.source}` : '出處：Hansen 溶解度參數手冊（2007），25 °C',
-              ...r.solvent.components.filter((c) => c.hsp?.method === 'newMethod').map((c) => `${c.label}：不在溶劑資料表，HSP 用新方法（不含 xtb）估算`),
+              ...r.solvent.components.filter((c) => c.hsp?.method === 'sp2008').map((c) => `${c.label}：不在溶劑資料表，HSP 用 Stefanis–Panayiotou（2008）基團貢獻估算`),
               mixed && r.solvent.status === 'ok' ? `體積分率：${r.solvent.components.map((c) => `${c.label} ${c.volumeFraction === undefined ? '—' : fmt(c.volumeFraction * 100, 3)}%`).join('、')}` : null,
             ],
           })),

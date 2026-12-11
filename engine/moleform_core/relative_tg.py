@@ -15,7 +15,8 @@ JS 語意：
 from __future__ import annotations
 
 import math
-from typing import Any, Mapping, Sequence
+from contextvars import ContextVar
+from typing import Any, Callable, Mapping, Sequence
 
 from .cte import cte_from_vw
 from .free_volume import compute_free_volume_unit
@@ -25,6 +26,9 @@ from .packing_k import PACKING_K_NOT_FOUND, PackingKRow, find_packing_k_row, loa
 from .tg_mixing import FOX_MIX_MODEL, UNIFIED_NOTE, fox_mix
 from .vm import compute_molar_volume_density
 from .vw import compute_vdw_volume
+
+VDW_PROVIDER: ContextVar[Callable[[str], dict[str, Any] | None] | None] = ContextVar("relative_tg_vdw_provider", default=None)
+"""任務 P8-9（D77）：設定時，VvdW 改用它回傳的 {vw, note}（3D ＞ Vω 表，見 vdw_source.py）；預設 None＝書的 VW（與 TypeScript 黃金檔一致）"""
 
 BONDI_OCCUPIED_FACTOR = 1.3
 """V0 ≈ 1.30 × VW（van Krevelen & te Nijenhuis 2009 式 4.2，書頁 76；Bondi 的近似）。固定常數，不開放覆寫"""
@@ -289,7 +293,16 @@ def _evaluate_monomer(m: Mapping[str, Any], basis: str, rows: Sequence[PackingKR
         if vw["status"] == "invalid":
             return _reject("INVALID_STRUCTURE", f"「{label}」：{vw['message']}")
         polymer = vw["polymer"]
-        if vw["status"] == "ok":
+        provider = VDW_PROVIDER.get()
+        alt = provider(smiles) if provider is not None else None
+        if alt is not None:
+            from .mol_graph import mol_from_smiles, read_graph
+            from .vm import unit_mass_of
+
+            vomega = alt["vw"]
+            mass = vw["formulaMass"] if vw["status"] == "ok" else unit_mass_of(read_graph(mol_from_smiles(smiles)))
+            notes.append(alt["note"])
+        elif vw["status"] == "ok":
             vomega = vw["vw"]
             mass = vw["formulaMass"]
             vw_bondi_supplement = vw["bondiSupplement"]
