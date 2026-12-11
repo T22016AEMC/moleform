@@ -201,6 +201,16 @@ def load_hsp_polymers() -> tuple[HspPolymerRow, ...]:
     return tuple(rows)
 
 
+DEFAULT_R0_LABEL = "預設 R0（書 Table 7.8 所有聚合物 R0 的中位數），非該聚合物的值"
+
+
+def median_r0() -> float:
+    """van Krevelen 2009 Table 7.8 所有有 2R 的聚合物 R0（= 2R ÷ 2）的中位數（任務 P8-8）。"""
+    vals = sorted(r.r0 for r in load_hsp_polymers() if r.r0 is not None)
+    n = len(vals)
+    return vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2
+
+
 def polymer_row_for(smiles: str) -> HspPolymerRow | None:
     """重複單元與 Table 7.8 的某個聚合物相同（忽略連接點編號與寫法）就回傳該列。"""
     key = _unmapped_canonical(smiles)
@@ -396,6 +406,33 @@ def _positive(v: object, label: str) -> float:
     return float(v)
 
 
+def _not_in_table(comp: dict[str, Any], it: Mapping[str, Any], label: str) -> None:
+    """任務 P8-8（D76）：不在溶劑資料表的溶劑——HSP 用小分子文獻值，沒有時用新方法（不含 xtb）；密度用文獻值 ＞ 使用者輸入 ＞ 新方法。"""
+    from rdkit.Chem import Descriptors
+
+    from . import method_resolve as mr
+    from . import property_methods as pm
+
+    smiles = it["smiles"]
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None or "*" in smiles:
+        raise ValueError("結構無法解析或不是小分子")
+    filled = mr.fill_hsp(smiles, {"smiles": smiles}, {})
+    q = filled["quantities"]  # type: ignore[index]
+    comp["hsp"] = {"deltaD": q["deltaD"]["value"], "deltaP": q["deltaP"]["value"], "deltaH": q["deltaH"]["value"], "temperatureC": None,
+                   "method": filled["method"], "source": q["delta"]["source"]}  # type: ignore[index]
+    comp["molecularWeight"] = Descriptors.MolWt(mol)
+    user = it.get("userDensity")
+    lit = pm.small_literature(smiles, "density")
+    if lit is not None:
+        comp["density"] = {"value": lit[0], "unit": "g/cm³", "source": f"文獻值：{lit[1]}", "temperatureC": None, "basis": "literature"}
+    elif user is not None:
+        comp["density"] = {"value": _positive(user, f"「{label}」的 userDensity"), "unit": "g/cm³", "source": str(it.get("userDensitySource") or "使用者輸入"), "temperatureC": None, "basis": "user"}
+    else:
+        nq = pm.new_quantity(pm.predict_unit(smiles), "density")
+        comp["density"] = {"value": nq["value"], "unit": "g/cm³", "source": f"{nq['source']}；{nq['note']}", "temperatureC": None, "basis": "newMethod"}
+
+
 def mix_solvents(items: object, basis: str = "mass") -> dict[str, Any]:
     """混合溶劑的 HSP 與莫耳體積。items：[{solventId 或 smiles, amount, userDensity?, userDensitySource?, name?}]。
 
@@ -421,8 +458,15 @@ def mix_solvents(items: object, basis: str = "mass") -> dict[str, Any]:
         label = str(it.get("name") or sid or f"第 {i + 1} 個溶劑")
         s = _sv.get_solvent(sid) if isinstance(sid, str) else None
         comp: dict[str, Any] = {"label": label, "solventId": None if s is None else s.id, "amount": amount}
+        if s is None and isinstance(it.get("smiles"), str) and it["smiles"].strip() != "":
+            try:
+                _not_in_table(comp, it, label)
+            except ValueError as e:
+                problems.append(f"「{label}」：{e}")
+            comps.append(comp)
+            continue
         if s is None:
-            problems.append(f"「{label}」不在溶劑資料表（需要資料表內的溶劑才有 HSP；HSP 不接受使用者輸入的實測值，D02）")
+            problems.append(f"「{label}」不在溶劑資料表，也沒有結構（需要結構才能用文獻值或新方法；HSP 不接受使用者輸入的實測值，D02）")
             comps.append(comp)
             continue
         hsp = [s.pick(p) for p in ("hsp_d", "hsp_p", "hsp_h")]
@@ -443,7 +487,7 @@ def mix_solvents(items: object, basis: str = "mass") -> dict[str, Any]:
 
     need_density = True  # 莫耳體積 Vs 一律需要密度；質量基準的體積分率也需要
     for c in comps:
-        if need_density and "density" not in c and c["solventId"] is not None:
+        if need_density and "density" not in c and (c["solventId"] is not None or "hsp" in c):
             problems.append(f"「{c['label']}」沒有密度（溶劑資料表留空且沒有輸入）")
     result: dict[str, Any] = {"status": "missing", "basis": basis, "components": comps, "problems": problems, "model": MIX_MODEL}
     if problems:
@@ -529,11 +573,15 @@ def compute_solubility(
     temperature_k: float = DEFAULT_TEMPERATURE_K,
     polymer_volume: float | None = None,
     polymer_density: float | None = None,
+    polymer_result: dict[str, Any] | None = None,
+    default_r0: bool = False,
 ) -> dict[str, Any]:
-    """聚合物（重複單元 SMILES）與（混合）溶劑的 HSP、Ra、RED、χ 與溶解性判斷。"""
+    """聚合物（重複單元 SMILES）與（混合）溶劑的 HSP、Ra、RED、χ 與溶解性判斷。
+    任務 P8-8：polymer_result＝呼叫端已取捨好的聚合物 HSP（書或新方法補，`method_resolve.fill_hsp`）；
+    default_r0＝書 Table 7.8 沒有此聚合物的 R0 時，用 Table 7.8 所有 R0 的中位數並標明（使用者 2026-12-11 決定）。"""
     if not (isinstance(temperature_k, (int, float)) and not isinstance(temperature_k, bool) and math.isfinite(temperature_k) and 100 <= temperature_k <= 700):
         raise ValueError("temperatureK 必須是 100 到 700 之間的數字（K）")
-    poly = compute_hsp(polymer_smiles, polymer_volume, polymer_density)
+    poly = polymer_result if polymer_result is not None else compute_hsp(polymer_smiles, polymer_volume, polymer_density)
     if poly["status"] == "invalid":
         return {"status": "invalid", "message": poly["message"]}
     mix = mix_solvents(solvents, basis)
@@ -556,7 +604,13 @@ def compute_solubility(
         r0_reason = f"書 Table 7.8 的「{table_row.name}」2R 印「–」，沒有 R0"
     else:
         r0_reason = None
-    out["r0"] = _q(r0, HSP_UNIT, "van Krevelen 2009 Table 7.8：R0 = 2R ÷ 2" + ("" if table_row is None else f"（{table_row.name}）"))
+    r0_source = "van Krevelen 2009 Table 7.8：R0 = 2R ÷ 2" + ("" if table_row is None else f"（{table_row.name}）")
+    if r0 is None and default_r0:
+        r0 = median_r0()
+        r0_source = DEFAULT_R0_LABEL
+        out["r0Default"] = True
+        r0_reason = None
+    out["r0"] = _q(r0, HSP_UNIT, r0_source)
     out["tableMatch"] = None if table_row is None else {"id": table_row.id, "name": table_row.name, "deltaD": table_row.delta_d, "deltaP": table_row.delta_p, "deltaH": table_row.delta_h, "delta": table_row.delta, "twoR": table_row.two_r, "source": table_row.source}
 
     ra = None

@@ -156,12 +156,12 @@ class EngineProcessTest(unittest.TestCase):
         self.assertEqual(body["quantity"]["status"], "predicted")
         self.assertTrue(body["containsCalibrated"])
         self.assertAlmostEqual(body["tgC"], 186.7, delta=0.1)
-        # 缺基團（2-萘基）：不計算，列出原子
-        status, body = self.request("POST", "/tg", {"smiles": "*CC(c1ccc2ccccc2c1)*"})
+        # 書的基團缺值（聚丙烯腈，公開代表結構）：任務 P8-8（D74 補註、D75）改為新方法補值並標明，書缺的原子仍列出
+        status, body = self.request("POST", "/tg", {"smiles": "[*:1]CC([*:2])C#N"})
         self.assertEqual(status, 200)
-        self.assertEqual(body["quantity"]["status"], "missing")
-        self.assertIsNone(body["quantity"]["value"])
-        self.assertTrue(body["missing"])
+        self.assertEqual(body["quantity"]["status"], "predicted")
+        self.assertEqual(body["method"], "newMethod")
+        self.assertTrue(body["bookMissing"])
         # 無法解析、空字串、空白、沒有重原子、缺欄位、型別錯誤、太長
         for bad in ({"smiles": "xyz"}, {"smiles": ""}, {"smiles": "   "}, {"smiles": "[H+]"}, {"smiles": "*"}, {}, {"smiles": 1}, {"smiles": "C" * 10001}):
             with self.subTest(bad=str(bad)[:40]):
@@ -222,12 +222,12 @@ class EngineProcessTest(unittest.TestCase):
         self.assertAlmostEqual(quantities["rubberyBeta"]["value"], quantities["rubberyAlpha"]["value"] / 3, places=15)
         self.assertEqual(body["glassyFromTg"]["status"], "ok")
         self.assertIn("非實測", body["disclaimer"])
-        # VW 可算、Tg 缺基團（聚丙烯腈）：式 4.27 為 missing，其餘照算
+        # VW 可算、書的 Tg 缺基團（聚丙烯腈）：任務 P8-8（D74 補註）式 4.27 改用新方法補的 Tg，並標明
         status, body = self.request("POST", "/cte", {"smiles": "[*:1]CC([*:2])C#N"})
         self.assertEqual(status, 200)
         self.assertEqual(body["quantities"]["glassyAlpha"]["status"], "predicted")
-        self.assertEqual(body["quantities"]["glassyFromTgAlpha"]["status"], "missing")
-        self.assertIsNone(body["quantities"]["glassyFromTgAlpha"]["value"])
+        self.assertEqual(body["quantities"]["glassyFromTgAlpha"]["status"], "predicted")
+        self.assertEqual(body["glassyFromTg"]["tgMethod"], "newMethod")
         # 缺 VW
         status, body = self.request("POST", "/cte", {"smiles": "[*:1]C[Se]C[*:2]"})
         self.assertEqual(status, 200)

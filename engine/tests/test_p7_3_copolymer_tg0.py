@@ -76,10 +76,11 @@ def test_missing_or_bad_fractions_are_reported_not_guessed() -> None:
 
 
 def test_unit_without_groups_makes_copolymer_tg_missing_with_reason() -> None:
-    # 4A 的 P：單元 B（萘基亞甲基）缺 Yg 基團，不估、不補
-    out = _tg0(_cop([{"smiles": P_A, "fraction": 66.67}, {"smiles": P_B, "fraction": 33.33}], smiles=P_A), wt={"C": 100.0})
-    assert out["status"] == "missing"
-    assert "單元 2 缺基團" in out["messages"][-1] and "單元 1" not in out["messages"][-1]
+    # 任務 P8-8（使用者 2026-12-10 決定，目標不能缺值；D75 改用公開代表結構）：此處原本綁「缺值」行為，改為新方法補值
+    pan = "[*:1]CC([*:2])C#N"  # 聚丙烯腈單元：書的 Yg 缺基團
+    out = _tg0(_cop([{"smiles": P_A, "fraction": 66.67}, {"smiles": pan, "fraction": 33.33}], smiles=P_A), wt={"C": 100.0})
+    assert out["status"] == "predicted"
+    assert any("單元 2 缺基團" in m and "新方法" in m for m in out["messages"])
 
 
 def test_endpoint_uses_copolymer_tg0_for_tg_inf() -> None:

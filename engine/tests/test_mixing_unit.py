@@ -41,9 +41,13 @@ def test_density_single_component_equals_component() -> None:
 
 
 def test_density_from_smiles_uses_vm() -> None:
-    expected = vm.compute_molar_volume_density(PS)["amorphous"]["density"]
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    from moleform_core import property_methods as pm
+
+    expected = pm.new_quantity(pm.predict_unit(PS), "density")["value"]
     r = mixing.compute_mixture_density([{"w": 1.0, "smiles": PS}])
     assert r["density"] == pytest.approx(expected, rel=1e-12)
+    assert r["components"][0]["densitySource"] == "newMethod" 
 
 
 # ---------- (c) 混合介電常數 ----------
@@ -75,7 +79,8 @@ def test_density_missing_reports_component() -> None:
     assert r["status"] == "missing" and "density" not in r
     assert [m["name"] for m in r["missing"]] == ["溶劑"]
     small_molecule = mixing.compute_mixture_density([{"w": 0.5, "smiles": "CCO"}, {"w": 0.5, "density": 1.0}])
-    assert small_molecule["status"] == "missing"  # 小分子液體（Fedors 尚未收錄）不猜
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    assert small_molecule["status"] == "predicted" and small_molecule["components"][0]["densitySource"] in ("literature", "newMethod")
     code, body = eng.handle_mixture_density({"components": [{"w": 1.0}]})
     assert code == 200 and body["quantities"]["density"]["status"] == "missing" and body["quantities"]["density"]["value"] is None
 
@@ -84,7 +89,8 @@ def test_dielectric_missing_reports_component() -> None:
     r = mixing.compute_mixture_dielectric([{"phi": 0.5, "epsilon": 3.0}, {"name": "X", "phi": 0.5}])
     assert r["status"] == "missing" and [m["field"] for m in r["missing"]] == ["epsilon"]
     code, body = eng.handle_mixture_dielectric({"components": [{"phi": 0.5, "epsilon": 3.0}, {"phi": 0.5, "smiles": NO_GROUP}]})
-    assert code == 200 and body["quantities"]["lichtenecker"]["status"] == "missing"
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    assert code == 200 and body["quantities"]["lichtenecker"]["status"] == "predicted"
 
 
 # ---------- (e) 共聚比例掃描 ----------

@@ -155,11 +155,12 @@ def handle_tg(request: object) -> tuple[int, dict]:
     try:
         if ENGINE_DIR not in sys.path:
             sys.path.insert(0, ENGINE_DIR)
+        from moleform_core import method_resolve as mr
         from moleform_core import tg
     except ImportError as e:
         return 503, {"ok": False, "errors": [f"引擎無法載入 Tg 模組（RDKit 沒有安裝？）：{e}"]}
     try:
-        result = tg.compute_tg(smiles)
+        result = mr.book_tg(smiles)  # 任務 P8-8：同一結構不同寫法結果相同
     except tg.EmptyMoleculeError as e:
         return 400, {"ok": False, "errors": [str(e)]}
     except (tg.TgDataError, ValueError, OSError) as e:
@@ -169,12 +170,23 @@ def handle_tg(request: object) -> tuple[int, dict]:
     if result["status"] == "missing":
         quantity = {"value": None, "unit": TG_UNIT, "source": tg.TG_MODEL, "status": "missing"}
         body = {k: result[k] for k in ("polymer", "containsCalibrated", "groups", "missing")}
+        if result.get("polymer"):
+            # 任務 P8-8（D74 補註）：書的基團加成算不出 → 新方法補，標參考趨勢
+            try:
+                nq = mr.resolve_tg({"smiles": smiles})
+            except Exception:  # noqa: BLE001
+                nq = None
+            if nq is not None and nq["value"] is not None:
+                quantity = {"value": nq["value"], "unit": TG_UNIT, "source": nq["source"], "status": "predicted"}
+                return 200, {"ok": True, "quantity": quantity, "method": nq["method"], "methodNote": nq["note"], "confidence": "參考趨勢",
+                             "bookMissing": result["missing"], **body, "disclaimer": tg.TG_DISCLAIMER}
         return 200, {"ok": True, "quantity": quantity, **body, "disclaimer": tg.TG_DISCLAIMER}
     if not math.isfinite(result["tgK"]):
         return 400, {"ok": False, "errors": ["沒有可計算的基團（沒有重原子）"]}
     quantity = {"value": result["tgK"], "unit": TG_UNIT, "source": tg.TG_MODEL, "status": "predicted"}
     keys = ("polymer", "tgC", "sumYg", "sumM", "containsCalibrated", "formulaMass", "massDelta", "massWithinTolerance", "groups", "sources")
-    return 200, {"ok": True, "quantity": quantity, **{k: result[k] for k in keys}, "disclaimer": tg.TG_DISCLAIMER}
+    extra = {"bookWriting": result["bookWriting"]} if "bookWriting" in result else {}
+    return 200, {"ok": True, "quantity": quantity, "method": "book", **extra, **{k: result[k] for k in keys}, "disclaimer": tg.TG_DISCLAIMER}
 
 
 TM_UNIT = "K"
@@ -349,6 +361,17 @@ def handle_modulus(request: object) -> tuple[int, dict]:
         crystallinity = moisture.check_crystallinity(req.get("crystallinity"))
     except ValueError as e:
         return 400, {"ok": False, "errors": [str(e)]}
+    density_note = None
+    if density is None and "*" in smiles:
+        # 任務 P8-8（D08 補註 2）：沒有指定密度時，V 用新方法的密度（下游自動用新的值）
+        try:
+            from moleform_core import property_methods as pm
+
+            nq = pm.new_quantity(pm.predict_unit(smiles), "density")
+            density = nq["value"]
+            density_note = f"V ＝ M ÷ ρ，ρ 用新方法的密度 {density:.4g} g/cm³（{nq['source']}）"
+        except Exception:  # noqa: BLE001
+            density_note = None
     try:
         result = modulus.compute_modulus(smiles, density, crystallinity)
     except (modulus_tables.ModulusTableError, y_tables.YTableError, ValueError, OSError) as e:
@@ -364,7 +387,7 @@ def handle_modulus(request: object) -> tuple[int, dict]:
     bulk = result["bulkModulus"]
     quantity = {"value": bulk["value"], "unit": modulus.MODULUS_UNIT, "source": modulus.MODULUS_MODEL, "status": bulk["status"]}
     return 200, {
-        "ok": True, "quantity": quantity, "moduli": moduli, **{k: result[k] for k in keys}, "warnings": result["warnings"],
+        "ok": True, "quantity": quantity, "moduli": moduli, **{k: result[k] for k in keys}, "warnings": [*result["warnings"], *([density_note] if density_note else [])],
         "notes": modulus.MODULUS_NOTES, "disclaimer": modulus.MODULUS_DISCLAIMER,
     }  # fmt: skip
 
@@ -417,7 +440,9 @@ def handle_vm(request: object) -> tuple[int, dict]:
     except ImportError as e:
         return 503, {"ok": False, "errors": [f"引擎無法載入 Vm 模組（RDKit 沒有安裝？）：{e}"]}
     try:
-        result = vm.compute_molar_volume_density(smiles)
+        from moleform_core import book_writing as bw
+
+        result = bw.with_rewrites(vm.compute_molar_volume_density, smiles)  # 任務 P8-8：同一結構不同寫法結果相同（書 Va 只作對照）
     except (vm.MolarVolumeDataError, ValueError, OSError) as e:
         return 500, {"ok": False, "errors": [f"Vm 資料表或 SMARTS 錯誤：{e}"]}
     status = result["status"]
@@ -488,6 +513,22 @@ def handle_cte(request: object) -> tuple[int, dict]:
         "glassyFromTgAlpha": q(gt["alpha"] if from_tg else None),
         "glassyFromTgBeta": q(gt["beta"] if from_tg else None),
     }
+    # 任務 P8-8：式 4.27 的 Tg 改用「書（固定寫法）＞ 新方法」的 Tg（D74 補註；下游自動用新的值）
+    try:
+        from moleform_core import method_resolve as mr
+
+        tr = mr.resolve_tg({"smiles": smiles})
+    except Exception:  # noqa: BLE001
+        tr = None
+    if tr is not None and tr["value"] is not None:
+        g = cte.glass_alpha_from_tg(result["vw"], tr["value"])
+        how = "書的基團加成" if tr["method"] == "book" else "新方法補（書的基團加成算不出；參考趨勢）"
+        gt = {"status": "ok", "tgK": tr["value"], "tgMethod": tr["method"], "tgSource": tr["source"], **g,
+              "note": "；".join(x for x in (f"此算法用的 Tg：{how}", tr.get("note") or "", "Tg 低於 298 K：298 K 時已是橡膠態，V_g(298) 是外推值" if tr["value"] < 298 else "") if x)}
+        result["glassyFromTg"] = gt
+        cte_src = cte.CTE_MODEL if tr["method"] == "book" else f"{cte.CTE_MODEL}；Tg 用新方法"
+        quantities["glassyFromTgAlpha"] = {"value": gt["alpha"], "unit": CTE_UNIT, "source": cte_src, "status": "predicted"}
+        quantities["glassyFromTgBeta"] = {"value": gt["beta"], "unit": CTE_UNIT, "source": cte_src, "status": "predicted"}
     keys = ("polymer", "vw", "rubbery", "glassy", "glassyFromTg", "vwBondiSupplement", "vwBondiNotes", "sources")
     return 200, {"ok": True, "quantities": quantities, **{k: result[k] for k in keys}, "disclaimer": cte.CTE_DISCLAIMER}
 
@@ -872,39 +913,63 @@ def handle_joback(request: object) -> tuple[int, dict]:
 
 
 def handle_dielectric(request: object) -> tuple[int, dict]:
-    """聚合物重複單元的介電常數 ε、莫耳折射 ΣR 與分子極化率 α（任務 M05；基團加成估算）。請求 {"smiles": "<含 * 的重複單元 SMILES>"}。
-    200：quantities＝epsilon（式 11.8，主要）、epsilonSecondary（式 11.7，需要 Va）、molarRefraction（cm³/mol）、alphaPrime（Å³）、alpha（SI）；
-    缺基團時對應的 quantity 為 missing（ε 與 ΣR 各自切分、各自回報缺基團）。不含 * 的小分子：notApplicable。無法解析、空白、含多個分子：400。"""
+    """介電常數 ε、折射率 n、莫耳折射 ΣR 與分子極化率 α（任務 M05；任務 P8-8 起依 D07、D08 補註）。
+    請求 {"smiles": "<含 * 的重複單元或小分子 SMILES>", "units"?, "fractionBasis"?}（units 兩個以上＝共聚物）。
+    200：quantities＝epsilon（書的式 11.8 算得出用書；算不出時小分子用文獻值、再不行用新方法）、refractiveIndex（新方法；小分子有文獻值時用文獻值）、
+    epsilonSecondary（式 11.7）、molarRefraction、alphaPrime、alpha（書，只作對照）；epsilonMethod／refractiveIndexMethod 為 book／literature／newMethod，
+    epsilonNote／refractiveIndexNote 寫明方法與檢驗誤差。無法解析、空白、含多個分子：400。"""
     smiles, error = _read_smiles(request)
     if error is not None:
         return error
-    assert smiles is not None
-    mods, err = _import_core("dielectric")
+    assert smiles is not None and isinstance(request, dict)
+    problem = _check_spec(request)
+    if problem is not None:
+        return 400, {"ok": False, "errors": [problem]}
+    mods, err = _import_core("dielectric", "book_writing", "method_resolve")
     if err is not None:
         return err
-    (de,) = mods
+    de, bw, mr = mods
+    spec = {"smiles": smiles, **{k: request[k] for k in ("units", "fractionBasis") if request.get(k) is not None}}
+
+    def parts_ok(x: object) -> int:
+        return sum(1 for k in ("dielectric", "refraction") if isinstance(x, dict) and x[k]["status"] == "ok")
+
     try:
-        both = de.compute_dielectric_refraction(smiles)
+        both = bw.with_rewrites(de.compute_dielectric_refraction, smiles, score=parts_ok, groups=lambda x: len(x["dielectric"].get("groups") or []))
+        d, r = both["dielectric"], both["refraction"]
+        if d["status"] == "invalid":
+            return 400, {"ok": False, "errors": [d["message"]]}
+        eps = mr.resolve_epsilon(spec)
+        ri = mr.resolve_refractive_index(spec)
+    except ValueError as e:
+        return 400, {"ok": False, "errors": [str(e)]}
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
-    d, r = both["dielectric"], both["refraction"]
-    if d["status"] == "invalid":
-        return 400, {"ok": False, "errors": [d["message"]]}
-    names = ("epsilon", "epsilonSecondary", "molarRefraction", "alphaPrime", "alpha")
-    absent = {n: _q(None, "", de.DIELECTRIC_MODEL) for n in names}
-    if d["status"] == "unsupported":
-        return 200, {"ok": True, "quantities": absent, "notApplicable": True, "message": d["message"], "disclaimer": de.DIELECTRIC_DISCLAIMER}
     if not _json_safe(both):
         return 400, {"ok": False, "errors": ["結果不是有限數字"]}
     dm, rm = de.DIELECTRIC_MODEL, de.REFRACTION_MODEL
+    book_ok = d["status"] == "ok"
+    copolymer = request.get("units") is not None and len(request["units"]) > 1
     quantities = {
-        "epsilon": _q(d["epsPrimary"] if d["status"] == "ok" else None, "", dm),
-        "epsilonSecondary": _q(d["epsSecondary"] if d["status"] == "ok" else None, "", dm),
-        "molarRefraction": _q(r["sumR"] if r["status"] == "ok" else None, "cm³/mol", rm),
-        "alphaPrime": _q(r["alphaPrimeA3"] if r["status"] == "ok" else None, POLARIZABILITY_VOLUME_UNIT, rm),
-        "alpha": _q(r["alphaSI"] if r["status"] == "ok" else None, POLARIZABILITY_SI_UNIT, rm),
+        "epsilon": {k: eps[k] for k in ("value", "unit", "source", "status")},
+        "refractiveIndex": {k: ri[k] for k in ("value", "unit", "source", "status")},
+        "epsilonSecondary": _q(d["epsSecondary"] if book_ok and not copolymer else None, "", dm),
+        "molarRefraction": _q(r["sumR"] if r["status"] == "ok" and not copolymer else None, "cm³/mol", rm),
+        "alphaPrime": _q(r["alphaPrimeA3"] if r["status"] == "ok" and not copolymer else None, POLARIZABILITY_VOLUME_UNIT, rm),
+        "alpha": _q(r["alphaSI"] if r["status"] == "ok" and not copolymer else None, POLARIZABILITY_SI_UNIT, rm),
     }
-    return 200, {"ok": True, "quantities": quantities, "dielectric": d, "refraction": r, "disclaimer": de.DIELECTRIC_DISCLAIMER}
+    body = {
+        "ok": True, "quantities": quantities, "dielectric": d, "refraction": r,
+        "epsilonMethod": eps["method"], "epsilonNote": eps.get("note", ""), "refractiveIndexMethod": ri["method"], "refractiveIndexNote": ri.get("note", ""),
+        "disclaimer": de.DIELECTRIC_DISCLAIMER,
+    }  # fmt: skip
+    if eps["value"] is None:
+        body["epsilonReason"] = eps.get("reason")
+    if d["status"] == "unsupported":
+        body["notApplicableBook"] = True
+    if "bookWriting" in both:
+        body["bookWriting"] = both["bookWriting"]
+    return 200, body
 
 
 def handle_tpsa_logp(request: object) -> tuple[int, dict]:
@@ -1493,7 +1558,11 @@ def handle_hsp(request: object) -> tuple[int, dict]:
             return 400, {"ok": False, "errors": ["volume 必須是大於 0 的數字（cm³/mol）"]}
         if density is not None and not (_is_number(density) and density > 0):
             return 400, {"ok": False, "errors": ["density 必須是大於 0 的數字（g/cm³）"]}
-        result = hsp.compute_hsp(smiles, None if volume is None else float(volume), None if density is None else float(density))
+        problem = _check_spec(request)
+        if problem is not None:
+            return 400, {"ok": False, "errors": [problem]}
+        spec = {"smiles": smiles, **{k: request[k] for k in ("units", "fractionBasis") if request.get(k) is not None}}
+        result = _resolved_polymer_hsp(smiles, spec, None if volume is None else float(volume), None if density is None else float(density))
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
     if result["status"] == "invalid":
@@ -1501,6 +1570,27 @@ def handle_hsp(request: object) -> tuple[int, dict]:
     if not _json_safe(result):
         return 400, {"ok": False, "errors": ["結果不是有限數字"]}
     return 200, {"ok": True, **result, "disclaimer": hsp.HSP_DISCLAIMER}
+
+
+def _resolved_polymer_hsp(smiles: str, spec: dict, volume: float | None, density: float | None) -> dict:
+    """任務 P8-8（D74 補註）：書的 HSP（固定寫法）三分量齊全用書；否則共聚物書的加成 ＞ 小分子文獻值 ＞ 新方法（不含 xtb）補齊。"""
+    from moleform_core import method_resolve as mr
+
+    book = mr.book_hsp(smiles, volume, density)
+    if book["status"] == "invalid":
+        return book
+    filled = mr.fill_hsp(smiles, spec, book)
+    if filled is None:
+        return {**book, "method": "book"}
+    q = filled["quantities"]
+    notes = {k: q[k].get("note", "") for k in q}
+    why = "；".join(dict.fromkeys(v for v in (book.get("reasons") or {}).values() if v))
+    return {
+        **book, "status": "ok", "method": filled["method"], "reasons": {},
+        "quantities": {k: {f: q[k][f] for f in ("value", "unit", "source", "status")} for k in q}, "methodNotes": notes,
+        "bookReasons": why, "bookMissing": book.get("missing", []),
+        "volume": {"value": filled["volume"], "unit": "cm³/mol", "basis": "新方法" if filled["method"] == "newMethod" else "共聚物加成"} if filled.get("volume") else book.get("volume"),
+    }  # fmt: skip
 
 
 def handle_solubility(request: object) -> tuple[int, dict]:
@@ -1526,10 +1616,15 @@ def handle_solubility(request: object) -> tuple[int, dict]:
         return err
     (hsp,) = mods
     t = request.get("temperatureK", hsp.DEFAULT_TEMPERATURE_K)
+    problem = _check_spec(request)
+    if problem is not None:
+        return 400, {"ok": False, "errors": [problem]}
+    spec = {"smiles": smiles, **{k: request[k] for k in ("units", "fractionBasis") if request.get(k) is not None}}
     try:
+        poly = _resolved_polymer_hsp(smiles, spec, request.get("polymerVolume"), request.get("polymerDensity"))
         result = hsp.compute_solubility(
             smiles, request["solvents"], request.get("basis", "mass"), t,
-            request.get("polymerVolume"), request.get("polymerDensity"),
+            request.get("polymerVolume"), request.get("polymerDensity"), polymer_result=poly, default_r0=True,
         )  # fmt: skip
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
@@ -1614,10 +1709,26 @@ def handle_surface_tension(request: object) -> tuple[int, dict]:
     if err is not None:
         return err
     (par,) = mods
+    density = request.get("density")
+    density_note = None
+    if density is None and request.get("volume") is None and isinstance(smiles, str) and "*" in smiles:
+        # 任務 P8-8（D08 補註 2）：聚合物的 V 用新方法的密度（V ＝ M ÷ ρ；下游自動用新的值）
+        try:
+            from moleform_core import property_methods as pm
+
+            nq = pm.new_quantity(pm.predict_unit(smiles), "density")
+            density = nq["value"]
+            density_note = f"V ＝ M ÷ ρ，ρ 用新方法的密度 {density:.4g} g/cm³（298 K；{nq['source']}）"
+        except Exception:  # noqa: BLE001
+            density = None
     try:
         result = par.compute_surface_tension(
-            smiles or "", None if t is None else float(t), request.get("volume"), request.get("density"), solvent_id,
+            smiles or "", None if t is None else float(t), request.get("volume"), density, solvent_id,
         )  # fmt: skip
+        if density_note and isinstance(result, dict):
+            result["densityNote"] = density_note
+            if isinstance(result.get("volume"), dict):
+                result["volume"] = {**result["volume"], "basis": density_note, "temperatureC": 25.0}
     except Exception as e:  # noqa: BLE001
         return _p82_table_error(e) or _computation_error(e)
     if result["status"] == "invalid":
@@ -1736,7 +1847,20 @@ def handle_descriptors_cache_clear(request: object) -> tuple[int, dict]:
     return 200, {"ok": True, "removed": mods[0].cache_clear(), "cacheDir": mods[0].cache_dir()}
 
 
+def handle_settings_xtb(request: object) -> tuple[int, dict]:
+    """xtb 路徑設定（任務 P8-8，選配）。請求 {"path": "<xtb 執行檔>" 或 "" / null（不用 xtb）}。
+    找不到檔案時不使用 xtb、回 200 與說明（新方法改用 RDKit 估算，不顯示錯誤）。"""
+    path = request.get("path") if isinstance(request, dict) else None
+    if path is not None and not isinstance(path, str):
+        return 400, {"ok": False, "errors": ["path 必須是字串"]}
+    mods, err = _import_core("property_methods")
+    if err is not None:
+        return err
+    return 200, {"ok": True, **mods[0].set_xtb_path(path)}
+
+
 POST_ROUTES = {
+    "/settings/xtb": handle_settings_xtb,
     "/descriptors": handle_descriptors,
     "/descriptors/job": handle_descriptors_job,
     "/descriptors/cancel": handle_descriptors_cancel,
@@ -1862,7 +1986,7 @@ class EngineHandler(BaseHTTPRequestHandler):
 PRELOAD_CORE_MODULES = (
     "tables", "vm", "tg", "tg_fit", "tg_mixing", "component_tg", "relative_tg", "free_volume", "dielectric", "joback", "tpsa_logp",
     "mixing", "liquid_volume", "hsp", "viscosity", "parachor", "interfacial", "crosslink", "layer1", "cure_prediction", "pka", "site_activity",
-    "descriptors", "descriptor_models",
+    "descriptors", "descriptor_models", "book_writing", "property_methods", "method_resolve",
 )
 
 

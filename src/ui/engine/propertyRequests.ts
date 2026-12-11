@@ -86,7 +86,8 @@ export function unitRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer'>):
     { path: '/vm', body: { smiles } },
     { path: '/cte', body: { smiles } },
     { path: '/free-volume', body: { smiles, ...compositionSpec(c) } },
-    { path: '/dielectric', body: { smiles } },
+    // 任務 P8-8：共聚物送各單元，介電常數與折射率依單元加權（不再只用第一種單元）
+    { path: '/dielectric', body: { smiles, ...compositionSpec(c) } },
     { path: '/joback', body: { smiles } },
     { path: '/tpsa-logp', body: { smiles } },
   );
@@ -177,7 +178,7 @@ export function formulationRequests(
   const components = mixed.map(({ component: c, wtPct: pct }) => ({
     name: c.name,
     w: (pct as number) / total,
-    // 共聚物以第一種單元代表會失真：不給 smiles；改送 units（任務 P8-3，密度按莫耳分率加權；介電仍缺值）
+    // 共聚物以第一種單元代表會失真：不給 smiles；改送 units（任務 P8-3 密度、任務 P8-8 介電都按單元加權）
     ...densityStructureFields(c),
     ...userDensityFields(c),
     ...packingKFields(c),

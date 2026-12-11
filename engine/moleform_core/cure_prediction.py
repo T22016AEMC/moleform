@@ -142,6 +142,18 @@ def copolymer_component_tg(c: Mapping[str, Any]) -> dict[str, Any]:
     return {"status": "ok", "tgK": fox_mix(items)}
 
 
+def _new_copolymer_tg(c: Mapping[str, Any], reason: str) -> dict[str, Any] | None:
+    from . import property_methods as pm
+
+    try:
+        pred = pm.predict_spec({"smiles": c["canonicalSmiles"], **{k: c["polymer"][k] for k in ("units", "fractionBasis") if c["polymer"].get(k) is not None}})
+    except Exception:  # noqa: BLE001
+        return None
+    q = pm.new_quantity(pred, "tg")
+    q["note"] = "；".join(x for x in (reason, q["note"]) if x)
+    return q
+
+
 def _mix_with_copolymers(solid: Sequence[Mapping[str, Any]], mix: Mapping[str, Any], cop_ids: set[str]) -> dict[str, Any]:
     """把既有混合 Tg 結果中「共聚物成分缺 Tg」的成分換成 `copolymer_component_tg` 的結果，再依既有規則（Fox、質量分率正規化）重新混合。"""
     by_id = {c["id"]: c for c in solid}
@@ -154,7 +166,14 @@ def _mix_with_copolymers(solid: Sequence[Mapping[str, Any]], mix: Mapping[str, A
                 comp = {**comp, "status": "ok", "tgK": r["tgK"], "missingReason": None, "flags": [*comp["flags"], "共聚物（各單元 Tg∞ 的 Fox 混合）"]}
                 notes.append(f"共聚物成分 {comp['name']} 的 Tg：{COPOLYMER_TG_MODEL}")
             else:
-                comp = {**comp, "missingReason": r["reason"]}
+                # 任務 P8-8（D74 補註，目標不能缺值）：單元缺基團時改用新方法（各單元加權）補，標參考趨勢
+                nq = _new_copolymer_tg(by_id[comp["id"]], r["reason"])
+                if nq is not None:
+                    comp = {**comp, "status": "ok", "tgK": nq["value"], "missingReason": None, "tgSource": "newMethod",
+                            "flags": [*comp["flags"], "參考趨勢", "新方法補（書的基團加成算不出）"]}
+                    notes.append(f"共聚物成分 {comp['name']} 的 Tg：{nq['source']}；{nq['note']}")
+                else:
+                    comp = {**comp, "missingReason": r["reason"]}
         comps.append(comp)
     messages = [m for m in mix["messages"] if not m.startswith(("缺成分 Tg：", "部分混合值", "所有參與混合的成分都缺 Tg"))]
     missing = [c for c in comps if c["status"] == "missing"]
@@ -178,16 +197,19 @@ def compute_tg0(solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float |
     其餘成分（均聚物、小分子、排除的成分）的處理與既有混合 Tg 完全相同。"""
     # 任務 P8-5：成分帶 tgChoice（使用者逐成分選的 Tg 算法）時，選「相對 Tg 法」的成分用 component_tg 的相對 Tg 法；
     # 選「簡易」或沒有 tgChoice 的成分照既有做法（書的基團加成；共聚物照下方的共聚物處理）。請求都沒有 tgChoice 時與既有結果完全相同。
+    # 任務 P8-8（D74 補註）：沒選相對 Tg 法的均聚物一律照「簡易」（component_tg._simple：書的固定寫法 ＞ 書 Tg∞ ＞ 新方法）；
+    # 共聚物維持下方各單元 Tg∞ 的 Fox 混合，單元缺基團時才用新方法補。
     chosen = any(c.get("tgChoice") in ("simple", "relative") for c in solid)
-    if chosen:
-        from .component_tg import SOURCE_LABELS, resolve_component_tg  # 延後匯入：component_tg 也匯入 tg_mixing
+    from .component_tg import SOURCE_LABELS, _simple, resolve_component_tg  # 延後匯入：component_tg 也匯入 tg_mixing
 
-        def resolver(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
-            return resolve_component_tg(c, r) if c.get("tgChoice") == "relative" else r
+    def resolver(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
+        if c.get("tgChoice") == "relative":
+            return resolve_component_tg(c, r)
+        if _is_copolymer(c):
+            return r
+        return _simple(c, r)
 
-        mix = compute_formulation_tg(solid, wt_pct, mn_by_id, polymer_resolver=resolver)
-    else:
-        mix = compute_formulation_tg(solid, wt_pct, mn_by_id)
+    mix = compute_formulation_tg(solid, wt_pct, mn_by_id, polymer_resolver=resolver)
     cop_ids = {c["id"] for c in solid if _is_copolymer(c) and c.get("tgChoice") != "relative"}
     if mix["status"] in ("complete", "incomplete") and any(m["id"] in cop_ids for m in mix["components"] if m["status"] == "missing"):
         mix = _mix_with_copolymers(solid, mix, cop_ids)
@@ -200,7 +222,7 @@ def compute_tg0(solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float |
                 "name": m["name"],
                 "label": SOURCE_LABELS.get(m.get("tgSource", "book"), "書的基團加成")
                 if by_id.get(m["id"], {}).get("tgChoice") == "relative"
-                else "書的基團加成（簡易）",
+                else (m.get("tgSourceLabel") or "書的基團加成（簡易）"),
                 "status": m["status"],
             }
             for m in mix["components"]

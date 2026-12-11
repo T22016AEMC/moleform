@@ -97,20 +97,16 @@ def _density_of(c: Mapping[str, Any], label: str) -> tuple[float | None, str | N
 
 
 def _epsilon_of(c: Mapping[str, Any], label: str) -> tuple[float | None, str | None]:
-    """成分介電常數：呼叫端傳入的 epsilon 優先，否則由 smiles 呼叫 dielectric（式 11.8）；回傳 (值, 缺值原因)。"""
+    """成分介電常數（任務 P8-8，D08 補註 2）：呼叫端傳入的 epsilon ＞ 書（式 11.8，同一結構不同寫法結果相同）＞
+    小分子文獻值 ＞ 新方法；共聚物（units）見 `dielectric_resolve.resolve_epsilon`。回傳 (值, 缺值原因)。"""
     if c.get("epsilon") is not None:
         return _positive(c["epsilon"], f"{label}的 epsilon"), None
-    smiles = c.get("smiles")
-    if not isinstance(smiles, str) or smiles.strip() == "":
-        return None, "沒有提供介電常數（epsilon 或 smiles）"
-    d = _de.compute_dielectric(smiles)
-    if d["status"] == "ok":
-        return d["epsPrimary"], None
-    if d["status"] == "missing":
-        return None, "極化表缺基團，算不出介電常數"
-    if d["status"] == "unsupported":
-        return None, "小分子介電常數尚未收錄，請自行提供 epsilon"
-    raise ValueError(f"{label}：{d['message']}")
+    from .method_resolve import resolve_epsilon
+
+    r = resolve_epsilon(c)
+    if r["value"] is None:
+        return None, r.get("reason") or "算不出介電常數"
+    return r["value"], None
 
 
 # ---------- 混合密度 ----------
@@ -136,8 +132,8 @@ def compute_mixture_density(items: object) -> dict[str, Any]:
             row["densitySourceLabel"] = USER_DENSITY_LABEL
             if isinstance(c.get("userDensitySource"), str) and c["userDensitySource"].strip() != "":
                 row["userDensitySource"] = c["userDensitySource"]
-        elif src in ("userK", "tableK", "class"):
-            # 任務 P8-3 新增的來源：標出實際用了哪一條；類別預設一律標「類別預設，非材料值」
+        elif src in ("userK", "tableK", "class", "newMethod", "literature"):
+            # 任務 P8-3／P8-8 新增的來源：標出實際用了哪一條；類別預設一律標「類別預設，非材料值」
             row["densitySource"] = src
             row["densitySourceLabel"] = _cd.SOURCE_LABELS[src]
             for key in ("detail", "packingK", "units"):

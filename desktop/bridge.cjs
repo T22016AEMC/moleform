@@ -41,6 +41,8 @@ const ALLOWED_PATHS = Object.freeze([
   '/surface-tension',
   '/interfacial',
   '/wetting',
+  // P8-8：xtb 路徑設定（選配；沒有時新方法用 RDKit 估算）
+  '/settings/xtb',
 ]);
 
 const LOOPBACK_HOST = '127.0.0.1';

@@ -33,10 +33,13 @@ def test_simple_equals_book_only_and_no_table_hit() -> None:
     for smiles in (PMMA, PS):
         simple = _tg(_comp(smiles, tgChoice="simple", referencePolymer={"tableId": "PK01"}))
         book = _tg(_comp(smiles), bookOnly=True)
-        assert simple["tgK"] == book["tgK"] and simple["status"] == book["status"]
         assert simple["tgSource"] == "book"
-        if simple["status"] != "ok":
-            assert simple["hint"] == HINT_SIMPLE
+        if book["status"] == "ok":
+            assert simple["tgK"] == book["tgK"] and simple["status"] == book["status"]
+        else:
+            # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+            # 缺 K 或 Mn：改用書的 Tg∞（標「未做分子量修正」），不再缺值
+            assert simple["status"] == "ok" and simple["tgK"] == book["tgInfGroupK"] and "未做分子量修正" in simple["flags"]
     # 沒有 tgChoice（P8-4 的請求）：PMMA 仍命中 k／Tg 表，不受影響
     assert _tg(_comp(PMMA))["tgSource"] == "table"
 

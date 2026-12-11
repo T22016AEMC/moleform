@@ -9,6 +9,7 @@ import { Workbench, type AddRequest, type Page } from './workbench/Workbench';
 import { OptimizePage } from './optimize/OptimizePage';
 import './results/results.css';
 import { useZoom, ZOOM_MAX, ZOOM_MIN } from './zoom';
+import { useApplySavedXtbPath } from './engine/xtbSetting';
 
 // 只有開發模式才載入；正式建置會整段移除，示範資料不會進入 dist。
 const DevPreview = import.meta.env.DEV ? lazy(() => import('./components/DevPreview')) : null;
@@ -26,6 +27,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>('recipe');
   const [addRequest, setAddRequest] = useState<AddRequest | null>(null);
   const { zoom, apply } = useZoom();
+  useApplySavedXtbPath();
   // 資料庫按「加入配方」：切到配方頁，開啟加入成分視窗並預先選好那一筆
   const addToFormulation = useCallback((compound: Compound, area: 'solid' | 'liquid') => {
     setAddRequest((prev) => ({ id: (prev?.id ?? 0) + 1, area, compound }));

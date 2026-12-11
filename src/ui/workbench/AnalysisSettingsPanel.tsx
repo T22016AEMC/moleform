@@ -12,6 +12,7 @@ import { LIQUID_COMPONENT_PREFIX, useWettingLiquidList } from '../engine/Viscosi
 import { emptyAndrade, liquidComponents, surfacePolymers, type AndradeFields, type PolymerViscosityFields } from '../engine/viscositySurfaceRequests';
 import type { AnalysisSettings } from '../results/analysis';
 import { bundledSolventOptions } from './solvents';
+import { useXtbSetting } from '../engine/xtbSetting';
 
 /** 分析設定的錯誤說明（不擋「分析」：有錯的項目在結果頁各自寫原因） */
 export function settingsProblems(s: AnalysisSettings): string[] {
@@ -40,6 +41,27 @@ interface Props {
 }
 
 const name = (c: { name: string }) => c.name || '（未命名）';
+
+/** xtb 路徑（任務 P8-8，選配；每台電腦各自記，不進配方檔） */
+function XtbSettingGroup() {
+  const { path, setPath, save, state } = useXtbSetting();
+  return (
+    <div className="settings-group">
+      <h3>計算程式（這台電腦）</h3>
+      <div className="form-row-inline">
+        <label htmlFor="xtb-path">xtb 執行檔路徑（選填）</label>
+        <input id="xtb-path" type="text" value={path} placeholder="空白＝不用 xtb" onChange={(e) => setPath(e.target.value)} />
+        <button type="button" onClick={save}>
+          儲存並套用
+        </button>
+        <small>
+          新方法的描述值預設用 RDKit 估算；指定 xtb（GFN2-xTB）後改用 xtb 計算極化率與偶極矩，每個結構可能要數十秒。安裝檔不含 xtb。
+          {state ? `目前：${state.message}` : ''}
+        </small>
+      </div>
+    </div>
+  );
+}
 
 export function AnalysisSettingsPanel({ settings: s, onChange, formulation }: Props) {
   const { status } = useEngineStatus();
@@ -95,6 +117,8 @@ export function AnalysisSettingsPanel({ settings: s, onChange, formulation }: Pr
           <small>留空＝自動（範圍包含目前配方的當量比）。</small>
         </div>
       </div>
+
+      <XtbSettingGroup />
 
       <div className="settings-group">
         <h3>其他分析設定</h3>

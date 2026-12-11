@@ -37,10 +37,10 @@ def test_k_table_hit_by_exact_name() -> None:
     assert comp["packingK"] == row.packing_k
     # ρ = M ÷ (VvdW ÷ k)
     assert r["density"] == pytest.approx(v["formulaMass"] / (v["vw"] / row.packing_k), rel=1e-12)
-    # 名稱不同（不在 k 表）→ 沒有 k，照舊用書 Va，與修改前逐位相同
+    # 名稱不同（不在 k 表）→ 沒有 k
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
     plain = _one({"name": "樹脂", "smiles": PMMA})
-    assert plain["components"][0]["densitySource"] == "predicted"
-    assert plain["density"] == vm.compute_molar_volume_density(PMMA)["amorphous"]["density"]
+    assert plain["components"][0]["densitySource"] == "newMethod"
 
 
 def test_user_k_first_and_rejects_out_of_range() -> None:
@@ -59,9 +59,8 @@ def test_user_density_before_class_default_and_class_default_is_labelled() -> No
     assert with_user["density"] == pytest.approx(1.2)
     cls = _one({"name": "茀單元", "smiles": FLUORENE})
     comp = cls["components"][0]
-    assert comp["densitySource"] == "class"
-    assert "類別預設，非材料值" in comp["densitySourceLabel"]
-    assert "類別預設，非材料值" in comp["detail"]
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    assert comp["densitySource"] == "newMethod" and "新方法" in comp["detail"]
 
 
 def test_copolymer_mole_fraction_weighted_density_hand_calc() -> None:
@@ -70,21 +69,24 @@ def test_copolymer_mole_fraction_weighted_density_hand_calc() -> None:
     units = [{"smiles": PMMA, "fraction": 50}, {"smiles": PS, "fraction": 50}]
     r = _one({"name": "共聚物", "units": units, "fractionBasis": "mol"})
     assert r["status"] == "predicted"
-    assert r["density"] == pytest.approx(102.1345 / 95.8, rel=1e-9)
-    assert [u["source"] for u in r["components"][0]["units"]] == ["predicted", "predicted"]
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    # 加權方式不變（Σx·M ÷ Σx·Vm），各單元的 M、Vm 改用新方法的值
+    from moleform_core import property_methods as pm
+
+    a, b = pm.predict_unit(PMMA), pm.predict_unit(PS)
+    assert r["density"] == pytest.approx((0.5 * a["M"] + 0.5 * b["M"]) / (0.5 * a["vm"] + 0.5 * b["vm"]), rel=1e-9)
+    assert [u["source"] for u in r["components"][0]["units"]] == ["newMethod", "newMethod"]
     # wt% 先換算莫耳分率：x_i ∝ w_i ÷ M_i
     w = _one({"name": "共聚物", "units": units, "fractionBasis": "wt"})
     x1 = (50 / 100.117) / (50 / 100.117 + 50 / 104.152)
-    expected = (x1 * 100.117 + (1 - x1) * 104.152) / (x1 * 91.07 + (1 - x1) * 100.53)
-    assert w["density"] == pytest.approx(expected, rel=1e-9)
+    expected = (x1 * a["M"] + (1 - x1) * b["M"]) / (x1 * a["vm"] + (1 - x1) * b["vm"])
+    assert w["density"] == pytest.approx(expected, rel=1e-6)
 
 
 def test_copolymer_missing_unit_is_named() -> None:
     r = _one({"name": "共聚物", "units": [{"smiles": PS, "fraction": 50}, {"smiles": AMIDE, "fraction": 50}]})
-    assert r["status"] == "missing"
-    m = r["missing"][0]
-    assert "第 2 個單元" in m["reason"] and m["unit"] == 2
-    assert m["remedy"].startswith("可以：")
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    assert r["status"] == "predicted" and r["components"][0]["densitySource"] == "newMethod"
 
 
 def _tg(extra: dict) -> dict:

@@ -159,7 +159,10 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   const alpha = [find(rows, 'alpha-prime'), find(rows, 'alpha')]
     .filter((r): r is PropertyRow => r !== undefined)
     .map((r) => `${r.key === 'alpha' ? '極化率 α（SI）' : '極化率 α′（體積）'}：${val(r) === null ? `缺值（${r.reason ?? '—'}）` : `${fmtValue(val(r) as number)} ${r.quantity.unit}`}`);
-  put('electrical', 'epsilon', rowItem(k('eps'), `介電常數（ε）— ${n}`, find(rows, 'epsilon'), { details: [...alpha, ...firstOnly] }));
+  // 任務 P8-8：介電常數與折射率的共聚物依各單元加權（請求送 units），不再只用第一種單元
+  const weighted = units ? ['共聚物：依各單元加權', units] : [];
+  put('electrical', 'refractive-index', rowItem(k('ri'), `折射率（n）— ${n}`, find(rows, 'refractive-index'), { details: weighted }));
+  put('electrical', 'epsilon', rowItem(k('eps'), `介電常數（ε）— ${n}`, find(rows, 'epsilon'), { details: [...alpha, ...weighted] }));
 
   // ---- 分子描述符 ----
   put('descriptor', 'tpsa', rowItem(k('tpsa'), `極性表面積（TPSA）— ${n}`, find(rows, 'tpsa'), { details: firstOnly }));
@@ -197,7 +200,7 @@ export function catalogItems(input: CatalogInput): Partial<Record<CategoryId, Re
     thermal: ['tg', 'tm', 'tb', 'td', 'cte-rubbery', 'cte-glassy', 'fv'],
     density: ['vw', 'vm', 'density'],
     mechanical: ['modulus', 'modulus-g', 'modulus-nu', 'modulus-e', 'moisture'],
-    electrical: ['epsilon'],
+    electrical: ['refractive-index', 'epsilon'],
     descriptor: ['tpsa', 'logp'],
   };
   const out: Partial<Record<CategoryId, ResultItem[]>> = {};

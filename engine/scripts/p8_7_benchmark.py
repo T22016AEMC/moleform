@@ -26,11 +26,12 @@ sys.path.insert(0, ENGINE_DIR)
 from moleform_core import descriptor_models as dm  # noqa: E402
 from moleform_core import descriptors as ds  # noqa: E402
 
-# 使用者配方成分與半導體常用材料代表結構（只做涵蓋率與時間；沒有實測值，不比誤差）。結構為一般教科書的代表寫法。
+# 半導體常用材料代表結構（只做涵蓋率與時間；沒有實測值，不比誤差）。結構為一般教科書的代表寫法。
+# 任務 P8-8：依 DECISIONS D75 移除非公開材料，補上公開的代表溶劑與硬化劑。
 COVERAGE = [
-    ("使用者：萘乙烯型單元（任務卡所列結構）", "*C(*)c1ccc2ccccc2c1"),
-    ("使用者：含酚羥基單元（4-羥基苯乙烯）", "*CC(*)c1ccc(O)cc1"),
-    ("使用者：PGMEA（溶劑）", "COCC(C)OC(C)=O"),
+    ("溶劑：環己酮", "O=C1CCCCC1"),
+    ("溶劑：N-甲基吡咯烷酮", "CN1CCCC1=O"),
+    ("硬化劑：4,4'-二胺基二苯碸", "Nc1ccc(S(=O)(=O)c2ccc(N)cc2)cc1"),
     ("環氧：DGEBA", "CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1"),
     ("酚醛：苯酚酚醛單元", "*Cc1cc(*)ccc1O"),
     ("聚醯亞胺：PMDA–ODA", "*N1C(=O)c2cc3c(cc2C1=O)C(=O)N(c1ccc(Oc2ccc(*)cc2)cc1)C3=O"),
@@ -52,8 +53,27 @@ def _work(smiles: str) -> tuple[str, dict | None, str | None]:
 
 
 def old_method(prop: str, smiles: str) -> tuple[float | None, str]:
-    """現有引擎模組（只讀呼叫，不改）。回傳（值, 說明）。"""
-    from moleform_core import dielectric, hsp, tg, vm
+    """現有引擎模組（只讀呼叫，不改）。回傳（值, 說明）。任務 P8-8：書的基團比對改用固定寫法（book_writing），結果與輸入寫法無關。"""
+    from moleform_core import book_writing as bw
+    from moleform_core import dielectric as _dielectric
+    from moleform_core import hsp as _hsp
+    from moleform_core import tg as _tg
+    from moleform_core import vm as _vm
+
+    class _W:
+        def __init__(self, mod, names):
+            for n in names:
+                setattr(self, n, (lambda f: lambda s, *a: bw.with_rewrites(f, s, *a))(getattr(mod, n)))
+
+    tg = _W(_tg, ["compute_tg"])
+    vm = _W(_vm, ["compute_molar_volume_density"])
+    dielectric = _W(_dielectric, ["compute_refraction", "compute_dielectric"])
+    from moleform_core import method_resolve as _mr
+
+    class _H:
+        compute_hsp = staticmethod(_mr.book_hsp)
+
+    hsp = _H()
 
     try:
         if prop == "tg":

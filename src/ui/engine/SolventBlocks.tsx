@@ -151,8 +151,9 @@ interface HspSet {
 type Quantity = EngineQuantity;
 
 interface SolubilityReply {
-  polymer: { status: string; quantities: Record<'deltaD' | 'deltaP' | 'deltaH' | 'delta', Quantity>; reasons: Record<string, string>; warnings?: string[]; groups: { name: string }[]; missing: { description: string }[]; volume: { value: number; basis: string } | null };
-  solvent: { status: string; components: { label: string; volumeFraction?: number; density?: { value: number; source: string; temperatureC: number | null; basis: string } }[]; hsp?: { deltaD: number; deltaP: number; deltaH: number; delta: number }; molarVolume?: number; reason?: string };
+  polymer: { status: string; quantities: Record<'deltaD' | 'deltaP' | 'deltaH' | 'delta', Quantity>; reasons: Record<string, string>; warnings?: string[]; groups: { name: string }[]; missing: { description: string }[]; volume: { value: number; basis: string } | null; method?: string; methodNotes?: Record<string, string>; bookReasons?: string };
+  r0Default?: boolean;
+  solvent: { status: string; components: { label: string; volumeFraction?: number; density?: { value: number; source: string; temperatureC: number | null; basis: string }; hsp?: { method?: string; source?: string } }[]; hsp?: { deltaD: number; deltaP: number; deltaH: number; delta: number }; molarVolume?: number; reason?: string };
   ra: Quantity;
   r0: Quantity;
   red: Quantity;
@@ -168,6 +169,13 @@ interface SolubilityReply {
 
 const HSP_LABEL = { deltaD: ' δD', deltaP: ' δP', deltaH: ' δH', delta: ' 總 δ' } as const;
 const HSP_NAME = { deltaD: '分散 δD', deltaP: '極性 δP', deltaH: '氫鍵 δH', delta: '總和 δ' } as const;
+
+/** 任務 P8-8：聚合物 HSP 用了哪個方法 */
+export function hspMethodText(method: string | undefined): string {
+  if (method === 'newMethod') return '方法：新方法（不含 xtb 的描述值＋文獻實測值校準；書的基團貢獻算不出時補齊）';
+  if (method === 'literature') return '方法：文獻值';
+  return '方法：基團貢獻（Hoftyzer–Van Krevelen）';
+}
 
 function polymerSet(q: SolubilityReply['polymer']['quantities']): HspSet {
   return { deltaD: q.deltaD.value, deltaP: q.deltaP.value, deltaH: q.deltaH.value, delta: q.delta.value };
@@ -204,7 +212,7 @@ export function SolubilityBlock({ formulation, outcome, polymerId, choice }: Sol
         <small>
           聚合物成分：{activePolymer ? activePolymer.name || '（未命名）' : '（Solid 區沒有聚合物）'}；溶劑：{solventName}（在配方頁的分析設定修改）
         </small>
-        {activePolymer && (activePolymer.polymer?.units?.length ?? 0) > 1 && <small>共聚物：溶解度參數只用第一種單元計算（各單元加權尚未提供）。</small>}
+        {activePolymer && (activePolymer.polymer?.units?.length ?? 0) > 1 && <small>共聚物：溶解度參數依各單元加成。</small>}
         {planned.request === null ? (
           <p role="status">{plainText(planned.reason ?? "")}</p>
         ) : error ? (
@@ -260,17 +268,25 @@ function SolubilityResult({ r, polymerName }: { r: SolubilityReply; polymerName:
             unit: 'MPa^0.5',
             status: r.polymer.quantities[k].status,
             ...(poly[k] === null && polyMissing !== '' ? { reason: polyMissing } : {}),
-            details: [r.polymer.quantities[k].source ? `來源：${r.polymer.quantities[k].source}` : null, '方法：基團貢獻（Hoftyzer–Van Krevelen）', poly[k] === null ? polyMissingDetail : null, ...(k === 'delta' ? literature : [])],
+            details: [
+              r.polymer.quantities[k].source ? `來源：${r.polymer.quantities[k].source}` : null,
+              hspMethodText(r.polymer.method),
+              r.polymer.methodNotes?.[k] ?? null,
+              r.polymer.method === 'newMethod' && r.polymer.bookReasons ? `書的基團貢獻算不出：${r.polymer.bookReasons}` : null,
+              poly[k] === null ? polyMissingDetail : null,
+              ...(k === 'delta' ? literature : []),
+            ],
           })),
           ...(['deltaD', 'deltaP', 'deltaH', 'delta'] as const).map((k) => ({
             key: `sol-${k}`,
             label: `溶解度參數（HSP）— ${solventLabel}：${HSP_NAME[k]}`,
             value: sol ? sol[k] : null,
             unit: 'MPa^0.5',
-            status: sol ? (mixed ? '換算值' : '文獻值') : 'missing',
+            status: sol ? (mixed ? '換算值' : r.solvent.components[0]?.hsp?.method === 'newMethod' ? '估算值' : '文獻值') : 'missing',
             ...(sol ? {} : { reason: r.solvent.reason ?? '溶劑的溶解度參數算不出' }),
             details: [
-              mixed ? '各溶劑的文獻值按體積分率加權' : '出處：Hansen 溶解度參數手冊（2007），25 °C',
+              mixed ? '各溶劑的值按體積分率加權' : r.solvent.components[0]?.hsp?.source ? `來源：${r.solvent.components[0].hsp.source}` : '出處：Hansen 溶解度參數手冊（2007），25 °C',
+              ...r.solvent.components.filter((c) => c.hsp?.method === 'newMethod').map((c) => `${c.label}：不在溶劑資料表，HSP 用新方法（不含 xtb）估算`),
               mixed && r.solvent.status === 'ok' ? `體積分率：${r.solvent.components.map((c) => `${c.label} ${c.volumeFraction === undefined ? '—' : fmt(c.volumeFraction * 100, 3)}%`).join('、')}` : null,
             ],
           })),
@@ -280,7 +296,7 @@ function SolubilityResult({ r, polymerName }: { r: SolubilityReply; polymerName:
         label="溶解判斷"
         items={[
           qItem('ra', '溶解度參數距離（Ra）', r.ra, r.reasons.ra),
-          qItem('r0', '溶解球半徑（R0）', r.r0, r.reasons.r0),
+          { ...qItem('r0', '溶解球半徑（R0）', r.r0, r.reasons.r0), ...(r.r0Default ? { status: '預設值' } : {}) },
           { ...qItem('red', '相對距離（RED）', r.red, r.reasons.red), details: ['RED = Ra ÷ R0；小於 1 可溶、大於 1 不易溶', r.red.source ? `來源：${r.red.source}` : null] },
           qItem('chi', `相互作用參數（χ，${fmt(r.temperatureK - 273.15, 4)} °C）`, r.chi, r.reasons.chi),
         ]}

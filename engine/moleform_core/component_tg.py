@@ -33,7 +33,7 @@ FLAG_TREND = "參考趨勢"
 FLAG_TABLE = "k／Tg 表內 Tg（非估算）"
 FLAG_STRUCT_PENDING = "結構對應待使用者審"
 FLAG_MIDPOINT = "取範圍中點"
-SOURCE_LABELS = {"table": "k／Tg 表的值", "relativeTg": "相對 Tg 法", "book": "書的基團加成"}
+SOURCE_LABELS = {"table": "k／Tg 表的值", "relativeTg": "相對 Tg 法", "book": "書的基團加成", "newMethod": "新方法（書的基團加成算不出）"}
 BOOK_NO_A_LABEL = "書的基團加成（未指定參考材料 A）"
 BOOK_COMPARISON_LABEL = "書的基團加成（對照）"
 HINT_NO_A = "指定參考材料 A 可改用你的相對 Tg 法"
@@ -280,11 +280,50 @@ def _relative(c: Mapping[str, Any], r: dict[str, Any], a: dict[str, Any], units:
     }
 
 
-def _simple(r: dict[str, Any]) -> dict[str, Any]:
-    """任務 P8-5「簡易」：書的基團加成，結果與既有書的路徑相同（不用 k／Tg 表的 Tg、不用參考材料 A）；缺值時附上改用相對 Tg 法的提示。"""
+def _spec_of(c: Mapping[str, Any]) -> dict[str, Any]:
+    polymer = c.get("polymer") or {}
+    units = polymer.get("units") if isinstance(polymer, Mapping) else None
+    spec: dict[str, Any] = {"smiles": c["canonicalSmiles"]}
+    if units:
+        spec["units"] = units
+        if polymer.get("fractionBasis"):
+            spec["fractionBasis"] = polymer["fractionBasis"]
+    return spec
+
+
+FLAG_NO_MN = "未做分子量修正"
+FLAG_NEW = "新方法補（書的基團加成算不出）"
+BOOK_INF_LABEL = "書的基團加成 Tg∞（簡易；缺 K 或 Mn，未做分子量修正）"
+NEW_LABEL = "新方法補（書的基團加成算不出；參考趨勢）"
+
+
+def _simple(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
+    """任務 P8-5「簡易」；任務 P8-8（D74 補註，目標不能缺值）：
+    書的基團加成用固定寫法（`book_writing`，同一結構不同寫法結果相同）；有 K 與 Mn 時照原本做 Fox–Flory 修正（修正量不變）；
+    缺 K 或 Mn 時用書的 Tg∞（標「未做分子量修正」）；共聚物用書的 Yg 加成；書算不出時用新方法補，標參考趨勢。"""
+    from . import method_resolve as mr
+
     out = {**r, "tgSource": "book", "tgSourceLabel": BOOK_SIMPLE_LABEL}
-    if r.get("status") != "ok":
+    try:
+        tr = mr.resolve_tg(_spec_of(c))
+    except Exception:  # noqa: BLE001
+        tr = None
+    if r.get("status") == "ok":
+        inf = r.get("tgInfGroupK")
+        if tr is not None and tr["method"] == "book" and inf is not None and r.get("tgK") is not None:
+            out["tgK"] = tr["value"] - (inf - r["tgK"])  # 同一個 K/Mn 修正量，套在固定寫法的 Tg∞ 上
+            out["tgInfGroupK"] = tr["value"]
+        return out
+    if tr is None or tr["value"] is None:
         out["hint"] = HINT_SIMPLE
+        return out
+    flags = [x for x in (r.get("flags") or []) if x]
+    if tr["method"] == "book":
+        out.update({"status": "ok", "tgK": tr["value"], "tgInfGroupK": tr["value"], "missingReason": None, "flags": [*flags, FLAG_NO_MN],
+                    "tgSourceLabel": BOOK_INF_LABEL, "tgNote": "；".join(x for x in (r.get("missingReason"), tr.get("note")) if x)})
+        return out
+    out.update({"status": "ok", "tgK": tr["value"], "missingReason": None, "flags": [*flags, FLAG_TREND, FLAG_NEW], "tgSource": "newMethod",
+                "tgSourceLabel": NEW_LABEL, "tgModel": tr["source"], "tgNote": tr.get("note", ""), "bookMissingReason": r.get("missingReason")})
     return out
 
 
@@ -309,7 +348,7 @@ def resolve_component_tg(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, A
     a = _reference_a(ref) if ref is not None else None
     choice = c.get("tgChoice")
     if choice == "simple":
-        return _simple(r)
+        return _simple(c, r)
     if choice == "relative":
         return _relative_choice(c, r, units, a)
     # （1）表內材料且組成沒改

@@ -1,0 +1,32 @@
+物性,變體,項目,係數,說明,校準筆數,校準R²,出處,稽核狀態
+density,small-xtb,b0,0.561211,截距,67,0.9474,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+density,small-xtb,arom,0.0830104,芳香比例,67,0.9474,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+density,small-xtb,rotH,0.0401894,可轉動鍵/重原子,67,0.9474,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+density,small-xtb,hbdH,-0.0134211,氫鍵供體/重原子,67,0.9474,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+density,small-xtb,polar,0.129177,TPSA/SASA,67,0.9474,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+refractive_index,small-xtb,s0,1.00943,r_calc 的尺度,35,0.8535,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+refractive_index,small-xtb,s1,-0.0422609,r_calc × 芳香比例,35,0.8535,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+dielectric_constant,small-xtb,g,3.13629,μ²/V_m 的係數（D²·mol/cm³）,33,0.6968,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+solubility_parameter,small-xtb,b0,-180.299,截距（MPa）,67,0.5789,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+solubility_parameter,small-xtb,aV,4041.57,α′/V_W,67,0.5789,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+solubility_parameter,small-xtb,mu2V,802.423,μ²/V_W（D²/Å³）,67,0.5789,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+solubility_parameter,small-xtb,hbdV,-11.9339,100·氫鍵供體/V_W（1/Å³）,67,0.5789,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+solubility_parameter,small-xtb,polar,1295.27,TPSA/SASA,67,0.5789,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+density,small-rdkit,b0,0.561211,截距,67,0.9474,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+density,small-rdkit,arom,0.0830104,芳香比例,67,0.9474,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+density,small-rdkit,rotH,0.0401894,可轉動鍵/重原子,67,0.9474,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+density,small-rdkit,hbdH,-0.0134211,氫鍵供體/重原子,67,0.9474,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+density,small-rdkit,polar,0.129177,TPSA/SASA,67,0.9474,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+refractive_index,small-rdkit,s0,0.9687,r_calc 的尺度,35,0.8639,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+refractive_index,small-rdkit,s1,-0.0467234,r_calc × 芳香比例,35,0.8639,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+dielectric_constant,small-rdkit,g,6.29667,μ²/V_m 的係數（D²·mol/cm³）,33,0.0168,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+solubility_parameter,small-rdkit,b0,-416.743,截距（MPa）,67,0.5316,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+solubility_parameter,small-rdkit,aV,6218.33,α′/V_W,67,0.5316,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+solubility_parameter,small-rdkit,mu2V,-155.061,μ²/V_W（D²/Å³）,67,0.5316,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+solubility_parameter,small-rdkit,hbdV,-36.4276,100·氫鍵供體/V_W（1/Å³）,67,0.5316,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+solubility_parameter,small-rdkit,polar,1688.32,TPSA/SASA,67,0.5316,任務 P8-8：以 src/data/small_molecule_benchmark.csv 的校準組（Hansen 2007 Table A.1；Burdick & Jackson 溶劑表）最小平方法擬合；關係式見 docs/MODELS.md,pending
+hsp_components,rdkit,dD_c0,-139.28,δD² 的截距（MPa）,67,,任務 P8-8：以 small_molecule_benchmark.csv 的 Hansen 2007 Table A.1 校準組擬合 δD² ＝ c0 ＋ c1·r、δP ＝ s·37.4·μ/V^½（Hansen 2007 式 1.13）,pending
+hsp_components,rdkit,dD_c1,1650.44,δD² 對 (n²−1)/(n²+2) 的斜率（MPa）,67,,任務 P8-8：以 small_molecule_benchmark.csv 的 Hansen 2007 Table A.1 校準組擬合 δD² ＝ c0 ＋ c1·r、δP ＝ s·37.4·μ/V^½（Hansen 2007 式 1.13）,pending
+hsp_components,rdkit,dP_s,0.979183,37.4·μ/V^½ 的尺度,67,,任務 P8-8：以 small_molecule_benchmark.csv 的 Hansen 2007 Table A.1 校準組擬合 δD² ＝ c0 ＋ c1·r、δP ＝ s·37.4·μ/V^½（Hansen 2007 式 1.13）,pending
+dielectric_constant,xtb,g,1.58743,μ²/V_m 的係數（D²·mol/cm³）,20,-0.1334,任務 P8-8：以 benchmark_polymers.csv（van Krevelen 2009）＋ polymer_dielectric_literature.csv 的校準組重新擬合；取代 descriptor_calibration.csv 的同一列,pending
+dielectric_constant,rdkit,g,3.05804,μ²/V_m 的係數（D²·mol/cm³）,20,-0.1607,任務 P8-8：以 benchmark_polymers.csv（van Krevelen 2009）＋ polymer_dielectric_literature.csv 的校準組重新擬合；取代 descriptor_calibration.csv 的同一列,pending

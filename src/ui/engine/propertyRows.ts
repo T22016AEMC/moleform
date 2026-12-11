@@ -27,12 +27,14 @@ export const DENSITY_SOURCE_TEXT: Record<string, string> = {
   predicted: '書 Va（莫耳體積基團表，298 K）',
   user: '使用者輸入的密度（文獻或供應商資料，非預測）',
   class: '類別預設，非材料值（D57 類別係數換算 k）',
+  newMethod: '新方法（本機計算描述值＋文獻實測值校準）',
+  literature: '文獻值（溶劑資料表或小分子資料表）',
 };
-export const DENSITY_ORDER_NOTE = '成分密度取得順序：堆積係數 k（使用者輸入 ＞ k 表名稱命中）＞ 書 Va ＞ 使用者密度 ＞ D57 類別預設（只在書 Va 算不出時）';
+export const DENSITY_ORDER_NOTE = '成分密度取得順序：聚合物＝堆積係數 k（使用者輸入 ＞ k 表名稱命中）＞ 使用者密度 ＞ 新方法；小分子＝文獻值 ＞ 使用者密度 ＞ 新方法（書 Va 只列作對照）';
 export const DENSITY_REMEDY = '可以：填寫成分密度（文獻或供應商資料）、把成分名稱改成 k 表的材料名稱、或輸入堆積係數 k';
 export const TG_REMEDY = '可以：在此成分的「參考材料 A」改選其他材料，或選「手動輸入」補上 A 的重複單元 SMILES 與 A 的 Tg（錨點）';
-export const DIELECTRIC_MISSING_NOTE = '混合介電只用書的極化基團表（式 11.8）：缺基團時維持缺值，不從 k 表推估；目前沒有可由使用者補的欄位（共聚物的介電也不計算）';
-export const POLYMER_HSP_MISSING_NOTE = '聚合物 HSP 維持缺值：書 Table 7.10（HSP 基團貢獻）缺這些基團（例如稠環基團），不從其他表推估；目前沒有可由使用者補的欄位';
+export const DIELECTRIC_MISSING_NOTE = '成分介電常數：書的極化基團表（式 11.8）算得出用書，算不出時小分子用文獻值、再不行用新方法補；共聚物依單元加成';
+export const POLYMER_HSP_MISSING_NOTE = '書 Table 7.10（HSP 基團貢獻）缺這些基團時，改用新方法（不含 xtb 的描述值）補齊三個分量與總 δ';
 
 function absent(unit: string): EngineQuantity {
   return { value: null, unit, source: '—', status: 'missing' };
@@ -93,7 +95,7 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
 
   if (polymer) {
     const tg = of('/tg');
-    rows.push(rowFrom('tg', 'Tg', tg.quantity, 'K', get('/tg'), () => bodyReason(tg)));
+    rows.push(withNotes(rowFrom('tg', 'Tg', tg.quantity, 'K', get('/tg'), () => bodyReason(tg)), [methodText(tg.method), typeof tg.methodNote === 'string' ? tg.methodNote : '']));
   } else {
     rows.push({
       key: 'tg',
@@ -134,7 +136,12 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
   const refraction = isObj(de.refraction) ? de.refraction : {};
   const epsReason = () => bodyReason(de, dielectric.missing) ?? (typeof dielectric.message === 'string' ? dielectric.message : undefined);
   const alphaReason = () => bodyReason(de, refraction.missing) ?? (typeof refraction.message === 'string' ? refraction.message : undefined);
-  rows.push(rowFrom('epsilon', '介電常數 ε', dq.epsilon, '', get('/dielectric'), epsReason));
+  const epsNote = typeof de.epsilonNote === 'string' ? de.epsilonNote : '';
+  const epsReason2 = () => (typeof de.epsilonReason === 'string' ? de.epsilonReason : undefined) ?? epsReason();
+  rows.push(withNotes(rowFrom('epsilon', '介電常數 ε', dq.epsilon, '', get('/dielectric'), epsReason2), dq.epsilon && isObj(dq.epsilon) && dq.epsilon.value !== null ? [methodText(de.epsilonMethod), epsNote] : []));
+  // 任務 P8-8（D07 補註 2）：折射率（新方法；小分子有文獻值時用文獻值）
+  const riNote = typeof de.refractiveIndexNote === 'string' ? de.refractiveIndexNote : '';
+  rows.push(withNotes(rowFrom('refractive-index', '折射率 n', dq.refractiveIndex, '', get('/dielectric'), () => bodyReason(de)), isObj(dq.refractiveIndex) && dq.refractiveIndex.value !== null ? [methodText(de.refractiveIndexMethod), riNote] : []));
   rows.push(rowFrom('alpha-prime', '極化率 α′（體積）', dq.alphaPrime, 'Å³', get('/dielectric'), alphaReason));
   rows.push(rowFrom('alpha', '極化率 α（SI）', dq.alpha, 'J⁻¹ C² m²', get('/dielectric'), alphaReason));
 
@@ -154,6 +161,14 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** 引擎回報的方法（任務 P8-8）→ 說明文字 */
+export function methodText(method: unknown): string {
+  if (method === 'book') return '方法：書的方法';
+  if (method === 'newMethod') return '方法：新方法（本機計算描述值＋文獻實測值校準）';
+  if (method === 'literature') return '方法：文獻值';
+  return '';
+}
 
 /** 有備註或警告時併入列的說明（不覆蓋原有的缺值原因） */
 function withNotes(row: PropertyRow, notes: string[]): PropertyRow {
@@ -379,7 +394,17 @@ function componentTgNote(c: Obj, flags: string): { reason?: string; origin?: 'ta
     ];
     return { reason: parts.filter((x) => x !== '').join('；') };
   }
-  const parts = [c.tgSource === 'book' ? '書的基團加成' : '', flags ? `可信度標記${flags}` : '', typeof c.hint === 'string' ? c.hint : ''].filter((x) => x !== '');
+  if (c.tgSource === 'newMethod') {
+    const parts = [
+      '方法：新方法（書的基團加成算不出；參考趨勢）',
+      typeof c.tgNote === 'string' ? c.tgNote : '',
+      typeof c.bookMissingReason === 'string' ? `書的基團加成：${c.bookMissingReason}` : '',
+      flags ? `可信度標記${flags}` : '',
+    ].filter((x) => x !== '');
+    return { reason: parts.join('；') };
+  }
+  const label = c.tgSource === 'book' ? (typeof c.tgSourceLabel === 'string' ? `方法：${c.tgSourceLabel}` : '方法：書的基團加成') : '';
+  const parts = [label, typeof c.tgNote === 'string' ? c.tgNote : '', flags ? `可信度標記${flags}` : '', typeof c.hint === 'string' ? c.hint : ''].filter((x) => x !== '');
   return parts.length ? { reason: parts.join('；') } : {};
 }
 
@@ -412,9 +437,10 @@ export function componentDensityRows(body: Obj, keyPrefix = 'density-'): Propert
       typeof c.detail === 'string' ? c.detail : '',
       typeof c.userDensitySource === 'string' ? `來源：${c.userDensitySource}` : '',
       units.length > 1 ? `共聚物：${units.map((u) => `單元 ${String(u.index)}（x = ${typeof u.molFraction === 'number' ? Number(u.molFraction.toPrecision(4)) : '—'}，${typeof u.source === 'string' ? DENSITY_SOURCE_TEXT[u.source] ?? u.source : '—'}）`).join('、')}，按莫耳分率加權 Σx·M ÷ Σx·Vm` : '',
+      typeof c.densitySourceLabel === 'string' && src === 'newMethod' ? '方法：新方法' : '',
       ...strings(c.densityNotes),
     ].filter((x) => x !== '');
-    const origin = src === 'user' || src === 'given' ? 'user' : src === 'class' ? 'class' : undefined;
+    const origin = src === 'user' || src === 'given' ? 'user' : src === 'class' ? 'class' : src === 'literature' ? 'table' : undefined;
     return {
       key: `${keyPrefix}${i}`,
       label,

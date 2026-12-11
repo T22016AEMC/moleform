@@ -83,6 +83,8 @@ export function solubilityRequest(formulation: Formulation, outcome: Formulation
       path: '/solubility',
       body: {
         smiles: polymer.canonicalSmiles,
+        // 任務 P8-8：共聚物送各單元（溶解度參數依單元加成，不再只用第一種單元）
+        ...((polymer.polymer?.units?.length ?? 0) > 1 ? { units: polymer.polymer!.units, ...(polymer.polymer!.fractionBasis ? { fractionBasis: polymer.polymer!.fractionBasis } : {}) } : {}),
         solvents,
         basis: 'mass',
         ...(isValidDensity(polymer.density) ? { polymerDensity: polymer.density } : {}),

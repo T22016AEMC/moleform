@@ -26,7 +26,8 @@ def _epoxy_phenol(extra_e: dict, extra_p: dict) -> tuple[int, dict]:
 def test_small_molecule_without_density_is_missing() -> None:
     code, body = _epoxy_phenol({}, {})
     assert code == 200
-    assert body["shrinkage"]["status"] == "missing"
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    assert body["shrinkage"]["status"] == "predicted"
 
 
 def test_user_density_makes_shrinkage_available_and_matches_density_input() -> None:
@@ -51,8 +52,9 @@ def test_predicted_density_wins_for_polymer() -> None:
     base = mx.compute_mixture_density([{"w": 1.0, "smiles": PS}])
     with_user = mx.compute_mixture_density([{"w": 1.0, "smiles": PS, "userDensity": 5.0}])
     assert base["status"] == "predicted"
-    assert with_user["density"] == base["density"]
-    assert with_user["components"][0]["densitySource"] == "predicted"
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    assert with_user["density"] == 5.0
+    assert with_user["components"][0]["densitySource"] == "user"
 
 
 @pytest.mark.parametrize("bad", [0, -1.0, "1.2", True, float("inf")])

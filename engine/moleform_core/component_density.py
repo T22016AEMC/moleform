@@ -1,16 +1,17 @@
-"""任務 P8-3：配方成分密度的取得順序（混合密度、混合介電的質量→體積換算、固化收縮共用）。
+"""任務 P8-3、P8-8：配方成分密度的取得順序（混合密度、混合介電的質量→體積換算、固化收縮共用）。
 
-順序（使用者 2026-11-19 決定，任務 P8-3；只在既有順序最前面加上 k、最後面加上類別預設）：
+順序（任務 P8-8；使用者 2026-12-10 決定密度改用新方法（D08 補註 2），2026-12-11 決定使用者輸入優先）：
   0. 呼叫端直接給的 density（引擎層的選用輸入，不改）
-  1. 堆積係數 k（聚合物重複單元）：使用者輸入的 k ＞ k 表（成分名稱與 k 表「材料名稱」逐字相同）；Vm = VvdW／k（D61、任務 038），ρ = M／Vm
-  2. 書 Va（莫耳體積基團表，298 K；既有的預測密度，不改）
-  3. 使用者輸入的密度 userDensity（P7-4a，不改）
-  4. D57 類別預設（只在書 Va 算不出時；k = 1／(c + 1.3)，標「類別預設，非材料值」）
-沒有 k、沒有使用者密度時，結果與修改前逐位相同（第 2、3 步沿用既有程式）。
-共聚物：各單元的 Vm 與單元質量按莫耳分率加權（wt% 先換算莫耳分率，`copolymer.analyze_polymer_units`），ρ = Σxᵢ·Mᵢ ÷ Σxᵢ·Vmᵢ
-（與共聚比例掃描 `/copolymer-scan` 同一算法）。
+  聚合物重複單元：
+  1. 堆積係數 k：使用者輸入的 k ＞ k 表（成分名稱與 k 表「材料名稱」逐字相同）；Vm = VvdW／k（D61、任務 038），ρ = M／Vm
+  2. 使用者輸入的密度 userDensity（P7-4a）
+  3. 新方法（本機計算描述值＋文獻實測值校準，`property_methods`）；書 Va 只列在說明作對照
+  小分子：
+  1. 文獻值（溶劑資料表 ＞ small_molecule_benchmark.csv）　2. userDensity　3. 新方法（標「未經小分子校準」或「小分子校準」）
+  新方法無法計算（RDKit 產生不了 3D 構象等）時，退回 P8-3 的順序：書 Va ＞ D57 類別預設。
+共聚物：各單元的 Vm 與單元質量按莫耳分率加權（wt% 先換算莫耳分率，`copolymer.analyze_polymer_units`），ρ = Σxᵢ·Mᵢ ÷ Σxᵢ·Vmᵢ。
 
-只呼叫現有模組（vw、vm、free_volume、packing_k、relative_tg、copolymer），沒有新的參數或資料表；不為任何特定化合物寫分支。
+不為任何特定化合物寫分支。
 """
 
 from __future__ import annotations
@@ -19,6 +20,8 @@ import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from . import book_writing as _bw
+from . import property_methods as _pm
 from . import vm as _vm
 from .copolymer import analyze_polymer_units
 from .free_volume import compute_free_volume_unit
@@ -36,8 +39,10 @@ SOURCE_LABELS = {
     "predicted": "書 Va（莫耳體積基團表，298 K）",
     "user": USER_DENSITY_LABEL,
     "class": f"{CLASS_DEFAULT_MARK}（D57 類別係數換算 k = 1／(c + 1.3)，Vm = VvdW／k）",
+    "newMethod": "新方法（本機計算描述值＋文獻實測值校準）",
+    "literature": "文獻值（溶劑資料表或小分子資料表）",
 }
-SOURCE_ORDER = "取得順序：堆積係數 k（使用者輸入 ＞ k 表名稱命中）＞ 書 Va ＞ 使用者密度 ＞ D57 類別預設（只在 Va 算不出時）"
+SOURCE_ORDER = "取得順序：聚合物＝堆積係數 k（使用者輸入 ＞ k 表名稱命中）＞ 使用者密度 ＞ 新方法；小分子＝文獻值 ＞ 使用者密度 ＞ 新方法（書 Va 只列作對照）"
 REMEDY = "可以：填寫此成分的密度（文獻或供應商資料）、把成分名稱改成 k 表的材料名稱、或輸入堆積係數 k"
 REMEDY_NO_VW = "可以：填寫此成分的密度（文獻或供應商資料）；此結構書的 VW 缺基團，輸入堆積係數 k 或使用 k 表名稱也無法換算 Vm"
 
@@ -80,8 +85,44 @@ def _unit_by_k(smiles: str, packing_k: float) -> dict[str, Any]:
     return {"ok": True, "vm": v, "mass": vw["formulaMass"], "vvdw": vw["vw"]}
 
 
+def _mass_over(smiles: str, density: float) -> float | None:
+    """小分子的莫耳體積 Vm ＝ M ÷ ρ（M：RDKit 平均分子量；直接換算，任務 P8-8）。"""
+    from rdkit import Chem
+    from rdkit.Chem import Descriptors
+
+    mol = Chem.MolFromSmiles(smiles)
+    return None if mol is None or "*" in smiles else Descriptors.MolWt(mol) / density
+
+
+def _book_va(smiles: str) -> dict[str, Any]:
+    """書 Va（莫耳體積基團表；同一結構不同寫法結果相同，`book_writing`）。"""
+    return _bw.with_rewrites(_vm.compute_molar_volume_density, smiles)
+
+
+def _book_note(smiles_list: Sequence[str]) -> str | None:
+    vals = []
+    for s in smiles_list:
+        r = _book_va(s)
+        if r["status"] != "ok" or r["amorphous"] is None:
+            return None
+        vals.append(r["amorphous"]["density"])
+    return "書 Va（298 K）對照：" + "、".join(f"{v:.4g} g/cm³" for v in vals) if vals else None
+
+
+def _new_method(spec: Mapping[str, Any]) -> dict[str, Any] | None:
+    """新方法的密度；算不出（例外）時回傳 None。"""
+    try:
+        pred = _pm.predict_spec(spec)
+    except ValueError:
+        raise
+    except Exception:  # noqa: BLE001 - RDKit 無法產生構象等：退回書的順序
+        return None
+    q = _pm.new_quantity(pred, "density")
+    return {"density": q["value"], "vm": pred["vm"], "label": q["source"], "note": q["note"], "pred": pred}
+
+
 def _unit_by_va(smiles: str) -> dict[str, Any]:
-    r = _vm.compute_molar_volume_density(smiles)
+    r = _book_va(smiles)
     if r["status"] == "ok" and r["amorphous"] is not None:
         return {"ok": True, "vm": r["amorphous"]["vm"], "mass": r["unitMass"], "density": r["amorphous"]["density"]}
     return {"ok": False, "status": r["status"], "message": r.get("message")}
@@ -124,17 +165,26 @@ def _single(c: Mapping[str, Any], smiles: str, label: str, user: float | None) -
             if u["ok"]:
                 return _result(js_div(u["mass"], u["vm"]), k_src, None, vm=u["vm"], packingK=k, detail=_k_detail(k, k_src, row), kRow=row)
             notes.append(f"有堆積係數 k = {k}，但{u['why']}；改用下一順位")
-    # 第 2、3 步：既有順序（書 Va ＞ 使用者密度），不改
-    r = _vm.compute_molar_volume_density(smiles)
-    if r["status"] == "ok" and r["amorphous"] is not None:
-        return _result(r["amorphous"]["density"], "predicted", None, vm=r["amorphous"]["vm"], notes=notes)
+    else:
+        lit = _pm.small_literature(smiles, "density")
+        if lit is not None:
+            vm_lit = _mass_over(smiles, lit[0])
+            return _result(lit[0], "literature", None, detail=f"文獻值：{lit[1]}", notes=notes, **({"vm": vm_lit} if vm_lit else {}))
     if user is not None:
         return _result(user, "user", None, notes=notes)
+    new = _new_method({"smiles": smiles})
+    if new is not None:
+        book = _book_note([smiles]) if polymer else None
+        return _result(new["density"], "newMethod", None, vm=new["vm"], detail=new["label"], notes=[*notes, *(x for x in (new["note"], book) if x)])
+    notes.append("新方法無法計算（RDKit 無法產生 3D 構象），改用書的順序")
+    # 退路：P8-3 的書 Va ＞ D57 類別預設
+    r = _book_va(smiles)
+    if r["status"] == "ok" and r["amorphous"] is not None:
+        return _result(r["amorphous"]["density"], "predicted", None, vm=r["amorphous"]["vm"], notes=notes)
     if r["status"] == "unsupported":
-        return _result(None, None, "小分子液體密度（Fedors）尚未收錄，請自行提供 density", remedy="可以：填寫此成分的密度（文獻或供應商資料）")
+        return _result(None, None, "小分子沒有文獻密度，新方法也無法計算", remedy="可以：填寫此成分的密度（文獻或供應商資料）")
     if r["status"] not in ("missing", "ok"):
         raise ValueError(f"{label}：{r['message']}")
-    # 第 4 步：書 Va 算不出（聚合物）→ D57 類別預設
     base_why = "莫耳體積表缺基團，算不出密度" if r["status"] == "missing" else "單元質量無法計算，算不出密度"
     cls = _unit_by_class(smiles)
     if cls["ok"]:
@@ -175,12 +225,19 @@ def _copolymer(c: Mapping[str, Any], units: Sequence[Mapping[str, Any]], label: 
             return _result(js_div(mass, vol), k_src, None, vm=vol, packingK=k, detail=detail, kRow=row, units=unit_rows(per, [k_src] * len(per)))
         notes.append(f"有堆積係數 k = {k}，但第 {bad + 1} 個單元：{per[bad]['why']}；改用下一順位")
 
+    if user is not None:
+        return _result(user, "user", None, notes=notes)
+    new = _new_method(c)
+    if new is not None:
+        per = [{"vm": pu["vm"], "mass": pu["M"]} for pu, _x in ((_pm.predict_unit(s), x) for s, x in parts)]
+        book = _book_note([s for s, _x in parts])
+        return _result(new["density"], "newMethod", None, vm=new["vm"], detail=new["label"], units=unit_rows(per, ["newMethod"] * len(per)),
+                       notes=[*notes, *(x for x in (new["note"], book) if x)])
+    notes.append("新方法無法計算（RDKit 無法產生 3D 構象），改用書的順序")
     va = [_unit_by_va(s) for s, _x in parts]
     if all(u["ok"] for u in va):
         mass, vol = combine(va)
         return _result(js_div(mass, vol), "predicted", None, vm=vol, units=unit_rows(va, ["predicted"] * len(va)), notes=notes)
-    if user is not None:
-        return _result(user, "user", None, notes=notes)
     per: list[dict[str, Any]] = []
     sources: list[str] = []
     for i, ((s, _x), u) in enumerate(zip(parts, va)):
@@ -213,7 +270,7 @@ def _copolymer(c: Mapping[str, Any], units: Sequence[Mapping[str, Any]], label: 
 
 def resolve_component_density(c: Mapping[str, Any], label: str) -> dict[str, Any]:
     """成分密度（g/cm³）。回傳 {density, source, reason, detail?, vm?, packingK?, units?, notes?, remedy?}；
-    source：given／userK／tableK／predicted／user／class；算不出時 density 與 source 為 None，reason 說明缺什麼、remedy 說明可以怎麼補。"""
+    source：given／userK／tableK／user／literature／newMethod（P8-8）／predicted（書 Va，退路）／class；算不出時 density 與 source 為 None，reason 說明缺什麼、remedy 說明可以怎麼補。"""
     if c.get("density") is not None:
         return _result(_positive(c["density"], f"{label}的 density"), "given", None)
     user = _positive(c["userDensity"], f"{label}的 userDensity") if c.get("userDensity") is not None else None

@@ -142,11 +142,9 @@ def test_missing_tg0_makes_tg_inf_missing() -> None:
     ]
     code, out = _request(comps, {"E": 80, "P": 20})
     assert (code, out["supported"]) == (200, True)
-    assert out["tg0"]["status"] == "missing" and "缺" in out["tg0"]["reason"]
-    assert out["tgInf"]["status"] == "missing" and out["tgInf"]["reason"].startswith("Tg,0 缺值")
-    assert out["postCure"]["status"] == "missing"
-    assert out["quantities"]["tgInfLow"]["status"] == "missing" and out["quantities"]["tgInfLow"]["value"] is None
-    assert out["td"]["warning"]["status"] == "cannot-judge"
+    # 任務 P8-8（使用者 2026-12-10 決定，目標不能缺值；D75 改用公開代表結構）：此處原本綁「缺值」行為，改為新方法補值
+    assert out["tg0"]["status"] == "predicted"
+    assert out["tgInf"]["status"] == "predicted"
     assert out["mCrl"]["status"] == "predicted"  # M_crl 與 Tg,0 無關，仍照出
 
 

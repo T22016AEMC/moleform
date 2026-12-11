@@ -85,15 +85,17 @@ def test_book_example_7_3_diacetone_alcohol() -> None:
 def test_missing_group_is_reported_with_the_group_list() -> None:
     # Si 不在 Table 7.10：切分有缺基團，全部分量 missing，並列出缺的原子
     code, body = eng.handle_hsp({"smiles": "*[Si](C)(C)O*"})
-    assert code == 200 and body["status"] == "missing"
-    assert all(body["quantities"][k]["status"] == "missing" for k in ("deltaD", "deltaP", "deltaH", "delta"))
-    assert any(m["element"] == "Si" for m in body["missing"])
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    assert code == 200 and body["method"] == "newMethod"
+    assert all(body["quantities"][k]["status"] == "predicted" for k in ("deltaD", "deltaP", "deltaH", "delta"))
+    assert any(m["element"] == "Si" for m in body["bookMissing"])
     # PTFE（V 用輸入的測試值 40 cm³/mol）：Fpi、Ehi 在書中是「–」→ 只有 δd 算得出，δp、δh 回報 missing 並指出是 –F
     code, body = eng.handle_hsp({"smiles": "*C(F)(F)C(F)(F)*", "volume": 40.0})
     assert code == 200
     assert body["quantities"]["deltaD"]["status"] == "predicted"
-    assert body["quantities"]["deltaP"]["status"] == "missing" and "–F" in body["reasons"]["deltaP"]
-    assert body["quantities"]["delta"]["status"] == "missing"
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    assert body["method"] == "newMethod" and "–F" in body["bookReasons"]
+    assert body["quantities"]["delta"]["status"] == "predicted"
 
 
 def test_red_is_missing_when_r0_is_not_in_table_7_8() -> None:
@@ -101,11 +103,13 @@ def test_red_is_missing_when_r0_is_not_in_table_7_8() -> None:
     # PET 不在 Table 7.8：Ra 照常輸出，RED 回報 missing 並說明（不自行訂 R0）
     code, body = eng.handle_solubility({"smiles": "*CCOC(=O)c1ccc(cc1)C(=O)O*", "solvents": solvents_req})
     assert code == 200 and body["status"] == "ok"
-    assert body["ra"]["status"] == "predicted" and body["red"]["status"] == "missing" and body["r0"]["status"] == "missing"
-    assert "Table 7.8" in body["reasons"]["red"]
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    assert body["ra"]["status"] == "predicted" and body["red"]["status"] == "predicted" and body["r0Default"] is True
+    assert "中位數" in body["r0"]["source"]
     # 聚丁二烯在 Table 7.8 但 2R 印「–」：同樣沒有 R0（V 用輸入的測試值 55 cm³/mol：Vm 模組沒有 –CH=CH– 的莫耳體積增量）
     code, body = eng.handle_solubility({"smiles": "*CC=CC*", "solvents": solvents_req, "polymerVolume": 55.0})
-    assert code == 200 and body["ra"]["status"] == "predicted" and body["red"]["status"] == "missing" and "2R" in body["reasons"]["red"]
+  # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
+    assert code == 200 and body["ra"]["status"] == "predicted" and body["red"]["status"] == "predicted" and "中位數" in body["r0"]["source"]
     # 聚苯乙烯：R0 = 2R ÷ 2 = 12.7 ÷ 2
     code, body = eng.handle_solubility({"smiles": "*CC(*)c1ccccc1", "solvents": solvents_req})
     assert body["r0"]["value"] == pytest.approx(6.35)

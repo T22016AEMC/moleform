@@ -31,7 +31,8 @@ function request(engine, method, pathname, body) {
         port: engine.port,
         method,
         path: pathname,
-        timeout: 10000,
+        // 任務 P8-8：新方法第一次計算描述值（RDKit 3D；設定 xtb 時每個結構可能數十秒到數分鐘）需要較長時間
+        timeout: 400000,
         headers: {
           Authorization: `Bearer ${engine.token}`,
           ...(data ? { 'Content-Type': 'application/json', 'Content-Length': data.length } : {}),

@@ -1,0 +1,23 @@
+對象,物性,變體,係數來源,檢驗筆數,平均絕對誤差,最大誤差,單位,小分子校準,出處
+polymer,density,xtb,descriptor_calibration.csv,23,0.022,0.10,g/cm³,,任務 P8-7 報告（docs/reports/P8-7-結果.md）檢驗組；van Krevelen 2009 實測值
+polymer,density,rdkit,descriptor_calibration.csv,23,0.022,0.10,g/cm³,,任務 P8-7 報告檢驗組
+polymer,refractive_index,xtb,descriptor_calibration.csv,12,0.012,0.034,,,任務 P8-7 報告檢驗組
+polymer,refractive_index,rdkit,descriptor_calibration.csv,12,0.011,0.034,,,任務 P8-7 報告檢驗組
+polymer,tg,xtb,descriptor_calibration.csv,16,34.6,81,K,,任務 P8-7 報告檢驗組
+polymer,tg,rdkit,descriptor_calibration.csv,16,34.2,81,K,,任務 P8-7 報告檢驗組
+polymer,dielectric_constant,xtb,descriptor_calibration_p8_8.csv,6,0.276,0.535,,,任務 P8-8 報告附錄（重新校準後的檢驗組；van Krevelen 2009 ＋ 公開文獻）
+polymer,dielectric_constant,rdkit,descriptor_calibration_p8_8.csv,6,0.167,0.394,,,任務 P8-8 報告附錄
+polymer,solubility_parameter,xtb,descriptor_calibration.csv,9,2.6,7.4,MPa^0.5,,任務 P8-7 報告檢驗組
+polymer,solubility_parameter,rdkit,descriptor_calibration.csv,9,2.0,7.4,MPa^0.5,,任務 P8-7 報告檢驗組
+small,density,xtb,descriptor_calibration.csv,22,0.118,0.269,g/cm³,否,任務 P8-8 報告附錄：小分子檢驗組（Hansen 2007）；小分子係數 0.075 也未達標準 0.022
+small,density,rdkit,descriptor_calibration.csv,22,0.118,0.269,g/cm³,否,任務 P8-8 報告附錄
+small,refractive_index,xtb,descriptor_calibration.csv,11,0.072,0.101,,否,任務 P8-8 報告附錄：小分子檢驗組（Burdick & Jackson）；小分子係數 0.018 也未達標準 0.012
+small,refractive_index,rdkit,descriptor_calibration.csv,11,0.073,0.100,,否,任務 P8-8 報告附錄
+small,dielectric_constant,xtb,descriptor_calibration_p8_8.csv,10,14.1,33.3,,否,任務 P8-8 報告附錄：小分子檢驗組（Burdick & Jackson）；以聚合物係數計
+small,dielectric_constant,rdkit,descriptor_calibration_p8_8.csv,10,14.5,34.6,,否,任務 P8-8 報告附錄
+small,solubility_parameter,xtb,descriptor_calibration_p8_8.csv,22,1.91,7.25,MPa^0.5,是,任務 P8-8 報告附錄：小分子檢驗組（Hansen 2007），小分子係數，達標準 2.6
+small,solubility_parameter,rdkit,descriptor_calibration.csv,22,1.69,7.92,MPa^0.5,否,任務 P8-8 報告附錄：小分子係數 2.29 未達標準 2.0，改用聚合物係數
+any,hsp_d,rdkit,descriptor_calibration_p8_8.csv,22,1.05,2.69,MPa^0.5,,任務 P8-8 報告附錄：Hansen 2007 小分子檢驗組
+any,hsp_p,rdkit,descriptor_calibration_p8_8.csv,22,3.22,11.6,MPa^0.5,,任務 P8-8 報告附錄
+any,hsp_h,rdkit,descriptor_calibration_p8_8.csv,22,4.42,11.8,MPa^0.5,,任務 P8-8 報告附錄
+any,hsp_ra,rdkit,descriptor_calibration_p8_8.csv,22,6.60,16.4,MPa^0.5,,任務 P8-8 報告附錄：新方法三分量與 Hansen 值之間的 Ra
