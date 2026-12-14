@@ -444,6 +444,31 @@ def concentrated(request: Mapping[str, Any] | None, molar_mass: float | None) ->
 # ---------- 端點邏輯 ----------
 
 
+def _fill_theta(theta: dict[str, Any], pol: Mapping[str, Any], molar_mass: float | None) -> dict[str, Any]:
+    """任務 P8-10：書算得出的 KΘ 不變，加預估誤差（書 Table 9.4）；書缺基團或共聚物（units 兩種以上）時用 fill_p8_10.resolve_ktheta。"""
+    from . import fill_p8_10 as fill
+
+    units = pol.get("units")
+    copolymer = isinstance(units, list) and len(units) > 1
+    if theta["status"] == "ok" and not copolymer:
+        u = fill.unc("book", "ktheta", "book")
+        q = dict(theta["quantities"])
+        q["kTheta"] = fill.with_unc(dict(q["kTheta"]), u)
+        if q["etaTheta"].get("value") is not None and u is not None and molar_mass is not None:
+            q["etaTheta"] = fill.with_unc(dict(q["etaTheta"]), {**u, "value": u["value"] * math.sqrt(molar_mass), "unit": LVN_UNIT, "basis": f"{u['basis']}；由 KΘ 的誤差乘 M^½"})
+        return {**theta, "quantities": q}
+    spec: dict[str, Any] = {"smiles": pol["smiles"]}
+    if copolymer:
+        spec["units"] = units
+        if isinstance(pol.get("fractionBasis"), str):
+            spec["fractionBasis"] = pol["fractionBasis"]
+    q = fill.resolve_ktheta(spec, molar_mass)
+    reasons = {} if molar_mass is not None else {"etaTheta": "沒有分子量 M"}
+    return {**theta, "status": "ok", "quantities": q, "reasons": reasons, "method": q["kTheta"]["method"],
+            "notes": list(theta.get("notes", [])) + ([q["kTheta"]["note"]] if q["kTheta"].get("note") else []),
+            "bookMissing": theta.get("missing", []) if theta["status"] != "ok" else []}
+
+
 def compute_viscosity(request: Mapping[str, Any]) -> dict[str, Any]:
     """POST /viscosity 的計算。請求見 handler 說明。"""
     t = request.get("temperatureC")
@@ -469,6 +494,7 @@ def compute_viscosity(request: Mapping[str, Any]) -> dict[str, Any]:
         theta = compute_theta(pol["smiles"], molar_mass)
         if theta["status"] == "invalid":
             raise ValueError(theta["message"])
+        theta = _fill_theta(theta, pol, molar_mass)
         k_theta = theta["quantities"]["kTheta"]["value"]
         pout: dict[str, Any] = {"theta": theta}
         pout["markHouwink"] = mark_houwink(pol.get("markHouwink"), molar_mass)

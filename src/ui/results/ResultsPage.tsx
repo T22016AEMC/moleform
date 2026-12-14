@@ -16,6 +16,7 @@ import { ProgressProvider, useProgressStore } from './progress';
 import { ResultList, type ResultItem } from './ResultList';
 import { CATEGORIES, type CategoryId } from './vocabulary';
 import { SummaryCard, SummaryProvider, usePublishSummary } from './summary';
+import { roundToUncertainty } from './vocabulary';
 import { categoryShown, isSelected } from './selection';
 import './results.css';
 
@@ -142,6 +143,32 @@ function PropertyContent({ items, notice, cat, before }: { items: Partial<Record
   );
 }
 
+type SummaryItem = { value: number | string | null; unit?: string; pm?: string } | null;
+
+/** 摘要卡的數字格（任務 P8-10）：「數值 ± 誤差 單位」，小數位固定；沒有 ± 時寫明「沒有預估誤差」 */
+export function summaryNumber(it: SummaryItem, decimals: number, unit: string, method: string): { value: string; sub: string } | null {
+  if (!it || it.value === null) return null;
+  const v = Number(it.value);
+  if (!Number.isFinite(v)) return null;
+  const pm = it.pm !== undefined ? Number(it.pm) : NaN;
+  const u = unit ? ` ${unit}` : '';
+  return { value: Number.isFinite(pm) ? `${v.toFixed(decimals)} ± ${pm.toFixed(decimals)}${u}` : `${v.toFixed(decimals)}${u}`, sub: Number.isFinite(pm) ? `${method}；± 由成分誤差傳遞` : `${method}；沒有預估誤差` };
+}
+
+/** 固化前 Tg（配方 Fox 混合）：第一行「87 °C ± 21」，第二行「360 K；Fox 混合」；位數依 ± */
+export function summaryTg(it: SummaryItem): { value: string; sub: string } | null {
+  if (!it || it.value === null) return null;
+  const k = Number(it.value);
+  if (!Number.isFinite(k)) return null;
+  const pm = it.pm !== undefined ? Number(it.pm) : NaN;
+  const r = Number.isFinite(pm) ? roundToUncertainty(k - 273.15, pm) : null;
+  const rk = Number.isFinite(pm) ? roundToUncertainty(k, pm) : null;
+  return {
+    value: r ? `${r.value} °C ± ${r.pm}` : `${(k - 273.15).toFixed(1)} °C`,
+    sub: `${rk ? rk.value : k.toFixed(1)} K；Fox 混合`,
+  };
+}
+
 /** 一次分析的所有結果：每次按「分析」以 runId 重新掛載，全部重新計算 */
 function AnalysisResults({ snapshot }: { snapshot: AnalysisSnapshot }) {
   const { formulation, outcome, mnById, settings } = snapshot;
@@ -151,11 +178,11 @@ function AnalysisResults({ snapshot }: { snapshot: AnalysisSnapshot }) {
   const items = props.kind === 'done' ? props.items : null;
   const open = useCategoryOpen();
   const pick = (cat: CategoryId, key: string) => items?.[cat]?.find((it) => it.key === key && it.value !== null) ?? null;
-  const asEntry = (it: ReturnType<typeof pick>, extra = '') => (it ? { value: `${it.value}${it.unit ? ` ${it.unit}` : ''}`, ...(extra ? { sub: extra } : {}) } : null);
   const tgMix = pick('thermal', 'mix-tg');
-  usePublishSummary('density', asEntry(pick('density', 'mix-density')));
-  usePublishSummary('tg0', asEntry(tgMix, tgMix && typeof tgMix.value === 'string' ? `${Number((Number(tgMix.value) - 273.15).toFixed(1))} °C；Fox 混合` : ''));
-  usePublishSummary('eps', asEntry(pick('electrical', 'mix-eps')));
+  // 任務 P8-10：摘要卡先寫結論、數字放下一行；位數不超過 ± 所能支撐（密度 3 位、介電常數 2 位小數，± 由成分誤差傳遞）
+  usePublishSummary('density', summaryNumber(pick('density', 'mix-density'), 3, 'g/cm³', '體積加成（固體區）'));
+  usePublishSummary('tg0', summaryTg(tgMix));
+  usePublishSummary('eps', summaryNumber(pick('electrical', 'mix-eps'), 2, '', 'Lichtenecker 混合'));
   const content: Record<CategoryId, ReactNode> = {
     composition: <CompositionContent snapshot={snapshot} />,
     solvent: (

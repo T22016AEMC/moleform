@@ -47,6 +47,20 @@ def fox_flory(tg_inf_k: float, k: float, mn: float) -> float:
     return tg_inf_k - k / mn
 
 
+def fox_uncertainty(components: Sequence[Mapping[str, Any]], tg_k: float) -> dict[str, Any]:
+    """任務 P8-10：Fox 混合 Tg 的預估誤差，由成分 Tg 的誤差一階傳遞：1/Tg ＝ Σw_i/Tg_i → δTg ＝ Tg²·√Σ(w_i·δTg_i/Tg_i²)²
+    （w 以參與混合的成分重新歸一；各成分誤差視為獨立）。任一參與混合的成分沒有預估誤差時不附 ±，回傳 {uncertaintyReason}。"""
+    import math as _math
+
+    used = [c for c in components if c.get("status") == "ok" and (c.get("solidFraction") or 0) > 0]
+    lacking = [str(c.get("name")) for c in used if not c.get("tgUncertainty")]
+    if lacking or not used:
+        return {"uncertaintyReason": f"成分 Tg 沒有預估誤差（{'、'.join(lacking)}：k／Tg 表的值或相對 Tg 法沒有檢驗值）；混合 Tg 不附 ±"}
+    total = sum(c["solidFraction"] for c in used)
+    err = tg_k * tg_k * _math.sqrt(sum((c["solidFraction"] / total * c["tgUncertainty"]["value"] / c["tgK"] ** 2) ** 2 for c in used))
+    return {"uncertainty": {"value": err, "unit": "K", "n": None, "basis": "由成分誤差傳遞"}}
+
+
 def fox_mix(items: Sequence[Mapping[str, float]]) -> float:
     """Fox 混合：1/Tg = Σ wᵢ/Tgᵢ；質量分率會先正規化為合計 1。單一成分回傳成分 Tg。"""
     if len(items) == 0:

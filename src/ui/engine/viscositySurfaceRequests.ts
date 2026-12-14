@@ -108,6 +108,8 @@ export function viscosityRequest(formulation: Formulation, inputs: ViscosityInpu
     const mhTemp = parseNumber(f.mhTemperature);
     body.polymer = {
       smiles: polymer.canonicalSmiles,
+      // 任務 P8-10：共聚物送各單元（KΘ 依單元加成）
+      ...((polymer.polymer?.units?.length ?? 0) > 1 ? { units: polymer.polymer!.units, ...(polymer.polymer!.fractionBasis ? { fractionBasis: polymer.polymer!.fractionBasis } : {}) } : {}),
       ...(mass ? { molarMass: mass.value } : {}),
       ...(k !== null && a !== null
         ? { markHouwink: { K: k, a, source: f.mhSource, ...(mhTemp !== null ? { temperatureC: mhTemp } : {}), ...(f.mhSolvent.trim() !== '' ? { solvent: f.mhSolvent } : {}) } }
@@ -136,7 +138,12 @@ export function wettingRequest(polymer: Component | null, liquid: Component | nu
   return {
     request: {
       path: '/wetting',
-      body: { solid: { smiles: polymer.canonicalSmiles }, liquid: table !== null ? { materialId: table.materialId } : { smiles: (liquid as Component).canonicalSmiles } },
+      body: {
+        solid: {
+          smiles: polymer.canonicalSmiles,
+          ...((polymer.polymer?.units?.length ?? 0) > 1 ? { units: polymer.polymer!.units, ...(polymer.polymer!.fractionBasis ? { fractionBasis: polymer.polymer!.fractionBasis } : {}) } : {}),
+        },
+        liquid: table !== null ? { materialId: table.materialId } : { smiles: (liquid as Component).canonicalSmiles } },
     },
     reason: null,
   };

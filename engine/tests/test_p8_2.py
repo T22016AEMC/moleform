@@ -190,8 +190,9 @@ def test_solvent_without_components_keeps_gamma_but_owens_wendt_is_missing() -> 
         assert body["quantities"][key]["value"] is None
     assert "Table 8.6" in body["quantities"]["gamma12"]["reason"]
     # 有表面張力的溶劑（甲苯 25 °C 27.73）：γLV 照列
+    # 任務 P8-10：甲苯在溶劑資料表有 γd、γp 文獻值（D72）→ Owens–Wendt 照算；γLV 照列溶劑資料表的表面張力
     code, body = eng.handle_wetting({"solid": {"smiles": "*CC*"}, "liquid": {"solventId": "toluene"}})
-    assert body["status"] == "missing"
+    assert body["status"] == "ok"
     assert body["quantities"]["gammaLV"]["value"] == pytest.approx(27.73) and body["quantities"]["gammaLV"]["status"] == "literature"
 
 

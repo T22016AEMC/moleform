@@ -186,5 +186,7 @@ def test_td_comparison_skips_catalysts_and_lists_missing_components() -> None:
     solid.append({"id": "cat", "name": "cat", "category": "Catalyst/Initiator", "canonicalSmiles": PE_LIKE})
     out = cp.compute_td_comparison(solid, _tg_inf(700.0))
     assert [e["name"] for e in out["excluded"]] == ["cat"]
-    assert "nov" in [r["name"] for r in out["notCompared"]]  # 缺基團的成分不比較，列出
-    assert out["lowest"]["name"] == "pmma" and out["warning"]["status"] == "triggered"
+    # 任務 P8-10：書缺基團的成分改用新方法補 Td（不再列為不比較）
+    nov = next(r for r in out["components"] if r["name"] == "nov")
+    assert nov["status"] == "ok" and nov["method"] == "newMethod"
+    assert out["warning"]["status"] == "triggered" and out["lowest"]["tdK"] == min(r["tdK"] for r in out["components"] if r["status"] == "ok")

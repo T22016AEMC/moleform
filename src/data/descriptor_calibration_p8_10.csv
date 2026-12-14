@@ -1,0 +1,33 @@
+物性,變體,項目,係數,說明,校準筆數,校準R²,出處,稽核狀態
+gamma_d,p8_10,b0,-18.5064,截距（mN/m）,20,0.6667,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+gamma_d,p8_10,aV,465.04,α′/V_W,20,0.6667,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+gamma_d,p8_10,arom,-6.03141,芳香比例,20,0.6667,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+gamma_p,p8_10,b0,2.64895,截距（mN/m）,20,0.6088,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+gamma_p,p8_10,mu2V,21.3296,μ²/V_W（D²/Å³）,20,0.6088,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+gamma_p,p8_10,hbdV,5.78997,100·氫鍵供體/V_W（1/Å³）,20,0.6088,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+gamma_p,p8_10,polar,31.3973,TPSA/SASA,20,0.6088,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+bulk_modulus,p8_10,b0,8.05397,截距（GPa）,15,0.2736,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+bulk_modulus,p8_10,aV,-35.5151,α′/V_W,15,0.2736,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+bulk_modulus,p8_10,mu2V,-5.12028,μ²/V_W（D²/Å³）,15,0.2736,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+bulk_modulus,p8_10,hbdV,2.91613,100·氫鍵供體/V_W（1/Å³）,15,0.2736,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+bulk_modulus,p8_10,arom,1.49406,芳香比例,15,0.2736,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+shear_modulus,p8_10,b0,4.38649,截距（GPa）,13,0.3848,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+shear_modulus,p8_10,aV,-30.0255,α′/V_W,13,0.3848,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+shear_modulus,p8_10,mu2V,-9.88865,μ²/V_W（D²/Å³）,13,0.3848,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+shear_modulus,p8_10,arom,1.07699,芳香比例,13,0.3848,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+shear_modulus,p8_10,rotH,-0.383137,可轉動鍵/重原子,13,0.3848,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+ktheta,p8_10,nHeavy,2.19292,重原子數,19,0.1811,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+ktheta,p8_10,nSide,0.157413,側基重原子數（重原子數 − Z）,19,0.1811,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+ktheta,p8_10,nArom,1.20616,芳香原子數,19,0.1811,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+ktheta,p8_10,nHetero,1.40873,雜原子數（非 C）,19,0.1811,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+tm,p8_10,b0,478.336,截距（K）,36,0.7458,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+tm,p8_10,rotH,-179.255,可轉動鍵/重原子,36,0.7458,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+tm,p8_10,arom,146.8,芳香比例,36,0.7458,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+tm,p8_10,ringH,24.4666,（環＋稠環）/重原子,36,0.7458,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+tm,p8_10,hbdH,978.284,氫鍵供體/重原子,36,0.7458,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+tm,p8_10,mu2V,1428.14,μ²/V_W（D²/Å³）,36,0.7458,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+td,p8_10,b0,645.268,截距（K）,24,0.4805,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+td,p8_10,arom,11.8171,芳香比例,24,0.4805,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+td,p8_10,ringH,581.567,（環＋稠環）/重原子,24,0.4805,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+td,p8_10,rotH,-84.5124,可轉動鍵/重原子,24,0.4805,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+td,p8_10,heteroH,154.598,雜原子/重原子,24,0.4805,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending

@@ -165,7 +165,10 @@ def sp2008_unit(smiles: str) -> dict[str, Any]:
         return {"status": "missing", "reason": r["reason"], "values": vals, "notes": notes, "dFromN": None, "sp": r}
     if vals["p"] is None or vals["hb"] is None:
         why = "；".join(v for k, v in r.get("reasons", {}).items() if k in ("p", "hb"))
-        return {"status": "missing", "reason": why, "values": vals, "notes": notes, "dFromN": None, "sp": r}
+        # 任務 P8-10（D77 補註）：δP 或 δH 算不出、δD 算得出時，δD 照常用 SP2008，其餘列入仍缺（不把缺值當 0）
+        status = "partial" if vals["d"] is not None else "missing"
+        vals["total"] = None
+        return {"status": status, "reason": why, "values": vals, "notes": notes, "dFromN": None, "sp": r}
     if vals["d"] is None:
         d_from_n = pm.delta_d_from_n(smiles)
         vals["d"] = d_from_n["value"]
@@ -191,6 +194,8 @@ def _sp_result(units: list[tuple[str, float]], small: bool) -> dict[str, Any]:
 
     res = [(sp2008_unit(s), x, s) for s, x in units]
     bad = [(u, s) for u, _x, s in res if u["status"] != "ok"]
+    if bad and all(u["status"] == "partial" or u["status"] == "ok" for u, _x, _s in res) and all(u["dFromN"] is None for u, _x, _s in res):
+        return _sp_partial(res, small)
     if bad:
         why = "；".join(f"{s}：{u['reason']}" if len(units) > 1 else u["reason"] for u, s in bad)
         q = {k: _hq(None, sp.MODEL, "missing") for k in HSP_KEYS}
@@ -222,10 +227,36 @@ def _sp_result(units: list[tuple[str, float]], small: bool) -> dict[str, Any]:
             **({"volume": {"value": vm, "unit": "cm³/mol", "basis": "新方法（共聚物加權）"}} if vm else {})}
 
 
+BOOK_F_NOTE = "書 Table 7.10 的 –F 只有 Fd，Fp、Eh 印「–」"
+
+
+def _sp_partial(res: list[tuple[dict[str, Any], float, str]], small: bool) -> dict[str, Any]:
+    """只算得出 δD（例如含 CF2 的含氟結構）：δD 用 SP2008，δP、δH、總 δ 為缺值並寫明缺什麼（任務 P8-10，使用者 2026-12-14 決定）。"""
+    from . import hsp_sp2008 as sp
+
+    why = "；".join(dict.fromkeys(u["reason"] for u, _x, _s in res if u["status"] == "partial"))
+    if any("F" in s for _u, _x, s in res):
+        why += f"；{BOOK_F_NOTE}，書的方法也算不出 δP、δH"
+    if len(res) == 1:
+        d = res[0][0]["values"]["d"]
+        notes = res[0][0]["notes"] + [res[0][0]["sp"]["groupsText"]]
+    else:
+        vms = [pm.predict_unit(s)["vm"] for _u, _x, s in res]
+        vm = sum(x * v for (_u, x, _s), v in zip(res, vms))
+        d = math.sqrt(sum(x * u["values"]["d"] ** 2 * v for (u, x, _s), v in zip(res, vms)) / vm)
+        notes = ["共聚物：各單元 δD 以 SP2008 計算，再以 δ²·Vm 依莫耳分率加權（Vm 用新方法）"]
+    q = {"deltaD": _hq(d, sp.MODEL, "predicted", "；".join(notes), pm.uncertainty("small" if small else "polymer", "hsp_d", "sp2008"), "sp2008")}
+    reasons = {}
+    for k in ("deltaP", "deltaH", "delta"):
+        q[k] = _hq(None, sp.MODEL, "missing", method="sp2008")
+        reasons[k] = why
+    return {"status": "partial", "method": "sp2008", "quantities": q, "reasons": reasons, "notes": notes}
+
+
 def resolve_hsp(smiles: str, spec: Mapping[str, Any], volume: float | None = None, density: float | None = None) -> dict[str, Any]:
     """HSP 的使用順序（任務 P8-9，D77）：
     小分子：Hansen 文獻值（溶劑資料表 ＞ small_molecule_benchmark.csv）＞ SP2008；
-    聚合物：書 Table 7.8 的值 ＞ 書的 Hoftyzer–Van Krevelen（三個分量都算得出）＞ SP2008；
+    聚合物：書 Table 7.8 的值 ＞ Hansen 2007 Table A.2 的值（任務 P8-10）＞ 書的 Hoftyzer–Van Krevelen（三個分量都算得出）＞ SP2008；
     共聚物：書的加成（每個單元三分量都算得出）＞ SP2008（各單元加權）。書只算出部分分量時整組改用 SP2008，不混用。"""
     from . import hsp
 
@@ -238,12 +269,14 @@ def resolve_hsp(smiles: str, spec: Mapping[str, Any], volume: float | None = Non
             return {"status": "ok", "method": "literature", "quantities": q, "reasons": {}, "notes": []}
         return _sp_result([(smiles, 1.0)], True)
     if parts is None:
-        row = hsp.polymer_row_for(smiles)
+        row = hsp.literature_polymer_row_for(smiles)
         if row is not None:
-            src = f"文獻值：{row.source}（{row.name}）"
+            src = f"文獻值：{row.source}（{row.name}）" + ("；總 δ ＝ √(δD² ＋ δP² ＋ δH²)" if row.table == "Table A.2" else "")
             vals = {"deltaD": row.delta_d, "deltaP": row.delta_p, "deltaH": row.delta_h, "delta": row.delta}
-            q = {k: _hq(v, src, "literature", method="table7.8") for k, v in vals.items()}
-            return {"status": "ok", "method": "table7.8", "quantities": q, "reasons": {}, "notes": [], "tableRow": row.id}
+            method = "tableA.2" if row.table == "Table A.2" else "table7.8"
+            notes = [row.notes] if row.table == "Table A.2" and row.notes else []
+            q = {k: _hq(v, src, "literature", "；".join(notes), method=method) for k, v in vals.items()}
+            return {"status": "ok", "method": method, "quantities": q, "reasons": {}, "notes": notes, "tableRow": row.id}
         book = book_hsp(smiles, volume, density)
         if book["status"] == "invalid":
             return book

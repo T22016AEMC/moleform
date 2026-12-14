@@ -1,0 +1,329 @@
+"""任務 P8-10：補缺值與預估誤差（DECISIONS D77 補註）。
+
+使用順序（卡片第 9 點）：書的方法 ＞ 新方法（descriptor_models_p8_10.py）；不收任何 Ym、Yd 校準基團（使用者 2026-12-14 決定）。
+預估誤差：書的方法＝書中實測表上的平均絕對誤差；新方法＝檢驗組平均絕對誤差（descriptor_test_errors.csv，engine/scripts/p8_10_calibration.py 只跑一次）。
+
+- 可結晶判斷（Tm 用）：只用書中寫明的條件，每條標頁碼：
+  1. 無規共聚物（D04：共聚物固定 Random）：書頁 170（6.4.1 節）「無規共聚物因結構不規整，比各均聚物難結晶，熔點下降」→ 書沒說一定不能，判「判斷不出」。
+  2. 主鏈原子帶兩個不同的非主鏈取代基（含 H），即有立體構型（tacticity）：書頁 27（2.4.2 節）「鏈單元含（側）基時，只有取代基
+     排成規整（tactic）構型才能結晶」；重複單元結構無法表示立體規整性 → 判「判斷不出」。
+  3. 其餘（相繼單元在結構上幾何規整）：書頁 27（2.4.2 節）「決定能否結晶的主要因素是鏈中相繼單元的構型有高度幾何規整性」→ 判「可結晶」。
+  4. 判「可結晶」後，Tg/Tm ＞ 0.79：書頁 719（式 19.29 的說明）「上限 0.79 表示 Tm 不夠高時 xc,max 為 0，沒有結晶驅動力，聚合物為非晶」→ 改判「不能結晶」。
+  使用者在成分進階區選「是」或「否」時覆蓋自動判斷。
+- 共聚物（D04 Random）：Tm、Td 依 Y 函數可加成（Y ＝ T·M），T ＝ Σx·T_i·M_i ÷ Σx·M_i；KΘ 依 J、M、Z 可加成；
+  模數與表面能沒有書的共聚加成規則 → 各單元依體積分率簡易加權，標「簡易加權，未校正」。
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any, Mapping, Sequence
+
+from rdkit import Chem
+
+from . import descriptor_models_p8_10 as nm
+from . import property_methods as pm
+
+NEW_LABEL = "RDKit 3D 描述值＋書中實測表校準"
+COPOLYMER_SIMPLE = "共聚物：各單元分別計算，依體積分率平均（簡易加權，未校正；書沒有共聚物的加成規則）"
+TG_TM_LIMIT = 0.79
+
+
+# ---------------------------------------------------------------- 預估誤差
+
+
+def unc(target: str, prop: str, variant: str, value: float | None = None, relative: bool = False) -> dict[str, Any] | None:
+    """descriptor_test_errors.csv 的一列 → uncertainty。relative：表中為百分比，依 value 換成絕對值。"""
+    u = pm.uncertainty(target, prop, variant)
+    if u is None:
+        return None
+    if relative or u["unit"] == "%":
+        if value is None:
+            return None
+        pct = u["value"]
+        return {**u, "value": abs(value) * pct / 100.0, "unit": "", "relativePercent": pct, "basis": f"{u['basis']}；平均相對誤差 {pct:.3g}%"}
+    return u
+
+
+def with_unc(q: dict[str, Any], u: dict[str, Any] | None) -> dict[str, Any]:
+    if u is None or q.get("value") is None:
+        return q
+    note = "；".join(x for x in (q.get("note") or "", pm.uncertainty_text(u)) if x)
+    return {**q, "uncertainty": u, "note": note}
+
+
+# ---------------------------------------------------------------- 結構工具
+
+
+def _units(spec: Mapping[str, Any]) -> list[tuple[str, float]]:
+    parts = pm.unit_parts(spec)
+    if parts is not None:
+        return parts
+    s = spec.get("smiles")
+    if not isinstance(s, str) or s.strip() == "":
+        units = spec.get("units")
+        if isinstance(units, Sequence) and len(units) == 1:
+            s = units[0]["smiles"]
+    if not isinstance(s, str):
+        raise ValueError("沒有結構")
+    return [(s, 1.0)]
+
+
+def _new_feats(smiles: str) -> dict[str, float]:
+    return nm.features(pm.descriptors_for(smiles), smiles)
+
+
+def _new_value(prop: str, smiles: str) -> float:
+    return nm.predict(prop, _new_feats(smiles), nm.calibration()[prop])
+
+
+def _main_chain(mol: Chem.Mol) -> list[int] | None:
+    d = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() == 0]
+    if len(d) != 2:
+        return None
+    return [i for i in Chem.GetShortestPath(mol, d[0], d[1]) if mol.GetAtomWithIdx(i).GetAtomicNum() != 0]
+
+
+def _branch_smiles(mol: Chem.Mol, center: int, start: int, main: set[int]) -> str:
+    seen, stack = {center}, [start]
+    atoms = []
+    while stack:
+        i = stack.pop()
+        if i in seen:
+            continue
+        seen.add(i)
+        atoms.append(i)
+        for nb in mol.GetAtomWithIdx(i).GetNeighbors():
+            j = nb.GetIdx()
+            if j not in seen and j not in main:
+                stack.append(j)
+    return Chem.MolFragmentToSmiles(mol, atoms, rootedAtAtom=start, canonical=True)
+
+
+def stereo_backbone_atoms(smiles: str) -> list[int]:
+    """主鏈上帶兩個不同的非主鏈取代基（含 H）的 sp3 原子（有立體構型）。"""
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        return []
+    main = _main_chain(mol)
+    if main is None:
+        return []
+    mset = set(main) | {a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() == 0}
+    out = []
+    for i in main:
+        a = mol.GetAtomWithIdx(i)
+        if a.GetHybridization() != Chem.HybridizationType.SP3 or a.GetDegree() + a.GetTotalNumHs() != 4:
+            continue
+        side = [nb.GetIdx() for nb in a.GetNeighbors() if nb.GetIdx() not in mset]
+        hs = a.GetTotalNumHs()
+        branches = sorted(_branch_smiles(mol, i, j, mset) for j in side) + ["[H]"] * hs
+        if len(branches) == 2 and branches[0] != branches[1]:
+            out.append(i)
+    return out
+
+
+def crystallizable(spec: Mapping[str, Any], override: object = None, tg_k: float | None = None, tm_k: float | None = None) -> dict[str, Any]:
+    """{verdict: yes／no／unknown, reason, page, source}。override：True／False（使用者在成分進階區選的）、None＝自動。"""
+    if override is True:
+        return {"verdict": "yes", "reason": "使用者在成分進階區選「可結晶：是」", "page": None, "source": "user"}
+    if override is False:
+        return {"verdict": "no", "reason": "使用者在成分進階區選「可結晶：否」", "page": None, "source": "user"}
+    units = _units(spec)
+    if len(units) > 1:
+        return {"verdict": "unknown", "page": "書頁 170（6.4.1 節）", "source": "auto",
+                "reason": "無規共聚物：結構不規整，比各均聚物難結晶、熔點下降（書頁 170）；書沒說一定不能，判斷不出"}
+    smiles = units[0][0]
+    st = stereo_backbone_atoms(smiles)
+    if st:
+        return {"verdict": "unknown", "page": "書頁 27（2.4.2 節）", "source": "auto",
+                "reason": f"主鏈有 {len(st)} 個帶不同取代基的原子（立體構型）：只有取代基排成規整（tactic）構型才能結晶（書頁 27）；重複單元結構不含立體規整性，判斷不出"}
+    if tg_k is not None and tm_k is not None and tm_k > 0 and tg_k / tm_k > TG_TM_LIMIT:
+        return {"verdict": "no", "page": "書頁 719（式 19.29）", "source": "auto",
+                "reason": f"結構幾何規整，但 Tg/Tm ＝ {tg_k / tm_k:.2f} ＞ {TG_TM_LIMIT}：Tm 不夠高，沒有結晶驅動力，為非晶（書頁 719）"}
+    return {"verdict": "yes", "page": "書頁 27（2.4.2 節）", "source": "auto",
+            "reason": "主鏈沒有帶不同取代基的原子，相繼單元幾何規整：可結晶（書頁 27：結晶的主要條件是相繼單元構型高度幾何規整）"}
+
+
+# ---------------------------------------------------------------- Tm、Td
+
+
+def _unit_temperature(prop: str, smiles: str) -> dict[str, Any]:
+    """一個單元的 Tm 或 Td：書（Ym、Yd 基團加成）＞ 新方法。回傳 {value, M, method, reason?}。"""
+    from . import td as _td
+    from . import tm as _tm
+
+    r = (_tm.compute_tm if prop == "tm" else _td.compute_td)(smiles)
+    key = "tmK" if prop == "tm" else "tdK"
+    if r["status"] == "invalid":
+        raise ValueError(r["message"])
+    if r["status"] == "ok" and math.isfinite(r[key]):
+        m = r.get("sumM") or r.get("unitMass") or r.get("formulaMass")
+        return {"value": r[key], "M": m, "method": "book", "book": r}
+    f = _new_feats(smiles)
+    v = nm.predict(prop, f, nm.calibration()[prop])
+    miss = r.get("missing", [])
+    why = f"書的 {'Ym' if prop == 'tm' else 'Yd,1/2'} 表缺基團（{len(miss)} 個原子）" if miss else "書的方法算不出"
+    return {"value": v, "M": f["M"], "method": "newMethod", "reason": why}
+
+
+def resolve_temperature(prop: str, spec: Mapping[str, Any]) -> dict[str, Any]:
+    """Tm 或 Td,1/2（聚合物）：書 ＞ 新方法；共聚物依 Y ＝ T·M 可加成。回傳 quantity 形式＋method。"""
+    from . import td as _td
+    from . import tm as _tm
+
+    units = _units(spec)
+    res = [(_unit_temperature(prop, s), x) for s, x in units]
+    model = _tm.TM_MODEL if prop == "tm" else _td.TD_MODEL
+    if len(res) == 1:
+        u = res[0][0]
+        value = u["value"]
+        all_book = u["method"] == "book"
+        notes = [] if all_book else [f"{u['reason']}，改用新方法補（{nm.MODEL[prop]}）"]
+    else:
+        num = sum(x * u["value"] * u["M"] for u, x in res)
+        den = sum(x * u["M"] for u, x in res)
+        value = num / den
+        all_book = all(u["method"] == "book" for u, _x in res)
+        notes = [f"共聚物：Y ＝ T·M 可加成，T ＝ Σx·T_i·M_i ÷ Σx·M_i（單元：{'、'.join(('書' if u['method'] == 'book' else '新方法') for u, _x in res)}）"]
+    if all_book:
+        q = {"value": value, "unit": "K", "source": model, "status": "predicted", "method": "book", "note": "；".join(notes)}
+        return with_unc(q, unc("book", prop, "book"))
+    q = {"value": value, "unit": "K", "source": NEW_LABEL + "（" + nm.MODEL[prop] + "）" if len(res) == 1 else model + "；部分單元用新方法",
+         "status": "predicted", "method": "newMethod", "note": "；".join(notes + ["參考趨勢"])}
+    return with_unc(q, unc("polymer", prop, nm.VARIANT))
+
+
+# ---------------------------------------------------------------- 模數
+
+
+def _unit_moduli(smiles: str) -> dict[str, Any]:
+    """一個單元的 K、G：書（Rao／Tobolsky、Hartmann；V 用新方法密度，同 /modulus）＞ 新方法（K、G 各自）。"""
+    from . import modulus as _mod
+
+    pred = pm.predict_unit(smiles)
+    dens = pred["values"]["density"]
+    r = _mod.compute_modulus(smiles, dens, None)
+    out: dict[str, Any] = {"vm": pred["vm"], "book": r}
+    for key, prop in (("bulkModulus", "bulk_modulus"), ("shearModulus", "shear_modulus")):
+        v = (r.get(key) or {}).get("value") if r.get("status") != "invalid" else None
+        if v is not None:
+            out[prop] = {"value": v, "method": "book"}
+        else:
+            out[prop] = {"value": _new_value(prop, smiles), "method": "newMethod"}
+    return out
+
+
+def resolve_moduli(spec: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """K、G、ν、E（quantity 形式）。K、G：書 ＞ 新方法；ν、E 由 K、G 依 Table 13.2 算出，誤差由 K、G 傳遞。"""
+    from . import modulus as _mod
+
+    units = _units(spec)
+    res = [(_unit_moduli(s), x) for s, x in units]
+    out: dict[str, dict[str, Any]] = {}
+    vals: dict[str, tuple[float, float, str]] = {}
+    for prop, label in (("bulk_modulus", "體積模數"), ("shear_modulus", "剪切模數")):
+        if len(res) == 1:
+            u = res[0][0][prop]
+            v, method = u["value"], u["method"]
+            notes: list[str] = [] if method == "book" else [f"書的方法缺基團，改用新方法補（{nm.MODEL[prop]}）", "參考趨勢"]
+        else:
+            vt = sum(x * u["vm"] for u, x in res)
+            v = sum(x * u["vm"] * u[prop]["value"] for u, x in res) / vt
+            method = "book" if all(u[prop]["method"] == "book" for u, _x in res) else "newMethod"
+            notes = [COPOLYMER_SIMPLE]
+        if method == "book":
+            u_ = unc("book", prop, "book")
+            src = _mod.MODULUS_MODEL if prop == "bulk_modulus" else _mod.SOURCE_HARTMANN
+        else:
+            u_ = unc("polymer", prop, nm.VARIANT)
+            src = f"{NEW_LABEL}（{nm.MODEL[prop]}）"
+        q = with_unc({"value": v, "unit": "GPa", "source": src, "status": "predicted", "method": method, "note": "；".join(notes)}, u_)
+        out[prop] = q
+        vals[prop] = (v, (u_ or {}).get("value", 0.0) if u_ else 0.0, method)
+    k, dk, km = vals["bulk_modulus"]
+    g, dg, gm = vals["shear_modulus"]
+    nu, e = nm.poisson_young(k, g)
+    dnu, de = nm.poisson_young_errors(k, g, dk, dg)
+    method = "book" if km == "book" and gm == "book" else "newMethod"
+    basis = "由 K、G 的預估誤差一階傳遞"
+    out["poisson_ratio"] = {"value": nu, "unit": "", "source": _mod.SOURCE_TABLE132, "status": "predicted", "method": method,
+                            "uncertainty": {"value": dnu, "unit": "", "n": None, "basis": basis}, "note": f"ν ＝ (3K − 2G)/(2(3K + G))（書 Table 13.2）；預估誤差 ±{dnu:.2g}（{basis}）"}
+    out["young_modulus"] = {"value": e, "unit": "GPa", "source": _mod.SOURCE_TABLE132, "status": "predicted", "method": method,
+                            "uncertainty": {"value": de, "unit": "GPa", "n": None, "basis": basis}, "note": f"E ＝ 9KG/(3K + G)（書 Table 13.2）；預估誤差 ±{de:.2g} GPa（{basis}）"}
+    return out
+
+
+# ---------------------------------------------------------------- KΘ
+
+
+def resolve_ktheta(spec: Mapping[str, Any], molar_mass: float | None) -> dict[str, Any]:
+    """KΘ 與 [η]Θ：書（Table 9.3）＞ 新方法（J 由結構計數）；共聚物 KΘ ＝ ((Σx·J ＋ 4.2·Σx·Z)/Σx·M)²。"""
+    from . import viscosity as _v
+
+    units = _units(spec)
+    js, zs, ms, methods = [], [], [], []
+    for s, x in units:
+        b = _v.compute_theta(s)
+        if b["status"] == "ok":
+            js.append(x * b["sumJ"])
+            zs.append(x * b["z"])
+            ms.append(x * b["unitMass"])
+            methods.append("book")
+        elif b["status"] == "invalid":
+            raise ValueError(b["message"])
+        else:
+            f = _new_feats(s)
+            c = nm.calibration()["ktheta"]
+            j = sum(c[name] * f[name] for name, _ in nm.TERMS["ktheta"])
+            js.append(x * j)
+            zs.append(x * f["Z"])
+            ms.append(x * f["M"])
+            methods.append("newMethod")
+    kt = ((sum(js) + 4.2 * sum(zs)) / sum(ms)) ** 2
+    book = all(m == "book" for m in methods)
+    notes = [] if book else ["書 Table 9.3 缺基團，J 改用新方法（結構計數）補", "參考趨勢"]
+    if len(units) > 1:
+        notes.insert(0, "共聚物：J、Z、M 依莫耳分率加成（書式 9.42 的 J 可加成）")
+    u = unc("book", "ktheta", "book") if book else unc("polymer", "ktheta", nm.VARIANT)
+    src = _v.THETA_MODEL if book else f"{NEW_LABEL}（{nm.MODEL['ktheta']}）"
+    q = with_unc({"value": kt, "unit": _v.KTHETA_UNIT, "source": src, "status": "predicted", "method": "book" if book else "newMethod", "note": "；".join(notes)}, u)
+    out = {"kTheta": q}
+    if molar_mass is None:
+        out["etaTheta"] = {"value": None, "unit": _v.LVN_UNIT, "source": src, "status": "missing", "reason": "沒有分子量 M"}
+    else:
+        eta = kt * math.sqrt(molar_mass)
+        ue = None if u is None else {**u, "value": u["value"] * math.sqrt(molar_mass), "unit": _v.LVN_UNIT, "basis": f"{u['basis']}；由 KΘ 的誤差乘 M^½"}
+        out["etaTheta"] = with_unc({"value": eta, "unit": _v.LVN_UNIT, "source": src + "；[η]Θ ＝ KΘ·M^½（式 9.34）", "status": "predicted",
+                                    "method": q["method"], "valueDlPerG": eta / 100.0, "molarMass": molar_mass, "note": "；".join(notes)}, ue)
+    return out
+
+
+# ---------------------------------------------------------------- 聚合物表面能
+
+
+def polymer_surface(spec: Mapping[str, Any]) -> dict[str, Any]:
+    """聚合物的 γ、γd、γp：書 Table 8.7 ＞ 新方法（Table 8.7 校準）。回傳 {status, gamma, gamma_d, gamma_p（quantity）, method, note}。"""
+    from . import interfacial as itf
+
+    units = _units(spec)
+    if len(units) == 1:
+        row = itf.polymer_row_for(units[0][0], "8.7")
+        if row is not None and row.has_components:
+            src = f"文獻值：{row.source}（{row.name_en}）"
+            q = {k: {"value": v, "unit": "mN/m", "source": src, "status": "literature", "method": "literature", "note": ""}
+                 for k, v in (("gamma", row.gamma_d + row.gamma_p), ("gamma_d", row.gamma_d), ("gamma_p", row.gamma_p))}
+            return {"status": "ok", "method": "table8.7", **q, "row": row.id}
+    parts = []
+    for s, x in units:
+        f = _new_feats(s)
+        cal = nm.calibration()
+        parts.append((nm.predict("gamma_d", f, cal["gamma_d"]), nm.predict("gamma_p", f, cal["gamma_p"]), x, pm.predict_unit(s)["vm"]))
+    vt = sum(x * vm for _d, _p, x, vm in parts)
+    gd = sum(x * vm * d for d, _p, x, vm in parts) / vt
+    gp = sum(x * vm * p for _d, p, x, vm in parts) / vt
+    notes = ["書 Table 8.7 沒有這個聚合物，改用新方法", "參考趨勢"] + ([COPOLYMER_SIMPLE] if len(units) > 1 else [])
+    out: dict[str, Any] = {"status": "ok", "method": "newMethod"}
+    for key, v, prop in (("gamma_d", gd, "gamma_d"), ("gamma_p", gp, "gamma_p"), ("gamma", gd + gp, "gamma")):
+        out[key] = with_unc({"value": v, "unit": "mN/m", "source": f"{NEW_LABEL}（{nm.MODEL['gamma_d' if key == 'gamma' else key]}；γ ＝ γd ＋ γp）",
+                             "status": "predicted", "method": "newMethod", "note": "；".join(notes)}, unc("polymer", prop, nm.VARIANT))
+    return out

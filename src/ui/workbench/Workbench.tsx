@@ -303,6 +303,27 @@ function AreaCard({ area, state, setState, issues, units, onAdd, onOpenDetail, d
                   {isSolid && row.canonicalSmiles.includes('*') && (
                     <PackingFields row={row} onPatch={(patch) => patchRow(row.id, patch)} />
                   )}
+                  {isSolid && row.canonicalSmiles.includes('*') && (
+                    <details className="comp-advanced">
+                      <summary>進階（選填）</summary>
+                      <div className="comp-fields">
+                        <label>
+                          可結晶{' '}
+                          <select
+                            aria-label={`${row.name} 可結晶`}
+                            value={row.crystallizable ?? 'auto'}
+                            onChange={(e) => patchRow(row.id, { crystallizable: e.target.value === 'auto' ? undefined : (e.target.value as 'yes' | 'no') })}
+                          >
+                            <option value="auto">自動</option>
+                            <option value="yes">是</option>
+                            <option value="no">否</option>
+                          </select>
+                        </label>
+                        <small className="auto-note">自動＝依書的結晶條件由結構判斷（立體規整性、無規共聚等，見結果頁說明）；判斷為不能結晶或判斷不出時不顯示熔點</small>
+                        <FieldNote k="crystallizable" />
+                      </div>
+                    </details>
+                  )}
                   {unitProblem && <p className="form-error" role="alert">{unitProblem}</p>}
                 </div>
                 <div className={`row-menu-wrap${menuOpen ? ' is-open' : ''}`}>

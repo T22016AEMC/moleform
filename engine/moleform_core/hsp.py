@@ -111,6 +111,7 @@ class HspPolymerRow:
     source: str
     audit: str
     notes: str
+    table: str = "Table 7.8"
 
     @property
     def r0(self) -> float | None:
@@ -209,6 +210,52 @@ def median_r0() -> float:
     vals = sorted(r.r0 for r in load_hsp_polymers() if r.r0 is not None)
     n = len(vals)
     return vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2
+
+
+HSP_A2_FILE = "hsp_polymers_hansen_a2.csv"
+HSP_A2_COLUMNS = ["id", "編號", "聚合物（書中寫法）", "重複單元 SMILES", "δd", "δp", "δH", "R0", "表號", "書頁", "PDF頁", "出處", "review_status", "備註"]
+
+
+@lru_cache(maxsize=1)
+def load_hsp_polymers_a2() -> tuple[HspPolymerRow, ...]:
+    """Hansen 2007 附錄 Table A.2 的含氟聚合物列（任務 P8-10，D77 補註）。R0 欄是書中的「Interaction Radius」（半徑），存成 two_r ＝ 2·R0。
+    沒有單一重複單元的列（共聚物、商品名）SMILES 留空，只謄錄不比對。"""
+    issues: list[str] = []
+    rows: list[HspPolymerRow] = []
+    for no, c in enumerate(_records(read_data_file(HSP_A2_FILE), HSP_A2_FILE, HSP_A2_COLUMNS), start=2):
+        id_, _num, name, smiles, dd, dp, dh, r0, table, page, _pdf, source, status, notes = c
+        where = f"{HSP_A2_FILE} 第 {no} 列"
+        try:
+            vals = [float(x) for x in (dd, dp, dh, r0)]
+        except ValueError:
+            issues.append(f"{where}：δd、δp、δH、R0 必須是數字")
+            continue
+        if table != "Table A.2" or "Table A.2" not in source or page == "":
+            issues.append(f"{where}：出處需寫明 Hansen 2007 Table A.2 與書頁碼")
+        if status != "pending":
+            issues.append(f"{where}：review_status 必須是 pending")
+        if smiles != "" and (_unmapped_canonical(smiles) is None or smiles.count("*") != 2):
+            issues.append(f"{where}：重複單元 SMILES 需能解析且恰好兩個連接點")
+        d, p, h, rr = vals
+        rows.append(HspPolymerRow(id=id_, name=name, smiles=smiles, delta=math.sqrt(d * d + p * p + h * h), delta_d=d, delta_p=p, delta_h=h,
+                                  two_r=2 * rr, source=source, audit=status, notes=notes, table="Table A.2"))
+    if issues:
+        raise HspTableError(issues)
+    return tuple(rows)
+
+
+def literature_polymer_row_for(smiles: str) -> HspPolymerRow | None:
+    """聚合物 HSP 的文獻值（任務 P8-10，D77 補註）：書 Table 7.8 ＞ Hansen 2007 Table A.2（只比對有 SMILES 的列）。"""
+    row = polymer_row_for(smiles)
+    if row is not None:
+        return row
+    key = _unmapped_canonical(smiles)
+    if key is None:
+        return None
+    for r in load_hsp_polymers_a2():
+        if r.smiles != "" and _unmapped_canonical(r.smiles) == key:
+            return r
+    return None
 
 
 def polymer_row_for(smiles: str) -> HspPolymerRow | None:
@@ -541,31 +588,24 @@ def _joined_reasons(poly: Mapping[str, Any]) -> str:
     return "；".join(seen)
 
 
-def judge(red: float | None, chi: float | None, red_reason: str | None, chi_reason: str | None) -> dict[str, Any]:
-    """RED 與 χ 的定性判斷（門檻照書：RED < 1，Hansen 2007 式 1.10 之後的說明；χ ≤ 0.5，van Krevelen 2009 書頁 201）。"""
+RED_RULE = "只看相對距離 RED：小於 1 可溶，1 以上不易溶解（Hansen 2007 式 1.10 後的說明，書頁 8：RED < 1 高親和、等於或接近 1 是邊界、越大親和越低）"
+
+
+def judge(red: float | None, chi: float | None, missing_text: str | None, chi_reason: str | None, r0_default: bool = False) -> dict[str, Any]:
+    """溶解性判斷（任務 P8-10，D77 補註）：只用 RED（RED < 1「可溶」、RED ≥ 1「不易溶解」；書中沒有 1.2 之類邊界帶的數字，不加）。
+    R0 為預設值時加「（R0 為預設值）」。RED 算不出時寫明缺什麼。χ（van Krevelen 式 7.12）只列為參考數字，不參與判斷。"""
     parts: list[dict[str, Any]] = []
-    flags: list[bool] = []
     if red is not None:
-        ok = red < 1.0
-        flags.append(ok)
-        parts.append({"basis": "RED", "value": red, "text": "RED < 1：高親和，傾向溶解（Hansen 2007）" if ok else "RED ≥ 1：親和較低（等於 1 是邊界；越大越低），傾向不溶解（Hansen 2007）"})
+        overall = ("可溶" if red < 1.0 else "不易溶解") + ("（R0 為預設值）" if r0_default else "")
+        parts.append({"basis": "RED", "value": red, "text": f"RED ＝ {red:.2f}：" + ("小於 1，高親和（Hansen 2007）" if red < 1.0 else "1 以上，親和較低（等於或接近 1 是邊界，越大越低；Hansen 2007）")})
     else:
-        parts.append({"basis": "RED", "value": None, "text": f"RED 無法判斷：{red_reason}"})
+        overall = missing_text or "缺計算 RED 所需的資料"
+        parts.append({"basis": "RED", "value": None, "text": overall})
     if chi is not None:
-        ok = chi <= CHI_LIMIT
-        flags.append(ok)
-        parts.append({"basis": "χ", "value": chi, "text": "χ ≤ 0.5：高分子量聚合物有可能溶解（van Krevelen 2009 書頁 201；必要條件）" if ok else "χ > 0.5：高分子量聚合物不易溶解（van Krevelen 2009 書頁 201）"})
-    else:
-        parts.append({"basis": "χ", "value": None, "text": f"χ 無法判斷：{chi_reason}"})
-    if not flags:
-        overall = "無法判斷"
-    elif all(flags):
-        overall = "傾向溶解"
-    elif not any(flags):
-        overall = "傾向不溶解"
-    else:
-        overall = "RED 與 χ 的結論不一致，無法判斷"
-    return {"overall": overall, "parts": parts, "note": TREND_NOTE, "confidence": "參考趨勢"}
+        parts.append({"basis": "χ", "value": chi, "text": f"參考：相互作用參數 χ ＝ {chi:.2f}（van Krevelen 2009 式 7.12；不參與判斷）"})
+    elif chi_reason:
+        parts.append({"basis": "χ", "value": None, "text": f"參考：χ 缺值（{chi_reason}）；不參與判斷"})
+    return {"overall": overall, "parts": parts, "rule": RED_RULE, "note": TREND_NOTE, "confidence": "參考趨勢"}
 
 
 def compute_solubility(
@@ -597,16 +637,19 @@ def compute_solubility(
     s_hsp = mix.get("hsp")
     reasons: dict[str, str] = {}
 
-    # R0（只用書 Table 7.8）
-    table_row = polymer_row_for(polymer_smiles)
+    # R0（書 Table 7.8 ＞ Hansen 2007 Table A.2，任務 P8-10）
+    table_row = literature_polymer_row_for(polymer_smiles)
     r0 = None if table_row is None else table_row.r0
     if table_row is None:
-        r0_reason = "書 Table 7.8 沒有這個聚合物的 R0（本專案不自行訂 R0）"
+        r0_reason = "書 Table 7.8 與 Hansen 2007 Table A.2 沒有這個聚合物的 R0（本專案不自行訂 R0）"
     elif r0 is None:
         r0_reason = f"書 Table 7.8 的「{table_row.name}」2R 印「–」，沒有 R0"
     else:
         r0_reason = None
-    r0_source = "van Krevelen 2009 Table 7.8：R0 = 2R ÷ 2" + ("" if table_row is None else f"（{table_row.name}）")
+    if table_row is not None and table_row.table == "Table A.2":
+        r0_source = f"Hansen 2007 Table A.2 的 Interaction Radius（{table_row.name}，書頁見出處）"
+    else:
+        r0_source = "van Krevelen 2009 Table 7.8：R0 = 2R ÷ 2" + ("" if table_row is None else f"（{table_row.name}）")
     if r0 is None and default_r0:
         r0 = median_r0()
         r0_source = DEFAULT_R0_LABEL
@@ -644,8 +687,8 @@ def compute_solubility(
         if r0 is not None:
             book_red = book_ra / r0
     out["bookCenter"] = {
-        "ra": _q(book_ra, HSP_UNIT, RA_MODEL + "；聚合物 δ 取書 Table 7.8（Hansen 1971）"),
-        "red": _q(book_red, "", RED_MODEL + "；聚合物 δ 取書 Table 7.8（Hansen 1971）"),
+        "ra": _q(book_ra, HSP_UNIT, RA_MODEL + ("；聚合物 δ 取 Hansen 2007 Table A.2" if table_row is not None and table_row.table == "Table A.2" else "；聚合物 δ 取書 Table 7.8（Hansen 1971）")),
+        "red": _q(book_red, "", RED_MODEL + ("；聚合物 δ 取 Hansen 2007 Table A.2" if table_row is not None and table_row.table == "Table A.2" else "；聚合物 δ 取書 Table 7.8（Hansen 1971）")),
     }
     out["bookDistance"] = _q(book_dist, HSP_UNIT, "van Krevelen 2009 式 7.25（沒有係數 4），只供對照；書頁 219 說 Δδ 要小（例如小於 5，依聚合物而定）")
 
@@ -662,5 +705,15 @@ def compute_solubility(
     out["chi"] = _q(chi, "", CHI_MODEL)
 
     out["reasons"] = reasons
-    out["judgement"] = judge(red, chi, reasons.get("red"), reasons.get("chi"))
+    names = {"deltaD": "δD", "deltaP": "δP", "deltaH": "δH"}
+    lack = [names[k] for k, v in zip(("deltaD", "deltaP", "deltaH"), p_vals) if v is None]
+    if lack:
+        missing_text = f"缺聚合物的 {'、'.join(lack)}"
+    elif s_hsp is None:
+        missing_text = f"缺溶劑的 HSP（{mix.get('reason', '混合溶劑的 HSP 算不出')}）"
+    elif r0 is None:
+        missing_text = f"缺溶解球半徑 R0（{r0_reason or reasons.get('red', '')}）"
+    else:
+        missing_text = None
+    out["judgement"] = judge(red, chi, missing_text, reasons.get("chi"), bool(out.get("r0Default")))
     return out

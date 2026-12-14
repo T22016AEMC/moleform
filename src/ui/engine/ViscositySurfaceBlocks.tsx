@@ -45,7 +45,9 @@ function QuantityRow({ label, q, details = [], range, optional }: { label: strin
     ...(missing && q.reason ? { reason: q.reason } : {}),
     ...(range ? { range } : {}),
     ...(optional ? { optional: true } : {}),
-    details: [q.source && q.source !== '—' ? `來源：${q.source}` : null, !missing ? q.note : null, ...details],
+    // 任務 P8-10：預估誤差
+    ...(!missing && q.uncertainty ? { pm: String(Number(q.uncertainty.value.toPrecision(3))) } : {}),
+    details: [q.source && q.source !== '—' ? `來源：${q.source}` : null, !missing ? q.note : null, !missing && q.uncertainty?.basis ? `預估誤差 ±${Number(q.uncertainty.value.toPrecision(3))}（${q.uncertainty.basis}）` : null, ...details],
   };
   return <ResultItemRow format={(v) => fmt(v)} item={item} />;
 }
@@ -67,6 +69,9 @@ interface SolventReply {
 interface ThetaReply {
   status: string;
   quantities: { kTheta: Quantity; etaTheta: Quantity };
+  /** 任務 P8-10：newMethod＝書缺基團改用新方法 */
+  method?: string;
+  bookMissing?: { description: string }[];
   reasons: Record<string, string>;
   missing: { description: string }[];
   notes?: string[];
@@ -174,7 +179,15 @@ function PolymerViscosity({ p }: { p: PolymerViscosityReply }) {
   return (
     <>
       <QuantityTable>
-        <QuantityRow label="聚合物黏度常數（KΘ）" q={theta.quantities.kTheta} details={['方法：Θ 條件，基團貢獻（書式 9.42 與 Table 9.3）', theta.missing.length > 0 ? `缺基團：${theta.missing.map((m) => m.description).join('；')}` : null]} />
+        <QuantityRow
+          label="聚合物黏度常數（KΘ）"
+          q={theta.quantities.kTheta}
+          details={[
+            theta.method === 'newMethod' ? '方法：新方法（書式 9.42 的 J 以結構計數校準，書 Table 9.4）' : '方法：Θ 條件，基團貢獻（書式 9.42 與 Table 9.3）',
+            theta.missing.length > 0 ? `缺基團：${theta.missing.map((m) => m.description).join('；')}` : null,
+            theta.bookMissing && theta.bookMissing.length > 0 ? `書 Table 9.3 缺基團：${theta.bookMissing.map((m) => m.description).join('；')}` : null,
+          ]}
+        />
         <QuantityRow label="本質黏度（Θ 條件）［η］Θ" q={theta.quantities.etaTheta} details={['書式 9.34']} />
         <QuantityRow label="本質黏度［η］" q={p.markHouwink.quantity} details={['方法：Mark–Houwink（書式 9.32）']} optional />
         <QuantityRow label="本質黏度［η］（含溶劑效應）" q={p.stockmayerFixman.quantity} details={['方法：含 B 項（書式 9.38）']} optional />
@@ -221,7 +234,7 @@ interface WettingReply {
   verdict: string | null;
   reasons: string[];
   notes: string[];
-  solid: { label: string };
+  solid: { label: string; gammaD?: Quantity; gammaP?: Quantity };
   liquid: { label: string };
 }
 
@@ -336,6 +349,7 @@ function SurfaceTable({ label, reply, error, busy, fallback }: { label: string; 
             unit: row.unit,
             status: row.status,
             method: 'Parachor 法',
+            ...(row.value !== null && row.uncertainty ? { pm: String(Number(row.uncertainty.value.toPrecision(3))) } : {}),
             ...(row.value === null ? { reason: [row.reason, ...reasons].filter((x): x is string => typeof x === 'string' && x !== '').join('；') || '算不出' } : {}),
             details,
           }}
@@ -350,7 +364,9 @@ function WettingResult({ r }: { r: WettingReply }) {
   return (
     <>
       <QuantityTable>
-        <QuantityRow label="固體表面能（γSV）" q={q.gammaSV} details={['書 Table 8.7']} />
+        <QuantityRow label="固體表面能（γSV）" q={q.gammaSV} details={[q.gammaSV.status === 'literature' ? '書 Table 8.7' : '新方法（書 Table 8.7 校準）：γSV ＝ γd ＋ γp']} />
+        <QuantityRow label="固體表面能的分散部分（γd）" q={r.solid.gammaD} />
+        <QuantityRow label="固體表面能的極性部分（γp）" q={r.solid.gammaP} />
         <QuantityRow label="液體表面張力（γLV）" q={q.gammaLV} />
         <QuantityRow label="界面張力（γ12）" q={q.gamma12} details={['方法：Owens–Wendt（書式 8.22）']} />
         <QuantityRow label="接觸角（θ）" q={q.theta} details={[q.cosTheta.value !== null ? `cosθ = ${fmt(q.cosTheta.value)}（書式 8.23）` : null]} />

@@ -84,10 +84,10 @@ def test_tm_ok_and_sources() -> None:
     assert body["quantity"]["status"] == "predicted" and body["quantity"]["unit"] == "K"
     assert body["quantity"]["value"] == pytest.approx(407.1, abs=0.1)
     assert body["warnings"] == []
-    # 未提供 crystallizable：照算並警告
+    # 任務 P8-10：未提供 crystallizable＝自動判斷（聚乙烯主鏈沒有立體構型 → 可結晶，書頁 27），照算並附判斷依據
     code, body = engine.handle_tm({"smiles": PE})
     assert code == 200 and body["quantity"]["status"] == "predicted"
-    assert any("可結晶" in w for w in body["warnings"])
+    assert body["crystallizable"]["verdict"] == "yes" and "書頁 27" in body["crystallizable"]["page"]
 
 
 def test_tm_not_applicable_when_not_crystallizable() -> None:
@@ -99,12 +99,16 @@ def test_tm_not_applicable_when_not_crystallizable() -> None:
 
 def test_tm_td_report_missing_groups() -> None:
     # –C(=O)–（al／ar 書中沒有定義）→ Tm 缺基團；Table 21.2 的 –C(=O)–O– 有兩個值卻沒說明條件 → Td 缺基團
-    code, body = engine.handle_tm({"smiles": KETONE})
-    assert code == 200 and body["quantity"]["status"] == "missing"
-    assert len(body["missing"]) > 0
+    # 任務 P8-10：書缺基團時改用新方法補（Table 6.15、21.1 校準），附預估誤差；書缺的基團仍列出
+    from moleform_core import td as _td
+    from moleform_core import tm as _tm
+
+    assert _tm.compute_tm(KETONE)["status"] == "missing" and len(_tm.compute_tm(KETONE)["missing"]) > 0
+    code, body = engine.handle_tm({"smiles": KETONE, "crystallizable": True})
+    assert code == 200 and body["quantity"]["status"] == "predicted" and body["method"] == "newMethod" and body["quantity"]["uncertainty"]
     code, body = engine.handle_td({"smiles": ALIPHATIC_ESTER})
-    assert code == 200 and body["quantity"]["status"] == "missing"
-    assert len(body["missing"]) > 0
+    assert code == 200 and body["quantity"]["status"] == "predicted" and body["method"] == "newMethod"
+    assert len(body["missing"]) > 0 and _td.compute_td(ALIPHATIC_ESTER)["status"] == "missing"
 
 
 def test_td_ok_reports_half_decomposition_note() -> None:

@@ -5,7 +5,7 @@
 export type FieldKey =
   | 'conversion' | 'cureTemp' | 'scanRange' | 'scanPoints' | 'rh' | 'solubility'
   | 'viscosityTemp' | 'andradeB' | 'andradeE' | 'andradeT' | 'andradeEta' | 'mhK' | 'mhA' | 'sfB' | 'concK' | 'concC' | 'surfaceTemp'
-  | 'amount' | 'density' | 'packingK' | 'refTg' | 'refK' | 'mn' | 'pdi' | 'copolymerFractions' | 'target';
+  | 'amount' | 'density' | 'packingK' | 'refTg' | 'refK' | 'mn' | 'pdi' | 'copolymerFractions' | 'target' | 'crystallizable';
 
 export interface FieldRule {
   label: string;
@@ -53,6 +53,7 @@ export const FIELD_RULES: Record<FieldKey, FieldRule> = {
   mn: { label: 'Mn（或由 Mw、DP 換算的 Mn）', unit: 'g/mol', defaultText: '必填（Mw、Mn、DP 擇一）', rangeText: '不小於一個重複單元的分子量、不大於 10⁷', min: 0, max: 1e7, usedIn: ['配方組成（mol%）', 'Tg 的分子量修正', '凝膠點與網路', '黏度'] },
   pdi: { label: 'PDI（Mw ÷ Mn）', unit: '', defaultText: '2', rangeText: '1 以上（Mw ≥ Mn）', min: 1, max: Number.MAX_VALUE, usedIn: ['配方組成（mol%）', '凝膠點與網路'] },
   copolymerFractions: { label: '共聚物各單元比例', unit: '%', defaultText: '必填', rangeText: '合計 100 ± 0.1 %', usedIn: ['共聚物的密度、Tg、折射率、介電常數、溶解度參數', '配方組成（mol%）'] },
+  crystallizable: { label: '可結晶', unit: '', defaultText: '自動（依書的結晶條件由結構判斷）', rangeText: '自動／是／否', usedIn: ['熔點 Tm'] },
   target: { label: '目標 Solid Content', unit: '%', defaultText: '留空＝溶劑用量手動輸入', rangeText: '大於 0、小於 100', min: 0, max: 100, exclusive: true, usedIn: ['溶劑區用量', '配方組成'] },
 };
 

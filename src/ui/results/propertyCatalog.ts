@@ -88,7 +88,7 @@ function glassyCteItem(key: string, label: string, a: PropertyRow | undefined, b
   const va = val(a);
   const vb = val(b);
   const each = [a ? `不需 Tg 的算法：${va === null ? `缺值（${a.reason ?? '—'}）` : `${fmtValue(va)} ${a.quantity.unit}`}${a.quantity.source && a.quantity.source !== '—' ? `；來源：${a.quantity.source}` : ''}` : null,
-    b ? `由 Tg 估算的算法：${vb === null ? `缺值（${b.reason ?? '—'}）` : `${fmtValue(vb)} ${b.quantity.unit}`}${b.quantity.source && b.quantity.source !== '—' ? `；來源：${b.quantity.source}` : ''}；此算法用的 Tg 是書的基團加成` : null];
+    b ? `由 Tg 估算的算法：${vb === null ? `缺值（${b.reason ?? '—'}）` : `${fmtValue(vb)} ${b.quantity.unit}`}${b.quantity.source && b.quantity.source !== '—' ? `；來源：${b.quantity.source}` : ''}；此算法用的 Tg 是成分 Tg（書的基團加成，算不出時用新方法）` : null];
   if (va !== null && vb !== null) {
     return { key, label, value: rangeText(va, vb), unit: (a as PropertyRow).quantity.unit, status: (a as PropertyRow).quantity.status, details: ['兩種算法的結果寫成範圍，不替你挑主值', ...each, ...common] };
   }
@@ -104,6 +104,8 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   const units = unitNote(c);
   // 共聚物：這些單一對象的物性只用第一種單元計算（P8-5 起照舊），說明寫明
   const firstOnly = units ? ['共聚物：此項只用第一種單元計算（各單元加權尚未提供）', units] : [];
+  // 任務 P8-10：Tm、Td、熱膨脹、模數改送各單元（依單元加成或加權），不再只用第一種單元
+  const perUnit = units ? ['共聚物：依各單元加成或加權（見方法說明）', units] : [];
   const out: Partial<Record<CategoryId, Record<string, ResultItem[]>>> = {};
   const put = (cat: CategoryId, prop: string, item: ResultItem | null) => {
     if (!item) return;
@@ -120,14 +122,15 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   }
   const tm = find(rows, 'tm');
   const tf = find(rows, 'tf');
-  if (c.polymer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tm, { details: [...firstOnly, tf && val(tf) !== null ? `小分子方法（Joback）的熔點：${fmtValue(val(tf) as number)} K（只供參考）` : null] }));
-  else put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, { details: ['方法：Joback 基團貢獻（小分子）', JOBACK_TF_ERROR] }));
+  const lit = (r: PropertyRow | undefined) => r?.quantity.status === 'literature';
+  if (c.polymer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tm, { details: [...perUnit, tf && val(tf) !== null ? `小分子方法（Joback）的熔點：${fmtValue(val(tf) as number)} K（只供參考）` : null] }));
+  else put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, lit(tf) ? { method: '文獻值（溶劑資料表）', details: ['任務 P8-10：溶劑資料表有文獻值時優先於 Joback（D72、D76）'] } : { details: ['方法：Joback 基團貢獻（小分子）', JOBACK_TF_ERROR] }));
   const tb = find(rows, 'tb');
   if (c.polymer && val(tb) === null) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, { key: 'tb', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '不適用：沸點只算小分子（含連接點 * 的重複單元不計算）' }, { details: [tb?.reason ? `原因：${tb.reason}` : null] }));
-  else put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb, { details: [...firstOnly, JOBACK_TB_ERROR] }));
-  put('thermal', 'td', rowItem(k('td'), `分解溫度（Td，失重一半）— ${n}`, find(rows, 'td'), { details: firstOnly }));
-  put('thermal', 'cte-rubbery', rowItem(k('cte-r'), `熱膨脹係數（Tg 以上）— ${n}`, find(rows, 'cte-rubbery'), { details: firstOnly }));
-  put('thermal', 'cte-glassy', glassyCteItem(k('cte-g'), `熱膨脹係數（Tg 以下）— ${n}`, find(rows, 'cte-glassy'), find(rows, 'cte-glassy-tg'), firstOnly));
+  else put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb, lit(tb) ? { method: '文獻值（溶劑資料表）', details: firstOnly } : { details: [...firstOnly, JOBACK_TB_ERROR] }));
+  put('thermal', 'td', rowItem(k('td'), `分解溫度（Td，失重一半）— ${n}`, find(rows, 'td'), { details: perUnit }));
+  put('thermal', 'cte-rubbery', rowItem(k('cte-r'), `熱膨脹係數（Tg 以上）— ${n}`, find(rows, 'cte-rubbery'), { details: perUnit }));
+  put('thermal', 'cte-glassy', glassyCteItem(k('cte-g'), `熱膨脹係數（Tg 以下）— ${n}`, find(rows, 'cte-glassy'), find(rows, 'cte-glassy-tg'), perUnit));
   put('thermal', 'fv', rowItem(k('fv'), `自由體積（Vf）— ${n}`, find(rows, 'fv'), { details: units ? ['共聚物：按莫耳分率加權各單元', units] : [] }));
 
   // ---- 密度與體積 ----
@@ -164,11 +167,11 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   // ---- 機械與吸濕 ----
   const methodRows = (rows ?? []).filter((r) => r.key.startsWith('modulus-') && !['modulus-g', 'modulus-nu', 'modulus-e'].includes(r.key));
   const methodText = methodRows.map((r) => `${r.label.replace(/^K：/, '體積模數的算法：')}＝${val(r) === null ? `缺值（${r.reason ?? '—'}）` : `${fmtValue(val(r) as number)} GPa`}`);
-  put('mechanical', 'modulus', rowItem(k('mod-k'), `體積模數（K）— ${n}`, find(rows, 'modulus'), { details: [...methodText, ...firstOnly] }));
+  put('mechanical', 'modulus', rowItem(k('mod-k'), `體積模數（K）— ${n}`, find(rows, 'modulus'), { details: [...methodText, ...perUnit] }));
   if (c.polymer) {
-    put('mechanical', 'modulus-g', rowItem(k('mod-g'), `剪切模數（G）— ${n}`, find(rows, 'modulus-g'), { details: firstOnly }));
-    put('mechanical', 'modulus-nu', rowItem(k('mod-nu'), `泊松比（ν）— ${n}`, find(rows, 'modulus-nu'), { details: firstOnly }));
-    put('mechanical', 'modulus-e', rowItem(k('mod-e'), `楊氏模數（E）— ${n}`, find(rows, 'modulus-e'), { details: firstOnly }));
+    put('mechanical', 'modulus-g', rowItem(k('mod-g'), `剪切模數（G）— ${n}`, find(rows, 'modulus-g'), { details: perUnit }));
+    put('mechanical', 'modulus-nu', rowItem(k('mod-nu'), `泊松比（ν）— ${n}`, find(rows, 'modulus-nu'), { details: perUnit }));
+    put('mechanical', 'modulus-e', rowItem(k('mod-e'), `楊氏模數（E）— ${n}`, find(rows, 'modulus-e'), { details: perUnit }));
   }
   put('mechanical', 'moisture', rowItem(k('moisture'), `吸濕量（25 °C，相對濕度 ${Number((rh * 100).toFixed(1))}%）— ${n}`, find(rows, 'moisture'), { details: ['只計算非晶區', ...firstOnly] }));
 

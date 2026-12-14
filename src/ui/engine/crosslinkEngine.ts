@@ -230,10 +230,10 @@ export interface CureTgSource {
   label: string;
   status: string;
 }
-export type CureTg0 = ({ status: 'predicted'; tgK: number; tgC: number; model: string; messages: string[] } | { status: 'missing'; reason: string; model: string; messages: string[] }) & { componentSources?: CureTgSource[] };
+export type CureTg0 = ({ status: 'predicted'; tgK: number; tgC: number; model: string; messages: string[]; uncertainty?: { value: number; basis?: string }; uncertaintyReason?: string } | { status: 'missing'; reason: string; model: string; messages: string[] }) & { componentSources?: CureTgSource[] };
 export type CureMCrl = { status: 'predicted'; value: number; unit: string } | { status: 'missing'; reason: string };
 export type CureTgInf =
-  | { status: 'predicted'; low: CureTgInfEnd; high: CureTgInfEnd; deltaLowK: number; deltaHighK: number }
+  | { status: 'predicted'; low: CureTgInfEnd; high: CureTgInfEnd; deltaLowK: number; deltaHighK: number; uncertainty?: { value: number; basis?: string }; uncertaintyReason?: string }
   | { status: 'missing'; reason: string };
 export type CurePostCure =
   | {
@@ -250,6 +250,9 @@ export interface CureTdRow {
   tdK: number | null;
   tdC: number | null;
   reason: string | null;
+  /** 任務 P8-10：book＝書的 Yd 基團加成；newMethod＝新方法 */
+  method?: string;
+  uncertainty?: { value: number } | null;
 }
 export interface CureTd {
   model: string;
@@ -257,7 +260,7 @@ export interface CureTd {
   lowest: { name: string; tdK: number; tdC: number } | null;
   notCompared: { name: string; reason: string }[];
   excluded: { name: string; reason: string }[];
-  warning: { status: 'triggered' | 'clear' | 'cannot-judge'; text: string };
+  warning: { status: 'triggered' | 'near' | 'clear' | 'cannot-judge'; text: string };
 }
 /** 7.2 反應溫度範圍（P7-4）：只顯示規則表的文獻值；status 為 range（有範圍）、photo（光觸發，無溫度）、none（無文獻範圍） */
 export interface CureTempRow {

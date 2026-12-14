@@ -92,9 +92,13 @@ def test_missing_group_is_reported_with_the_group_list() -> None:
     assert all(body["quantities"][k]["status"] == "missing" for k in ("deltaD", "deltaP", "deltaH", "delta"))
     assert "Si" in body["reasons"]["delta"] and body["bookReasons"]
     # PTFE：書只算得出 δd（–F 的 Fpi、Ehi 印「–」）→ 整組改用 SP2008；SP2008 的 CF2 δp、δhb 印 *** → 全部 missing（仍缺表）
+    # 任務 P8-10（使用者 2026-12-14 決定）：PTFE 在 Hansen 2007 Table A.2 有文獻值 → 用文獻值；
+    # 文獻表沒有的含 CF2 結構：δD 用 SP2008，δP、δH、總 δ 缺值並寫明缺 CF2 的 δp、δhb 與 –F 的 Fp、Eh
     code, body = eng.handle_hsp({"smiles": "*C(F)(F)C(F)(F)*", "volume": 40.0})
-    assert code == 200 and body["method"] == "sp2008" and "–F" in body["bookReasons"]
-    assert body["quantities"]["delta"]["status"] == "missing" and "CF2" in body["reasons"]["delta"]
+    assert code == 200 and body["method"] == "tableA.2"
+    code, body = eng.handle_hsp({"smiles": "*CC(*)C(F)(F)C(F)(F)F"})
+    assert code == 200 and body["quantities"]["deltaD"]["value"] is not None
+    assert body["quantities"]["delta"]["status"] == "missing" and "CF2" in body["reasons"]["delta"] and "–F" in body["reasons"]["delta"]
 
 
 def test_red_is_missing_when_r0_is_not_in_table_7_8() -> None:

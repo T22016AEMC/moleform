@@ -8,6 +8,7 @@ import type { Formulation } from '../../core/formulation/types';
 import { ResultList, type ResultItem } from '../results/ResultList';
 import { useReportProgress } from '../results/progress';
 import { usePublishSummary } from '../results/summary';
+import { roundToUncertainty } from '../results/vocabulary';
 import { computeCureViaEngine, cureBody, type CureData, type CureOutcome, type CureShrinkage, type CureTemperatureRanges } from '../engine/crosslinkEngine';
 import { plainText, unsupportedKind } from '../results/vocabulary';
 import {
@@ -193,25 +194,42 @@ function ShrinkageSection({ data }: { data: CureShrinkage }) {
   );
 }
 
+/** 任務 P8-10：Tg,0 與 Tg∞ 的預估誤差（由成分 Tg 傳遞）；沒有時寫原因 */
+/** 範圍「低～高」，有 ± 時兩端都只到 ± 所能支撐的位數；withPm＝把「 ± X」接在後面（摘要卡用） */
+function rangeWithPm(lo: number, hi: number, pm: number | undefined, withPm = true): string {
+  const a = pm ? roundToUncertainty(lo, pm) : null;
+  const b = pm ? roundToUncertainty(hi, pm) : null;
+  if (!a || !b) return `${round(lo, 4)}～${round(hi, 4)}`;
+  return `${a.value}～${b.value}${withPm ? ` ± ${a.pm}` : ''}`;
+}
+
+const pmOf = (x: { uncertainty?: { value: number } }) => (x.uncertainty ? { pm: String(Number(x.uncertainty.value.toPrecision(3))) } : {});
+const uncText = (x: { uncertainty?: { value: number; basis?: string }; uncertaintyReason?: string }) =>
+  x.uncertainty ? `預估誤差 ±${Number(x.uncertainty.value.toPrecision(3))} K（${x.uncertainty.basis ?? '由成分誤差傳遞'}）` : x.uncertaintyReason ?? null;
+
 function CureOutput({ data }: { data: CureData }) {
   const { tg0, mCrl, tgInf, postCure, td, notes } = data;
-  usePublishSummary('tgInf', tgInf.status === 'predicted' ? { value: `${round(tgInf.low.tgC, 4)}～${round(tgInf.high.tgC, 4)} °C`, sub: '完全固化後（書式 6.13）' } : null);
+  // 任務 P8-10：位數不超過 ± 所能支撐（± 由成分 Tg 傳遞）
+  const infText = tgInf.status === 'predicted' ? rangeWithPm(tgInf.low.tgC, tgInf.high.tgC, tgInf.uncertainty?.value) : null;
+  usePublishSummary('tgInf', infText ? { value: `${infText} °C`, sub: '完全固化後（書式 6.13）' } : null);
   const est = '估算值';
   const sources = data.tg0.componentSources ?? [];
   const sourceNote = sources.length ? `各成分採用的 Tg：${sources.map((x) => `${x.name}＝${x.label}${x.status === 'ok' ? '' : '（缺值）'}`).join('、')}` : null;
   const items: ResultItem[] = [
     tg0.status === 'predicted'
-      ? { key: 'tg0', label: '固化前 Tg', value: round(tg0.tgC, 4), unit: '°C', status: est, details: [`${round(tg0.tgK, 4)} K`, '方法：未交聯的配方以 Fox 混合各成分 Tg（與熱性質的配方 Tg 同一模型）', sourceNote, ...tg0.messages] }
+      ? { key: 'tg0', label: '固化前 Tg', value: round(tg0.tgC, 4), unit: '°C', status: est, ...pmOf(tg0), details: [`${round(tg0.tgK, 4)} K`, '方法：未交聯的配方以 Fox 混合各成分 Tg（與熱性質的配方 Tg 同一模型）', uncText(tg0), sourceNote, ...tg0.messages] }
       : { key: 'tg0', label: '固化前 Tg', value: null, status: '缺值', reason: tg0.reason, details: [sourceNote] },
   ];
   if (tgInf.status === 'predicted') {
     items.push({
       key: 'tginf',
       label: '完全固化後 Tg',
-      value: `${round(tgInf.low.tgC, 4)}～${round(tgInf.high.tgC, 4)}`,
+      value: rangeWithPm(tgInf.low.tgC, tgInf.high.tgC, tgInf.uncertainty?.value, false),
       unit: '°C',
       status: est,
+      ...pmOf(tgInf),
       details: [
+        uncText(tgInf),
         `下限 ${round(tgInf.low.tgC, 4)} °C（${round(tgInf.low.tgK, 4)} K）；${tgInf.low.source}`,
         `上限 ${round(tgInf.high.tgC, 4)} °C（${round(tgInf.high.tgK, 4)} K）；${tgInf.high.source}`,
         `書式 (6.13)；ΔTg = Tg∞ − Tg,0 = ${round(tgInf.deltaLowK, 3)} 至 ${round(tgInf.deltaHighK, 3)} K`,
@@ -259,13 +277,13 @@ function CureOutput({ data }: { data: CureData }) {
     items.push({ key: 'post', label: '固化後 Tg', value: null, status: '缺值', reason: postCure.reason });
   }
   const tdRows = [
-    ...td.components.map((c) => `${c.name}：${c.status === 'ok' && c.tdC !== null && c.tdK !== null ? `${round(c.tdC, 4)} °C（${round(c.tdK, 4)} K）` : `未比較（${c.reason ?? '—'}）`}`),
+    ...td.components.map((c) => `${c.name}：${c.status === 'ok' && c.tdC !== null && c.tdK !== null ? `${round(c.tdC, 4)} °C（${round(c.tdK, 4)} K${c.uncertainty ? `，±${round(c.uncertainty.value, 3)} K` : ''}；${c.method === 'newMethod' ? '新方法' : '書的基團加成'}）` : `未比較（${c.reason ?? '—'}）`}`),
     ...td.excluded.map((c) => `${c.name}：未比較（${c.reason}）`),
   ];
   items.push({
     key: 'tginf-td',
     label: '完全固化 Tg 與分解溫度比較',
-    value: td.warning.status === 'triggered' ? '完全固化 Tg 高於分解溫度' : td.warning.status === 'clear' ? '低於分解溫度' : null,
+    value: td.warning.status === 'triggered' ? '完全固化 Tg 高於分解溫度' : td.warning.status === 'near' ? '接近分解溫度' : td.warning.status === 'clear' ? '低於分解溫度' : null,
     status: td.warning.status === 'cannot-judge' ? '缺值' : est,
     ...(td.warning.status === 'cannot-judge' ? { reason: td.warning.text } : {}),
     details: [td.warning.text, ...tdRows, td.model, notes.td],

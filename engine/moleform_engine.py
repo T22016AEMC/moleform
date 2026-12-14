@@ -133,6 +133,10 @@ def handle_vw(request: object) -> tuple[int, dict]:
         v3, why = vdw_source.vdw_3d(smiles)
         if v3 is not None:
             quantity = {"value": v3, "unit": VW_UNIT, "source": f"{vdw_source.LABEL_3D}；書的 Table 4.2 缺基團（{vw.VW_MODEL}）", "status": "predicted"}
+            # 任務 P8-10：3D 凡德瓦體積的預估誤差＝書 Table 4.12 表列 VW 上的平均絕對誤差
+            from moleform_core import fill_p8_10 as fill
+
+            quantity = fill.with_unc(quantity, fill.unc("polymer", "vdw_3d", "rdkit"))
             return 200, {"ok": True, "quantity": quantity, **body, "vwSource": "3d", "disclaimer": vw.VW_DISCLAIMER}
         quantity = {"value": None, "unit": VW_UNIT, "source": vw.VW_MODEL, "status": "missing"}
         return 200, {"ok": True, "quantity": quantity, **body, "vwSourceReason": why, "disclaimer": vw.VW_DISCLAIMER}
@@ -216,89 +220,116 @@ def _missing_body(result: dict) -> dict:
     return {k: result[k] for k in ("polymer", "groups", "missing") if k in result}
 
 
-def handle_tm(request: object) -> tuple[int, dict]:
-    """聚合物重複單元的結晶熔點 Tm（van Krevelen Ym 基團貢獻，任務 P6B）。請求 {"smiles": "<含 * 的重複單元 SMILES>", "crystallizable": true／false／省略}。
+def _unit_spec(request: dict, smiles: str) -> dict:
+    """任務 P8-10：成分結構（共聚物送 units、fractionBasis；不以第一種單元代表）。"""
+    spec: dict = {"smiles": smiles}
+    units = request.get("units")
+    if isinstance(units, list) and units:
+        spec["units"] = units
+        if isinstance(request.get("fractionBasis"), str):
+            spec["fractionBasis"] = request["fractionBasis"]
+    return spec
 
-    Tm = 1000·ΣYmi ÷ M（式 6.20、6.21）；主鏈 –CH2– 依 Table 6.10 位置值，Table 6.9 系列的長側鏈依式 6.22–6.24。
-    crystallizable 為 false：HTTP 200，quantity.status = "missing"、value = null、notApplicable = true（不適用，不是數值）；
-    省略：照算並加警告「Tm 只在聚合物可結晶時有意義」。
-    缺基團：HTTP 200，quantity.status = "missing"，missing 列出缺的基團（原子位置與描述）。SMILES 無法解析或空白：HTTP 400。
+
+def handle_tm(request: object) -> tuple[int, dict]:
+    """聚合物重複單元的結晶熔點 Tm。請求 {"smiles", "crystallizable": true／false／省略（自動判斷）, "units"?, "fractionBasis"?}。
+
+    任務 P8-10（D77 補註）：先做可結晶判斷（fill_p8_10.crystallizable，只用書中寫明的條件並標頁碼）；判為「不能結晶」或「判斷不出」時
+    Tm 為不適用（notApplicable，結果頁不顯示）。可結晶時：書（Ym 基團加成，式 6.20、6.21）＞ 新方法（Table 6.15 校準）；共聚物依 Ym 可加成。
+    crystallizable 為 true／false：使用者在成分進階區的選擇，覆蓋自動判斷。SMILES 無法解析或空白：HTTP 400。
     """
     smiles, error = _read_smiles(request)
     if error is not None:
         return error
-    assert smiles is not None
-    crystallizable = request.get("crystallizable") if isinstance(request, dict) else None
+    assert smiles is not None and isinstance(request, dict)
+    crystallizable = request.get("crystallizable")
     if crystallizable is not None and not isinstance(crystallizable, bool):
         return 400, {"ok": False, "errors": ["crystallizable 必須是 true、false 或省略"]}
-    loaded, err = _load_core("tm", "mol_graph", "y_tables")
+    loaded, err = _load_core("tm", "mol_graph", "y_tables", "fill_p8_10", "method_resolve")
     if err is not None:
         return err
     assert loaded is not None
-    tm, mol_graph, y_tables = loaded
+    tm, mol_graph, y_tables, fill, mr = loaded
     absent = {"value": None, "unit": TM_UNIT, "source": tm.TM_MODEL, "status": "missing"}
-    try:
-        if crystallizable is False:
-            if mol_graph.mol_from_smiles(smiles) is None:
-                return 400, {"ok": False, "errors": ["RDKit 無法解析這個 SMILES"]}
-            return 200, {
-                "ok": True, "quantity": absent, "notApplicable": True,
-                "message": "不適用：聚合物不可結晶（crystallizable = false），沒有結晶熔點 Tm", "disclaimer": tm.TM_DISCLAIMER,
-            }  # fmt: skip
+    if mol_graph.mol_from_smiles(smiles) is None:
+        return 400, {"ok": False, "errors": ["RDKit 無法解析這個 SMILES"]}
+    spec = _unit_spec(request, smiles)
+    if crystallizable is False:
+        judge = fill.crystallizable(spec, False)
+        return 200, {
+            "ok": True, "quantity": absent, "notApplicable": True, "crystallizable": judge,
+            "message": "不適用：聚合物不可結晶（crystallizable = false），沒有結晶熔點 Tm", "disclaimer": tm.TM_DISCLAIMER,
+        }  # fmt: skip
+    if "*" not in smiles:
         result = tm.compute_tm(smiles)
+        if result["status"] == "invalid":
+            return 400, {"ok": False, "errors": [result["message"]]}
+        if result["status"] != "ok":
+            return 200, {"ok": True, "quantity": absent, **_missing_body(result), "disclaimer": tm.TM_DISCLAIMER}
+        return 200, {"ok": True, "quantity": {"value": result["tmK"], "unit": TM_UNIT, "source": tm.TM_MODEL, "status": "predicted"},
+                     "warnings": ["輸入沒有連接點 *：Tm 的方法針對聚合物重複單元；小分子的熔點請用 /joback（D56）"], "disclaimer": tm.TM_DISCLAIMER}
+    try:
+        q = fill.resolve_temperature("tm", spec)
+        tg = mr.resolve_tg(spec)
+        judge = fill.crystallizable(spec, crystallizable, tg.get("value"), q["value"])
+        book = tm.compute_tm(smiles) if "units" not in spec or len(spec["units"]) < 2 else None
     except (y_tables.YTableError, ValueError, OSError) as e:
-        return 500, {"ok": False, "errors": [f"Tm 資料表或 SMARTS 錯誤：{e}"]}
-    if result["status"] == "invalid":
-        return 400, {"ok": False, "errors": [result["message"]]}
-    if result["status"] == "missing":
-        return 200, {"ok": True, "quantity": absent, **_missing_body(result), "disclaimer": tm.TM_DISCLAIMER}
-    if not _json_safe(result):
-        return 400, {"ok": False, "errors": ["沒有可計算的基團（沒有重原子）"]}
+        return 500 if isinstance(e, (y_tables.YTableError, OSError)) else 400, {"ok": False, "errors": [f"Tm：{e}"]}
+    if judge["verdict"] != "yes":
+        word = "不能結晶" if judge["verdict"] == "no" else "判斷不出能否結晶"
+        return 200, {
+            "ok": True, "quantity": absent, "notApplicable": True, "crystallizable": judge,
+            "message": f"不適用：{word}（{judge['reason']}）；若材料可結晶，可在成分進階區把「可結晶」改成「是」", "disclaimer": tm.TM_DISCLAIMER,
+        }  # fmt: skip
     warnings: list[str] = []
-    if crystallizable is None:
-        warnings.append("Tm 只在聚合物可結晶時有意義（未指定 crystallizable）")
-    if not result["polymer"]:
-        warnings.append("輸入沒有連接點 *：Tm 的方法針對聚合物重複單元；小分子的熔點請用 /joback（D56）")
-    if result["containsTentative"]:
+    if book is not None and book.get("containsTentative"):
         warnings.append("含書中括號值（暫定，不確定）的基團")
-    quantity = {"value": result["tmK"], "unit": TM_UNIT, "source": tm.TM_MODEL, "status": "predicted"}
-    keys = ("polymer", "tmC", "sumYm", "sumM", "containsTentative", "groups", "sources", "sideChain", "formulaMass")
-    body = {k: result[k] for k in keys if k in result}
-    return 200, {"ok": True, "quantity": quantity, **body, "warnings": warnings, "notes": tm.TM_NOTES, "disclaimer": tm.TM_DISCLAIMER}
+    quantity = {k: q[k] for k in ("value", "unit", "source", "status", "uncertainty") if k in q}
+    body = {k: book[k] for k in ("polymer", "tmC", "sumYm", "sumM", "containsTentative", "groups", "sources", "sideChain", "formulaMass") if book and book.get("status") == "ok" and k in book}
+    return 200, {"ok": True, "quantity": quantity, "method": q["method"], "methodNote": q.get("note", ""), "crystallizable": judge, **body,
+                 "warnings": warnings, "notes": tm.TM_NOTES, "disclaimer": tm.TM_DISCLAIMER}
 
 
 def handle_td(request: object) -> tuple[int, dict]:
-    """聚合物重複單元的半分解溫度 Td,1/2（van Krevelen Yd,1/2 基團貢獻，任務 P6B）。請求 {"smiles": "<含 * 的重複單元 SMILES>"}。
+    """聚合物重複單元的半分解溫度 Td,1/2。請求 {"smiles", "units"?, "fractionBasis"?}。
 
-    Td,1/2 = 1000·ΣYd,1/2,i ÷ M（式 21.4）；輸出 K 與 °C（tdC）。這是書定義的半分解溫度，不是 5% 失重溫度（Td5），備註寫在 notes。
-    缺基團：HTTP 200，quantity.status = "missing"，missing 列出缺的基團。SMILES 無法解析或空白：HTTP 400。
+    任務 P8-10：書（Yd,1/2 基團加成，式 21.4）＞ 新方法（Table 21.1 校準）；共聚物依 Yd 可加成。這是書定義的半分解溫度，不是 5% 失重溫度（Td5）。
+    SMILES 無法解析或空白：HTTP 400。
     """
     smiles, error = _read_smiles(request)
     if error is not None:
         return error
-    assert smiles is not None
-    loaded, err = _load_core("td", "y_tables")
+    assert smiles is not None and isinstance(request, dict)
+    loaded, err = _load_core("td", "y_tables", "fill_p8_10")
     if err is not None:
         return err
     assert loaded is not None
-    td, y_tables = loaded
+    td, y_tables, fill = loaded
     try:
         result = td.compute_td(smiles)
     except (y_tables.YTableError, ValueError, OSError) as e:
         return 500, {"ok": False, "errors": [f"Td 資料表或 SMARTS 錯誤：{e}"]}
     if result["status"] == "invalid":
         return 400, {"ok": False, "errors": [result["message"]]}
-    if result["status"] == "missing":
+    spec = _unit_spec(request, smiles)
+    if "*" not in smiles:
         quantity = {"value": None, "unit": TD_UNIT, "source": td.TD_MODEL, "status": "missing"}
-        return 200, {"ok": True, "quantity": quantity, **_missing_body(result), "disclaimer": td.TD_DISCLAIMER}
+        if result["status"] == "ok":
+            quantity = {"value": result["tdK"], "unit": TD_UNIT, "source": td.TD_MODEL, "status": "predicted"}
+        return 200, {"ok": True, "quantity": quantity, "warnings": ["輸入沒有連接點 *：Td,1/2 的方法針對聚合物重複單元"], "disclaimer": td.TD_DISCLAIMER}
+    try:
+        q = fill.resolve_temperature("td", spec)
+    except ValueError as e:
+        return 400, {"ok": False, "errors": [str(e)]}
     warnings: list[str] = []
-    if not result["polymer"]:
-        warnings.append("輸入沒有連接點 *：Td,1/2 的方法針對聚合物重複單元")
-    if result["containsTentative"]:
+    if result["status"] == "ok" and result["containsTentative"]:
         warnings.append("含書中括號值（暫定，不確定）的基團")
-    quantity = {"value": result["tdK"], "unit": TD_UNIT, "source": td.TD_MODEL, "status": "predicted"}
+    quantity = {k: q[k] for k in ("value", "unit", "source", "status", "uncertainty") if k in q}
+    single_book = result["status"] == "ok" and ("units" not in spec or len(spec["units"]) < 2)
     keys = ("polymer", "tdC", "sumYd", "unitMass", "containsTentative", "groups", "sources")
-    return 200, {"ok": True, "quantity": quantity, **{k: result[k] for k in keys}, "warnings": warnings, "notes": td.TD_NOTES, "disclaimer": td.TD_DISCLAIMER}
+    body = {k: result[k] for k in keys} if single_book else ({"missing": result.get("missing", [])} if result["status"] == "missing" else {})
+    return 200, {"ok": True, "quantity": quantity, "method": q["method"], "methodNote": q.get("note", ""), **body, "warnings": warnings,
+                 "notes": td.TD_NOTES, "disclaimer": td.TD_DISCLAIMER}
 
 
 def handle_moisture(request: object) -> tuple[int, dict]:
@@ -391,12 +422,53 @@ def handle_modulus(request: object) -> tuple[int, dict]:
     moduli = {
         "bulk": result["bulkModulus"], "shear": result["shearModulus"], "poisson": result["poissonRatio"], "young": result["youngsModulus"],
     }
-    bulk = result["bulkModulus"]
+    if "*" in smiles:
+        moduli = _fill_moduli(req, smiles, moduli)
+    bulk = moduli["bulk"]
     quantity = {"value": bulk["value"], "unit": modulus.MODULUS_UNIT, "source": modulus.MODULUS_MODEL, "status": bulk["status"]}
     return 200, {
         "ok": True, "quantity": quantity, "moduli": moduli, **{k: result[k] for k in keys}, "warnings": [*result["warnings"], *([density_note] if density_note else [])],
         "notes": modulus.MODULUS_NOTES, "disclaimer": modulus.MODULUS_DISCLAIMER,
     }  # fmt: skip
+
+
+def _fill_moduli(req: dict, smiles: str, moduli: dict) -> dict:
+    """任務 P8-10：K、G 書算得出的值不變、加預估誤差（書 Table 13.5、13.6）；書缺基團的 K、G 用新方法補；ν、E 依 Table 13.2 由 K、G 算出，
+    誤差由 K、G 傳遞。共聚物（units 兩種以上）整組用 fill_p8_10.resolve_moduli（不以第一種單元代表）。"""
+    from moleform_core import fill_p8_10 as fill
+    from moleform_core import descriptor_models_p8_10 as nm
+
+    spec = _unit_spec(req, smiles)
+    copolymer = isinstance(spec.get("units"), list) and len(spec["units"]) > 1
+    try:
+        res = fill.resolve_moduli(spec)
+    except Exception:  # noqa: BLE001
+        return moduli
+    names = {"bulk": "bulk_modulus", "shear": "shear_modulus", "poisson": "poisson_ratio", "young": "young_modulus"}
+    out = dict(moduli)
+    if copolymer:
+        for k, prop in names.items():
+            out[k] = res[prop]
+        return out
+    for k in ("bulk", "shear"):
+        q = moduli[k]
+        if q.get("value") is None:
+            out[k] = {**res[names[k]], "basis": res[names[k]].get("note", "")}
+        else:
+            u = fill.unc("book", names[k], "book")
+            out[k] = fill.with_unc({**q}, u)
+    k_v, g_v = out["bulk"]["value"], out["shear"]["value"]
+    if k_v is not None and g_v is not None:
+        dk = (out["bulk"].get("uncertainty") or {}).get("value", 0.0)
+        dg = (out["shear"].get("uncertainty") or {}).get("value", 0.0)
+        nu, e = nm.poisson_young(k_v, g_v)
+        dnu, de = nm.poisson_young_errors(k_v, g_v, dk, dg)
+        basis = "由 K、G 的預估誤差一階傳遞"
+        book_both = moduli["bulk"].get("value") is not None and moduli["shear"].get("value") is not None
+        for key, val, err, unit in (("poisson", nu, dnu, ""), ("young", e, de, "GPa")):
+            base = moduli[key] if book_both else res[names[key]]
+            out[key] = {**base, "value": base["value"] if book_both else val, "uncertainty": {"value": err, "unit": unit, "n": None, "basis": basis}}
+    return out
 
 
 VM_UNIT = "cm³/mol"
@@ -497,6 +569,12 @@ def handle_cte(request: object) -> tuple[int, dict]:
     if status == "invalid":
         return 400, {"ok": False, "errors": [result["message"]]}
     names = ("rubberyAlpha", "rubberyBeta", "glassyAlpha", "glassyBeta", "glassyFromTgAlpha", "glassyFromTgBeta")
+    req = request if isinstance(request, dict) else {}
+    units = req.get("units")
+    if status == "missing" or (isinstance(units, list) and len(units) > 1 and status == "ok"):
+        filled = _cte_fill(req, smiles, cte)
+        if filled is not None:
+            return 200, {"ok": True, **filled, **({"missing": result["missing"]} if status == "missing" else {}), "disclaimer": cte.CTE_DISCLAIMER}
     if status in ("notApplicable", "missing"):
         absent = {n: {"value": None, "unit": CTE_UNIT, "source": cte.CTE_MODEL, "status": "missing"} for n in names}
         if status == "notApplicable":
@@ -536,8 +614,61 @@ def handle_cte(request: object) -> tuple[int, dict]:
         cte_src = cte.CTE_MODEL if tr["method"] == "book" else f"{cte.CTE_MODEL}；Tg 用新方法"
         quantities["glassyFromTgAlpha"] = {"value": gt["alpha"], "unit": CTE_UNIT, "source": cte_src, "status": "predicted"}
         quantities["glassyFromTgBeta"] = {"value": gt["beta"], "unit": CTE_UNIT, "source": cte_src, "status": "predicted"}
+    from moleform_core import fill_p8_10 as fill
+
+    for name, key in (("rubberyAlpha", "cte_rubbery"), ("rubberyBeta", "cte_rubbery"), ("glassyAlpha", "cte_glassy"), ("glassyBeta", "cte_glassy"),
+                      ("glassyFromTgAlpha", "cte_glassy_tg"), ("glassyFromTgBeta", "cte_glassy_tg")):
+        q = quantities[name]
+        if q.get("value") is not None:
+            quantities[name] = {**q, "uncertainty": fill.unc("book", key, "book", q["value"])}
     keys = ("polymer", "vw", "rubbery", "glassy", "glassyFromTg", "vwBondiSupplement", "vwBondiNotes", "sources")
     return 200, {"ok": True, "quantities": quantities, **{k: result[k] for k in keys}, "disclaimer": cte.CTE_DISCLAIMER}
+
+
+def _cte_fill(req: dict, smiles: str, cte) -> dict | None:
+    """任務 P8-10（卡片第 7 點）：書的熱膨脹基團表（Table 4.2 的 VW）缺基團時，改用式 4.27（成分 Tg 與 3D 凡德瓦體積）算玻璃態 α；
+    共聚物：書的 VW 每個單元都算得出時用 Σx·VW 走書的三條式子，否則 Σx·VW(3D) 只走式 4.27。Tg 用成分 Tg（書 ＞ 新方法，D74）。"""
+    from moleform_core import fill_p8_10 as fill
+    from moleform_core import method_resolve as mr
+    from moleform_core import property_methods as pm
+    from moleform_core import vw as _vw
+    from moleform_core import descriptor_models as dm
+
+    spec = _unit_spec(req, smiles)
+    parts = pm.unit_parts(spec) or [(smiles, 1.0)]
+    books = [_vw.compute_vdw_volume(s) for s, _x in parts]
+    tg = mr.resolve_tg(spec)
+    if tg.get("value") is None:
+        return None
+    absent = lambda: {"value": None, "unit": CTE_UNIT, "source": cte.CTE_MODEL, "status": "missing"}  # noqa: E731
+    q = {n: absent() for n in ("rubberyAlpha", "rubberyBeta", "glassyAlpha", "glassyBeta", "glassyFromTgAlpha", "glassyFromTgBeta")}
+    tg_how = "書的基團加成" if tg["method"] == "book" else "新方法（書的基團加成算不出；參考趨勢）"
+    if all(b["status"] == "ok" for b in books):
+        vw = sum(x * b["vw"] for (_s, x), b in zip(parts, books))
+        mass = sum(x * b["formulaMass"] for (_s, x), b in zip(parts, books))
+        vals = cte.cte_from_vw(vw, mass)
+        g = cte.glass_alpha_from_tg(vw, tg["value"])
+        src = cte.CTE_MODEL + "；共聚物：各單元 VW 依莫耳分率加成"
+        for n, v, key in (("rubberyAlpha", vals["rubbery"]["alpha"], "cte_rubbery"), ("rubberyBeta", vals["rubbery"]["beta"], "cte_rubbery"),
+                          ("glassyAlpha", vals["glassy"]["alpha"], "cte_glassy"), ("glassyBeta", vals["glassy"]["beta"], "cte_glassy"),
+                          ("glassyFromTgAlpha", g["alpha"], "cte_glassy_tg"), ("glassyFromTgBeta", g["beta"], "cte_glassy_tg")):
+            q[n] = {"value": v, "unit": CTE_UNIT, "source": src, "status": "predicted", "uncertainty": fill.unc("book", key, "book", v)}
+        return {"quantities": q, "vw": vw, "glassyFromTg": {"status": "ok", "tgK": tg["value"], "tgMethod": tg["method"], **g, "note": f"此算法用的 Tg：{tg_how}"}}
+    vw3 = 0.0
+    for s, x in parts:
+        d = pm.descriptors_for(s)
+        vw3 += x * float(d["descriptors"]["vdwVolume3d"]["value"]) * dm.A3_TO_CM3_MOL
+    g = cte.glass_alpha_from_tg(vw3, tg["value"])
+    src = cte.CTE_MODEL + "；書的 VW 基團表缺基團，VW 改用 3D 凡德瓦體積（RDKit 3D），只算式 4.27"
+    note = "；".join(x for x in (f"VW ＝ {vw3:.4g} cm³/mol（3D 凡德瓦體積{'，共聚物依莫耳分率加成' if len(parts) > 1 else ''}）", f"此算法用的 Tg：{tg_how}",
+                                  "Tg 低於 298 K：298 K 時已是橡膠態，V_g(298) 是外推值" if tg["value"] < 298 else "") if x)
+    for n, v in (("glassyFromTgAlpha", g["alpha"]), ("glassyFromTgBeta", g["beta"])):
+        q[n] = {"value": v, "unit": CTE_UNIT, "source": src, "status": "predicted", "uncertainty": fill.unc("polymer", "cte_glassy_tg_3d", "rdkit", v), "note": note}
+    reason = "書的熱膨脹基團（Table 4.2 的 VW）缺基團：式 4.17、4.18 不算；玻璃態 α 改用式 4.27（3D 凡德瓦體積與成分 Tg）"
+    for n in ("rubberyAlpha", "rubberyBeta", "glassyAlpha", "glassyBeta"):
+        q[n]["reason"] = reason
+    return {"quantities": q, "vw": vw3, "vwSource": "3D", "message": reason,
+            "glassyFromTg": {"status": "ok", "tgK": tg["value"], "tgMethod": tg["method"], **g, "note": note}}
 
 
 MASS_UNIT = "g/mol"
@@ -917,11 +1048,37 @@ def handle_joback(request: object) -> tuple[int, dict]:
     absent = {"tb": _q(None, TEMPERATURE_UNIT, jb.JOBACK_MODEL), "tf": _q(None, TEMPERATURE_UNIT, jb.JOBACK_MODEL)}
     if status == "not-applicable":
         return 200, {"ok": True, "quantities": absent, "notApplicable": True, "message": result["reason"], "disclaimer": jb.JOBACK_DISCLAIMER}
+    literature = _solvent_literature_temperatures(smiles)
     if status == "missing":
-        return 200, {"ok": True, "quantities": absent, "groups": result["groups"], "missing": result["missing"], "disclaimer": jb.JOBACK_DISCLAIMER}
+        quantities = {k: literature.get(k, v) for k, v in absent.items()}
+        return 200, {"ok": True, "quantities": quantities, "groups": result["groups"], "missing": result["missing"], "disclaimer": jb.JOBACK_DISCLAIMER,
+                     **({"literature": sorted(literature)} if literature else {})}
     quantities = {"tb": _q(result["tbK"], TEMPERATURE_UNIT, jb.JOBACK_MODEL), "tf": _q(result["tfK"], TEMPERATURE_UNIT, jb.JOBACK_MODEL)}
+    joback_values = dict(quantities)
+    quantities.update(literature)
     keys = ("tbC", "tfC", "sumTb", "sumTf", "tfUnavailable", "groups", "sources")
-    return 200, {"ok": True, "quantities": quantities, **{k: result[k] for k in keys}, "disclaimer": jb.JOBACK_DISCLAIMER}
+    return 200, {"ok": True, "quantities": quantities, **{k: result[k] for k in keys}, "disclaimer": jb.JOBACK_DISCLAIMER,
+                 **({"literature": sorted(literature), "joback": {k: joback_values[k] for k in literature}} if literature else {})}
+
+
+def _solvent_literature_temperatures(smiles: str) -> dict:
+    """任務 P8-10（D72、D76）：溶劑資料表有沸點、熔點的文獻值時優先於 Joback（°C → K）。"""
+    try:
+        from moleform_core import solvents as sv
+    except ImportError:
+        return {}
+    sid = sv.solvent_id_for_smiles(smiles)
+    s = sv.get_solvent(sid) if sid else None
+    out: dict = {}
+    if s is None:
+        return out
+    for key, prop in (("tb", "boiling_point"), ("tf", "melting_point")):
+        v = s.pick(prop)
+        if v is None or v.unit != "°C":
+            continue
+        out[key] = {"value": v.value + 273.15, "unit": TEMPERATURE_UNIT, "source": f"文獻值：溶劑資料表（{sid}）：{v.source}；{v.source_detail}",
+                    "status": "literature", "method": "literature"}
+    return out
 
 
 def handle_dielectric(request: object) -> tuple[int, dict]:
@@ -1115,7 +1272,19 @@ def handle_tg_mixing(request: object) -> tuple[int, dict]:
     if not _json_safe(result):
         return 400, {"ok": False, "errors": ["結果不是有限數字"]}
     quantity = _q(result["tgK"], TEMPERATURE_UNIT, result["model"])
-    return 200, {"ok": True, "quantity": quantity, **{k: result[k] for k in ("status", "confidence", "tgC", "components", "notCounted", "missing", "partial", "excluded", "messages", "notes", "componentSources") if k in result}}
+    extra = _fox_uncertainty(result)
+    if extra.get("uncertainty") and quantity["value"] is not None:
+        quantity["uncertainty"] = extra["uncertainty"]
+    return 200, {"ok": True, "quantity": quantity, **extra, **{k: result[k] for k in ("status", "confidence", "tgC", "components", "notCounted", "missing", "partial", "excluded", "messages", "notes", "componentSources") if k in result}}
+
+
+def _fox_uncertainty(result: dict) -> dict:
+    """任務 P8-10：Fox 混合 Tg 的預估誤差（tg_mixing.fox_uncertainty）；配方不完整時不給。"""
+    from moleform_core.tg_mixing import fox_uncertainty
+
+    if result.get("status") != "complete" or result.get("tgK") is None:
+        return {}
+    return fox_uncertainty(result.get("components", []), result["tgK"])
 
 
 def handle_tg_flory_fit(request: object) -> tuple[int, dict]:
@@ -1386,6 +1555,11 @@ def handle_crosslink_cure(request: object) -> tuple[int, dict]:
         "tgInfLow": _q(tg_inf["low"]["tgK"] if tg_inf["status"] == "predicted" else None, TEMPERATURE_UNIT, cp.K_CRL_SOURCES["low"]),
         "tgInfHigh": _q(tg_inf["high"]["tgK"] if tg_inf["status"] == "predicted" else None, TEMPERATURE_UNIT, cp.K_CRL_SOURCES["high"]),
     }
+    # 任務 P8-10：Tg,0 與 Tg∞ 的預估誤差由成分 Tg 傳遞（Tg∞ ＝ Tg,0 ＋ K/M_crl，M_crl 為直接計算，誤差同 Tg,0）
+    if tg0.get("uncertainty"):
+        for k in ("tg0", "tgInfLow", "tgInfHigh"):
+            if quantities[k]["value"] is not None:
+                quantities[k]["uncertainty"] = tg0["uncertainty"]
     return 200, {"ok": True, "supported": True, "quantities": quantities, **out}
 
 
@@ -1414,6 +1588,8 @@ def handle_mixture_density(request: object) -> tuple[int, dict]:
     if not _json_safe(result):
         return 400, {"ok": False, "errors": ["結果不是有限數字"]}
     quantities = {"density": _q(result.get("density"), DENSITY_UNIT, mx.DENSITY_MODEL)}
+    if result.get("uncertainty") and quantities["density"]["value"] is not None:
+        quantities["density"]["uncertainty"] = result["uncertainty"]
     return _mixing_envelope(result, mx.DENSITY_MODEL, mx.DENSITY_NOTE, quantities)
 
 
@@ -1437,6 +1613,8 @@ def handle_mixture_dielectric(request: object) -> tuple[int, dict]:
         "wienerLower": _q(result.get("wienerLower"), "", mx.DIELECTRIC_MODEL),
         "lichtenecker": _q(result.get("lichtenecker"), "", mx.DIELECTRIC_MODEL),
     }
+    if result.get("uncertainty") and quantities["lichtenecker"]["value"] is not None:
+        quantities["lichtenecker"]["uncertainty"] = result["uncertainty"]
     return _mixing_envelope(result, mx.DIELECTRIC_MODEL, mx.DIELECTRIC_NOTE, quantities)
 
 
@@ -1731,6 +1909,12 @@ def handle_surface_tension(request: object) -> tuple[int, dict]:
         result = par.compute_surface_tension(
             smiles or "", None if t is None else float(t), request.get("volume"), density, solvent_id,
         )  # fmt: skip
+        if isinstance(result, dict) and result.get("status") == "ok" and isinstance(smiles, str) and "*" in smiles:
+            # 任務 P8-10：Parachor（聚合物）的預估誤差＝書 Table 8.2 上的平均絕對誤差（三組最小值與最大值的中點對實測）
+            from moleform_core import fill_p8_10 as fill
+
+            u = fill.unc("book", "surface_tension_parachor", "book")
+            result["quantities"] = {k: fill.with_unc(dict(v), u) for k, v in result["quantities"].items()}
         if density_note and isinstance(result, dict):
             result["densityNote"] = density_note
             if isinstance(result.get("volume"), dict):

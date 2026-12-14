@@ -217,7 +217,8 @@ class EngineProcessTest(unittest.TestCase):
         quantities = body["quantities"]
         self.assertEqual(set(quantities), {"rubberyAlpha", "rubberyBeta", "glassyAlpha", "glassyBeta", "glassyFromTgAlpha", "glassyFromTgBeta"})
         for q in quantities.values():
-            self.assertEqual(set(q), {"value", "unit", "source", "status"})
+            # 任務 P8-10：多了預估誤差（書 Table 4.12 的平均相對誤差換成絕對值）
+            self.assertEqual(set(q), {"value", "unit", "source", "status", "uncertainty"})
             self.assertEqual((q["status"], q["unit"]), ("predicted", "K⁻¹"))
         self.assertAlmostEqual(quantities["rubberyAlpha"]["value"], 6.25e-4, places=12)
         self.assertAlmostEqual(quantities["glassyAlpha"]["value"], 2.8125e-4, places=12)
@@ -299,7 +300,9 @@ class EngineProcessTest(unittest.TestCase):
         # 任務 P8-9（D77）：Vω 表缺基團（–C≡N）時改用 3D 凡德瓦體積，不再缺值
         self.assertEqual(self.request("POST", "/free-volume", {"smiles": "*C#N"})[1]["quantity"]["status"], "predicted")
         status, body = self.request("POST", "/joback", {"smiles": "CCO"})
-        self.assertEqual((status, body["quantities"]["tb"]["unit"], body["quantities"]["tb"]["status"]), (200, "K", "predicted"))
+        # 任務 P8-10：乙醇在溶劑資料表有沸點文獻值，優先於 Joback（D72、D76）
+        self.assertEqual((status, body["quantities"]["tb"]["unit"], body["quantities"]["tb"]["status"]), (200, "K", "literature"))
+        self.assertEqual(self.request("POST", "/joback", {"smiles": "CCCCCCCO"})[1]["quantities"]["tb"]["status"], "predicted")
         self.assertTrue(self.request("POST", "/joback", {"smiles": PS})[1]["notApplicable"])
         status, body = self.request("POST", "/dielectric", {"smiles": PS})
         self.assertEqual((status, body["quantities"]["epsilon"]["status"], body["quantities"]["alpha"]["status"]), (200, "predicted", "predicted"))

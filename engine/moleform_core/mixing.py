@@ -99,14 +99,21 @@ def _density_of(c: Mapping[str, Any], label: str) -> tuple[float | None, str | N
 def _epsilon_of(c: Mapping[str, Any], label: str) -> tuple[float | None, str | None]:
     """成分介電常數（任務 P8-8，D08 補註 2）：呼叫端傳入的 epsilon ＞ 書（式 11.8，同一結構不同寫法結果相同）＞
     小分子文獻值 ＞ 新方法；共聚物（units）見 `dielectric_resolve.resolve_epsilon`。回傳 (值, 缺值原因)。"""
+    v, why, _u = _epsilon_full(c, label)
+    return v, why
+
+
+def _epsilon_full(c: Mapping[str, Any], label: str) -> tuple[float | None, str | None, float | None]:
+    """(值, 缺值原因, 預估誤差)；呼叫端給的 ε 與文獻值的誤差視為 0（任務 P8-10）。"""
     if c.get("epsilon") is not None:
-        return _positive(c["epsilon"], f"{label}的 epsilon"), None
+        return _positive(c["epsilon"], f"{label}的 epsilon"), None, 0.0
     from .method_resolve import resolve_epsilon
 
     r = resolve_epsilon(c)
     if r["value"] is None:
-        return None, r.get("reason") or "算不出介電常數"
-    return r["value"], None
+        return None, r.get("reason") or "算不出介電常數", None
+    u = r.get("uncertainty")
+    return r["value"], None, (0.0 if r.get("method") == "literature" else (u or {}).get("value"))
 
 
 # ---------- 混合密度 ----------
@@ -145,6 +152,7 @@ def compute_mixture_density(items: object) -> dict[str, Any]:
                 row["units"] = full["units"]
         if full.get("notes"):
             row["densityNotes"] = full["notes"]
+        row["densityUncertainty"], row["densityUncertaintyWhy"] = _density_uncertainty(c, full)
         rows.append(row)
         if rho is None:
             entry: dict[str, Any] = {"index": i, "name": name, "field": "density", "reason": why}
@@ -165,7 +173,36 @@ def compute_mixture_density(items: object) -> dict[str, Any]:
     inv = 0.0
     for r in rows:
         inv = inv + r["w"] / r["density"]
-    return {"status": "predicted", "density": 1 / inv, "components": rows, "missing": [], "model": DENSITY_MODEL, "note": DENSITY_NOTE}
+    rho = 1 / inv
+    out = {"status": "predicted", "density": rho, "components": rows, "missing": [], "model": DENSITY_MODEL, "note": DENSITY_NOTE}
+    lacking = [f"{r['name']}（{r['densityUncertaintyWhy']}）" for r in rows if r["densityUncertainty"] is None]
+    if lacking:
+        out["uncertaintyReason"] = "成分密度沒有預估誤差：" + "、".join(lacking) + "；混合值不附 ±"
+    else:
+        # 1/ρ ＝ Σ w_i/ρ_i → δρ ＝ ρ²·√Σ(w_i·δρ_i/ρ_i²)²（各成分誤差視為獨立；質量分率為換算值，視為無誤差）
+        err = rho * rho * math.sqrt(sum((r["w"] * r["densityUncertainty"] / r["density"] ** 2) ** 2 for r in rows))
+        out["uncertainty"] = {"value": err, "unit": "g/cm³", "n": None, "basis": "由成分誤差傳遞"}
+    return out
+
+
+def _density_uncertainty(c: Mapping[str, Any], full: Mapping[str, Any]) -> tuple[float | None, str | None]:
+    """成分密度的預估誤差（任務 P8-10）：文獻值、使用者輸入、呼叫端提供＝0（不是模型值）；新方法＝檢驗組誤差（小分子或聚合物）；
+    書 Va＝書的方法檢驗誤差；堆積係數 k 與類別預設沒有檢驗值 → None。"""
+    from . import property_methods as pm
+
+    src = full.get("source")
+    if src in ("given", "user", "literature"):
+        return 0.0, None
+    if src == "newMethod":
+        smiles = c.get("smiles") or ""
+        units = c.get("units")
+        small = "*" not in smiles and not (isinstance(units, Sequence) and len(units) > 0)
+        u = pm.uncertainty("small" if small else "polymer", "density", "rdkit")
+        return (None, "新方法沒有檢驗誤差") if u is None else (u["value"], None)
+    if src == "predicted":
+        u = pm.uncertainty("book", "density", "book")
+        return (None, "書 Va 沒有檢驗誤差") if u is None else (u["value"], None)
+    return None, {"userK": "堆積係數 k（使用者輸入）沒有檢驗誤差", "tableK": "k 表沒有檢驗誤差", "class": "類別預設沒有檢驗誤差"}.get(str(src), "沒有預估誤差")
 
 
 # ---------- 混合介電常數 ----------
@@ -186,8 +223,8 @@ def compute_mixture_dielectric(items: object, basis: str = "volume") -> dict[str
     _check_sum(fracs, "體積分率" if basis == "volume" else "質量分率")
     for i, c in enumerate(comps):
         name = _name(c, i)
-        eps, why = _epsilon_of(c, name)
-        row: dict[str, Any] = {"name": name, "epsilon": eps}
+        eps, why, eps_u = _epsilon_full(c, name)
+        row: dict[str, Any] = {"name": name, "epsilon": eps, "epsilonUncertainty": eps_u}
         if basis == "volume":
             row["phi"] = fracs[i]
         else:
@@ -224,11 +261,20 @@ def compute_mixture_dielectric(items: object, basis: str = "volume") -> dict[str
         upper = upper + r["phi"] * r["epsilon"]
         inv_lower = inv_lower + r["phi"] / r["epsilon"]
         log_mix = log_mix + r["phi"] * math.log(r["epsilon"])
+    lich = math.exp(log_mix)
+    extra: dict[str, Any] = {}
+    if all(r.get("epsilonUncertainty") is not None for r in rows):
+        # ln ε ＝ Σ φ_i ln ε_i → δε ＝ ε·√Σ(φ_i·δε_i/ε_i)²（各成分誤差視為獨立；體積分率視為無誤差）
+        extra["uncertainty"] = {"value": lich * math.sqrt(sum((r["phi"] * r["epsilonUncertainty"] / r["epsilon"]) ** 2 for r in rows)), "unit": "", "n": None,
+                                "basis": "由成分誤差傳遞"}
+    else:
+        extra["uncertaintyReason"] = "有成分的介電常數沒有預估誤差；混合值不附 ±"
     return {
+        **extra,
         "status": "predicted",
         "wienerUpper": upper,
         "wienerLower": 1 / inv_lower,
-        "lichtenecker": math.exp(log_mix),
+        "lichtenecker": lich,
         "components": rows,
         "missing": [],
         "model": DIELECTRIC_MODEL,

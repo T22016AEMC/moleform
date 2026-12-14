@@ -64,7 +64,14 @@ export interface Component<Category extends string = string> {
    * 舊檔沒有這個欄位，視為簡易；簡易不寫入（存檔與舊檔一致）。
    */
   tgChoice?: TgChoice;
+  /**
+   * 可結晶（任務 P8-10，D77 補註）：沒有＝自動（依書的結晶條件由結構判斷）；'yes'／'no' 由使用者指定，覆蓋自動判斷。用在：熔點 Tm。
+   * 舊檔沒有這個欄位，視為自動；自動不寫入。
+   */
+  crystallizable?: Crystallizable;
 }
+
+export type Crystallizable = 'yes' | 'no';
 
 export type TgChoice = 'simple' | 'relative';
 

@@ -49,10 +49,10 @@ def test_example_13_2_pc_all_moduli() -> None:
 def test_missing_groups_reported() -> None:
     code, body = engine.handle_modulus({"smiles": CHAIN_WITH_BORON, "density": 1.0})
     assert code == 200
-    assert body["quantity"]["status"] == "missing" and body["quantity"]["value"] is None
+    # 任務 P8-10：書的方法缺基團仍逐方法列出；K 改用新方法補（Table 13.6 校準）
     rao = body["methods"][0]
     assert rao["status"] == "missing" and len(rao["missing"]) > 0
-    assert body["moduli"]["bulk"]["reason"]
+    assert body["moduli"]["bulk"]["method"] == "newMethod" and body["moduli"]["bulk"]["value"] is not None
 
 
 def test_missing_uh_keeps_k_but_not_g_and_e() -> None:
@@ -60,9 +60,9 @@ def test_missing_uh_keeps_k_but_not_g_and_e() -> None:
     assert code == 200
     m = body["moduli"]
     assert m["bulk"]["status"] == "predicted" and m["bulk"]["value"] is not None
-    for key in ("shear", "poisson", "young"):
-        assert m[key]["status"] == "missing" and m[key]["value"] is None
-    assert "U_H" in m["shear"]["reason"]
+    # 任務 P8-10：書的 K 不變；書缺 U_H 的 G 改用新方法補（Table 13.5 校準），ν、E 由 K、G 依 Table 13.2 算出
+    assert m["shear"]["method"] == "newMethod" and m["shear"]["value"] is not None
+    assert m["poisson"]["value"] is not None and m["young"]["value"] is not None
 
 
 def test_bad_inputs_rejected() -> None:

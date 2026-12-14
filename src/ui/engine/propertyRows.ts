@@ -198,10 +198,13 @@ function p6bRows(replies: UnitReplies, polymer: boolean): PropertyRow[] {
   const rows: PropertyRow[] = [];
 
   const tm = of('/tm');
-  rows.push(withNotes(rowFrom('tm', 'Tm（結晶熔點，Ym）', tm.quantity, 'K', get('/tm'), () => bodyReason(tm)), [...strings(tm.warnings), typeof tm.notes === 'string' ? tm.notes : '']));
+  // 任務 P8-10：可結晶判斷與方法（書 ＞ 新方法）寫進說明；判為不能結晶或判斷不出時引擎回「不適用」（結果頁不顯示）
+  const cr = isObj(tm.crystallizable) ? tm.crystallizable : null;
+  const crText = cr && typeof cr.reason === 'string' ? `可結晶判斷：${cr.reason}` : '';
+  rows.push(withNotes(rowFrom('tm', 'Tm（結晶熔點，Ym）', tm.quantity, 'K', get('/tm'), () => bodyReason(tm)), [methodText(tm.method), typeof tm.methodNote === 'string' ? tm.methodNote : '', crText, ...strings(tm.warnings), typeof tm.notes === 'string' ? tm.notes : '']));
 
   const td = of('/td');
-  rows.push(withNotes(rowFrom('td', 'Td,1/2（半分解溫度，Yd,1/2）', td.quantity, 'K', get('/td'), () => bodyReason(td)), [...strings(td.warnings), typeof td.notes === 'string' ? td.notes : '']));
+  rows.push(withNotes(rowFrom('td', 'Td,1/2（半分解溫度，Yd,1/2）', td.quantity, 'K', get('/td'), () => bodyReason(td)), [methodText(td.method), typeof td.methodNote === 'string' ? td.methodNote : '', ...strings(td.warnings), typeof td.notes === 'string' ? td.notes : '']));
 
   const mo = of('/moisture');
   const rh = typeof mo.rh === 'number' ? mo.rh : undefined;
@@ -231,10 +234,12 @@ function modulusRows(reply: EngineReply | undefined): PropertyRow[] {
   const rows: PropertyRow[] = [];
   const bulk = isObj(moduli.bulk) ? moduli.bulk : {};
   const basis = typeof bulk.basis === 'string' ? bulk.basis : '';
-  rows.push(withNotes(rowFrom('modulus', '體積模數 K', moduli.bulk, 'GPa', reply, () => reasonOf(moduli.bulk) ?? bodyReason(mod)), [basis, ...warnings, notes]));
-  rows.push(rowFrom('modulus-g', '剪切模數 G（Hartmann，U_H 書中暫定）', moduli.shear, 'GPa', reply, () => reasonOf(moduli.shear) ?? bodyReason(mod)));
-  rows.push(rowFrom('modulus-nu', '泊松比 ν（Table 13.2）', moduli.poisson, '', reply, () => reasonOf(moduli.poisson) ?? bodyReason(mod)));
-  rows.push(rowFrom('modulus-e', '楊氏模數 E（Table 13.2）', moduli.young, 'GPa', reply, () => reasonOf(moduli.young) ?? bodyReason(mod)));
+  const bulkNote = isObj(moduli.bulk) && moduli.bulk.value !== null ? [methodText(moduli.bulk.method), typeof moduli.bulk.note === 'string' && moduli.bulk.note !== basis ? moduli.bulk.note : ''] : [];
+  rows.push(withNotes(rowFrom('modulus', '體積模數 K', moduli.bulk, 'GPa', reply, () => reasonOf(moduli.bulk) ?? bodyReason(mod)), [basis, ...bulkNote, ...warnings, notes]));
+  const noteOf = (q: unknown): string[] => (isObj(q) && q.value !== null ? [methodText(q.method), typeof q.note === 'string' ? q.note : ''] : []);
+  rows.push(withNotes(rowFrom('modulus-g', '剪切模數 G（Hartmann，U_H 書中暫定）', moduli.shear, 'GPa', reply, () => reasonOf(moduli.shear) ?? bodyReason(mod)), noteOf(moduli.shear)));
+  rows.push(withNotes(rowFrom('modulus-nu', '泊松比 ν（Table 13.2）', moduli.poisson, '', reply, () => reasonOf(moduli.poisson) ?? bodyReason(mod)), noteOf(moduli.poisson)));
+  rows.push(withNotes(rowFrom('modulus-e', '楊氏模數 E（Table 13.2）', moduli.young, 'GPa', reply, () => reasonOf(moduli.young) ?? bodyReason(mod)), noteOf(moduli.young)));
   const methods = Array.isArray(mod.methods) ? mod.methods.filter(isObj) : [];
   for (const m of methods) {
     const id = typeof m.id === 'string' ? m.id : 'method';

@@ -10,7 +10,7 @@
   原式由 DiBenedetto（J. Polym. Sci. B 25 (1987) 1949）的對應態理論經 Nielsen 引用而來，本機也有該論文，但式 (4) 的形式取自 Pascault & Williams。
 - 完全固化最低溫度：T ≥ Tg∞ 才可能 100% 轉化（由式 (4) 與玻璃化推論，不是文獻原句）；指定硬化溫度 T 的最大轉化率：解 Tg(x) = T（玻璃化限制），
   令 r = (T − Tg0)/(Tg∞ − Tg0)，x_max = r / (λ + (1 − λ)·r)；T ≥ Tg∞ 時為 1，T ≤ Tg0 時為 0。
-- Td 警示（7.7，S04）：Tg∞（上限）高於配方 Solid 區成分中最低的 Td,1/2 時警示（`td.compute_td`，式 21.4）。
+- Td 警示（7.7，S04）：Tg∞（上限）高於配方 Solid 區成分中最低的 Td,1/2 時警示（成分 Td：`fill_p8_10.resolve_temperature`，書式 21.4 ＞ 新方法；任務 P8-10）。
 
 輸入沿用 I05 之後的做法（交聯頁走引擎）：呼叫端傳第 0 層結果、Solid 區成分與質量百分比；第 1 層不支援的體系回報同一個原因，不硬算。
 """
@@ -23,7 +23,6 @@ from .copolymer import analyze_polymer_units
 from .crosslink import load_reaction_rules
 from .cure_shrinkage import SHRINKAGE_NOTE, TEMP_NOTE, compute_shrinkage, compute_temperature_ranges
 from .layer1 import compute_layer1, prepare_layer1
-from .td import compute_td
 from .tg import compute_tg
 from .tg_mixing import CATALYST_CATEGORY, UNIFIED_NOTE, compute_formulation_tg, fox_mix
 
@@ -139,7 +138,9 @@ def copolymer_component_tg(c: Mapping[str, Any]) -> dict[str, Any]:
         items.append({"w": u["molFraction"] * u["mUnit"], "tgK": tg["tgK"]})
     if len(bad) > 0:
         return {"status": "missing", "reason": f"共聚物 Tg 缺值：{'；'.join(bad)}"}
-    return {"status": "ok", "tgK": fox_mix(items)}
+    from . import property_methods as pm
+
+    return {"status": "ok", "tgK": fox_mix(items), "uncertainty": pm.uncertainty("book", "tg", "book")}
 
 
 def _new_copolymer_tg(c: Mapping[str, Any], reason: str) -> dict[str, Any] | None:
@@ -163,14 +164,15 @@ def _mix_with_copolymers(solid: Sequence[Mapping[str, Any]], mix: Mapping[str, A
         if comp["id"] in cop_ids and comp["status"] == "missing":
             r = copolymer_component_tg(by_id[comp["id"]])
             if r["status"] == "ok":
-                comp = {**comp, "status": "ok", "tgK": r["tgK"], "missingReason": None, "flags": [*comp["flags"], "共聚物（各單元 Tg∞ 的 Fox 混合）"]}
+                comp = {**comp, "status": "ok", "tgK": r["tgK"], "missingReason": None, "flags": [*comp["flags"], "共聚物（各單元 Tg∞ 的 Fox 混合）"],
+                        **({"tgUncertainty": r["uncertainty"]} if r.get("uncertainty") else {})}
                 notes.append(f"共聚物成分 {comp['name']} 的 Tg：{COPOLYMER_TG_MODEL}")
             else:
                 # 任務 P8-8（D74 補註，目標不能缺值）：單元缺基團時改用新方法（各單元加權）補，標參考趨勢
                 nq = _new_copolymer_tg(by_id[comp["id"]], r["reason"])
                 if nq is not None:
                     comp = {**comp, "status": "ok", "tgK": nq["value"], "missingReason": None, "tgSource": "newMethod",
-                            "flags": [*comp["flags"], "參考趨勢", "新方法補（書的基團加成算不出）"]}
+                            "flags": [*comp["flags"], "參考趨勢", "新方法補（書的基團加成算不出）"], **({"tgUncertainty": nq["uncertainty"]} if nq.get("uncertainty") else {})}
                     notes.append(f"共聚物成分 {comp['name']} 的 Tg：{nq['source']}；{nq['note']}")
                 else:
                     comp = {**comp, "missingReason": r["reason"]}
@@ -229,7 +231,9 @@ def compute_tg0(solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float |
             if m.get("kind") == "polymer"
         ]
     if mix["status"] == "complete":
-        return {"status": "predicted", "tgK": mix["tgK"], "tgC": mix["tgC"], **base}
+        from .tg_mixing import fox_uncertainty
+
+        return {"status": "predicted", "tgK": mix["tgK"], "tgC": mix["tgC"], **base, **fox_uncertainty(mix["components"], mix["tgK"])}
     if mix["status"] == "incomplete":
         reason = f"配方有成分缺 Tg：{'、'.join(mix['missing'])}（詳見訊息），未交聯 Tg 不完整"
     elif mix["status"] == "unavailable":
@@ -263,6 +267,7 @@ def compute_tg_inf(tg0: Mapping[str, Any], m_crl: Mapping[str, Any]) -> dict[str
         "high": {"tgK": high, "tgC": high - 273.15, "kCrl": K_CRL_BOOK_FIT, "source": K_CRL_SOURCES["high"]},
         "deltaLowK": low - tg0["tgK"],
         "deltaHighK": high - tg0["tgK"],
+        **({"uncertainty": tg0["uncertainty"]} if tg0.get("uncertainty") else {"uncertaintyReason": tg0.get("uncertaintyReason")} if tg0.get("uncertaintyReason") else {}),
     }
 
 
@@ -292,8 +297,14 @@ def compute_post_cure(tg0: Mapping[str, Any], tg_inf: Mapping[str, Any], convers
     return out
 
 
+NEAR_TEXT = "接近分解溫度"
+
+
 def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[str, Any]) -> dict[str, Any]:
-    """7.7：Tg∞（上限）高於最低的成分 Td,1/2 時警示。成分缺 Td 不比較，列出。"""
+    """7.7：Tg∞（上限）高於最低的成分 Td,1/2 時警示。任務 P8-10：成分 Td 用 fill_p8_10.resolve_temperature（書 ＞ 新方法；共聚物依 Yd 可加成）；
+    Tg∞（上限）落在 Td − ΔTd 以內（ΔTd ＝ 該 Td 的預估誤差，新方法為 ±55 K）時寫「接近分解溫度」（使用者 2026-12-14 決定）。"""
+    from . import fill_p8_10 as fill
+
     rows: list[dict[str, Any]] = []
     excluded: list[dict[str, str]] = []
     for c in solid:
@@ -309,39 +320,45 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
             row["status"] = "not-applicable"
             row["reason"] = "小分子：Td,1/2 方法針對聚合物重複單元，不計算"
             continue
-        units = (c.get("polymer") or {}).get("units")
-        if units and len(units) > 1:
-            row["reason"] = "共聚物成分：不處理共聚比例，沒有 Td,1/2"
-            continue
+        spec: dict[str, Any] = {"smiles": c["canonicalSmiles"]}
+        poly = c.get("polymer") or {}
+        if isinstance(poly.get("units"), list) and len(poly["units"]) > 1:
+            spec["units"] = poly["units"]
+            if poly.get("fractionBasis"):
+                spec["fractionBasis"] = poly["fractionBasis"]
         try:
-            r = compute_td(c["canonicalSmiles"])
+            q = fill.resolve_temperature("td", spec)
         except ValueError as e:
             row["reason"] = str(e)
             continue
-        if r["status"] == "ok":
-            row.update(status="ok", tdK=r["tdK"], tdC=r["tdC"], reason=None)
-        elif r["status"] == "missing":
-            row["reason"] = "缺基團，算不出 Td,1/2"
-        else:
-            row["reason"] = r.get("message") or "結構無法計算 Td,1/2"
+        row.update(status="ok", tdK=q["value"], tdC=q["value"] - 273.15, reason=None, method=q["method"],
+                   uncertainty=q.get("uncertainty"), note=q.get("note", ""))
     ok = [r for r in rows if r["status"] == "ok"]
     lowest = min(ok, key=lambda r: r["tdK"]) if ok else None
     not_compared = [{"name": r["name"], "reason": r["reason"]} for r in rows if r["status"] != "ok"]
     out: dict[str, Any] = {
         "model": TD_MODEL_NOTE,
         "components": rows,
-        "lowest": None if lowest is None else {"name": lowest["name"], "tdK": lowest["tdK"], "tdC": lowest["tdC"]},
+        "lowest": None if lowest is None else {"name": lowest["name"], "tdK": lowest["tdK"], "tdC": lowest["tdC"], "method": lowest.get("method"),
+                                                "uncertainty": lowest.get("uncertainty")},
         "notCompared": not_compared,
         "excluded": excluded,
     }
     if tg_inf["status"] != "predicted":
         out["warning"] = {"status": "cannot-judge", "text": f"無法判斷：Tg∞ 缺值（{tg_inf['reason']}）"}
-    elif lowest is None:
+        return out
+    if lowest is None:
         out["warning"] = {"status": "cannot-judge", "text": "無法判斷：沒有可比較的成分 Td,1/2"}
-    elif tg_inf["high"]["tgK"] > lowest["tdK"]:
-        out["warning"] = {"status": "triggered", "text": WARNING_TEXT, "tgInfHighK": tg_inf["high"]["tgK"], "lowestName": lowest["name"], "lowestTdK": lowest["tdK"]}
+        return out
+    high = tg_inf["high"]["tgK"]
+    margin = (lowest.get("uncertainty") or {}).get("value") or 0.0
+    common = {"tgInfHighK": high, "lowestName": lowest["name"], "lowestTdK": lowest["tdK"], "marginK": margin}
+    if high > lowest["tdK"]:
+        out["warning"] = {"status": "triggered", "text": WARNING_TEXT, **common}
+    elif margin > 0 and high >= lowest["tdK"] - margin:
+        out["warning"] = {"status": "near", "text": f"{NEAR_TEXT}：估算 Tg∞（上限）落在最低成分 Td,1/2 減其預估誤差（{margin:.0f} K）以內", **common}
     else:
-        out["warning"] = {"status": "clear", "text": "估算 Tg∞（上限）未高於已比較成分的最低 Td,1/2", "tgInfHighK": tg_inf["high"]["tgK"], "lowestName": lowest["name"], "lowestTdK": lowest["tdK"]}
+        out["warning"] = {"status": "clear", "text": "估算 Tg∞（上限）未高於已比較成分的最低 Td,1/2", **common}
     return out
 
 

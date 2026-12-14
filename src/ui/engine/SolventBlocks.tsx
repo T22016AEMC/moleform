@@ -160,7 +160,7 @@ interface SolubilityReply {
   bookCenter: { ra: Quantity; red: Quantity };
   bookDistance: Quantity;
   tableMatch: { name: string; deltaD: number; deltaP: number; deltaH: number } | null;
-  judgement: { overall: string; parts: { basis: string; text: string }[]; note: string };
+  judgement: { overall: string; parts: { basis: string; text: string }[]; note: string; rule?: string };
   reasons: Record<string, string>;
   notes: string[];
   temperatureK: number;
@@ -174,6 +174,7 @@ const HSP_NAME = { deltaD: '分散 δD', deltaP: '極性 δP', deltaH: '氫鍵 �
 export function hspMethodText(method: string | undefined): string {
   if (method === 'sp2008') return '方法：Stefanis–Panayiotou（2008）基團貢獻（書的方法算不出或只算出部分分量）';
   if (method === 'table7.8') return '方法：書 Table 7.8 的聚合物 HSP（文獻值）';
+  if (method === 'tableA.2') return '方法：Hansen 2007 Table A.2 的聚合物 HSP（文獻值）';
   if (method === 'literature') return '方法：文獻值';
   return '方法：基團貢獻（Hoftyzer–Van Krevelen）';
 }
@@ -264,8 +265,17 @@ function qItem(key: string, label: string, q: Quantity, reason?: string): Result
   return quantityItem(key, label, q, reason && q.value === null ? { reason } : {}) as ResultItem;
 }
 
+/** 摘要卡的溶解性（任務 P8-10）：第一行「可溶（RED 0.78）」，R0 為預設值時附註；第二行「聚合物 ／ 溶劑」 */
+export function solubilitySummary(r: Pick<SolubilityReply, 'judgement' | 'red' | 'r0Default' | 'solvent'>, polymerName: string): { value: string; sub: string } {
+  const solvent = r.solvent.components.length > 1 ? '混合溶劑' : r.solvent.components[0]?.label ?? '溶劑';
+  const base = r.judgement.overall.replace('（R0 為預設值）', '');
+  const value = r.red.value !== null ? `${base}（RED ${r.red.value.toFixed(2)}${r.r0Default ? '；R0 為預設值' : ''}）` : r.judgement.overall;
+  return { value, sub: `${polymerName} ／ ${solvent}` };
+}
+
 function SolubilityResult({ r, polymerName }: { r: SolubilityReply; polymerName: string }) {
-  usePublishSummary('solubility', { value: r.judgement.overall, sub: r.red.value !== null ? `RED ${fmt(r.red.value, 3)}（${polymerName}）` : polymerName });
+  // 任務 P8-10：只看 RED；第一行結論（RED 數字），第二行聚合物與溶劑名稱
+  usePublishSummary('solubility', solubilitySummary(r, polymerName));
   const poly = polymerSet(r.polymer.quantities);
   const sol: HspSet | null = r.solvent.hsp ?? null;
   const polyReasons = Array.from(new Set(Object.values(r.polymer.reasons)));
@@ -298,7 +308,7 @@ function SolubilityResult({ r, polymerName }: { r: SolubilityReply; polymerName:
             status: r.polymer.quantities[k].status,
             ...(poly[k] === null && polyMissing !== '' ? { reason: polyMissing } : {}),
             ...(r.polymer.quantities[k].uncertainty ? { pm: String(Number((r.polymer.quantities[k].uncertainty as { value: number }).value.toPrecision(3))) } : {}),
-            method: r.polymer.method === 'sp2008' ? (/折射率/.test(r.polymer.quantities[k].source) && (k === 'deltaD' || k === 'delta') ? 'SP2008（δD 由折射率換算）' : 'SP2008 基團貢獻') : r.polymer.method === 'table7.8' ? '書的聚合物表（文獻值）' : r.polymer.method === 'literature' ? '文獻值' : '書：HSP 基團貢獻',
+            method: r.polymer.method === 'sp2008' ? (/折射率/.test(r.polymer.quantities[k].source) && (k === 'deltaD' || k === 'delta') ? 'SP2008（δD 由折射率換算）' : 'SP2008 基團貢獻') : r.polymer.method === 'table7.8' ? '書的聚合物表（文獻值）' : r.polymer.method === 'tableA.2' ? 'Hansen 2007 聚合物表（文獻值）' : r.polymer.method === 'literature' ? '文獻值' : '書：HSP 基團貢獻',
             details: [
               r.polymer.quantities[k].source ? `來源：${r.polymer.quantities[k].source}` : null,
               hspMethodText(r.polymer.method),
@@ -330,12 +340,12 @@ function SolubilityResult({ r, polymerName }: { r: SolubilityReply; polymerName:
           qItem('ra', '溶解度參數距離（Ra）', r.ra, r.reasons.ra),
           { ...qItem('r0', '溶解球半徑（R0）', r.r0, r.reasons.r0), ...(r.r0Default ? { status: '預設值' } : {}) },
           { ...qItem('red', '相對距離（RED）', r.red, r.reasons.red), details: ['RED = Ra ÷ R0；小於 1 可溶、大於 1 不易溶', r.red.source ? `來源：${r.red.source}` : null] },
-          qItem('chi', `相互作用參數（χ，${fmt(r.temperatureK - 273.15, 4)} °C）`, r.chi, r.reasons.chi),
+          { ...qItem('chi', `相互作用參數（χ，${fmt(r.temperatureK - 273.15, 4)} °C；參考）`, r.chi, r.reasons.chi), method: '參考，不參與判斷' },
         ]}
       />
       <div className="structure-notice" role="status">
         <p>
-          <strong>判斷：{r.judgement.overall}</strong>（相對距離 RED 小於 1 可溶、大於 1 不易溶）
+          <strong>判斷：{r.judgement.overall}</strong>（{plainText(r.judgement.rule ?? '只看相對距離 RED：小於 1 可溶，1 以上不易溶解')}）
         </p>
         <ul>
           {r.judgement.parts.map((p) => (

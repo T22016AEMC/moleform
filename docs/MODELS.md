@@ -288,3 +288,22 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 | 預估誤差的顯示 | 結果列的「±」＝ 檢驗組平均絕對誤差；書的 Tg 21.0 K（6 筆）、密度 0.013、介電常數 0.11（4 筆）取自 P8-8 報告附錄 A；Joback Tb 12.9 K、Tf 22.6 K 取自 Joback & Reid 1987 Table VI（頁 240）；沒有檢驗值的估算列不顯示「±」 | — | descriptor_test_errors.csv | D77（3） |
 
 驗證：`engine/tests/test_p8_9_sp2008.py`（論文兩個算例、每個基團的正例與反例、式 27、三單元減兩單元、只缺 δD、使用順序、xtb 路徑三種情況）；`tests/workbench/p8_9FieldRules.test.ts`（欄位範圍、要算哪些的相依與舊檔、結果列精簡）。
+
+## 補缺值與預估誤差（任務 P8-10；DECISIONS D77 補註；`engine/moleform_core/fill_p8_10.py`、`descriptor_models_p8_10.py`、`engine/scripts/p8_10_calibration.py`）
+
+| 項目 | 規則 | 可信度 | 資料 | 來源 |
+|---|---|---|---|---|
+| 含氟聚合物 HSP | 書 Table 7.8 ＞ Hansen 2007 Table A.2（文獻值）＞ 書 HvK ＞ SP2008；文獻表沒有且 δP、δH 算不出時只給 δD（SP2008），其餘列入仍缺 | 文獻值／理論估算 | hsp_polymers_hansen_a2.csv（18 列，看圖謄錄，pending；有單一重複單元的 4 列有 SMILES） | Hansen 2007 書頁 496–504 |
+| 新方法：γd、γp | γd ＝ b0 ＋ b1·α′/V_W ＋ b2·芳香比例；γp ＝ b0 ＋ b1·μ²/V_W ＋ b2·100·氫鍵供體/V_W ＋ b3·TPSA/SASA（負值取 0）；γ ＝ γd ＋ γp | 參考趨勢 | descriptor_calibration_p8_10.csv | 書 Table 8.7（26 列；校準 20、檢驗 6） |
+| 新方法：K、G | K（或 G）＝ b0 ＋ b1·α′/V_W ＋ b2·μ²/V_W ＋ b3·（100·氫鍵供體/V_W 或 芳香比例）＋ b4·（芳香比例 或 可轉動鍵/重原子）；ν、E 依 Table 13.2 由 K、G 算出，誤差由 K、G 一階傳遞 | 參考趨勢 | 同上 | 書 Table 13.6（20 列）、13.5（17 列） |
+| 新方法：KΘ | J ＝ Σ b·（重原子、側基重原子、芳香原子、雜原子數），KΘ ＝ ((J ＋ 4.2Z)/M)²（式 9.42）；Z ＝ 兩連接點最短路徑的主鏈原子數 | 參考趨勢 | 同上 | 書 Table 9.4（25 列） |
+| 新方法：Tm、Td | Tm 與 P8-7 的 Tg 同形（剛性、極性、氫鍵）；Td ＝ b0 ＋ 芳香比例、（環＋稠環）/重原子、可轉動鍵/重原子、雜原子/重原子 | 參考趨勢 | 同上 | 書 Table 6.15（48 列）、21.1（31 列） |
+| 可結晶判斷 | 無規共聚物 → 判斷不出（書頁 170）；主鏈有立體構型 → 判斷不出（書頁 27）；其餘 → 可結晶（書頁 27）；Tg/Tm ＞ 0.79 → 不能結晶（書頁 719）；使用者選「是／否」覆蓋 | — | — | van Krevelen 2009 |
+| 共聚物 | Tm、Td：Y ＝ T·M 可加成；KΘ：J、Z、M 加成；熱膨脹：VW 依莫耳分率加成；模數、表面能：依體積分率平均（簡易加權，未校正） | 同各方法 | — | — |
+| 熱膨脹（書缺 VW 基團） | 只算玻璃態 α（式 4.27），VW 用 3D 凡德瓦體積、Tg 用成分 Tg；式 4.17、4.18 不算 | 理論估算 | — | 書 4.4 節 |
+| 書的方法的 ± | 書中實測表上所有算得出的列的平均絕對誤差：Parachor 3.7 mN/m（Table 8.2，8 筆）、CTE 橡膠態 6.9 %／玻璃態 19.4 %／式 4.27 19.8 %（Table 4.12）、Tm 18.2 K（Table 6.15，30 筆）、Td 10.2 K（Table 21.1，25 筆）、K 1.49 GPa、G 0.28 GPa（Table 13.6、13.5）、KΘ 0.026（Table 9.4，21 筆）；3D 凡德瓦體積 1.51 cm³/mol（Table 4.12 表列 VW，59 筆） | — | descriptor_test_errors.csv | engine/scripts/p8_10_calibration.py（只跑一次） |
+| 混合值的 ± | Fox：δTg ＝ Tg²·√Σ(w_i·δTg_i/Tg_i²)²；體積加成：δρ ＝ ρ²·√Σ(w_i·δρ_i/ρ_i²)²；Lichtenecker：δε ＝ ε·√Σ(φ_i·δε_i/ε_i)²；固化 Tg∞ 的 ± ＝ Tg,0 的 ±；文獻值與使用者輸入的成分誤差視為 0；有成分沒有 ±（k 表、相對 Tg 法、類別預設）時混合值不附 ± | — | — | 一階誤差傳遞 |
+| 溶劑資料表新增 | 23 個溶劑的熔點（PubChem 轉引 HSDB／DrugBank）、NMP 與乙酸丁酯的表面張力、5 個溶劑的 γd、γp（Accu Dyne 表，引 van Oss 2006，20 °C）；文獻值優先於 Joback | 文獻值 | solvents.csv（pending） | D72 |
+
+驗證：`engine/tests/test_p8_10_fill.py`（Table A.2 使用順序、只缺 δP／δH 的含氟結構、可結晶規則、書算得出的值不變、新方法照公式、共聚物加成、式 4.27 的 3D 退路、誤差傳遞式、Joback 改用文獻值、Owens–Wendt 用溶劑 γd／γp、3D 體積重現性）；`tests/workbench/p8_10Requests.test.ts`。
+

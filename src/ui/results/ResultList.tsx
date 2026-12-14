@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { UNIFIED_NOTE } from '../../core/result';
 import { useRowVisibility } from './Category';
-import { methodShort, plainText, pmText, rowVisibility, STATUS_MEANING, statusWord } from './vocabulary';
+import { methodShort, plainText, pmText, roundToUncertainty, rowVisibility, STATUS_MEANING, statusWord } from './vocabulary';
 import './results.css';
 
 export interface ResultItem {
@@ -52,14 +52,19 @@ export function ResultItemRow({ item: it, format = defaultFormat }: { item: Resu
   const reason = it.reason ? plainText(it.reason) : '';
   const raw = (it.details ?? []).filter((d): d is string => typeof d === 'string' && d.trim() !== '');
   const method = methodShort(it.method, raw, word);
-  const pm = word === '估算值' && !missing ? pmText(it.pm, raw) : null;
+  const pmRaw = word === '估算值' && !missing ? pmText(it.pm, raw) : null;
   const details = [
     `狀態：${word}（${STATUS_MEANING[word]}）`,
     ...(it.reason && reason !== it.reason ? [`完整說明：${it.reason}`] : []),
     ...raw,
     UNIFIED_NOTE,
   ];
-  const valueText = missing ? '—' : typeof it.value === 'number' ? format(it.value) : it.value;
+  const formatted = missing ? '—' : typeof it.value === 'number' ? format(it.value) : it.value;
+  // 任務 P8-10：有 ± 時數值只顯示到 ± 所能支撐的位數
+  const numeric = typeof it.value === 'number' ? it.value : typeof it.value === 'string' && /^-?[0-9.]+(e-?[0-9]+)?$/.test(it.value.trim()) ? Number(it.value) : null;
+  const rounded = pmRaw !== null && numeric !== null ? roundToUncertainty(numeric, Number(pmRaw)) : null;
+  const valueText = rounded ? rounded.value : formatted;
+  const pm = rounded ? rounded.pm : pmRaw;
   return (
     <li className={`result-item${missing ? ' is-missing' : ''}`} data-status={word}>
       <div className="result-line">

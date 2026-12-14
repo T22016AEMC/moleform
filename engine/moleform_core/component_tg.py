@@ -316,6 +316,8 @@ def _simple(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
             out["tgInfGroupK"] = tr["value"]
         if tr is not None and tr["method"] == "book" and tr.get("note"):
             out["tgNote"] = tr["note"]  # 任務 P8-9：預估誤差（說明文字，不影響數值）
+        if tr is not None and tr["method"] == "book" and tr.get("uncertainty"):
+            out["tgUncertainty"] = tr["uncertainty"]  # 任務 P8-10：混合 Tg 的誤差傳遞用
         return out
     if tr is None or tr["value"] is None:
         out["hint"] = HINT_SIMPLE
@@ -323,10 +325,12 @@ def _simple(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     flags = [x for x in (r.get("flags") or []) if x]
     if tr["method"] == "book":
         out.update({"status": "ok", "tgK": tr["value"], "tgInfGroupK": tr["value"], "missingReason": None, "flags": [*flags, FLAG_NO_MN],
-                    "tgSourceLabel": BOOK_INF_LABEL, "tgNote": "；".join(x for x in (r.get("missingReason"), tr.get("note")) if x)})
+                    "tgSourceLabel": BOOK_INF_LABEL, "tgNote": "；".join(x for x in (r.get("missingReason"), tr.get("note")) if x),
+                    **({"tgUncertainty": tr["uncertainty"]} if tr.get("uncertainty") else {})})
         return out
     out.update({"status": "ok", "tgK": tr["value"], "missingReason": None, "flags": [*flags, FLAG_TREND, FLAG_NEW], "tgSource": "newMethod",
-                "tgSourceLabel": NEW_LABEL, "tgModel": tr["source"], "tgNote": tr.get("note", ""), "bookMissingReason": r.get("missingReason")})
+                "tgSourceLabel": NEW_LABEL, "tgModel": tr["source"], "tgNote": tr.get("note", ""), "bookMissingReason": r.get("missingReason"),
+                **({"tgUncertainty": tr["uncertainty"]} if tr.get("uncertainty") else {})})
     return out
 
 

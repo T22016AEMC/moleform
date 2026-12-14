@@ -195,6 +195,17 @@ export function methodShort(explicit: string | undefined, details: readonly stri
 }
 
 /** 「±預估誤差」：明確給的優先；否則從說明裡的「預估誤差 ±X 單位」取出（不含單位）。沒有時回傳 null */
+/**
+ * 任務 P8-10：數值的顯示位數不超過 ± 所能支撐的位數。± 取 2 位有效數字，數值四捨五入到同一個小數位；
+ * ± 不是正的有限數或數值不是數字時回傳 null（照原樣顯示）。
+ */
+export function roundToUncertainty(value: number, pm: number): { value: string; pm: string } | null {
+  if (!Number.isFinite(value) || !Number.isFinite(pm) || pm <= 0) return null;
+  const decimals = Math.max(0, 1 - Math.floor(Math.log10(pm)));
+  if (decimals > 12) return null;
+  return { value: value.toFixed(decimals), pm: pm.toFixed(decimals) };
+}
+
 export function pmText(explicit: string | undefined, details: readonly string[]): string | null {
   if (explicit && explicit.trim() !== '') return explicit.trim();
   for (const d of details) {

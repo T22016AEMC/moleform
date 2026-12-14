@@ -34,3 +34,22 @@ polymer,hsp_d_from_n,rdkit,descriptor_calibration_p8_8.csv（hsp_components）,8
 book,tg,book,yg_groups.csv,6,21.0,,K,,任務 P8-8 報告附錄 A：重跑 P8-7 比對的檢驗組（書的方法算得出者）
 book,density,book,molar_volume_polymer_groups.csv,4,0.013,,g/cm³,,任務 P8-8 報告附錄 A
 book,dielectric_constant,book,polarization_groups.csv,4,0.11,,,,任務 P8-8 報告附錄 A
+polymer,gamma_d,p8_10,descriptor_calibration_p8_10.csv,6,2.62,4.04,mN/m,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py 檢驗組；van Krevelen 2009 Table 8.7
+polymer,gamma_p,p8_10,descriptor_calibration_p8_10.csv,6,3.9,8.84,mN/m,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py 檢驗組；van Krevelen 2009 Table 8.7
+polymer,gamma,p8_10,descriptor_calibration_p8_10.csv,6,5.42,12.9,mN/m,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py 檢驗組；van Krevelen 2009 Table 8.7
+polymer,bulk_modulus,p8_10,descriptor_calibration_p8_10.csv,5,0.973,2.29,GPa,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py 檢驗組；van Krevelen 2009 Table 13.6
+polymer,shear_modulus,p8_10,descriptor_calibration_p8_10.csv,4,0.309,0.833,GPa,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py 檢驗組；van Krevelen 2009 Table 13.5
+polymer,ktheta,p8_10,descriptor_calibration_p8_10.csv,6,0.0418,0.0889,cm³·mol^½/g^(3/2),,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py 檢驗組；van Krevelen 2009 Table 9.4
+polymer,tm,p8_10,descriptor_calibration_p8_10.csv,12,35.7,69.9,K,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py 檢驗組；van Krevelen 2009 Table 6.15
+polymer,td,p8_10,descriptor_calibration_p8_10.csv,7,54.7,105,K,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py 檢驗組；van Krevelen 2009 Table 21.1
+book,surface_tension_parachor,book,書的方法,8,3.74,16.6,mN/m,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 8.2（γS observed）
+book,cte_glassy,book,書的方法,35,19.4,82.4,%,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 4.12（Eg exp.）
+book,cte_rubbery,book,書的方法,40,6.89,20.7,%,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 4.12（El exp.）
+book,cte_glassy_tg,book,書的方法,25,19.8,86.6,%,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 4.12（Eg exp.·ρ/M）
+polymer,cte_glassy_tg_3d,rdkit,RDKit 3D,27,20.2,86.6,%,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 4.12（Eg exp.·ρ/M）
+polymer,vdw_3d,rdkit,RDKit 3D,59,1.51,4.18,cm³/mol,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 4.12（VW 表列值）
+book,tm,book,書的方法,30,18.2,68.9,K,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 6.15
+book,td,book,書的方法,25,10.2,65.7,K,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 21.1
+book,bulk_modulus,book,書的方法,19,1.49,3.69,GPa,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 13.6
+book,shear_modulus,book,書的方法,15,0.283,0.948,GPa,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 13.5
+book,ktheta,book,書的方法,21,0.0257,0.125,cm³·mol^½/g^(3/2),,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 9.4
