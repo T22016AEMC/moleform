@@ -183,12 +183,13 @@ def test_complete_wetting_when_spreading_coefficient_is_negative() -> None:
 
 
 def test_solvent_without_components_keeps_gamma_but_owens_wendt_is_missing() -> None:
-    # PGMEA 不在 Table 8.6：γd、γp 不補 → γ12、θ、S 為 missing；表面張力（溶劑資料表沒有值的也維持 missing）照實回報
+    # PGMEA 不在 Table 8.6：γd、γp 不補。任務 P8-11 起液體沒有 γd、γp 時改用 Girifalco–Good；任務 P8-12 補上 PGMEA 的總表面張力（28.2 mN/m，pending），
+    # 所以 γ12、θ、S 改為算得出（原本因溶劑資料表沒有總表面張力而 missing）
     code, body = eng.handle_wetting({"solid": {"smiles": "*CC*"}, "liquid": {"solventId": "pgmea"}})
-    assert code == 200 and body["status"] == "missing"
+    assert code == 200 and body["status"] == "ok" and body["method"] == "girifalcoGood"
+    assert body["quantities"]["gammaLV"]["value"] == pytest.approx(28.2) and body["quantities"]["gammaLV"]["status"] == "literature"
     for key in ("gamma12", "cosTheta", "theta", "spreadingCoefficient"):
-        assert body["quantities"][key]["value"] is None
-    assert "Table 8.6" in body["quantities"]["gamma12"]["reason"]
+        assert body["quantities"][key]["value"] is not None
     # 有表面張力的溶劑（甲苯 25 °C 27.73）：γLV 照列
     # 任務 P8-10：甲苯在溶劑資料表有 γd、γp 文獻值（D72）→ Owens–Wendt 照算；γLV 照列溶劑資料表的表面張力
     code, body = eng.handle_wetting({"solid": {"smiles": "*CC*"}, "liquid": {"solventId": "toluene"}})

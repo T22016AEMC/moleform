@@ -232,8 +232,8 @@ def load_hsp_polymers_a2() -> tuple[HspPolymerRow, ...]:
             continue
         if table != "Table A.2" or "Table A.2" not in source or page == "":
             issues.append(f"{where}：出處需寫明 Hansen 2007 Table A.2 與書頁碼")
-        if status != "pending":
-            issues.append(f"{where}：review_status 必須是 pending")
+        if status not in ("pending", "approved"):  # DATA.md：只能是 pending 或 approved（任務 P8-12：Claude 受使用者委託審核後改 approved）
+            issues.append(f"{where}：review_status 只能是 pending 或 approved")
         if smiles != "" and (_unmapped_canonical(smiles) is None or smiles.count("*") != 2):
             issues.append(f"{where}：重複單元 SMILES 需能解析且恰好兩個連接點")
         d, p, h, rr = vals

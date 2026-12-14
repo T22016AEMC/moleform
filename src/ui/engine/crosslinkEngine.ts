@@ -169,9 +169,35 @@ export async function analyzeCrosslinkViaEngine(components: readonly CrosslinkCo
   return { ok: true, value: { result, svgs: drawn.svgs } };
 }
 
-/** 配方中「每分子官能度 ≥ 3 的交聯樹脂」（任務 P8-11 第 5 點）的成分 id：成分在第 0 層配對中某一端的每分子官能度 f ≥ 3（催化劑類配對不算）。算不出時回傳空集合。 */
-export async function networkResinIds(components: readonly CrosslinkComponent[]): Promise<Set<string>> {
+type ResinPairEnd = { componentId?: string; f?: number | null } | null | undefined;
+export interface ResinPairLike {
+  kind?: string;
+  /** 反應標籤：「<官能基名稱> <反應類型>」；反應類型寫「分子內…」的規則是分子內環化（reaction_rules.csv 的 polyamic.imidization、pbo.cyclization） */
+  reactionLabel?: string;
+  a?: ResinPairEnd;
+  b?: ResinPairEnd;
+}
+
+/** 分子內環化（例如聚醯胺酸的亞胺化）：同一條鏈自己環化，不會把鏈連成網路（任務 P8-12 第 5 點，D77 補註）。 */
+export function isIntramolecularPair(p: Pick<ResinPairLike, 'reactionLabel'>): boolean {
+  return typeof p.reactionLabel === 'string' && p.reactionLabel.includes('分子內');
+}
+
+/**
+ * 「每分子官能度 ≥ 3 的交聯樹脂」（任務 P8-11 第 5 點）的成分 id：成分在第 0 層配對中某一端的每分子官能度 f ≥ 3。
+ * 催化劑類配對、分子內環化的配對（任務 P8-12 第 5 點）不算：只計算分子間的反應。反應判定本身的計算結果不變，只是這裡讀取時略過。
+ */
+export function networkResinIdsFromPairs(pairs: readonly ResinPairLike[]): Set<string> {
   const out = new Set<string>();
+  for (const p of pairs) {
+    if (p.kind === 'catalyst' || isIntramolecularPair(p)) continue;
+    for (const end of [p.a, p.b]) if (end && typeof end.componentId === 'string' && typeof end.f === 'number' && end.f >= 3) out.add(end.componentId);
+  }
+  return out;
+}
+
+/** 配方中的網路形成樹脂成分 id（見 networkResinIdsFromPairs）。算不出時回傳空集合。 */
+export async function networkResinIds(components: readonly CrosslinkComponent[]): Promise<Set<string>> {
   const molarMass: Record<string, number | null> = {};
   await Promise.all(
     components
@@ -181,13 +207,9 @@ export async function networkResinIds(components: readonly CrosslinkComponent[])
       }),
   );
   const reply = await post('/crosslink/analyze', analyzeBody(components, molarMass));
-  if (!reply.ok) return out;
-  const pairs = Array.isArray(reply.body.pairs) ? (reply.body.pairs as { kind?: string; a?: { componentId?: string; f?: number | null }; b?: { componentId?: string; f?: number | null } | null }[]) : [];
-  for (const p of pairs) {
-    if (p.kind === 'catalyst') continue;
-    for (const end of [p.a, p.b]) if (end && typeof end.componentId === 'string' && typeof end.f === 'number' && end.f >= 3) out.add(end.componentId);
-  }
-  return out;
+  if (!reply.ok) return new Set<string>();
+  const pairs = Array.isArray(reply.body.pairs) ? (reply.body.pairs as ResinPairLike[]) : [];
+  return networkResinIdsFromPairs(pairs);
 }
 
 /** 第 1 層輸入整理（body 由 prepareBody 產生）：引擎判斷是否支援（不支援時 ok: false 並附原因，這不是呼叫錯誤） */

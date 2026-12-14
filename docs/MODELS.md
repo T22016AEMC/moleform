@@ -317,7 +317,9 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 | Tg 以上熱膨脹 | α_r ＝ E_l/V_r ＝ 1.00×10⁻³·VW ÷ 1.60·VW ＝ 6.25×10⁻⁴ K⁻¹，與 VW 大小無關；書缺 VW 基團時照算（VW 本來就不影響 α），± 沿用書的橡膠態誤差 | 理論估算 | — | 書式 4.17、4.24、4.9、4.29（書頁 89、91、95、97） |
 | 模數新方法 | 不採用（校準 R² 0.27、0.38，K 的極化率係數為負）；書算不出就維持缺值，程式保留（`resolve_moduli(allow_new=True)`） | — | — | P8-10 報告 |
 | 小分子介電常數的 ± | 依估算值分段：< 4、4–10、≥ 10；用 P8-9 檢驗組（10 筆），某段少於 5 筆併入相鄰段。結果：< 4 段 0.68（5 筆）、4–10 段 24.1（5 筆）、≥ 10 段沒有檢驗筆數，併入 4–10 段（24.1）；配方混合介電常數用各成分的分段 ± 傳遞 | — | descriptor_test_errors.csv（變體 rdkit@<4、rdkit@4-10、rdkit@>=10） | engine/scripts/p8_11_dielectric_bins.py（只跑一次） |
+| 小分子介電常數的 ±（P8-12 擴充檢驗組） | 同上分段；檢驗組擴為 59 筆（P8-9 的 10 筆＋ P8-12 新增 49 筆實測液體）；某段少於 10 筆併入相鄰段。結果：< 4 段 41 筆、平均絕對誤差 4.35；4–10 段 12 筆；≥ 10 段 6 筆（< 10，併入 4–10 段）；兩段共 18 筆、17.8。實測值 > 15 的 17 個分子：13 個估算偏低（平均少 19.4），4 個估算值在上限 58 而偏高。只報告，不調整方法 | — | descriptor_test_errors.csv（變體 rdkit@<4、rdkit@4-10、rdkit@>=10）、small_molecule_benchmark.csv（id > SM542） | engine/scripts/p8_12_dielectric_bins.py（只跑一次）；docs/verification/p8-12-介電分段-檢驗.json |
+| 可結晶判斷的網路形成樹脂（P8-12 修正） | 只計算分子間的反應：反應類型寫「分子內…」的配對（聚醯胺酸亞胺化、聚羥基醯胺環化）略過；反應判定本身不變 | — | reaction_rules.csv | src/ui/engine/crosslinkEngine.ts（networkResinIdsFromPairs） |
 | 可結晶判斷（加兩條） | 估算 Tm ≥ 估算 Td → 不能結晶（預估在熔融前分解）；成分在反應判定中屬每分子官能度 ≥ 3 的交聯樹脂 → 不能結晶（熱固性預聚物，視為非晶；本程式的分類規則，不是書中的條件）；使用者選「是／否」照使用者 | — | — | 書頁 27、170、719 ＋ 本程式規則 |
 | 溶劑表面張力核對 | 19 個值都用第二來源核對；差 ≥ 10 % 採有原始文獻出處的值。乙酸丁酯 14.5 → 24.88 mN/m（Jasper 1972 Table 9：γ ＝ 27.55 − 0.1068·t）；其餘差 < 10 %；5 個溶劑找不到第二來源（標「未核對」） | 文獻值 | solvents.csv（pending） | Jasper 1972, J. Phys. Chem. Ref. Data 1, 841；Burdick & Jackson 溶劑表 |
 
-驗證：`engine/tests/test_p8_11.py`（式 8.7、8.8、8.10 手算與書 Example 8.1：Φ ≈ 1.00、cosθ ＝ 0.83；Girifalco–Good 與 Owens–Wendt 的切換、γS 的 Table 8.2 ＞ Parachor、± 列數；橡膠態熱膨脹；可結晶兩條規則與使用者覆蓋；分段 ±；乙酸丁酯改採 Jasper 與每個表面張力列有核對備註）、`tests/workbench/p8_11Requests.test.ts`。
+驗證（P8-12：`engine/tests/test_p8_12.py`、`tests/workbench/p8_12Resin.test.ts`）：`engine/tests/test_p8_11.py`（式 8.7、8.8、8.10 手算與書 Example 8.1：Φ ≈ 1.00、cosθ ＝ 0.83；Girifalco–Good 與 Owens–Wendt 的切換、γS 的 Table 8.2 ＞ Parachor、± 列數；橡膠態熱膨脹；可結晶兩條規則與使用者覆蓋；分段 ±；乙酸丁酯改採 Jasper 與每個表面張力列有核對備註）、`tests/workbench/p8_11Requests.test.ts`。

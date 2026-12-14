@@ -14,13 +14,13 @@ from moleform_core import hsp, liquid_volume, solvents
 SOLVENT_IDS = sorted(solvents.load_solvents())
 
 
-def test_solvent_table_has_the_23_listed_solvents_and_all_rows_are_pending() -> None:
+def test_solvent_table_has_the_23_listed_solvents_and_all_rows_are_pending_or_approved() -> None:
     table = solvents.load_solvents()
     assert len(table) == 23
     for s in table.values():
         for rows in s.values.values():
             for r in rows:
-                assert r.review_status == "pending", (s.id, r.property)
+                assert r.review_status in ("pending", "approved"), (s.id, r.property)  # 任務 P8-12：Claude 受使用者委託審核的列改 approved
                 assert r.source and r.source_detail, (s.id, r.property)
         # HSP 三分量與分子量、摩爾體積每個溶劑都有
         for prop in ("hsp_d", "hsp_p", "hsp_h", "molecular_weight", "molar_volume", "density", "boiling_point"):

@@ -1,0 +1,574 @@
+{
+ "nTest": 59,
+ "nOld": 10,
+ "nNew": 49,
+ "counts": {
+  "<4": 41,
+  "4-10": 12,
+  ">=10": 6
+ },
+ "groups": {
+  "<4": "<4",
+  "4-10": "4-10",
+  ">=10": "4-10"
+ },
+ "stats": {
+  "<4": {
+   "group": "<4",
+   "n": 41,
+   "mae": 4.347289956716933,
+   "max": 35.13967474589476
+  },
+  "4-10": {
+   "group": "4-10",
+   "n": 18,
+   "mae": 17.751058520362754,
+   "max": 38.299999999999955
+  },
+  ">=10": {
+   "group": "4-10",
+   "n": 18,
+   "mae": 17.751058520362754,
+   "max": 38.299999999999955
+  }
+ },
+ "expOver15": {
+  "n": 17,
+  "meanUnder": 9.172944736275046,
+  "meanRatio": 0.6563966235764112,
+  "maxEst": 57.99999999999995
+ },
+ "items": [
+  {
+   "name": "2-Methoxyethanol",
+   "smiles": "COCCO",
+   "exp": 16.93,
+   "est": 4.551643123811935,
+   "absErr": 12.378356876188064,
+   "bin": "4-10",
+   "set": "P8-9"
+  },
+  {
+   "name": "Chloroform",
+   "smiles": "ClC(Cl)Cl",
+   "exp": 4.81,
+   "est": 2.6708871455379652,
+   "absErr": 2.1391128544620344,
+   "bin": "<4",
+   "set": "P8-9"
+  },
+  {
+   "name": "Dimethyl acetamide",
+   "smiles": "CC(=O)N(C)C",
+   "exp": 37.78,
+   "est": 7.152929095793973,
+   "absErr": 30.62707090420603,
+   "bin": "4-10",
+   "set": "P8-9"
+  },
+  {
+   "name": "Ethyl ether",
+   "smiles": "CCOCC",
+   "exp": 4.33,
+   "est": 3.380020450961388,
+   "absErr": 0.9499795490386123,
+   "bin": "<4",
+   "set": "P8-9"
+  },
+  {
+   "name": "Hexane",
+   "smiles": "CCCCCC",
+   "exp": 1.88,
+   "est": 1.993444945890345,
+   "absErr": 0.11344494589034504,
+   "bin": "<4",
+   "set": "P8-9"
+  },
+  {
+   "name": "Methanol",
+   "smiles": "CO",
+   "exp": 32.7,
+   "est": 6.04770373109155,
+   "absErr": 26.65229626890845,
+   "bin": "4-10",
+   "set": "P8-9"
+  },
+  {
+   "name": "N,N-Dimethylformamide",
+   "smiles": "CN(C)C=O",
+   "exp": 36.71,
+   "est": 9.88021930334606,
+   "absErr": 26.82978069665394,
+   "bin": "4-10",
+   "set": "P8-9"
+  },
+  {
+   "name": "N-Methylpyrrolidone",
+   "smiles": "CN1CCCC1=O",
+   "exp": 32.2,
+   "est": 8.220321074938628,
+   "absErr": 23.979678925061375,
+   "bin": "4-10",
+   "set": "P8-9"
+  },
+  {
+   "name": "Pentane",
+   "smiles": "CCCCC",
+   "exp": 1.84,
+   "est": 1.978491206414457,
+   "absErr": 0.138491206414457,
+   "bin": "<4",
+   "set": "P8-9"
+  },
+  {
+   "name": "Toluene",
+   "smiles": "Cc1ccccc1",
+   "exp": 2.38,
+   "est": 2.31187380525752,
+   "absErr": 0.06812619474247983,
+   "bin": "<4",
+   "set": "P8-9"
+  },
+  {
+   "name": "Acetophenone",
+   "smiles": "CC(=O)c1ccccc1",
+   "exp": 17.3,
+   "est": 6.6556451351925485,
+   "absErr": 10.644354864807452,
+   "bin": "4-10",
+   "set": "P8-12"
+  },
+  {
+   "name": "Benzaldehyde",
+   "smiles": "O=Cc1ccccc1",
+   "exp": 17.8,
+   "est": 7.7116212313509385,
+   "absErr": 10.088378768649061,
+   "bin": "4-10",
+   "set": "P8-12"
+  },
+  {
+   "name": "Benzonitrile",
+   "smiles": "N#Cc1ccccc1",
+   "exp": 26.0,
+   "est": 6.04521861849323,
+   "absErr": 19.95478138150677,
+   "bin": "4-10",
+   "set": "P8-12"
+  },
+  {
+   "name": "Benzyl alcohol",
+   "smiles": "OCc1ccccc1",
+   "exp": 13.0,
+   "est": 3.3579535366560456,
+   "absErr": 9.642046463343954,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Cyclohexanone",
+   "smiles": "O=C1CCCCC1",
+   "exp": 18.2,
+   "est": 6.6062185109038305,
+   "absErr": 11.59378148909617,
+   "bin": "4-10",
+   "set": "P8-12"
+  },
+  {
+   "name": "Cyclohexanol",
+   "smiles": "OC1CCCCC1",
+   "exp": 15.0,
+   "est": 2.868272387718423,
+   "absErr": 12.131727612281576,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Epichlorohydrin",
+   "smiles": "ClCC1CO1",
+   "exp": 22.9,
+   "est": 2.669758061338366,
+   "absErr": 20.23024193866163,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Ethylene glycol",
+   "smiles": "OCCO",
+   "exp": 37.0,
+   "est": 1.860325254105244,
+   "absErr": 35.13967474589476,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Ethylenediamine",
+   "smiles": "NCCN",
+   "exp": 14.2,
+   "est": 2.5559549161468853,
+   "absErr": 11.644045083853115,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Furfural",
+   "smiles": "O=Cc1ccco1",
+   "exp": 42.0,
+   "est": 57.99999999999995,
+   "absErr": 15.99999999999995,
+   "bin": ">=10",
+   "set": "P8-12"
+  },
+  {
+   "name": "Nitrobenzene",
+   "smiles": "O=[N+]([O-])c1ccccc1",
+   "exp": 34.8,
+   "est": 57.99999999999995,
+   "absErr": 23.199999999999953,
+   "bin": ">=10",
+   "set": "P8-12"
+  },
+  {
+   "name": "Nitroethane",
+   "smiles": "CC[N+](=O)[O-]",
+   "exp": 19.7,
+   "est": 57.99999999999995,
+   "absErr": 38.299999999999955,
+   "bin": ">=10",
+   "set": "P8-12"
+  },
+  {
+   "name": "Nitromethane",
+   "smiles": "C[N+](=O)[O-]",
+   "exp": 39.4,
+   "est": 57.99999999999995,
+   "absErr": 18.59999999999995,
+   "bin": ">=10",
+   "set": "P8-12"
+  },
+  {
+   "name": "Propionitrile",
+   "smiles": "CCC#N",
+   "exp": 27.7,
+   "est": 10.743652074498408,
+   "absErr": 16.95634792550159,
+   "bin": ">=10",
+   "set": "P8-12"
+  },
+  {
+   "name": "1-Pentanol",
+   "smiles": "CCCCCO",
+   "exp": 13.9,
+   "est": 3.0039474855475268,
+   "absErr": 10.896052514452474,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "1-Hexanol",
+   "smiles": "CCCCCCO",
+   "exp": 13.3,
+   "est": 2.782545053778861,
+   "absErr": 10.51745494622114,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Methyl acetate",
+   "smiles": "COC(C)=O",
+   "exp": 6.7,
+   "est": 1.9190995952900969,
+   "absErr": 4.780900404709904,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Methyl formate",
+   "smiles": "COC=O",
+   "exp": 8.5,
+   "est": 1.9310181713858412,
+   "absErr": 6.568981828614159,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Propyl acetate",
+   "smiles": "CCCOC(C)=O",
+   "exp": 6.3,
+   "est": 1.9822038095739085,
+   "absErr": 4.317796190426091,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Isobutyl acetate",
+   "smiles": "CC(C)COC(C)=O",
+   "exp": 5.6,
+   "est": 1.9820053680509309,
+   "absErr": 3.6179946319490686,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Methyl benzoate",
+   "smiles": "COC(=O)c1ccccc1",
+   "exp": 6.6,
+   "est": 2.250494022658533,
+   "absErr": 4.349505977341467,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Ethyl benzoate",
+   "smiles": "CCOC(=O)c1ccccc1",
+   "exp": 6.0,
+   "est": 2.236523619406032,
+   "absErr": 3.763476380593968,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Acetyl chloride",
+   "smiles": "CC(Cl)=O",
+   "exp": 15.8,
+   "est": 8.834684268459707,
+   "absErr": 6.965315731540294,
+   "bin": "4-10",
+   "set": "P8-12"
+  },
+  {
+   "name": "Allyl chloride",
+   "smiles": "C=CCCl",
+   "exp": 8.2,
+   "est": 3.011833389411865,
+   "absErr": 5.188166610588134,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Bromobenzene",
+   "smiles": "Brc1ccccc1",
+   "exp": 5.4,
+   "est": 2.7980200836055116,
+   "absErr": 2.601979916394489,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Iodomethane",
+   "smiles": "CI",
+   "exp": 7.0,
+   "est": 3.3012082550510233,
+   "absErr": 3.6987917449489767,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Carbon tetrachloride",
+   "smiles": "ClC(Cl)(Cl)Cl",
+   "exp": 2.2,
+   "est": 2.0596528244561916,
+   "absErr": 0.1403471755438086,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Carbon disulfide",
+   "smiles": "S=C=S",
+   "exp": 2.6,
+   "est": 2.467017791839445,
+   "absErr": 0.13298220816055517,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Benzene",
+   "smiles": "c1ccccc1",
+   "exp": 2.3,
+   "est": 2.3616959994977718,
+   "absErr": 0.061695999497771936,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Styrene",
+   "smiles": "C=Cc1ccccc1",
+   "exp": 2.4,
+   "est": 2.4076426047844004,
+   "absErr": 0.007642604784400486,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Cumene",
+   "smiles": "CC(C)c1ccccc1",
+   "exp": 2.4,
+   "est": 2.2429130708828207,
+   "absErr": 0.15708692911717925,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "p-Xylene",
+   "smiles": "Cc1ccc(C)cc1",
+   "exp": 2.3,
+   "est": 2.264230944303073,
+   "absErr": 0.03576905569692679,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "m-Xylene",
+   "smiles": "Cc1cccc(C)c1",
+   "exp": 2.4,
+   "est": 2.272563939645021,
+   "absErr": 0.12743606035497912,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Mesitylene",
+   "smiles": "Cc1cc(C)cc(C)c1",
+   "exp": 2.4,
+   "est": 2.2385786550306634,
+   "absErr": 0.16142134496933647,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Octane",
+   "smiles": "CCCCCCCC",
+   "exp": 2.0,
+   "est": 2.015460367353557,
+   "absErr": 0.015460367353556936,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Nonane",
+   "smiles": "CCCCCCCCC",
+   "exp": 2.0,
+   "est": 2.022654724008051,
+   "absErr": 0.02265472400805102,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Decane",
+   "smiles": "CCCCCCCCCC",
+   "exp": 2.0,
+   "est": 2.030531494104543,
+   "absErr": 0.030531494104542922,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Dodecane",
+   "smiles": "CCCCCCCCCCCC",
+   "exp": 2.0,
+   "est": 2.0377025359369685,
+   "absErr": 0.037702535936968484,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Isoprene",
+   "smiles": "C=CC(C)=C",
+   "exp": 2.1,
+   "est": 2.1314552210236104,
+   "absErr": 0.031455221023610314,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Isopropyl ether",
+   "smiles": "CC(C)OC(C)C",
+   "exp": 3.9,
+   "est": 2.7988452397380827,
+   "absErr": 1.1011547602619172,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Anisole",
+   "smiles": "COc1ccccc1",
+   "exp": 4.3,
+   "est": 5.554166442486721,
+   "absErr": 1.2541664424867216,
+   "bin": "4-10",
+   "set": "P8-12"
+  },
+  {
+   "name": "Furan",
+   "smiles": "c1ccoc1",
+   "exp": 3.0,
+   "est": 25.050499072033745,
+   "absErr": 22.050499072033745,
+   "bin": ">=10",
+   "set": "P8-12"
+  },
+  {
+   "name": "Piperidine",
+   "smiles": "C1CCNCC1",
+   "exp": 5.9,
+   "est": 2.32273758382905,
+   "absErr": 3.5772624161709503,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Tetrachloroethylene",
+   "smiles": "ClC(Cl)=C(Cl)Cl",
+   "exp": 2.5,
+   "est": 2.1252401460755452,
+   "absErr": 0.37475985392445477,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Trimethyl borate",
+   "smiles": "COB(OC)OC",
+   "exp": 8.2,
+   "est": 2.7981155337747374,
+   "absErr": 5.401884466225262,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Dimethyl phthalate",
+   "smiles": "COC(=O)c1ccccc1C(=O)OC",
+   "exp": 8.5,
+   "est": 2.1714992909983075,
+   "absErr": 6.328500709001693,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Diethyl oxalate",
+   "smiles": "CCOC(=O)C(=O)OCC",
+   "exp": 8.2,
+   "est": 1.9259649584701417,
+   "absErr": 6.274035041529857,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Bromoform",
+   "smiles": "BrC(Br)Br",
+   "exp": 4.4,
+   "est": 2.678886483094406,
+   "absErr": 1.7211135169055942,
+   "bin": "<4",
+   "set": "P8-12"
+  },
+  {
+   "name": "Phenyl isocyanate",
+   "smiles": "O=C=Nc1ccccc1",
+   "exp": 8.9,
+   "est": 5.455755980109864,
+   "absErr": 3.444244019890136,
+   "bin": "4-10",
+   "set": "P8-12"
+  }
+ ]
+}

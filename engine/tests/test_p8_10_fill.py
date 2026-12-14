@@ -215,7 +215,7 @@ def test_wetting_with_solvent_components_and_new_polymer():
     q = r["quantities"]
     sd, sp = r["solid"]["gammaD"]["value"], r["solid"]["gammaP"]["value"]
     assert q["gamma12"]["value"] == pytest.approx(itf.interfacial_tension(sd, sp, 36.0, 8.0))
-    assert q["gammaLV"]["value"] == pytest.approx(44.0)  # γLV ＝ γd ＋ γp（同一來源）
+    assert q["gammaLV"]["value"] == pytest.approx(43.54)  # 任務 P8-12：DMSO 有總表面張力（Jasper 1972，20 °C）；與 γd ＋ γp ＝ 44（Accu Dyne）差 1 %
     assert q["gammaSV"]["uncertainty"]["value"] > 0 and q["gamma12"]["uncertainty"]["value"] >= 0
 
 

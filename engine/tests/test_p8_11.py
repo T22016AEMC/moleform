@@ -163,4 +163,4 @@ def test_butyl_acetate_surface_tension_replaced_by_jasper():
 def test_every_solvent_surface_tension_row_has_second_source_note():
     for sid, s in sv.load_solvents().items():
         for v in s.values.get("surface_tension", []):
-            assert "P8-11" in v.notes, sid
+            assert "P8-11" in v.notes or "P8-12" in v.notes, sid
