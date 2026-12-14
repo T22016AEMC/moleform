@@ -169,6 +169,27 @@ export async function analyzeCrosslinkViaEngine(components: readonly CrosslinkCo
   return { ok: true, value: { result, svgs: drawn.svgs } };
 }
 
+/** 配方中「每分子官能度 ≥ 3 的交聯樹脂」（任務 P8-11 第 5 點）的成分 id：成分在第 0 層配對中某一端的每分子官能度 f ≥ 3（催化劑類配對不算）。算不出時回傳空集合。 */
+export async function networkResinIds(components: readonly CrosslinkComponent[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  const molarMass: Record<string, number | null> = {};
+  await Promise.all(
+    components
+      .filter((c) => !c.canonicalSmiles.includes('*'))
+      .map(async (c) => {
+        molarMass[c.id] = await averageWeightOf(c.canonicalSmiles);
+      }),
+  );
+  const reply = await post('/crosslink/analyze', analyzeBody(components, molarMass));
+  if (!reply.ok) return out;
+  const pairs = Array.isArray(reply.body.pairs) ? (reply.body.pairs as { kind?: string; a?: { componentId?: string; f?: number | null }; b?: { componentId?: string; f?: number | null } | null }[]) : [];
+  for (const p of pairs) {
+    if (p.kind === 'catalyst') continue;
+    for (const end of [p.a, p.b]) if (end && typeof end.componentId === 'string' && typeof end.f === 'number' && end.f >= 3) out.add(end.componentId);
+  }
+  return out;
+}
+
 /** 第 1 層輸入整理（body 由 prepareBody 產生）：引擎判斷是否支援（不支援時 ok: false 並附原因，這不是呼叫錯誤） */
 export async function prepareLayer1ViaEngine(body: Record<string, unknown>): Promise<EngineOutcome<PrepareOutcome>> {
   const reply = await post('/crosslink/prepare', body);

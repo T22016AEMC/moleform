@@ -234,7 +234,10 @@ class EngineProcessTest(unittest.TestCase):
         # 缺 VW
         status, body = self.request("POST", "/cte", {"smiles": "[*:1]C[Se]C[*:2]"})
         self.assertEqual(status, 200)
-        self.assertEqual(body["quantities"]["rubberyAlpha"]["status"], "missing")
+        # 任務 P8-11：Tg 以上（橡膠態）用式 4.17、4.24 與 3D 凡德瓦體積，書缺 VW 基團時也有值；玻璃態式 4.18 仍缺
+        self.assertEqual(body["quantities"]["rubberyAlpha"]["status"], "predicted")
+        self.assertAlmostEqual(body["quantities"]["rubberyAlpha"]["value"], 6.25e-4, places=12)
+        self.assertEqual(body["quantities"]["glassyAlpha"]["status"], "missing")
         self.assertTrue(body["missing"])
         # 小分子：不適用（D56）
         status, body = self.request("POST", "/cte", {"smiles": "CCO"})

@@ -124,18 +124,22 @@ def test_copolymer_td_is_y_additive():
 # ---------------------------------------------------------------- 模數、KΘ
 
 
-def test_moduli_book_unchanged_and_new_for_paa():
+def test_moduli_book_unchanged_and_new_method_not_used_for_paa():
     code, body = R["/modulus"]({"smiles": "*CC(*)c1ccccc1"})
     base = __import__("moleform_core.modulus", fromlist=["x"])
     dens = pm.new_quantity(pm.predict_unit("*CC(*)c1ccccc1"), "density")["value"]
     raw = base.compute_modulus("*CC(*)c1ccccc1", dens, None)
     assert body["moduli"]["bulk"]["value"] == pytest.approx(raw["bulkModulus"]["value"])
     assert body["moduli"]["bulk"]["uncertainty"]["value"] == pytest.approx(pm.uncertainty("book", "bulk_modulus", "book")["value"])
+    # 任務 P8-11：P8-10 的模數新方法不採用——書算不出就維持缺值（程式保留，allow_new = True 才會用）
     code, body = R["/modulus"]({"smiles": PAA})
-    k, g = body["moduli"]["bulk"]["value"], body["moduli"]["shear"]["value"]
-    assert body["moduli"]["bulk"]["method"] == "newMethod"
+    assert body["moduli"]["bulk"]["value"] is None and body["moduli"]["shear"]["value"] is None
+    assert body["moduli"]["poisson"]["value"] is None and body["moduli"]["young"]["value"] is None
+    res = fill.resolve_moduli({"smiles": PAA}, allow_new=True)
+    k, g = res["bulk_modulus"]["value"], res["shear_modulus"]["value"]
+    assert res["bulk_modulus"]["method"] == "newMethod"
     nu, e = nm.poisson_young(k, g)
-    assert body["moduli"]["poisson"]["value"] == pytest.approx(nu) and body["moduli"]["young"]["value"] == pytest.approx(e)
+    assert res["poisson_ratio"]["value"] == pytest.approx(nu) and res["young_modulus"]["value"] == pytest.approx(e)
 
 
 def test_poisson_young_relations():
@@ -171,7 +175,8 @@ def test_structure_counts_z_rule():
 def test_cte_fallback_uses_eq_4_27_with_3d_vw():
     code, body = R["/cte"]({"smiles": PAA})
     q = body["quantities"]
-    assert q["rubberyAlpha"]["value"] is None and q["glassyFromTgAlpha"]["value"] is not None
+    # 任務 P8-11：Tg 以上（橡膠態）用式 4.17、4.24 與 3D 凡德瓦體積，書缺 VW 基團時也有值（α ＝ 1.00e-3/1.60，與 VW 無關）
+    assert q["rubberyAlpha"]["value"] == pytest.approx(1.0e-3 / 1.6) and q["glassyFromTgAlpha"]["value"] is not None
     tg = mr.resolve_tg({"smiles": PAA})["value"]
     vw3 = float(pm.descriptors_for(PAA)["descriptors"]["vdwVolume3d"]["value"]) * 0.602214076
     assert q["glassyFromTgAlpha"]["value"] == pytest.approx(0.45e-3 * vw3 / ((1.43 + 0.55e-3 * tg) * vw3))
@@ -214,9 +219,10 @@ def test_wetting_with_solvent_components_and_new_polymer():
     assert q["gammaSV"]["uncertainty"]["value"] > 0 and q["gamma12"]["uncertainty"]["value"] >= 0
 
 
-def test_wetting_missing_when_liquid_has_no_components():
+def test_wetting_liquid_without_components_uses_girifalco_good():
+    # 任務 P8-11：液體沒有 γd、γp 時改用 Girifalco–Good（式 8.7、8.8、8.10），不再 missing
     r = itf.compute_wetting({"smiles": PAA}, {"smiles": "CN1CCCC1=O"})
-    assert r["status"] == "missing" and "γd、γp" in r["reasons"][0]
+    assert r["status"] == "ok" and r["method"] == "girifalcoGood"
 
 
 # ---------------------------------------------------------------- 誤差傳遞

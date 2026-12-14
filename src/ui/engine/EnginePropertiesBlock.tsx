@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { getBridge, type EngineReply, type EngineStatus } from './engineClient';
+import { networkResinIds } from './crosslinkEngine';
 import { componentDensityRequest, formulationRequests, isPolymerSmiles, thermalRequests, unitRequests, type EngineRequest } from './propertyRequests';
 import { formulationRows, unitRows, type PropertyRow } from './propertyRows';
 import { catalogItems } from '../results/propertyCatalog';
@@ -76,6 +77,12 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
       const byComponent: Record<string, PropertyRow[]> = {};
       let mix: PropertyRow[] = [];
       const req = formulationRequests(formulation, outcome, mnById);
+      // 任務 P8-11：每分子官能度 ≥ 3 的交聯樹脂（熱固性預聚物）不顯示 Tm
+      const resins = await networkResinIds(
+        components
+          .filter((c) => c.canonicalSmiles.trim() !== '')
+          .map((c) => ({ id: c.id, name: c.name.trim() || c.canonicalSmiles, canonicalSmiles: c.canonicalSmiles, category: c.category, ...(c.polymer ? { polymer: c.polymer } : {}) })),
+      );
       const { tgMixing, density, dielectric, mixReason } = req;
       await Promise.all([
         run([tgMixing, density, dielectric].filter((r): r is EngineRequest => r !== null)).then((replies) => {
@@ -87,7 +94,7 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
           });
         }),
         ...components.map((c) =>
-          run([...unitRequests(c), ...thermalRequests(c, rh), componentDensityRequest(c)]).then((replies) => {
+          run([...unitRequests(c), ...thermalRequests(c, rh, resins.has(c.id)), componentDensityRequest(c)]).then((replies) => {
             byComponent[c.id] = unitRows(replies, isPolymerSmiles(c.canonicalSmiles));
           }),
         ),

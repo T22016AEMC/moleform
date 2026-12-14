@@ -101,16 +101,16 @@ export const DEFAULT_RH = 0.7;
 
 /**
  * Tm、Td、吸濕性、體積／彈性模數（任務 P6B）的引擎請求。四項都針對聚合物重複單元；小分子不送出（面板顯示不適用與原因）。
- * 吸濕性帶面板選的相對濕度。
+ * 吸濕性帶面板選的相對濕度。networkResin：成分在反應判定中屬於每分子官能度 ≥ 3 的交聯樹脂（任務 P8-11，Tm 的可結晶判斷用）。
  */
-export function thermalRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 'crystallizable'>, rh: number = DEFAULT_RH): EngineRequest[] {
+export function thermalRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 'crystallizable'>, rh: number = DEFAULT_RH, networkResin = false): EngineRequest[] {
   const smiles = c.canonicalSmiles;
   if (!isPolymerSmiles(smiles)) return [];
   // 任務 P8-10：共聚物送各單元（Tm、Td、模數依單元加成，不以第一種單元代表）；可結晶的使用者選擇送給 /tm（沒選＝自動判斷）
   const comp = compositionSpec(c);
   const crystallizable = c.crystallizable === 'yes' ? { crystallizable: true } : c.crystallizable === 'no' ? { crystallizable: false } : {};
   return [
-    { path: '/tm', body: { smiles, ...comp, ...crystallizable } },
+    { path: '/tm', body: { smiles, ...comp, ...crystallizable, ...(networkResin ? { networkResin: true } : {}) } },
     { path: '/td', body: { smiles, ...comp } },
     { path: '/moisture', body: { smiles, rh } },
     { path: '/modulus', body: { smiles, ...comp } },

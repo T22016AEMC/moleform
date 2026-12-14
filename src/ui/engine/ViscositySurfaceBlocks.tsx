@@ -230,6 +230,8 @@ interface SurfaceReply {
 
 interface WettingReply {
   status: string;
+  /** owensWendt：液體與聚合物都有 γd、γp；girifalcoGood：液體沒有 γd、γp（任務 P8-11） */
+  method?: 'owensWendt' | 'girifalcoGood';
   quantities: Record<'gamma12' | 'cosTheta' | 'theta' | 'adhesionTension' | 'spreadingCoefficient' | 'gammaSV' | 'gammaLV', Quantity>;
   verdict: string | null;
   reasons: string[];
@@ -361,17 +363,18 @@ function SurfaceTable({ label, reply, error, busy, fallback }: { label: string; 
 
 function WettingResult({ r }: { r: WettingReply }) {
   const q = r.quantities;
+  const gg = r.method === 'girifalcoGood';
   return (
     <>
       <QuantityTable>
-        <QuantityRow label="固體表面能（γSV）" q={q.gammaSV} details={[q.gammaSV.status === 'literature' ? '書 Table 8.7' : '新方法（書 Table 8.7 校準）：γSV ＝ γd ＋ γp']} />
-        <QuantityRow label="固體表面能的分散部分（γd）" q={r.solid.gammaD} />
-        <QuantityRow label="固體表面能的極性部分（γp）" q={r.solid.gammaP} />
+        <QuantityRow label="固體表面能（γSV）" q={q.gammaSV} details={gg ? [] : [q.gammaSV.status === 'literature' ? '書 Table 8.7' : '新方法（書 Table 8.7 校準）：γSV ＝ γd ＋ γp']} />
+        {!gg && <QuantityRow label="固體表面能的分散部分（γd）" q={r.solid.gammaD} />}
+        {!gg && <QuantityRow label="固體表面能的極性部分（γp）" q={r.solid.gammaP} />}
         <QuantityRow label="液體表面張力（γLV）" q={q.gammaLV} />
-        <QuantityRow label="界面張力（γ12）" q={q.gamma12} details={['方法：Owens–Wendt（書式 8.22）']} />
-        <QuantityRow label="接觸角（θ）" q={q.theta} details={[q.cosTheta.value !== null ? `cosθ = ${fmt(q.cosTheta.value)}（書式 8.23）` : null]} />
-        <QuantityRow label="黏附張力" q={q.adhesionTension} details={['γLV·cosθ ≈ γS − γSL（書式 8.6）']} />
-        <QuantityRow label="鋪展係數（S）" q={q.spreadingCoefficient} details={['S = γLV + γSL − γSV（Young 式）；S 為負時完全潤濕，為正時不完全潤濕']} />
+        <QuantityRow label="界面張力（γ12）" q={q.gamma12} details={[gg ? '方法：Girifalco–Good（書式 8.7、8.8，書頁 233）；忽略平衡展布壓' : '方法：Owens–Wendt（書式 8.22）', gg ? '± 為與 Owens–Wendt 的平均差異' : null]} />
+        <QuantityRow label="接觸角（θ）" q={q.theta} details={[q.cosTheta.value !== null ? `cosθ = ${fmt(q.cosTheta.value)}（${gg ? '書式 8.10，πeq 取 0' : '書式 8.23'}）` : null, gg ? '± 為與 Owens–Wendt 的平均差異' : null]} />
+        <QuantityRow label="黏附張力" q={q.adhesionTension} details={['γLV·cosθ ≈ γS − γSL（書式 8.6）', gg ? 'γSL 用式 8.7' : null]} />
+        <QuantityRow label="鋪展係數（S）" q={q.spreadingCoefficient} details={['S = γLV + γSL − γSV（Young 式）；S 為負時完全潤濕，為正時不完全潤濕', gg ? 'γSL 用式 8.7' : null]} />
       </QuantityTable>
       {r.verdict && (
         <div className="structure-notice" role="status">

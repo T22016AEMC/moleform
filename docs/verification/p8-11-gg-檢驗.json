@@ -1,0 +1,6708 @@
+{
+ "nPairs": 275,
+ "nLiquids": 11,
+ "nPolymers": 26,
+ "skipped": [
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(dimethyl siloxane)",
+   "reasons": [
+    "Parachor：Table 8.1 沒有涵蓋的原子或結構（1 處），書 Table 8.2 也沒有這個聚合物的實測值"
+   ]
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(dimethyl siloxane)",
+   "reasons": [
+    "Parachor：Table 8.1 沒有涵蓋的原子或結構（1 處），書 Table 8.2 也沒有這個聚合物的實測值"
+   ]
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(dimethyl siloxane)",
+   "reasons": [
+    "Parachor：Table 8.1 沒有涵蓋的原子或結構（1 處），書 Table 8.2 也沒有這個聚合物的實測值"
+   ]
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(dimethyl siloxane)",
+   "reasons": [
+    "Parachor：Table 8.1 沒有涵蓋的原子或結構（1 處），書 Table 8.2 也沒有這個聚合物的實測值"
+   ]
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(dimethyl siloxane)",
+   "reasons": [
+    "Parachor：Table 8.1 沒有涵蓋的原子或結構（1 處），書 Table 8.2 也沒有這個聚合物的實測值"
+   ]
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(dimethyl siloxane)",
+   "reasons": [
+    "Parachor：Table 8.1 沒有涵蓋的原子或結構（1 處），書 Table 8.2 也沒有這個聚合物的實測值"
+   ]
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(dimethyl siloxane)",
+   "reasons": [
+    "Parachor：Table 8.1 沒有涵蓋的原子或結構（1 處），書 Table 8.2 也沒有這個聚合物的實測值"
+   ]
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(dimethyl siloxane)",
+   "reasons": [
+    "Parachor：Table 8.1 沒有涵蓋的原子或結構（1 處），書 Table 8.2 也沒有這個聚合物的實測值"
+   ]
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(dimethyl siloxane)",
+   "reasons": [
+    "Parachor：Table 8.1 沒有涵蓋的原子或結構（1 處），書 Table 8.2 也沒有這個聚合物的實測值"
+   ]
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(dimethyl siloxane)",
+   "reasons": [
+    "Parachor：Table 8.1 沒有涵蓋的原子或結構（1 處），書 Table 8.2 也沒有這個聚合物的實測值"
+   ]
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(dimethyl siloxane)",
+   "reasons": [
+    "Parachor：Table 8.1 沒有涵蓋的原子或結構（1 處），書 Table 8.2 也沒有這個聚合物的實測值"
+   ]
+  }
+ ],
+ "stats": {
+  "gamma12": {
+   "n": 275,
+   "mae": 5.586628843604614,
+   "max": 45.17792433145002
+  },
+  "theta": {
+   "n": 275,
+   "mae": 10.645802935169684,
+   "max": 47.122332327430485
+  },
+  "adhesionTension": {
+   "n": 275,
+   "mae": 7.121601683977408,
+   "max": 45.17792433145002
+  },
+  "spreadingCoefficient": {
+   "n": 275,
+   "mae": 7.121601683977408,
+   "max": 45.17792433145003
+  }
+ },
+ "pairs": [
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Polyethylene-linear",
+   "ow": {
+    "gamma12": 2.8406593877759674,
+    "cosTheta": 1.785833728925219,
+    "adhesionTension": 32.85934061222404,
+    "spreadingCoefficient": -14.459340612224036,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9567757786494715,
+    "gamma12": 5.056304472680878,
+    "cosTheta": 1.6654182351803875,
+    "adhesionTension": 30.643695527319124,
+    "spreadingCoefficient": -12.243695527319126,
+    "theta": 0.0
+   },
+   "gammaS": 35.7,
+   "gammaSMethod": "table8.2",
+   "vs": 32.74,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Polypropylene-isotactic",
+   "ow": {
+    "gamma12": 1.4323890557423762,
+    "cosTheta": 1.558022333927045,
+    "adhesionTension": 28.667610944257625,
+    "spreadingCoefficient": -10.267610944257626,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9796954460697512,
+    "gamma12": 2.272669139692489,
+    "cosTheta": 1.485181025016713,
+    "adhesionTension": 27.327330860307512,
+    "spreadingCoefficient": -8.927330860307514,
+    "theta": 0.0
+   },
+   "gammaS": 29.6,
+   "gammaSMethod": "table8.2",
+   "vs": 49.09,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Polyisobutylene",
+   "ow": {
+    "gamma12": 2.2711351426558304,
+    "cosTheta": 1.7026556987687052,
+    "adhesionTension": 31.328864857344172,
+    "spreadingCoefficient": -12.928864857344173,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9908903854177669,
+    "gamma12": 2.7241459351181945,
+    "cosTheta": 1.6780355470044461,
+    "adhesionTension": 30.875854064881807,
+    "spreadingCoefficient": -12.475854064881808,
+    "theta": 0.0
+   },
+   "gammaS": 33.6,
+   "gammaSMethod": "table8.2",
+   "vs": 65.37,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Polystyrene",
+   "ow": {
+    "gamma12": 8.609524709524717,
+    "cosTheta": 1.7386127875258306,
+    "adhesionTension": 32.09047529047528,
+    "spreadingCoefficient": -13.690475290475288,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9994240489010292,
+    "gamma12": 4.400178724232347,
+    "cosTheta": 1.9728163736830244,
+    "adhesionTension": 36.299821275767655,
+    "spreadingCoefficient": -17.899821275767657,
+    "theta": 0.0
+   },
+   "gammaS": 40.7,
+   "gammaSMethod": "table8.2",
+   "vs": 100.53,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(α-methyl styrene)",
+   "ow": {
+    "gamma12": 6.6456898382019185,
+    "cosTheta": 1.7583864218368523,
+    "adhesionTension": 32.35431016179808,
+    "spreadingCoefficient": -13.954310161798084,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.999998795687046,
+    "gamma12": 3.4727943762878226,
+    "cosTheta": 1.86887022918445,
+    "adhesionTension": 34.38721221699387,
+    "spreadingCoefficient": -15.987212216993875,
+    "theta": 0.0
+   },
+   "gammaS": 37.860006593281696,
+   "gammaSMethod": "parachor",
+   "vs": 116.87,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(vinyl fluoride)",
+   "ow": {
+    "gamma12": 7.1800667780098,
+    "cosTheta": 1.6043441968472938,
+    "adhesionTension": 29.519933221990204,
+    "spreadingCoefficient": -11.119933221990205,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9651672961187062,
+    "gamma12": 4.938035432204302,
+    "cosTheta": 1.726193726510636,
+    "adhesionTension": 31.7619645677957,
+    "spreadingCoefficient": -13.361964567795702,
+    "theta": 0.0
+   },
+   "gammaS": 36.7,
+   "gammaSMethod": "table8.2",
+   "vs": 37.38934347519502,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(vinylidene fluoride)",
+   "ow": {
+    "gamma12": 7.2888903795128925,
+    "cosTheta": 1.2506037837221258,
+    "adhesionTension": 23.011109620487108,
+    "spreadingCoefficient": -4.61110962048711,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.971666958608887,
+    "gamma12": 3.431639143299826,
+    "cosTheta": 1.5906717856902275,
+    "adhesionTension": 29.268360856700177,
+    "spreadingCoefficient": -10.868360856700178,
+    "theta": 0.0
+   },
+   "gammaS": 32.7,
+   "gammaSMethod": "table8.2",
+   "vs": 41.880849191666115,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(trifluoro ethylene)",
+   "ow": {
+    "gamma12": 4.12566307059152,
+    "cosTheta": 1.074692224424374,
+    "adhesionTension": 19.774336929408477,
+    "spreadingCoefficient": -1.3743369294084786,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9775036960584803,
+    "gamma12": 2.683833628004507,
+    "cosTheta": 1.5334873028258418,
+    "adhesionTension": 28.21616637199549,
+    "spreadingCoefficient": -9.816166371995493,
+    "theta": 0.0
+   },
+   "gammaS": 30.9,
+   "gammaSMethod": "table8.2",
+   "vs": 46.88560701687871,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(tetrafluoro ethylene)",
+   "ow": {
+    "gamma12": 1.6,
+    "cosTheta": 1.0,
+    "adhesionTension": 18.4,
+    "spreadingCoefficient": 0.0,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9815184325158031,
+    "gamma12": 0.9694472817641397,
+    "cosTheta": 1.1755735172954274,
+    "adhesionTension": 21.63055271823586,
+    "spreadingCoefficient": -3.230552718235863,
+    "theta": 0.0
+   },
+   "gammaS": 22.6,
+   "gammaSMethod": "table8.2",
+   "vs": 51.09643169510847,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(vinyl chloride)",
+   "ow": {
+    "gamma12": 5.981543048785234,
+    "cosTheta": 1.930350921261672,
+    "adhesionTension": 35.518456951214766,
+    "spreadingCoefficient": -17.118456951214768,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9769601827296491,
+    "gamma12": 5.906706517166249,
+    "cosTheta": 1.9344181240670517,
+    "adhesionTension": 35.59329348283375,
+    "spreadingCoefficient": -17.193293482833752,
+    "theta": 0.0
+   },
+   "gammaS": 41.5,
+   "gammaSMethod": "table8.2",
+   "vs": 46.370000000000005,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(vinylidene chloride)",
+   "ow": {
+    "gamma12": 8.803296802828834,
+    "cosTheta": 1.9672121302810415,
+    "adhesionTension": 36.19670319717117,
+    "spreadingCoefficient": -17.79670319717117,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9893279612292161,
+    "gamma12": 4.687551919915919,
+    "cosTheta": 1.9137200043523954,
+    "adhesionTension": 35.21244808008408,
+    "spreadingCoefficient": -16.81244808008408,
+    "theta": 0.0
+   },
+   "gammaS": 39.9,
+   "gammaSMethod": "table8.2",
+   "vs": 62.328898658689816,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(chloro trifluoro ethylene)",
+   "ow": {
+    "gamma12": 8.787285946261266,
+    "cosTheta": 1.2017779377031923,
+    "adhesionTension": 22.112714053738735,
+    "spreadingCoefficient": -3.712714053738736,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9886568105391663,
+    "gamma12": 2.128305998763196,
+    "cosTheta": 1.558244239197653,
+    "adhesionTension": 28.671694001236805,
+    "spreadingCoefficient": -10.271694001236806,
+    "theta": 0.0
+   },
+   "gammaS": 30.8,
+   "gammaSMethod": "table8.2",
+   "vs": 61.13096257489361,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(vinyl acetate)",
+   "ow": {
+    "gamma12": 1.6358975133113165,
+    "cosTheta": 1.3078316568852544,
+    "adhesionTension": 34.86410248668869,
+    "spreadingCoefficient": -16.464102486688684,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9924198547787919,
+    "gamma12": 3.462389708086519,
+    "cosTheta": 1.7955222984735588,
+    "adhesionTension": 33.03761029191348,
+    "spreadingCoefficient": -14.637610291913482,
+    "theta": 0.0
+   },
+   "gammaS": 36.5,
+   "gammaSMethod": "table8.2",
+   "vs": 68.77,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(methyl acrylate)",
+   "ow": {
+    "gamma12": 11.646176626932423,
+    "cosTheta": 1.5409686615797598,
+    "adhesionTension": 29.353823373067577,
+    "spreadingCoefficient": -10.953823373067578,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9941195626738677,
+    "gamma12": 4.790342137322213,
+    "cosTheta": 1.9679161881890104,
+    "adhesionTension": 36.20965786267779,
+    "spreadingCoefficient": -17.80965786267779,
+    "theta": 0.0
+   },
+   "gammaS": 41.0,
+   "gammaSMethod": "table8.2",
+   "vs": 73.22,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(ethyl acrylate)",
+   "ow": {
+    "gamma12": 7.86559141001121,
+    "cosTheta": 1.5833917711950427,
+    "adhesionTension": 29.13440858998879,
+    "spreadingCoefficient": -10.734408589988792,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9978688726494189,
+    "gamma12": 3.3269225418207,
+    "cosTheta": 1.8300585575097448,
+    "adhesionTension": 33.6730774581793,
+    "spreadingCoefficient": -15.273077458179301,
+    "theta": 0.0
+   },
+   "gammaS": 37.0,
+   "gammaSMethod": "table8.2",
+   "vs": 87.996400219548,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(methyl methacrylate)",
+   "ow": {
+    "gamma12": 12.824953133392569,
+    "cosTheta": 1.536687329706926,
+    "adhesionTension": 28.275046866607433,
+    "spreadingCoefficient": -9.875046866607434,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9983635714608821,
+    "gamma12": 4.590366612150341,
+    "cosTheta": 1.984219205861394,
+    "adhesionTension": 36.50963338784966,
+    "spreadingCoefficient": -18.109633387849662,
+    "theta": 0.0
+   },
+   "gammaS": 41.1,
+   "gammaSMethod": "table8.2",
+   "vs": 91.07000000000001,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(ethyl methacrylate)",
+   "ow": {
+    "gamma12": 9.804606980047923,
+    "cosTheta": 1.418227881519135,
+    "adhesionTension": 26.095393019952077,
+    "spreadingCoefficient": -7.695393019952078,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.999630633242991,
+    "gamma12": 2.9162627940952177,
+    "cosTheta": 1.79259441336439,
+    "adhesionTension": 32.98373720590478,
+    "spreadingCoefficient": -14.583737205904782,
+    "theta": 0.0
+   },
+   "gammaS": 35.9,
+   "gammaSMethod": "table8.2",
+   "vs": 103.45637549183131,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(butyl methacrylate)",
+   "ow": {
+    "gamma12": 5.687359450836938,
+    "cosTheta": 1.386556551584949,
+    "adhesionTension": 25.51264054916306,
+    "spreadingCoefficient": -7.112640549163064,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9992933043149769,
+    "gamma12": 3.508306550615764,
+    "cosTheta": 1.8666304694506022,
+    "adhesionTension": 34.34600063789107,
+    "spreadingCoefficient": -15.946000637891075,
+    "theta": 0.0
+   },
+   "gammaS": 37.85430718850684,
+   "gammaSMethod": "parachor",
+   "vs": 136.185484337931,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(isobutyl methacrylate)",
+   "ow": {
+    "gamma12": 5.053418211120533,
+    "cosTheta": 1.4047055320043191,
+    "adhesionTension": 25.846581788879465,
+    "spreadingCoefficient": -7.446581788879467,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9993177869019758,
+    "gamma12": 3.6366428749598896,
+    "cosTheta": 1.8827368286114123,
+    "adhesionTension": 34.64235764644998,
+    "spreadingCoefficient": -16.24235764644998,
+    "theta": 0.0
+   },
+   "gammaS": 38.27900052140987,
+   "gammaSMethod": "parachor",
+   "vs": 135.80616886982924,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(tert. butyl methacrylate)",
+   "ow": {
+    "gamma12": 4.470325965556661,
+    "cosTheta": 1.409221414915399,
+    "adhesionTension": 25.929674034443337,
+    "spreadingCoefficient": -7.529674034443339,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9993656984381861,
+    "gamma12": 3.904121879709656,
+    "cosTheta": 1.9153848520571954,
+    "adhesionTension": 35.24308127785239,
+    "spreadingCoefficient": -16.84308127785239,
+    "theta": 0.0
+   },
+   "gammaS": 39.147203157562046,
+   "gammaSMethod": "parachor",
+   "vs": 135.04685052885858,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(hexyl methacrylate)",
+   "ow": {
+    "gamma12": 3.8219785095838956,
+    "cosTheta": 1.4227185592617446,
+    "adhesionTension": 26.178021490416103,
+    "spreadingCoefficient": -7.778021490416105,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9960936140626653,
+    "gamma12": 3.3107116146622175,
+    "cosTheta": 1.810940545793137,
+    "adhesionTension": 33.32130604259372,
+    "spreadingCoefficient": -14.92130604259372,
+    "theta": 0.0
+   },
+   "gammaS": 36.632017657255936,
+   "gammaSMethod": "parachor",
+   "vs": 169.0126748259535,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(ethylene oxide)",
+   "ow": {
+    "gamma12": 13.611007559395844,
+    "cosTheta": 1.5917930674241387,
+    "adhesionTension": 29.288992440604154,
+    "spreadingCoefficient": -10.888992440604156,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9689211654021701,
+    "gamma12": 6.891832999686599,
+    "cosTheta": 1.9624003804518155,
+    "adhesionTension": 36.1081670003134,
+    "spreadingCoefficient": -17.708167000313402,
+    "theta": 0.0
+   },
+   "gammaS": 43.0,
+   "gammaSMethod": "table8.2",
+   "vs": 39.86741980859073,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(tetramethylene oxide)",
+   "ow": {
+    "gamma12": 5.392984957804198,
+    "cosTheta": 1.440598643597598,
+    "adhesionTension": 26.5070150421958,
+    "spreadingCoefficient": -8.107015042195801,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9938811628169752,
+    "gamma12": 2.141970533029898,
+    "cosTheta": 1.6172842101614187,
+    "adhesionTension": 29.7580294669701,
+    "spreadingCoefficient": -11.358029466970102,
+    "theta": 0.0
+   },
+   "gammaS": 31.9,
+   "gammaSMethod": "table8.2",
+   "vs": 72.54296124248914,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Poly(ethyleneterephthalate)",
+   "ow": {
+    "gamma12": 11.812501526251548,
+    "cosTheta": 1.7819292648776335,
+    "adhesionTension": 32.78749847374846,
+    "spreadingCoefficient": -14.387498473748455,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.99872182479672,
+    "gamma12": 5.779601633401178,
+    "cosTheta": 2.109804259054284,
+    "adhesionTension": 38.82039836659882,
+    "spreadingCoefficient": -20.420398366598825,
+    "theta": 0.0
+   },
+   "gammaS": 44.6,
+   "gammaSMethod": "table8.2",
+   "vs": 143.89424971576096,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "n-Hexane",
+   "polymer": "Polyamide 66",
+   "ow": {
+    "gamma12": 15.991922957450063,
+    "cosTheta": 1.658047665355975,
+    "adhesionTension": 30.508077042549935,
+    "spreadingCoefficient": -12.108077042549937,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9906429306361654,
+    "gamma12": 6.946118516661635,
+    "cosTheta": 2.149667471920564,
+    "adhesionTension": 39.553881483338365,
+    "spreadingCoefficient": -21.153881483338367,
+    "theta": 0.0
+   },
+   "gammaS": 46.5,
+   "gammaSMethod": "table8.2",
+   "vs": 207.823652168098,
+   "vl": 116.10300041006309,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Polyethylene-linear",
+   "ow": {
+    "gamma12": 0.8559862123839168,
+    "cosTheta": 1.3664319132398464,
+    "adhesionTension": 34.844013787616085,
+    "spreadingCoefficient": -9.344013787616085,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9615149966114112,
+    "gamma12": 3.178325787481377,
+    "cosTheta": 1.2753597730399462,
+    "adhesionTension": 32.521674212518626,
+    "spreadingCoefficient": -7.021674212518626,
+    "theta": 0.0
+   },
+   "gammaS": 35.7,
+   "gammaSMethod": "table8.2",
+   "vs": 32.74,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Polypropylene-isotactic",
+   "ow": {
+    "gamma12": 0.19061451342381133,
+    "cosTheta": 1.1729170779049487,
+    "adhesionTension": 29.90938548657619,
+    "spreadingCoefficient": -4.409385486576191,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9829712353385837,
+    "gamma12": 1.0884363164734694,
+    "cosTheta": 1.1181005366088836,
+    "adhesionTension": 28.511563683526532,
+    "spreadingCoefficient": -3.011563683526532,
+    "theta": 0.0
+   },
+   "gammaS": 29.6,
+   "gammaSMethod": "table8.2",
+   "vs": 49.09,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Polyisobutylene",
+   "ow": {
+    "gamma12": 0.5577075952777546,
+    "cosTheta": 1.2957761727342056,
+    "adhesionTension": 33.04229240472225,
+    "spreadingCoefficient": -7.542292404722247,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9930587056114164,
+    "gamma12": 0.9640668810414752,
+    "cosTheta": 1.2798405144689617,
+    "adhesionTension": 32.635933118958526,
+    "spreadingCoefficient": -7.135933118958526,
+    "theta": 0.0
+   },
+   "gammaS": 33.6,
+   "gammaSMethod": "table8.2",
+   "vs": 65.37,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Polystyrene",
+   "ow": {
+    "gamma12": 6.778840200144434,
+    "cosTheta": 1.3263199921511988,
+    "adhesionTension": 33.921159799855566,
+    "spreadingCoefficient": -8.421159799855566,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9998613414164851,
+    "gamma12": 1.7775751362272132,
+    "cosTheta": 1.526369602500894,
+    "adhesionTension": 38.92242486377279,
+    "spreadingCoefficient": -13.42242486377279,
+    "theta": 0.0
+   },
+   "gammaS": 40.7,
+   "gammaSMethod": "table8.2",
+   "vs": 100.53,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(α-methyl styrene)",
+   "ow": {
+    "gamma12": 4.750523014841377,
+    "cosTheta": 1.3431167445160246,
+    "adhesionTension": 34.24947698515862,
+    "spreadingCoefficient": -8.749476985158623,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9998224621834819,
+    "gamma12": 1.2282949532301544,
+    "cosTheta": 1.4365377113745708,
+    "adhesionTension": 36.63171164005154,
+    "spreadingCoefficient": -11.131711640051542,
+    "theta": 0.0
+   },
+   "gammaS": 37.860006593281696,
+   "gammaSMethod": "parachor",
+   "vs": 116.87,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(vinyl fluoride)",
+   "ow": {
+    "gamma12": 5.78723548699284,
+    "cosTheta": 1.2122652750198886,
+    "adhesionTension": 30.91276451300716,
+    "spreadingCoefficient": -5.412764513007161,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.969442502830863,
+    "gamma12": 2.886278402476023,
+    "cosTheta": 1.3260282979421172,
+    "adhesionTension": 33.81372159752398,
+    "spreadingCoefficient": -8.31372159752398,
+    "theta": 0.0
+   },
+   "gammaS": 36.7,
+   "gammaSMethod": "table8.2",
+   "vs": 37.38934347519502,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(vinylidene fluoride)",
+   "ow": {
+    "gamma12": 7.049615386132594,
+    "cosTheta": 0.9117797887791139,
+    "adhesionTension": 23.250384613867407,
+    "spreadingCoefficient": 2.249615386132593,
+    "theta": 24.247524404007066
+   },
+   "gg": {
+    "phi": 0.975533082309411,
+    "gamma12": 1.8601139850637765,
+    "cosTheta": 1.2094072947033814,
+    "adhesionTension": 30.839886014936226,
+    "spreadingCoefficient": -5.339886014936226,
+    "theta": 0.0
+   },
+   "gammaS": 32.7,
+   "gammaSMethod": "table8.2",
+   "vs": 41.880849191666115,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(trifluoro ethylene)",
+   "ow": {
+    "gamma12": 4.460040053422387,
+    "cosTheta": 0.7623513704540241,
+    "adhesionTension": 19.439959946577613,
+    "spreadingCoefficient": 6.060040053422387,
+    "theta": 40.32806968227098
+   },
+   "gg": {
+    "phi": 0.98095222249088,
+    "gamma12": 1.3284650756498522,
+    "cosTheta": 1.159668036249025,
+    "adhesionTension": 29.571534924350146,
+    "spreadingCoefficient": -4.071534924350146,
+    "theta": 0.0
+   },
+   "gammaS": 30.9,
+   "gammaSMethod": "table8.2",
+   "vs": 46.88560701687871,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(tetrafluoro ethylene)",
+   "ow": {
+    "gamma12": 2.177950187000615,
+    "cosTheta": 0.6989039142352698,
+    "adhesionTension": 17.822049812999385,
+    "spreadingCoefficient": 7.677950187000615,
+    "theta": 45.66086909695736
+   },
+   "gg": {
+    "phi": 0.9846423900583929,
+    "gamma12": 0.8248588495122604,
+    "cosTheta": 0.8539271039406959,
+    "adhesionTension": 21.77514115048774,
+    "spreadingCoefficient": 3.724858849512259,
+    "theta": 31.35859278715782
+   },
+   "gammaS": 22.6,
+   "gammaSMethod": "table8.2",
+   "vs": 51.09643169510847,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(vinyl chloride)",
+   "ow": {
+    "gamma12": 3.5255957097666037,
+    "cosTheta": 1.489192325107192,
+    "adhesionTension": 37.974404290233394,
+    "spreadingCoefficient": -12.474404290233394,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.980450052671206,
+    "gamma12": 3.210439722637105,
+    "cosTheta": 1.501551383425996,
+    "adhesionTension": 38.289560277362895,
+    "spreadingCoefficient": -12.789560277362895,
+    "theta": 0.0
+   },
+   "gammaS": 41.5,
+   "gammaSMethod": "table8.2",
+   "vs": 46.370000000000005,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(vinylidene chloride)",
+   "ow": {
+    "gamma12": 6.22714414311435,
+    "cosTheta": 1.5205041512504178,
+    "adhesionTension": 38.77285585688565,
+    "spreadingCoefficient": -13.272855856885649,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9916837180540552,
+    "gamma12": 2.1355529459043296,
+    "cosTheta": 1.4809587080037518,
+    "adhesionTension": 37.76444705409567,
+    "spreadingCoefficient": -12.264447054095669,
+    "theta": 0.0
+   },
+   "gammaS": 39.9,
+   "gammaSMethod": "table8.2",
+   "vs": 62.328898658689816,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(chloro trifluoro ethylene)",
+   "ow": {
+    "gamma12": 8.70723325282963,
+    "cosTheta": 0.8703045783204069,
+    "adhesionTension": 22.192766747170367,
+    "spreadingCoefficient": 3.307233252829633,
+    "theta": 29.505947228070674
+   },
+   "gg": {
+    "phi": 0.9910885939915725,
+    "gamma12": 0.7495064095553943,
+    "cosTheta": 1.1784507290370434,
+    "adhesionTension": 30.050493590444606,
+    "spreadingCoefficient": -4.550493590444606,
+    "theta": 0.0
+   },
+   "gammaS": 30.8,
+   "gammaSMethod": "table8.2",
+   "vs": 61.13096257489361,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(vinyl acetate)",
+   "ow": {
+    "gamma12": 1.2100010002000496,
+    "cosTheta": 0.9603921176392138,
+    "adhesionTension": 35.28999899979995,
+    "spreadingCoefficient": -9.789998999799952,
+    "theta": 16.179772958358562
+   },
+   "gg": {
+    "phi": 0.9943874906572463,
+    "gamma12": 1.3260638255105874,
+    "cosTheta": 1.3793700460584084,
+    "adhesionTension": 35.17393617448941,
+    "spreadingCoefficient": -9.673936174489413,
+    "theta": 0.0
+   },
+   "gammaS": 36.5,
+   "gammaSMethod": "table8.2",
+   "vs": 68.77,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(methyl acrylate)",
+   "ow": {
+    "gamma12": 10.46001453488564,
+    "cosTheta": 1.1584308025535046,
+    "adhesionTension": 30.53998546511436,
+    "spreadingCoefficient": -5.039985465114356,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9958375045833058,
+    "gamma12": 2.100796998672891,
+    "cosTheta": 1.5254589412285142,
+    "adhesionTension": 38.89920300132711,
+    "spreadingCoefficient": -13.399203001327109,
+    "theta": 0.0
+   },
+   "gammaS": 41.0,
+   "gammaSMethod": "table8.2",
+   "vs": 73.22,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(ethyl acrylate)",
+   "ow": {
+    "gamma12": 6.541086500897822,
+    "cosTheta": 1.194467196043223,
+    "adhesionTension": 30.458913499102177,
+    "spreadingCoefficient": -4.958913499102181,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9988469762785821,
+    "gamma12": 1.1379433660609024,
+    "cosTheta": 1.406355162115259,
+    "adhesionTension": 35.8620566339391,
+    "spreadingCoefficient": -10.362056633939098,
+    "theta": 0.0
+   },
+   "gammaS": 37.0,
+   "gammaSMethod": "table8.2",
+   "vs": 87.996400219548,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(methyl methacrylate)",
+   "ow": {
+    "gamma12": 11.65275257121609,
+    "cosTheta": 1.1547940168150554,
+    "adhesionTension": 29.44724742878391,
+    "spreadingCoefficient": -3.9472474287839106,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9992025214184578,
+    "gamma12": 1.904433794091375,
+    "cosTheta": 1.537081027682691,
+    "adhesionTension": 39.19556620590863,
+    "spreadingCoefficient": -13.695566205908627,
+    "theta": 0.0
+   },
+   "gammaS": 41.1,
+   "gammaSMethod": "table8.2",
+   "vs": 91.07000000000001,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(ethyl methacrylate)",
+   "ow": {
+    "gamma12": 9.018705628822039,
+    "cosTheta": 1.054168406712861,
+    "adhesionTension": 26.881294371177958,
+    "spreadingCoefficient": -1.3812943711779582,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9999510914969684,
+    "gamma12": 0.8901510293871624,
+    "cosTheta": 1.3729352537495227,
+    "adhesionTension": 35.009848970612836,
+    "spreadingCoefficient": -9.509848970612836,
+    "theta": 0.0
+   },
+   "gammaS": 35.9,
+   "gammaSMethod": "table8.2",
+   "vs": 103.45637549183131,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(butyl methacrylate)",
+   "ow": {
+    "gamma12": 5.004739095348403,
+    "cosTheta": 1.027265133515749,
+    "adhesionTension": 26.195260904651597,
+    "spreadingCoefficient": -0.6952609046515974,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9984946968791086,
+    "gamma12": 1.3097771141236265,
+    "cosTheta": 1.4331188264464005,
+    "adhesionTension": 36.54453007438321,
+    "spreadingCoefficient": -11.04453007438321,
+    "theta": 0.0
+   },
+   "gammaS": 37.85430718850684,
+   "gammaSMethod": "parachor",
+   "vs": 136.185484337931,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(isobutyl methacrylate)",
+   "ow": {
+    "gamma12": 4.311613578456857,
+    "cosTheta": 1.0426818204526724,
+    "adhesionTension": 26.58838642154314,
+    "spreadingCoefficient": -1.0883864215431416,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9985304994207148,
+    "gamma12": 1.385160458039934,
+    "cosTheta": 1.4468172573870564,
+    "adhesionTension": 36.893840063369936,
+    "spreadingCoefficient": -11.393840063369936,
+    "theta": 0.0
+   },
+   "gammaS": 38.27900052140987,
+   "gammaSMethod": "parachor",
+   "vs": 135.80616886982924,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(tert. butyl methacrylate)",
+   "ow": {
+    "gamma12": 3.713794926245116,
+    "cosTheta": 1.0465178460296034,
+    "adhesionTension": 26.686205073754884,
+    "spreadingCoefficient": -1.1862050737548842,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.998601170778534,
+    "gamma12": 1.5452900015738038,
+    "cosTheta": 1.4745848296465978,
+    "adhesionTension": 37.60191315598824,
+    "spreadingCoefficient": -12.101913155988242,
+    "theta": 0.0
+   },
+   "gammaS": 39.147203157562046,
+   "gammaSMethod": "parachor",
+   "vs": 135.04685052885858,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(hexyl methacrylate)",
+   "ow": {
+    "gamma12": 3.0214329463922955,
+    "cosTheta": 1.0579830217101063,
+    "adhesionTension": 26.978567053607705,
+    "spreadingCoefficient": -1.478567053607705,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9944242235542926,
+    "gamma12": 1.346208712441772,
+    "cosTheta": 1.383757213522124,
+    "adhesionTension": 35.285808944814164,
+    "spreadingCoefficient": -9.785808944814164,
+    "theta": 0.0
+   },
+   "gammaS": 36.632017657255936,
+   "gammaSMethod": "parachor",
+   "vs": 169.0126748259535,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(ethylene oxide)",
+   "ow": {
+    "gamma12": 12.259105814032493,
+    "cosTheta": 1.2016036935673533,
+    "adhesionTension": 30.640894185967504,
+    "spreadingCoefficient": -5.140894185967504,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9729663217319539,
+    "gamma12": 4.063473482013862,
+    "cosTheta": 1.5269226085484755,
+    "adhesionTension": 38.93652651798614,
+    "spreadingCoefficient": -13.436526517986138,
+    "theta": 0.0
+   },
+   "gammaS": 43.0,
+   "gammaSMethod": "table8.2",
+   "vs": 39.86741980859073,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(tetramethylene oxide)",
+   "ow": {
+    "gamma12": 4.534131994263065,
+    "cosTheta": 1.0731712943426248,
+    "adhesionTension": 27.365868005736935,
+    "spreadingCoefficient": -1.8658680057369352,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9956361980190226,
+    "gamma12": 0.6068306608424194,
+    "cosTheta": 1.2271831113395129,
+    "adhesionTension": 31.29316933915758,
+    "spreadingCoefficient": -5.793169339157579,
+    "theta": 0.0
+   },
+   "gammaS": 31.9,
+   "gammaSMethod": "table8.2",
+   "vs": 72.54296124248914,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Poly(ethyleneterephthalate)",
+   "ow": {
+    "gamma12": 9.840560905365209,
+    "cosTheta": 1.3631152586131292,
+    "adhesionTension": 34.75943909463479,
+    "spreadingCoefficient": -9.259439094634793,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9977000579847964,
+    "gamma12": 2.8073683705007824,
+    "cosTheta": 1.6389267305685968,
+    "adhesionTension": 41.79263162949922,
+    "spreadingCoefficient": -16.29263162949922,
+    "theta": 0.0
+   },
+   "gammaS": 44.6,
+   "gammaSMethod": "table8.2",
+   "vs": 143.89424971576096,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Cyclohexane",
+   "polymer": "Polyamide 66",
+   "ow": {
+    "gamma12": 14.423963318060872,
+    "cosTheta": 1.2578837914485934,
+    "adhesionTension": 32.07603668193913,
+    "spreadingCoefficient": -6.576036681939129,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9881559602836044,
+    "gamma12": 3.946250703240821,
+    "cosTheta": 1.6687744822258503,
+    "adhesionTension": 42.55374929675918,
+    "spreadingCoefficient": -17.05374929675918,
+    "theta": 0.0
+   },
+   "gammaS": 46.5,
+   "gammaSMethod": "table8.2",
+   "vs": 207.823652168098,
+   "vl": 107.88992385634639,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Polyethylene-linear",
+   "ow": {
+    "gamma12": 0.2569054910926343,
+    "cosTheta": 1.1853877762176377,
+    "adhesionTension": 35.44309450890737,
+    "spreadingCoefficient": -5.5430945089073695,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9291697994017009,
+    "gamma12": 4.885169982872149,
+    "cosTheta": 1.0305963216430714,
+    "adhesionTension": 30.814830017127854,
+    "spreadingCoefficient": -0.9148300171278549,
+    "theta": 0.0
+   },
+   "gammaS": 35.7,
+   "gammaSMethod": "table8.2",
+   "vs": 32.74,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Polypropylene-isotactic",
+   "ow": {
+    "gamma12": 0.00033333425926442245,
+    "cosTheta": 1.0066778149077171,
+    "adhesionTension": 30.099666665740738,
+    "spreadingCoefficient": -0.19966666574073955,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9590494143597751,
+    "gamma12": 2.4372851816931274,
+    "cosTheta": 0.90845200061227,
+    "adhesionTension": 27.162714818306874,
+    "spreadingCoefficient": 2.7372851816931245,
+    "theta": 24.707701563631023
+   },
+   "gammaS": 29.6,
+   "gammaSMethod": "table8.2",
+   "vs": 49.09,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Polyisobutylene",
+   "ow": {
+    "gamma12": 0.10788692589590032,
+    "cosTheta": 1.1201375610068265,
+    "adhesionTension": 33.492113074104104,
+    "spreadingCoefficient": -3.592113074104102,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9756104693473984,
+    "gamma12": 1.6539908108499475,
+    "cosTheta": 1.068428400974918,
+    "adhesionTension": 31.946009189150054,
+    "spreadingCoefficient": -2.0460091891500554,
+    "theta": 0.0
+   },
+   "gammaS": 33.6,
+   "gammaSMethod": "table8.2",
+   "vs": 65.37,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Polystyrene",
+   "ow": {
+    "gamma12": 6.26449579866287,
+    "cosTheta": 1.1483446221182985,
+    "adhesionTension": 34.43550420133713,
+    "spreadingCoefficient": -4.535504201337133,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9926865835753423,
+    "gamma12": 1.3412025200715476,
+    "cosTheta": 1.316347741803627,
+    "adhesionTension": 39.358797479928455,
+    "spreadingCoefficient": -9.458797479928457,
+    "theta": 0.0
+   },
+   "gammaS": 40.7,
+   "gammaSMethod": "table8.2",
+   "vs": 100.53,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(α-methyl styrene)",
+   "ow": {
+    "gamma12": 4.2006955215127535,
+    "cosTheta": 1.163856337073152,
+    "adhesionTension": 34.799304478487244,
+    "spreadingCoefficient": -4.899304478487245,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9963333659035478,
+    "gamma12": 0.7159001419333748,
+    "cosTheta": 1.2422778077374024,
+    "adhesionTension": 37.14410645134832,
+    "spreadingCoefficient": -7.244106451348323,
+    "theta": 0.0
+   },
+   "gammaS": 37.860006593281696,
+   "gammaSMethod": "parachor",
+   "vs": 116.87,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(vinyl fluoride)",
+   "ow": {
+    "gamma12": 5.513831352752201,
+    "cosTheta": 1.0430156738209968,
+    "adhesionTension": 31.1861686472478,
+    "spreadingCoefficient": -1.2861686472478056,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9397507605657444,
+    "gamma12": 4.339685831223505,
+    "cosTheta": 1.0822847548085779,
+    "adhesionTension": 32.3603141687765,
+    "spreadingCoefficient": -2.460314168776499,
+    "theta": 0.0
+   },
+   "gammaS": 36.7,
+   "gammaSMethod": "table8.2",
+   "vs": 37.38934347519502,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(vinylidene fluoride)",
+   "ow": {
+    "gamma12": 7.410985991401581,
+    "cosTheta": 0.7655188631638266,
+    "adhesionTension": 22.88901400859842,
+    "spreadingCoefficient": 7.010985991401579,
+    "theta": 40.04682551188788
+   },
+   "gg": {
+    "phi": 0.948194378047856,
+    "gamma12": 3.3024374114080643,
+    "cosTheta": 0.9831960731970548,
+    "adhesionTension": 29.39756258859194,
+    "spreadingCoefficient": 0.5024374114080601,
+    "theta": 10.518481742647502
+   },
+   "gammaS": 32.7,
+   "gammaSMethod": "table8.2",
+   "vs": 41.880849191666115,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(trifluoro ethylene)",
+   "ow": {
+    "gamma12": 5.13707776962012,
+    "cosTheta": 0.6275224826214005,
+    "adhesionTension": 18.76292223037988,
+    "spreadingCoefficient": 11.13707776962012,
+    "theta": 51.132428590217856
+   },
+   "gg": {
+    "phi": 0.9560280644032442,
+    "gamma12": 2.681356288956721,
+    "cosTheta": 0.9437673481954272,
+    "adhesionTension": 28.218643711043278,
+    "spreadingCoefficient": 1.6813562889567208,
+    "theta": 19.305824414731493
+   },
+   "gammaS": 30.9,
+   "gammaSMethod": "table8.2",
+   "vs": 46.88560701687871,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(tetrafluoro ethylene)",
+   "ow": {
+    "gamma12": 2.9890204749463782,
+    "cosTheta": 0.5689290811054724,
+    "adhesionTension": 17.01097952505362,
+    "spreadingCoefficient": 12.889020474946378,
+    "theta": 55.324418962522316
+   },
+   "gg": {
+    "phi": 0.9616032844072714,
+    "gamma12": 2.5062461684623543,
+    "cosTheta": 0.6720319007203224,
+    "adhesionTension": 20.093753831537647,
+    "spreadingCoefficient": 9.806246168462351,
+    "theta": 47.77591776642621
+   },
+   "gammaS": 22.6,
+   "gammaSMethod": "table8.2",
+   "vs": 51.09643169510847,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(vinyl chloride)",
+   "ow": {
+    "gamma12": 2.6671839657358447,
+    "cosTheta": 1.298756389105825,
+    "adhesionTension": 38.832816034264155,
+    "spreadingCoefficient": -8.932816034264157,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.955286297889301,
+    "gamma12": 4.098741299029129,
+    "cosTheta": 1.2508782174237751,
+    "adhesionTension": 37.40125870097087,
+    "spreadingCoefficient": -7.501258700970872,
+    "theta": 0.0
+   },
+   "gammaS": 41.5,
+   "gammaSMethod": "table8.2",
+   "vs": 46.370000000000005,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(vinylidene chloride)",
+   "ow": {
+    "gamma12": 5.302586254947663,
+    "cosTheta": 1.3276727005034226,
+    "adhesionTension": 39.69741374505234,
+    "spreadingCoefficient": -9.797413745052339,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9731342374459059,
+    "gamma12": 2.5759319558500806,
+    "cosTheta": 1.2482965901053484,
+    "adhesionTension": 37.32406804414992,
+    "spreadingCoefficient": -7.424068044149919,
+    "theta": 0.0
+   },
+   "gammaS": 39.9,
+   "gammaSMethod": "table8.2",
+   "vs": 62.328898658689816,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(chloro trifluoro ethylene)",
+   "ow": {
+    "gamma12": 9.156220122845385,
+    "cosTheta": 0.7272167182994855,
+    "adhesionTension": 21.743779877154616,
+    "spreadingCoefficient": 8.156220122845383,
+    "theta": 43.346433605190256
+   },
+   "gg": {
+    "phi": 0.9720930745021971,
+    "gamma12": 1.700436692959201,
+    "cosTheta": 0.9732295420414985,
+    "adhesionTension": 29.0995633070408,
+    "spreadingCoefficient": 0.8004366929591988,
+    "theta": 13.287374518211022
+   },
+   "gammaS": 30.8,
+   "gammaSMethod": "table8.2",
+   "vs": 61.13096257489361,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(vinyl acetate)",
+   "ow": {
+    "gamma12": 1.4686781982926258,
+    "cosTheta": 0.810412100391551,
+    "adhesionTension": 35.03132180170737,
+    "spreadingCoefficient": -5.131321801707376,
+    "theta": 35.86378570154263
+   },
+   "gg": {
+    "phi": 0.9781207995281934,
+    "gamma12": 1.774410711085153,
+    "cosTheta": 1.161390946117554,
+    "adhesionTension": 34.72558928891485,
+    "spreadingCoefficient": -4.825589288914848,
+    "theta": 0.0
+   },
+   "gammaS": 36.5,
+   "gammaSMethod": "table8.2",
+   "vs": 68.77,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(methyl acrylate)",
+   "ow": {
+    "gamma12": 10.300335571414498,
+    "cosTheta": 0.993299813665067,
+    "adhesionTension": 30.6996644285855,
+    "spreadingCoefficient": -0.7996644285855012,
+    "theta": 6.636267091678864
+   },
+   "gg": {
+    "phi": 0.9810444332495435,
+    "gamma12": 2.201667447479977,
+    "cosTheta": 1.2976030954020081,
+    "adhesionTension": 38.79833255252002,
+    "spreadingCoefficient": -8.898332552520024,
+    "theta": 0.0
+   },
+   "gammaS": 41.0,
+   "gammaSMethod": "table8.2",
+   "vs": 73.22,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(ethyl acrylate)",
+   "ow": {
+    "gamma12": 6.305280758138667,
+    "cosTheta": 1.0265792388582389,
+    "adhesionTension": 30.694719241861332,
+    "spreadingCoefficient": -0.7947192418613369,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9884428364534537,
+    "gamma12": 1.1466309228899974,
+    "cosTheta": 1.199109333682609,
+    "adhesionTension": 35.85336907711,
+    "spreadingCoefficient": -5.953369077110004,
+    "theta": 0.0
+   },
+   "gammaS": 37.0,
+   "gammaSMethod": "table8.2",
+   "vs": 87.996400219548,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(methyl methacrylate)",
+   "ow": {
+    "gamma12": 11.500756307327737,
+    "cosTheta": 0.9899412606244904,
+    "adhesionTension": 29.599243692672264,
+    "spreadingCoefficient": 0.30075630732773817,
+    "theta": 8.133437226554761
+   },
+   "gg": {
+    "phi": 0.9896276221680557,
+    "gamma12": 1.616163587059546,
+    "cosTheta": 1.3205296459177411,
+    "adhesionTension": 39.483836412940455,
+    "spreadingCoefficient": -9.583836412940457,
+    "theta": 0.0
+   },
+   "gammaS": 41.1,
+   "gammaSMethod": "table8.2",
+   "vs": 91.07000000000001,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(ethyl methacrylate)",
+   "ow": {
+    "gamma12": 9.079280681571042,
+    "cosTheta": 0.8970140240277242,
+    "adhesionTension": 26.820719318428957,
+    "spreadingCoefficient": 3.079280681571042,
+    "theta": 26.23169178992263
+   },
+   "gg": {
+    "phi": 0.9934763238582044,
+    "gamma12": 0.7015968200701082,
+    "cosTheta": 1.177204119730097,
+    "adhesionTension": 35.19840317992989,
+    "spreadingCoefficient": -5.298403179929892,
+    "theta": 0.0
+   },
+   "gammaS": 35.9,
+   "gammaSMethod": "table8.2",
+   "vs": 103.45637549183131,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(butyl methacrylate)",
+   "ow": {
+    "gamma12": 5.122147236607941,
+    "cosTheta": 0.8721689887422093,
+    "adhesionTension": 26.07785276339206,
+    "spreadingCoefficient": 3.822147236607943,
+    "theta": 29.288323321867015
+   },
+   "gg": {
+    "phi": 0.9987665955082601,
+    "gamma12": 0.5515255681421394,
+    "cosTheta": 1.2475846695774147,
+    "adhesionTension": 37.3027816203647,
+    "spreadingCoefficient": -7.402781620364699,
+    "theta": 0.0
+   },
+   "gammaS": 37.85430718850684,
+   "gammaSMethod": "parachor",
+   "vs": 136.185484337931,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(isobutyl methacrylate)",
+   "ow": {
+    "gamma12": 4.3964540121811115,
+    "cosTheta": 0.8864062203283909,
+    "adhesionTension": 26.50354598781889,
+    "spreadingCoefficient": 3.3964540121811098,
+    "theta": 27.574928900450846
+   },
+   "gg": {
+    "phi": 0.9987337689865412,
+    "gamma12": 0.6025122659377047,
+    "cosTheta": 1.2600832192465603,
+    "adhesionTension": 37.676488255472165,
+    "spreadingCoefficient": -7.776488255472167,
+    "theta": 0.0
+   },
+   "gammaS": 38.27900052140987,
+   "gammaSMethod": "parachor",
+   "vs": 135.80616886982924,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(tert. butyl methacrylate)",
+   "ow": {
+    "gamma12": 3.790531766791505,
+    "cosTheta": 0.8899487703414213,
+    "adhesionTension": 26.609468233208492,
+    "spreadingCoefficient": 3.290531766791503,
+    "theta": 27.133189905719
+   },
+   "gg": {
+    "phi": 0.9986664790944032,
+    "gamma12": 0.7132678169908644,
+    "cosTheta": 1.2854158976779662,
+    "adhesionTension": 38.43393534057118,
+    "spreadingCoefficient": -8.533935340571183,
+    "theta": 0.0
+   },
+   "gammaS": 39.147203157562046,
+   "gammaSMethod": "parachor",
+   "vs": 135.04685052885858,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(hexyl methacrylate)",
+   "ow": {
+    "gamma12": 3.073949635752441,
+    "cosTheta": 0.9005368014798516,
+    "adhesionTension": 26.92605036424756,
+    "spreadingCoefficient": 2.97394963575244,
+    "theta": 25.771282651534932
+   },
+   "gg": {
+    "phi": 0.9999992632507029,
+    "gamma12": 0.341513382595096,
+    "cosTheta": 1.2137292399552124,
+    "adhesionTension": 36.29050427466084,
+    "spreadingCoefficient": -6.390504274660842,
+    "theta": 0.0
+   },
+   "gammaS": 36.632017657255936,
+   "gammaSMethod": "parachor",
+   "vs": 169.0126748259535,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(ethylene oxide)",
+   "ow": {
+    "gamma12": 12.008224240445154,
+    "cosTheta": 1.033169757844644,
+    "adhesionTension": 30.891775759554847,
+    "spreadingCoefficient": -0.991775759554848,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9445962946888525,
+    "gamma12": 5.159865396214585,
+    "cosTheta": 1.2655563412637263,
+    "adhesionTension": 37.840134603785415,
+    "spreadingCoefficient": -7.940134603785417,
+    "theta": 0.0
+   },
+   "gammaS": 43.0,
+   "gammaSMethod": "table8.2",
+   "vs": 39.86741980859073,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(tetramethylene oxide)",
+   "ow": {
+    "gamma12": 4.554563500659722,
+    "cosTheta": 0.9145630936234206,
+    "adhesionTension": 27.345436499340277,
+    "spreadingCoefficient": 2.554563500659718,
+    "theta": 23.856243439414982
+   },
+   "gg": {
+    "phi": 0.9806239672163575,
+    "gamma12": 1.2291825432034642,
+    "cosTheta": 1.0257798480533955,
+    "adhesionTension": 30.670817456796534,
+    "spreadingCoefficient": -0.7708174567965358,
+    "theta": 0.0
+   },
+   "gammaS": 31.9,
+   "gammaSMethod": "table8.2",
+   "vs": 72.54296124248914,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Poly(ethyleneterephthalate)",
+   "ow": {
+    "gamma12": 9.248486607588939,
+    "cosTheta": 1.1823248626224436,
+    "adhesionTension": 35.351513392411064,
+    "spreadingCoefficient": -5.451513392411066,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9993265106474759,
+    "gamma12": 1.5138546052666584,
+    "cosTheta": 1.4410082071817172,
+    "adhesionTension": 43.08614539473334,
+    "spreadingCoefficient": -13.186145394733344,
+    "theta": 0.0
+   },
+   "gammaS": 44.6,
+   "gammaSMethod": "table8.2",
+   "vs": 143.89424971576096,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Decalin",
+   "polymer": "Polyamide 66",
+   "ow": {
+    "gamma12": 14.054190196934647,
+    "cosTheta": 1.085144140570748,
+    "adhesionTension": 32.44580980306535,
+    "spreadingCoefficient": -2.545809803065353,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9987541662926352,
+    "gamma12": 1.9181131234062576,
+    "cosTheta": 1.4910330059061456,
+    "adhesionTension": 44.58188687659374,
+    "spreadingCoefficient": -14.681886876593744,
+    "theta": 0.0
+   },
+   "gammaS": 46.5,
+   "gammaSMethod": "table8.2",
+   "vs": 207.823652168098,
+   "vl": 168.1444890654246,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Polyethylene-linear",
+   "ow": {
+    "gamma12": 0.0006276178096521294,
+    "cosTheta": 0.9751893218234258,
+    "adhesionTension": 35.69937238219035,
+    "spreadingCoefficient": 0.6006276178096499,
+    "theta": 12.78965969071684
+   },
+   "gg": {
+    "phi": 0.9669697453280864,
+    "gamma12": 2.380595802711724,
+    "cosTheta": 0.9178899227903108,
+    "adhesionTension": 33.31940419728828,
+    "spreadingCoefficient": 2.9805958027117185,
+    "theta": 23.380473251253626
+   },
+   "gammaS": 35.7,
+   "gammaSMethod": "table8.2",
+   "vs": 32.74,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Polypropylene-isotactic",
+   "ow": {
+    "gamma12": 0.26383972314302717,
+    "cosTheta": 0.8136683271861427,
+    "adhesionTension": 29.836160276856972,
+    "spreadingCoefficient": 6.463839723143025,
+    "theta": 35.54409888526192
+   },
+   "gg": {
+    "phi": 0.9866012242896292,
+    "gamma12": 1.2198804786160196,
+    "cosTheta": 0.7818214744182919,
+    "adhesionTension": 28.380119521383982,
+    "spreadingCoefficient": 7.919880478616015,
+    "theta": 38.57234825485987
+   },
+   "gammaS": 29.6,
+   "gammaSMethod": "table8.2",
+   "vs": 49.09,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Polyisobutylene",
+   "ow": {
+    "gamma12": 0.041391618290694716,
+    "cosTheta": 0.9162151069341409,
+    "adhesionTension": 33.558608381709305,
+    "spreadingCoefficient": 2.7413916182906917,
+    "theta": 23.62111804130957
+   },
+   "gg": {
+    "phi": 0.9953169991711945,
+    "gamma12": 0.3792628552735664,
+    "cosTheta": 0.9151718221687726,
+    "adhesionTension": 33.220737144726435,
+    "spreadingCoefficient": 3.079262855273562,
+    "theta": 23.76986013468614
+   },
+   "gammaS": 33.6,
+   "gammaSMethod": "table8.2",
+   "vs": 65.37,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Polystyrene",
+   "ow": {
+    "gamma12": 6.115959253175617,
+    "cosTheta": 0.9417091114827654,
+    "adhesionTension": 34.584040746824385,
+    "spreadingCoefficient": 1.7159592531756118,
+    "theta": 19.659410879748265
+   },
+   "gg": {
+    "phi": 0.9999898077146548,
+    "gamma12": 0.1266006011209697,
+    "cosTheta": 1.1177245013465296,
+    "adhesionTension": 40.57339939887903,
+    "spreadingCoefficient": -4.273399398879036,
+    "theta": 0.0
+   },
+   "gammaS": 40.7,
+   "gammaSMethod": "table8.2",
+   "vs": 100.53,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(α-methyl styrene)",
+   "ow": {
+    "gamma12": 4.007042602804607,
+    "cosTheta": 0.9557288539172286,
+    "adhesionTension": 34.99295739719539,
+    "spreadingCoefficient": 1.3070426028046072,
+    "theta": 17.112497758360306
+   },
+   "gg": {
+    "phi": 0.9991999021002469,
+    "gamma12": 0.07573185589050979,
+    "cosTheta": 1.0408891112228975,
+    "adhesionTension": 37.784274737391186,
+    "spreadingCoefficient": -1.484274737391189,
+    "theta": 0.0
+   },
+   "gammaS": 37.860006593281696,
+   "gammaSMethod": "parachor",
+   "vs": 116.87,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(vinyl fluoride)",
+   "ow": {
+    "gamma12": 5.671647789909082,
+    "cosTheta": 0.846511080167794,
+    "adhesionTension": 31.028352210090922,
+    "spreadingCoefficient": 5.271647789909075,
+    "theta": 32.16580112268244
+   },
+   "gg": {
+    "phi": 0.9743170473074408,
+    "gamma12": 1.8759232992809132,
+    "cosTheta": 0.9593409559426747,
+    "adhesionTension": 34.82407670071909,
+    "spreadingCoefficient": 1.4759232992809075,
+    "theta": 16.394523753000975
+   },
+   "gammaS": 36.7,
+   "gammaSMethod": "table8.2",
+   "vs": 37.38934347519502,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(vinylidene fluoride)",
+   "ow": {
+    "gamma12": 8.375911746493584,
+    "cosTheta": 0.5957049105649153,
+    "adhesionTension": 21.92408825350642,
+    "spreadingCoefficient": 14.375911746493582,
+    "theta": 53.43710009697168
+   },
+   "gg": {
+    "phi": 0.9798973897701335,
+    "gamma12": 1.4791679632215562,
+    "cosTheta": 0.8600780175421061,
+    "adhesionTension": 31.220832036778447,
+    "spreadingCoefficient": 5.0791679632215505,
+    "theta": 30.674656175764966
+   },
+   "gammaS": 32.7,
+   "gammaSMethod": "table8.2",
+   "vs": 41.880849191666115,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(trifluoro ethylene)",
+   "ow": {
+    "gamma12": 6.503370892911224,
+    "cosTheta": 0.47098151810161926,
+    "adhesionTension": 17.396629107088774,
+    "spreadingCoefficient": 18.90337089291122,
+    "theta": 61.9019721228129
+   },
+   "gg": {
+    "phi": 0.9847968443935742,
+    "gamma12": 1.2356638431904798,
+    "cosTheta": 0.8171993431627964,
+    "adhesionTension": 29.66433615680952,
+    "spreadingCoefficient": 6.635663843190478,
+    "theta": 35.194587972214244
+   },
+   "gammaS": 30.9,
+   "gammaSMethod": "table8.2",
+   "vs": 46.88560701687871,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(tetrafluoro ethylene)",
+   "ow": {
+    "gamma12": 4.52573458513468,
+    "cosTheta": 0.41802384062989884,
+    "adhesionTension": 15.47426541486532,
+    "spreadingCoefficient": 20.825734585134676,
+    "theta": 65.29011298479185
+   },
+   "gg": {
+    "phi": 0.9880838784852254,
+    "gamma12": 2.298056801494056,
+    "cosTheta": 0.5592821817770233,
+    "adhesionTension": 20.301943198505946,
+    "spreadingCoefficient": 15.998056801494052,
+    "theta": 55.993829645212806
+   },
+   "gammaS": 22.6,
+   "gammaSMethod": "table8.2",
+   "vs": 51.09643169510847,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(vinyl chloride)",
+   "ow": {
+    "gamma12": 2.081169460140792,
+    "cosTheta": 1.0776537338804193,
+    "adhesionTension": 39.41883053985921,
+    "spreadingCoefficient": -3.1188305398592107,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9843460740359539,
+    "gamma12": 1.389125509444014,
+    "cosTheta": 1.1049827683348754,
+    "adhesionTension": 40.110874490555986,
+    "spreadingCoefficient": -3.810874490555989,
+    "theta": 0.0
+   },
+   "gammaS": 41.5,
+   "gammaSMethod": "table8.2",
+   "vs": 46.370000000000005,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(vinylidene chloride)",
+   "ow": {
+    "gamma12": 4.632467631852866,
+    "cosTheta": 1.1037887704723732,
+    "adhesionTension": 40.36753236814713,
+    "spreadingCoefficient": -4.067532368147134,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9941736509536581,
+    "gamma12": 0.5285589266699731,
+    "cosTheta": 1.0846127017446285,
+    "adhesionTension": 39.371441073330026,
+    "spreadingCoefficient": -3.0714410733300284,
+    "theta": 0.0
+   },
+   "gammaS": 39.9,
+   "gammaSMethod": "table8.2",
+   "vs": 62.328898658689816,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(chloro trifluoro ethylene)",
+   "ow": {
+    "gamma12": 10.232549025035546,
+    "cosTheta": 0.5610868037180292,
+    "adhesionTension": 20.667450974964453,
+    "spreadingCoefficient": 15.632549025035544,
+    "theta": 55.869009172781745
+   },
+   "gg": {
+    "phi": 0.9936725415019448,
+    "gamma12": 0.6489335143988484,
+    "cosTheta": 0.830607892165321,
+    "adhesionTension": 30.151066485601152,
+    "spreadingCoefficient": 6.148933514398845,
+    "theta": 33.83876604837253
+   },
+   "gammaS": 30.8,
+   "gammaSMethod": "table8.2",
+   "vs": 61.13096257489361,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(vinyl acetate)",
+   "ow": {
+    "gamma12": 2.3030303803300076,
+    "cosTheta": 0.6362801548118455,
+    "adhesionTension": 34.19696961966999,
+    "spreadingCoefficient": 2.1030303803300043,
+    "theta": 50.48500404836155
+   },
+   "gg": {
+    "phi": 0.996397999526894,
+    "gamma12": 0.26249937067277074,
+    "cosTheta": 0.9982782542514386,
+    "adhesionTension": 36.23750062932723,
+    "spreadingCoefficient": 0.062499370672767895,
+    "theta": 3.362671720931071
+   },
+   "gammaS": 36.5,
+   "gammaSMethod": "table8.2",
+   "vs": 68.77,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(methyl acrylate)",
+   "ow": {
+    "gamma12": 10.60275235149418,
+    "cosTheta": 0.8015770702067722,
+    "adhesionTension": 30.397247648505818,
+    "spreadingCoefficient": 5.902752351494179,
+    "theta": 36.71903353587629
+   },
+   "gg": {
+    "phi": 0.9975400396623306,
+    "gamma12": 0.3328202838443417,
+    "cosTheta": 1.120307981161313,
+    "adhesionTension": 40.66717971615566,
+    "spreadingCoefficient": -4.367179716155661,
+    "theta": 0.0
+   },
+   "gammaS": 41.0,
+   "gammaSMethod": "table8.2",
+   "vs": 73.22,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(ethyl acrylate)",
+   "ow": {
+    "gamma12": 6.510903149463671,
+    "cosTheta": 0.8316555606208356,
+    "adhesionTension": 30.489096850536328,
+    "spreadingCoefficient": 5.81090314946367,
+    "theta": 33.730818404018066
+   },
+   "gg": {
+    "phi": 0.9996390551917012,
+    "gamma12": 0.02979855257483166,
+    "cosTheta": 1.0184628497913275,
+    "adhesionTension": 36.97020144742517,
+    "spreadingCoefficient": -0.6702014474251712,
+    "theta": 0.0
+   },
+   "gammaS": 37.0,
+   "gammaSMethod": "table8.2",
+   "vs": 87.996400219548,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(methyl methacrylate)",
+   "ow": {
+    "gamma12": 11.812941558069872,
+    "cosTheta": 0.7985415548741084,
+    "adhesionTension": 29.287058441930128,
+    "spreadingCoefficient": 7.012941558069869,
+    "theta": 37.00894407280266
+   },
+   "gg": {
+    "phi": 0.9998236956629064,
+    "gamma12": 0.16260027901749652,
+    "cosTheta": 1.1277520584292704,
+    "adhesionTension": 40.937399720982505,
+    "spreadingCoefficient": -4.637399720982508,
+    "theta": 0.0
+   },
+   "gammaS": 41.1,
+   "gammaSMethod": "table8.2",
+   "vs": 91.07000000000001,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(ethyl methacrylate)",
+   "ow": {
+    "gamma12": 9.661748096528289,
+    "cosTheta": 0.7145523940350333,
+    "adhesionTension": 26.23825190347171,
+    "spreadingCoefficient": 10.061748096528284,
+    "theta": 44.39347176809256
+   },
+   "gg": {
+    "phi": 0.9999364044081537,
+    "gamma12": 0.005699573008200787,
+    "cosTheta": 0.9888237032229146,
+    "adhesionTension": 35.8943004269918,
+    "spreadingCoefficient": 0.40569957300819937,
+    "theta": 8.574166407431939
+   },
+   "gammaS": 35.9,
+   "gammaSMethod": "table8.2",
+   "vs": 103.45637549183131,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(butyl methacrylate)",
+   "ow": {
+    "gamma12": 5.776877318065309,
+    "cosTheta": 0.6920970435794682,
+    "adhesionTension": 25.42312268193469,
+    "spreadingCoefficient": 10.876877318065308,
+    "theta": 46.20366186703592
+   },
+   "gg": {
+    "phi": 0.9971126203410026,
+    "gamma12": 0.23035587289798798,
+    "cosTheta": 1.0364724880333016,
+    "adhesionTension": 37.62395131560885,
+    "spreadingCoefficient": -1.323951315608852,
+    "theta": 0.0
+   },
+   "gammaS": 37.85430718850684,
+   "gammaSMethod": "parachor",
+   "vs": 136.185484337931,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(isobutyl methacrylate)",
+   "ow": {
+    "gamma12": 5.00977460050739,
+    "cosTheta": 0.704964887038364,
+    "adhesionTension": 25.890225399492607,
+    "spreadingCoefficient": 10.40977460050739,
+    "theta": 45.173292602790724
+   },
+   "gg": {
+    "phi": 0.9971622205762088,
+    "gamma12": 0.23782586177067344,
+    "cosTheta": 1.0479662440671955,
+    "adhesionTension": 38.041174659639196,
+    "spreadingCoefficient": -1.7411746596391993,
+    "theta": 0.0
+   },
+   "gammaS": 38.27900052140987,
+   "gammaSMethod": "parachor",
+   "vs": 135.80616886982924,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(tert. butyl methacrylate)",
+   "ow": {
+    "gamma12": 4.393548722733696,
+    "cosTheta": 0.7081667018530662,
+    "adhesionTension": 26.0064512772663,
+    "spreadingCoefficient": 10.293548722733696,
+    "theta": 44.91405175487125
+   },
+   "gg": {
+    "phi": 0.9972606356030226,
+    "gamma12": 0.2602727375864191,
+    "cosTheta": 1.0712653008257749,
+    "adhesionTension": 38.88693041997563,
+    "spreadingCoefficient": -2.58693041997563,
+    "theta": 0.0
+   },
+   "gammaS": 39.147203157562046,
+   "gammaSMethod": "parachor",
+   "vs": 135.04685052885858,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(hexyl methacrylate)",
+   "ow": {
+    "gamma12": 3.6461709275204166,
+    "cosTheta": 0.7177363380848372,
+    "adhesionTension": 26.353829072479584,
+    "spreadingCoefficient": 9.946170927520413,
+    "theta": 44.13209682146644
+   },
+   "gg": {
+    "phi": 0.9919828816135565,
+    "gamma12": 0.58545430773097,
+    "cosTheta": 0.9930182740915969,
+    "adhesionTension": 36.046563349524966,
+    "spreadingCoefficient": 0.25343665047503094,
+    "theta": 6.774418602658897
+   },
+   "gammaS": 36.632017657255936,
+   "gammaSMethod": "parachor",
+   "vs": 169.0126748259535,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(ethylene oxide)",
+   "ow": {
+    "gamma12": 12.194677873500977,
+    "cosTheta": 0.8376121797933613,
+    "adhesionTension": 30.70532212649902,
+    "spreadingCoefficient": 5.594677873500977,
+    "theta": 33.11117593039388
+   },
+   "gg": {
+    "phi": 0.9775537879904732,
+    "gamma12": 2.057166095637612,
+    "cosTheta": 1.1279017604507549,
+    "adhesionTension": 40.94283390436239,
+    "spreadingCoefficient": -4.642833904362391,
+    "theta": 0.0
+   },
+   "gammaS": 43.0,
+   "gammaSMethod": "table8.2",
+   "vs": 39.86741980859073,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(tetramethylene oxide)",
+   "ow": {
+    "gamma12": 5.085988824148476,
+    "cosTheta": 0.7304135310151936,
+    "adhesionTension": 26.814011175851522,
+    "spreadingCoefficient": 9.485988824148471,
+    "theta": 43.078926973585475
+   },
+   "gg": {
+    "phi": 0.9973844616604529,
+    "gamma12": 0.32009157761241624,
+    "cosTheta": 0.8699699289913931,
+    "adhesionTension": 31.579908422387582,
+    "spreadingCoefficient": 4.720091577612415,
+    "theta": 29.544854756639293
+   },
+   "gammaS": 31.9,
+   "gammaSMethod": "table8.2",
+   "vs": 72.54296124248914,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Poly(ethyleneterephthalate)",
+   "ow": {
+    "gamma12": 9.001117327153771,
+    "cosTheta": 0.9724210102712461,
+    "adhesionTension": 35.59888267284623,
+    "spreadingCoefficient": 0.7011173271537672,
+    "theta": 13.487455010751454
+   },
+   "gg": {
+    "phi": 0.9960461198375498,
+    "gamma12": 0.745079902077876,
+    "cosTheta": 1.2081245206039157,
+    "adhesionTension": 43.854920097922125,
+    "spreadingCoefficient": -7.554920097922128,
+    "theta": 0.0
+   },
+   "gammaS": 44.6,
+   "gammaSMethod": "table8.2",
+   "vs": 143.89424971576096,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Bromobenzene",
+   "polymer": "Polyamide 66",
+   "ow": {
+    "gamma12": 14.089474494051721,
+    "cosTheta": 0.8845874795027078,
+    "adhesionTension": 32.41052550594828,
+    "spreadingCoefficient": 3.8894744940517185,
+    "theta": 27.79920093517642
+   },
+   "gg": {
+    "phi": 0.9847239519571068,
+    "gamma12": 1.8858853982356436,
+    "cosTheta": 1.2290389697455746,
+    "adhesionTension": 44.614114601764356,
+    "spreadingCoefficient": -8.31411460176436,
+    "theta": 0.0
+   },
+   "gammaS": 46.5,
+   "gammaSMethod": "table8.2",
+   "vs": 207.823652168098,
+   "vl": 98.62264593734784,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Polyethylene-linear",
+   "ow": {
+    "gamma12": 19.8142874500955,
+    "cosTheta": 0.37029632983460403,
+    "adhesionTension": 15.885712549904504,
+    "spreadingCoefficient": 27.014287450095495,
+    "theta": 68.26610613186301
+   },
+   "gg": {
+    "phi": 0.9734455710422177,
+    "gamma12": 2.408868485260527,
+    "cosTheta": 0.7760170516256286,
+    "adhesionTension": 33.291131514739476,
+    "spreadingCoefficient": 9.608868485260523,
+    "theta": 39.10266681342038
+   },
+   "gammaS": 35.7,
+   "gammaSMethod": "table8.2",
+   "vs": 32.74,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Polypropylene-isotactic",
+   "ow": {
+    "gamma12": 19.021485755904695,
+    "cosTheta": 0.258240425270287,
+    "adhesionTension": 11.078514244095306,
+    "spreadingCoefficient": 31.821485755904696,
+    "theta": 75.03431921498024
+   },
+   "gg": {
+    "phi": 0.9906666562039845,
+    "gamma12": 1.895555073367433,
+    "cosTheta": 0.6457912570310622,
+    "adhesionTension": 27.70444492663257,
+    "spreadingCoefficient": 15.19555507336743,
+    "theta": 49.77497284426538
+   },
+   "gammaS": 29.6,
+   "gammaSMethod": "table8.2",
+   "vs": 49.09,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Polyisobutylene",
+   "ow": {
+    "gamma12": 19.469481854010834,
+    "cosTheta": 0.32938270736571496,
+    "adhesionTension": 14.130518145989168,
+    "spreadingCoefficient": 28.769481854010827,
+    "theta": 70.76868736639679
+   },
+   "gg": {
+    "phi": 0.9975855352183561,
+    "gamma12": 0.7507348986978428,
+    "cosTheta": 0.7657171352284884,
+    "adhesionTension": 32.84926510130216,
+    "spreadingCoefficient": 10.05073489869784,
+    "theta": 40.02916620442354
+   },
+   "gammaS": 33.6,
+   "gammaSMethod": "table8.2",
+   "vs": 65.37,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Polystyrene",
+   "ow": {
+    "gamma12": 4.350016040486134,
+    "cosTheta": 0.8449879710842392,
+    "adhesionTension": 36.34998395951387,
+    "spreadingCoefficient": 6.550016040486128,
+    "theta": 32.32935289793622
+   },
+   "gg": {
+    "phi": 0.9994914301372083,
+    "gamma12": 0.07145409804117264,
+    "cosTheta": 0.947052352027012,
+    "adhesionTension": 40.62854590195883,
+    "spreadingCoefficient": 2.2714540980411684,
+    "theta": 18.728201924066504
+   },
+   "gammaS": 40.7,
+   "gammaSMethod": "table8.2",
+   "vs": 100.53,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(α-methyl styrene)",
+   "ow": {
+    "gamma12": 6.396072508227286,
+    "cosTheta": 0.7599983098315319,
+    "adhesionTension": 32.603927491772716,
+    "spreadingCoefficient": 10.296072508227283,
+    "theta": 40.53595111260111
+   },
+   "gg": {
+    "phi": 0.997732309383471,
+    "gamma12": 0.340200702621857,
+    "cosTheta": 0.8745875498988309,
+    "adhesionTension": 37.51980589065984,
+    "spreadingCoefficient": 5.3801941093401595,
+    "theta": 29.003800180247786
+   },
+   "gammaS": 37.860006593281696,
+   "gammaSMethod": "parachor",
+   "vs": 116.87,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(vinyl fluoride)",
+   "ow": {
+    "gamma12": 4.361019808049744,
+    "cosTheta": 0.7538223820967427,
+    "adhesionTension": 32.338980191950256,
+    "spreadingCoefficient": 10.561019808049743,
+    "theta": 41.07742176175722
+   },
+   "gg": {
+    "phi": 0.9800237990862533,
+    "gamma12": 1.8270994733338597,
+    "cosTheta": 0.8128881241647119,
+    "adhesionTension": 34.87290052666614,
+    "spreadingCoefficient": 8.027099473333855,
+    "theta": 35.62092356835021
+   },
+   "gammaS": 36.7,
+   "gammaSMethod": "table8.2",
+   "vs": 37.38934347519502,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(vinylidene fluoride)",
+   "ow": {
+    "gamma12": 2.8262195052278902,
+    "cosTheta": 0.6404144637476019,
+    "adhesionTension": 27.47378049477211,
+    "spreadingCoefficient": 15.426219505227888,
+    "theta": 50.1772680365448
+   },
+   "gg": {
+    "phi": 0.9849299094166762,
+    "gamma12": 1.8201370819692784,
+    "cosTheta": 0.7198103244296203,
+    "adhesionTension": 30.879862918030724,
+    "spreadingCoefficient": 12.020137081969274,
+    "theta": 43.96117730797727
+   },
+   "gammaS": 32.7,
+   "gammaSMethod": "table8.2",
+   "vs": 41.880849191666115,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(trifluoro ethylene)",
+   "ow": {
+    "gamma12": 5.50827136253453,
+    "cosTheta": 0.4287116232509436,
+    "adhesionTension": 18.39172863746547,
+    "spreadingCoefficient": 24.50827136253453,
+    "theta": 64.61417572903157
+   },
+   "gg": {
+    "phi": 0.9891445602705129,
+    "gamma12": 1.772614882374981,
+    "cosTheta": 0.6789600260518653,
+    "adhesionTension": 29.127385117625018,
+    "spreadingCoefficient": 13.772614882374981,
+    "theta": 47.237570833580484
+   },
+   "gammaS": 30.9,
+   "gammaSMethod": "table8.2",
+   "vs": 46.88560701687871,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(tetrafluoro ethylene)",
+   "ow": {
+    "gamma12": 9.756847129906193,
+    "cosTheta": 0.2387681321700188,
+    "adhesionTension": 10.243152870093807,
+    "spreadingCoefficient": 32.65684712990619,
+    "theta": 76.18615406425225
+   },
+   "gg": {
+    "phi": 0.9919016516736415,
+    "gamma12": 3.7294490778241993,
+    "cosTheta": 0.4398729818688998,
+    "adhesionTension": 18.870550922175802,
+    "spreadingCoefficient": 24.029449077824196,
+    "theta": 63.90422283675289
+   },
+   "gammaS": 22.6,
+   "gammaSMethod": "table8.2",
+   "vs": 51.09643169510847,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(vinyl chloride)",
+   "ow": {
+    "gamma12": 10.333627099620617,
+    "cosTheta": 0.7264888787967221,
+    "adhesionTension": 31.166372900379383,
+    "spreadingCoefficient": 11.73362709962062,
+    "theta": 43.407153681236124
+   },
+   "gg": {
+    "phi": 0.9887614367614116,
+    "gamma12": 0.9600164064315493,
+    "cosTheta": 0.9449879625540432,
+    "adhesionTension": 40.53998359356845,
+    "spreadingCoefficient": 2.360016406431548,
+    "theta": 19.093161105791957
+   },
+   "gammaS": 41.5,
+   "gammaSMethod": "table8.2",
+   "vs": 46.370000000000005,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(vinylidene chloride)",
+   "ow": {
+    "gamma12": 6.940240506961304,
+    "cosTheta": 0.8871738809566128,
+    "adhesionTension": 38.0597594930387,
+    "spreadingCoefficient": 4.840240506961301,
+    "theta": 27.4797614545246
+   },
+   "gg": {
+    "phi": 0.9967447854298597,
+    "gamma12": 0.32372046854642633,
+    "cosTheta": 0.9225239984021811,
+    "adhesionTension": 39.57627953145357,
+    "spreadingCoefficient": 3.3237204685464263,
+    "theta": 22.702092018793156
+   },
+   "gammaS": 39.9,
+   "gammaSMethod": "table8.2",
+   "vs": 62.328898658689816,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(chloro trifluoro ethylene)",
+   "ow": {
+    "gamma12": 1.9758682933844711,
+    "cosTheta": 0.6742221843033924,
+    "adhesionTension": 28.924131706615526,
+    "spreadingCoefficient": 13.975868293384472,
+    "theta": 47.60622255859903
+   },
+   "gg": {
+    "phi": 0.9963665866687349,
+    "gamma12": 1.2642176751154466,
+    "cosTheta": 0.6884797744728337,
+    "adhesionTension": 29.535782324884554,
+    "spreadingCoefficient": 13.364217675115444,
+    "theta": 46.49011000453953
+   },
+   "gammaS": 30.8,
+   "gammaSMethod": "table8.2",
+   "vs": 61.13096257489361,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(vinyl acetate)",
+   "ow": {
+    "gamma12": 10.426748607545353,
+    "cosTheta": 0.356019845977964,
+    "adhesionTension": 26.073251392454647,
+    "spreadingCoefficient": 16.826748607545355,
+    "theta": 69.14403866936152
+   },
+   "gg": {
+    "phi": 0.9983432159681477,
+    "gamma12": 0.3894754453231144,
+    "cosTheta": 0.8417371691066875,
+    "adhesionTension": 36.110524554676886,
+    "spreadingCoefficient": 6.789475445323113,
+    "theta": 32.67598241955483
+   },
+   "gammaS": 36.5,
+   "gammaSMethod": "table8.2",
+   "vs": 68.77,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(methyl acrylate)",
+   "ow": {
+    "gamma12": 1.524545560991335,
+    "cosTheta": 0.8968637398370318,
+    "adhesionTension": 39.475454439008665,
+    "spreadingCoefficient": 3.4245455609913336,
+    "theta": 26.251166090245007
+   },
+   "gg": {
+    "phi": 0.9990839269448004,
+    "gamma12": 0.0983552844591884,
+    "cosTheta": 0.9534182917375484,
+    "adhesionTension": 40.90164471554081,
+    "spreadingCoefficient": 1.998355284459187,
+    "theta": 17.5568164528505
+   },
+   "gammaS": 41.0,
+   "gammaSMethod": "table8.2",
+   "vs": 73.22,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(ethyl acrylate)",
+   "ow": {
+    "gamma12": 3.678085531048333,
+    "cosTheta": 0.7767346030058664,
+    "adhesionTension": 33.32191446895167,
+    "spreadingCoefficient": 9.57808553104833,
+    "theta": 39.03743657498558
+   },
+   "gg": {
+    "phi": 0.9999998690014815,
+    "gamma12": 0.2181429902106231,
+    "cosTheta": 0.857385944284135,
+    "adhesionTension": 36.78185700978938,
+    "spreadingCoefficient": 6.118142990210622,
+    "theta": 30.975668238933544
+   },
+   "gammaS": 37.0,
+   "gammaSMethod": "table8.2",
+   "vs": 87.996400219548,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(methyl methacrylate)",
+   "ow": {
+    "gamma12": 1.1425233626790736,
+    "cosTheta": 0.9314097118256628,
+    "adhesionTension": 39.95747663732093,
+    "spreadingCoefficient": 2.9425233626790686,
+    "theta": 21.34435956749628
+   },
+   "gg": {
+    "phi": 0.9999629855376347,
+    "gamma12": 0.0223964296218071,
+    "cosTheta": 0.9575198967454124,
+    "adhesionTension": 41.077603570378194,
+    "spreadingCoefficient": 1.8223964296218043,
+    "theta": 16.76022844321044
+   },
+   "gammaS": 41.1,
+   "gammaSMethod": "table8.2",
+   "vs": 91.07000000000001,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(ethyl methacrylate)",
+   "ow": {
+    "gamma12": 1.8252826066023282,
+    "cosTheta": 0.7942824567225564,
+    "adhesionTension": 34.07471739339767,
+    "spreadingCoefficient": 8.825282606602329,
+    "theta": 37.412465677709534
+   },
+   "gg": {
+    "phi": 0.9992530264784051,
+    "gamma12": 0.37015831831278945,
+    "cosTheta": 0.8282014378015665,
+    "adhesionTension": 35.52984168168721,
+    "spreadingCoefficient": 7.3701583183127894,
+    "theta": 34.08557695768138
+   },
+   "gammaS": 35.9,
+   "gammaSMethod": "table8.2",
+   "vs": 103.45637549183131,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(butyl methacrylate)",
+   "ow": {
+    "gamma12": 4.400618568244058,
+    "cosTheta": 0.6246942058684368,
+    "adhesionTension": 26.79938143175594,
+    "spreadingCoefficient": 16.100618568244055,
+    "theta": 51.340253504086675
+   },
+   "gg": {
+    "phi": 0.9946682647151707,
+    "gamma12": 0.587506020185188,
+    "cosTheta": 0.8686900039235814,
+    "adhesionTension": 37.26680116832165,
+    "spreadingCoefficient": 5.6331988316783494,
+    "theta": 29.69323546494637
+   },
+   "gammaS": 37.85430718850684,
+   "gammaSMethod": "parachor",
+   "vs": 136.185484337931,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(isobutyl methacrylate)",
+   "ow": {
+    "gamma12": 5.1223999516147165,
+    "cosTheta": 0.6008764580043191,
+    "adhesionTension": 25.77760004838528,
+    "spreadingCoefficient": 17.122399951614717,
+    "theta": 53.067304850555566
+   },
+   "gg": {
+    "phi": 0.9947355784938507,
+    "gamma12": 0.5582961639263146,
+    "cosTheta": 0.8792704978434396,
+    "adhesionTension": 37.720704357483555,
+    "spreadingCoefficient": 5.179295642516443,
+    "theta": 28.445511151894365
+   },
+   "gammaS": 38.27900052140987,
+   "gammaSMethod": "parachor",
+   "vs": 135.80616886982924,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(tert. butyl methacrylate)",
+   "ow": {
+    "gamma12": 5.825326650074085,
+    "cosTheta": 0.5728362086229819,
+    "adhesionTension": 24.574673349925913,
+    "spreadingCoefficient": 18.325326650074082,
+    "theta": 55.051759037052086
+   },
+   "gg": {
+    "phi": 0.9948696144300133,
+    "gamma12": 0.5063636726095808,
+    "cosTheta": 0.9007188691131114,
+    "adhesionTension": 38.640839484952465,
+    "spreadingCoefficient": 4.259160515047533,
+    "theta": 25.747279155203927
+   },
+   "gammaS": 39.147203157562046,
+   "gammaSMethod": "parachor",
+   "vs": 135.04685052885858,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(hexyl methacrylate)",
+   "ow": {
+    "gamma12": 6.796633181202895,
+    "cosTheta": 0.5408710214171819,
+    "adhesionTension": 23.203366818797104,
+    "spreadingCoefficient": 19.69663318120289,
+    "theta": 57.25704724874693
+   },
+   "gg": {
+    "phi": 0.9881820781492,
+    "gamma12": 1.1843567755310715,
+    "cosTheta": 0.8262858014388081,
+    "adhesionTension": 35.447660881724865,
+    "spreadingCoefficient": 7.452339118275134,
+    "theta": 34.280930822731094
+   },
+   "gammaS": 36.632017657255936,
+   "gammaSMethod": "parachor",
+   "vs": 169.0126748259535,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(ethylene oxide)",
+   "ow": {
+    "gamma12": 1.148893965794959,
+    "cosTheta": 0.9732192548765746,
+    "adhesionTension": 41.75110603420504,
+    "spreadingCoefficient": 1.1488939657949615,
+    "theta": 13.289938768896427
+   },
+   "gg": {
+    "phi": 0.9828809574759608,
+    "gamma12": 1.470582963600208,
+    "cosTheta": 0.9680516791701583,
+    "adhesionTension": 41.52941703639979,
+    "spreadingCoefficient": 1.3705829636002065,
+    "theta": 14.521943063479894
+   },
+   "gammaS": 43.0,
+   "gammaSMethod": "table8.2",
+   "vs": 39.86741980859073,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(tetramethylene oxide)",
+   "ow": {
+    "gamma12": 4.952658571128865,
+    "cosTheta": 0.628143156850143,
+    "adhesionTension": 26.947341428871134,
+    "spreadingCoefficient": 15.952658571128865,
+    "theta": 51.08673950702889
+   },
+   "gg": {
+    "phi": 0.9989879023540823,
+    "gamma12": 0.8881262496219762,
+    "cosTheta": 0.7228875000088117,
+    "adhesionTension": 31.011873750378022,
+    "spreadingCoefficient": 11.888126249621976,
+    "theta": 43.7066047400939
+   },
+   "gammaS": 31.9,
+   "gammaSMethod": "table8.2",
+   "vs": 72.54296124248914,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Poly(ethyleneterephthalate)",
+   "ow": {
+    "gamma12": 2.850580145316549,
+    "cosTheta": 0.9731799499926215,
+    "adhesionTension": 41.74941985468345,
+    "spreadingCoefficient": 1.150580145316546,
+    "theta": 13.29973170795265
+   },
+   "gg": {
+    "phi": 0.9932529805213327,
+    "gamma12": 0.6067686160772041,
+    "cosTheta": 1.0254832490424897,
+    "adhesionTension": 43.9932313839228,
+    "spreadingCoefficient": -1.0932313839227987,
+    "theta": 0.0
+   },
+   "gammaS": 44.6,
+   "gammaSMethod": "table8.2",
+   "vs": 143.89424971576096,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Aniline",
+   "polymer": "Polyamide 66",
+   "ow": {
+    "gamma12": 0.9503156381899611,
+    "cosTheta": 1.0617642042379964,
+    "adhesionTension": 45.54968436181004,
+    "spreadingCoefficient": -2.6496843618100385,
+    "theta": 0.0
+   },
+   "gg": {
+    "phi": 0.9796608469584933,
+    "gamma12": 1.8893580655406623,
+    "cosTheta": 1.0398751033673506,
+    "adhesionTension": 44.61064193445934,
+    "spreadingCoefficient": -1.710641934459339,
+    "theta": 0.0
+   },
+   "gammaS": 46.5,
+   "gammaSMethod": "table8.2",
+   "vs": 207.823652168098,
+   "vl": 87.80551254333383,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Polyethylene-linear",
+   "ow": {
+    "gamma12": 0.7756446470281949,
+    "cosTheta": 0.8368689541025067,
+    "adhesionTension": 34.92435535297181,
+    "spreadingCoefficient": 9.675644647028193,
+    "theta": 33.1890490399665
+   },
+   "gg": {
+    "phi": 0.9438958579691497,
+    "gamma12": 4.972142824940818,
+    "cosTheta": 0.688965407512538,
+    "adhesionTension": 30.727857175059185,
+    "spreadingCoefficient": 13.872142824940816,
+    "theta": 46.45173239407141
+   },
+   "gammaS": 35.7,
+   "gammaSMethod": "table8.2",
+   "vs": 32.74,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Polypropylene-isotactic",
+   "ow": {
+    "gamma12": 1.8750041542041687,
+    "cosTheta": 0.6866590996815207,
+    "adhesionTension": 28.22499584579583,
+    "spreadingCoefficient": 16.37500415420417,
+    "theta": 46.633773970042625
+   },
+   "gg": {
+    "phi": 0.9703453160167151,
+    "gamma12": 3.68693471811811,
+    "cosTheta": 0.5810104323291905,
+    "adhesionTension": 25.91306528188189,
+    "spreadingCoefficient": 18.68693471811811,
+    "theta": 54.47835751046158
+   },
+   "gammaS": 29.6,
+   "gammaSMethod": "table8.2",
+   "vs": 49.09,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Polyisobutylene",
+   "ow": {
+    "gamma12": 1.121701075073328,
+    "cosTheta": 0.7820246395723469,
+    "adhesionTension": 32.478298924926676,
+    "spreadingCoefficient": 12.121701075073325,
+    "theta": 38.553674892870426
+   },
+   "gg": {
+    "phi": 0.984240196400488,
+    "gamma12": 1.9976856809389574,
+    "cosTheta": 0.7085720699341038,
+    "adhesionTension": 31.602314319061044,
+    "spreadingCoefficient": 12.997685680938957,
+    "theta": 44.881146537873086
+   },
+   "gammaS": 33.6,
+   "gammaSMethod": "table8.2",
+   "vs": 65.37,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Polystyrene",
+   "ow": {
+    "gamma12": 7.064293633196462,
+    "cosTheta": 0.8057333266099447,
+    "adhesionTension": 33.63570636680354,
+    "spreadingCoefficient": 10.964293633196462,
+    "theta": 36.318863824684875
+   },
+   "gg": {
+    "phi": 0.9970386909291178,
+    "gamma12": 0.34153806950649823,
+    "cosTheta": 0.904898249562635,
+    "adhesionTension": 40.358461930493505,
+    "spreadingCoefficient": 4.241538069506497,
+    "theta": 25.190417527813807
+   },
+   "gammaS": 40.7,
+   "gammaSMethod": "table8.2",
+   "vs": 100.53,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(α-methyl styrene)",
+   "ow": {
+    "gamma12": 4.882800837307012,
+    "cosTheta": 0.8187712816747306,
+    "adhesionTension": 34.11719916269299,
+    "spreadingCoefficient": 10.48280083730701,
+    "theta": 35.03801718360861
+   },
+   "gg": {
+    "phi": 0.9991378566356472,
+    "gamma12": 0.3467678569891177,
+    "cosTheta": 0.8411040075401921,
+    "adhesionTension": 37.51323873629258,
+    "spreadingCoefficient": 7.086761263707423,
+    "theta": 32.743115640497834
+   },
+   "gammaS": 37.860006593281696,
+   "gammaSMethod": "parachor",
+   "vs": 116.87,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(vinyl fluoride)",
+   "ow": {
+    "gamma12": 7.112794802264784,
+    "cosTheta": 0.7172019102631213,
+    "adhesionTension": 29.58720519773522,
+    "spreadingCoefficient": 15.012794802264786,
+    "theta": 44.17605445548798
+   },
+   "gg": {
+    "phi": 0.953401527463348,
+    "gamma12": 4.155263402066922,
+    "cosTheta": 0.7297026143034326,
+    "adhesionTension": 32.54473659793308,
+    "spreadingCoefficient": 12.05526340206692,
+    "theta": 43.1385310454509
+   },
+   "gammaS": 36.7,
+   "gammaSMethod": "table8.2",
+   "vs": 37.38934347519502,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(vinylidene fluoride)",
+   "ow": {
+    "gamma12": 11.115409648468773,
+    "cosTheta": 0.48395942492222477,
+    "adhesionTension": 19.184590351531227,
+    "spreadingCoefficient": 25.415409648468778,
+    "theta": 61.05568076533062
+   },
+   "gg": {
+    "phi": 0.9608874328462216,
+    "gamma12": 3.9088294084897512,
+    "cosTheta": 0.6455419415136829,
+    "adhesionTension": 28.79117059151025,
+    "spreadingCoefficient": 15.80882940848975,
+    "theta": 49.79367944921096
+   },
+   "gammaS": 32.7,
+   "gammaSMethod": "table8.2",
+   "vs": 41.880849191666115,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(trifluoro ethylene)",
+   "ow": {
+    "gamma12": 9.888525669346421,
+    "cosTheta": 0.36797027647205316,
+    "adhesionTension": 14.011474330653577,
+    "spreadingCoefficient": 30.588525669346424,
+    "theta": 68.4095066778975
+   },
+   "gg": {
+    "phi": 0.9677345792620431,
+    "gamma12": 3.648982221830309,
+    "cosTheta": 0.6110093672235357,
+    "adhesionTension": 27.25101777816969,
+    "spreadingCoefficient": 17.348982221830312,
+    "theta": 52.337477376838535
+   },
+   "gammaS": 30.9,
+   "gammaSMethod": "table8.2",
+   "vs": 46.88560701687871,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(tetrafluoro ethylene)",
+   "ow": {
+    "gamma12": 8.185035917719032,
+    "cosTheta": 0.3187211677641473,
+    "adhesionTension": 11.814964082280968,
+    "spreadingCoefficient": 32.785035917719036,
+    "theta": 71.41439584605035
+   },
+   "gg": {
+    "phi": 0.9725370699831052,
+    "gamma12": 5.447035822491749,
+    "cosTheta": 0.38459560936117154,
+    "adhesionTension": 17.152964177508252,
+    "spreadingCoefficient": 27.44703582249175,
+    "theta": 67.38136250497034
+   },
+   "gammaS": 22.6,
+   "gammaSMethod": "table8.2",
+   "vs": 51.09643169510847,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(vinyl chloride)",
+   "ow": {
+    "gamma12": 2.325757908757909,
+    "cosTheta": 0.9321578944224684,
+    "adhesionTension": 39.17424209124209,
+    "spreadingCoefficient": 5.425757908757909,
+    "theta": 21.226270737769354
+   },
+   "gg": {
+    "phi": 0.9670908729471132,
+    "gamma12": 2.887463976262282,
+    "cosTheta": 0.8657519287833566,
+    "adhesionTension": 38.61253602373772,
+    "spreadingCoefficient": 5.987463976262283,
+    "theta": 30.03132309841639
+   },
+   "gammaS": 41.5,
+   "gammaSMethod": "table8.2",
+   "vs": 46.370000000000005,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(vinylidene chloride)",
+   "ow": {
+    "gamma12": 4.741762566506077,
+    "cosTheta": 0.9564627227240787,
+    "adhesionTension": 40.258237433493925,
+    "spreadingCoefficient": 4.341762566506077,
+    "theta": 16.96901601424609
+   },
+   "gg": {
+    "phi": 0.9822191930249435,
+    "gamma12": 1.6309635699545737,
+    "cosTheta": 0.8580501441714221,
+    "adhesionTension": 38.269036430045425,
+    "spreadingCoefficient": 6.3309635699545765,
+    "theta": 30.90164690631639
+   },
+   "gammaS": 39.9,
+   "gammaSMethod": "table8.2",
+   "vs": 62.328898658689816,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(chloro trifluoro ethylene)",
+   "ow": {
+    "gamma12": 13.15125483841405,
+    "cosTheta": 0.45176558658264465,
+    "adhesionTension": 17.748745161585948,
+    "spreadingCoefficient": 26.851254838414057,
+    "theta": 63.14298130095145
+   },
+   "gg": {
+    "phi": 0.9813622216040576,
+    "gamma12": 2.6551724464390105,
+    "cosTheta": 0.6310499451471074,
+    "adhesionTension": 28.14482755356099,
+    "spreadingCoefficient": 16.45517244643901,
+    "theta": 50.87237186623489
+   },
+   "gammaS": 30.8,
+   "gammaSMethod": "table8.2",
+   "vs": 61.13096257489361,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(vinyl acetate)",
+   "ow": {
+    "gamma12": 4.832481996171392,
+    "cosTheta": 0.5216932287853948,
+    "adhesionTension": 31.667518003828608,
+    "spreadingCoefficient": 12.93248199617139,
+    "theta": 58.55410138151447
+   },
+   "gg": {
+    "phi": 0.9862613685050654,
+    "gamma12": 1.5141462395174585,
+    "cosTheta": 0.7844361829704605,
+    "adhesionTension": 34.98585376048254,
+    "spreadingCoefficient": 9.61414623951746,
+    "theta": 38.331437888249084
+   },
+   "gammaS": 36.5,
+   "gammaSMethod": "table8.2",
+   "vs": 68.77,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(methyl acrylate)",
+   "ow": {
+    "gamma12": 12.276509717492452,
+    "cosTheta": 0.6754145803252811,
+    "adhesionTension": 28.723490282507548,
+    "spreadingCoefficient": 15.876509717492453,
+    "theta": 47.51364697393512
+   },
+   "gg": {
+    "phi": 0.9885738762196645,
+    "gamma12": 1.0529452820684355,
+    "cosTheta": 0.8956738725993623,
+    "adhesionTension": 39.947054717931564,
+    "spreadingCoefficient": 4.652945282068437,
+    "theta": 26.40488179004178
+   },
+   "gammaS": 41.0,
+   "gammaSMethod": "table8.2",
+   "vs": 73.22,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(ethyl acrylate)",
+   "ow": {
+    "gamma12": 8.028952883351673,
+    "cosTheta": 0.7033867066513075,
+    "adhesionTension": 28.97104711664833,
+    "spreadingCoefficient": 15.628952883351673,
+    "theta": 45.300644546937676
+   },
+   "gg": {
+    "phi": 0.9941454157226725,
+    "gamma12": 0.8303499434227035,
+    "cosTheta": 0.8109787008201188,
+    "adhesionTension": 36.1696500565773,
+    "spreadingCoefficient": 8.430349943422705,
+    "theta": 35.80833636381761
+   },
+   "gammaS": 37.0,
+   "gammaSMethod": "table8.2",
+   "vs": 87.996400219548,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(methyl methacrylate)",
+   "ow": {
+    "gamma12": 13.502412907654982,
+    "cosTheta": 0.6725916388418165,
+    "adhesionTension": 27.59758709234502,
+    "spreadingCoefficient": 17.00241290765498,
+    "theta": 47.73259476772271
+   },
+   "gg": {
+    "phi": 0.9949839274551447,
+    "gamma12": 0.5010188390782702,
+    "cosTheta": 0.91029105741977,
+    "adhesionTension": 40.59898116092173,
+    "spreadingCoefficient": 4.00101883907827,
+    "theta": 24.45439546050818
+   },
+   "gammaS": 41.1,
+   "gammaSMethod": "table8.2",
+   "vs": 91.07000000000001,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(ethyl methacrylate)",
+   "ow": {
+    "gamma12": 11.786007002840854,
+    "cosTheta": 0.5944841479183665,
+    "adhesionTension": 24.113992997159144,
+    "spreadingCoefficient": 20.486007002840857,
+    "theta": 53.524133094178595
+   },
+   "gg": {
+    "phi": 0.9975350203314935,
+    "gamma12": 0.6687736876466772,
+    "cosTheta": 0.7899378096940206,
+    "adhesionTension": 35.23122631235332,
+    "spreadingCoefficient": 9.36877368764668,
+    "theta": 37.820299906232584
+   },
+   "gammaS": 35.9,
+   "gammaSMethod": "table8.2",
+   "vs": 103.45637549183131,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(butyl methacrylate)",
+   "ow": {
+    "gamma12": 8.017381069099452,
+    "cosTheta": 0.5736013213206399,
+    "adhesionTension": 23.182618930900546,
+    "spreadingCoefficient": 21.417381069099452,
+    "theta": 54.99825939652345
+   },
+   "gg": {
+    "phi": 0.9999849603403654,
+    "gamma12": 0.27763609478640205,
+    "cosTheta": 0.8425262577067363,
+    "adhesionTension": 37.576671093720435,
+    "spreadingCoefficient": 7.023328906279566,
+    "theta": 32.59214441434166
+   },
+   "gammaS": 37.85430718850684,
+   "gammaSMethod": "parachor",
+   "vs": 136.185484337931,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(isobutyl methacrylate)",
+   "ow": {
+    "gamma12": 7.183665253351822,
+    "cosTheta": 0.58556804364682,
+    "adhesionTension": 23.716334746648176,
+    "spreadingCoefficient": 20.883665253351822,
+    "theta": 54.156870166890684
+   },
+   "gg": {
+    "phi": 0.9999811387497366,
+    "gamma12": 0.24295457604064552,
+    "cosTheta": 0.8528261422728525,
+    "adhesionTension": 38.036045945369224,
+    "spreadingCoefficient": 6.563954054630777,
+    "theta": 31.47960023774697
+   },
+   "gammaS": 38.27900052140987,
+   "gammaSMethod": "parachor",
+   "vs": 135.80616886982924,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(tert. butyl methacrylate)",
+   "ow": {
+    "gamma12": 6.550864507744343,
+    "cosTheta": 0.5885456388398129,
+    "adhesionTension": 23.849135492255655,
+    "spreadingCoefficient": 20.750864507744346,
+    "theta": 53.94612989328303
+   },
+   "gg": {
+    "phi": 0.9999721489164777,
+    "gamma12": 0.1800323754188895,
+    "cosTheta": 0.8737033807655414,
+    "adhesionTension": 38.96717078214316,
+    "spreadingCoefficient": 5.632829217856845,
+    "theta": 29.108109362901683
+   },
+   "gammaS": 39.147203157562046,
+   "gammaSMethod": "parachor",
+   "vs": 135.04685052885858,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(hexyl methacrylate)",
+   "ow": {
+    "gamma12": 5.7539474777724955,
+    "cosTheta": 0.59744512381676,
+    "adhesionTension": 24.246052522227505,
+    "spreadingCoefficient": 20.353947477772493,
+    "theta": 53.31286357897503
+   },
+   "gg": {
+    "phi": 0.9989693656347455,
+    "gamma12": 0.4750477575865517,
+    "cosTheta": 0.8106943923692689,
+    "adhesionTension": 36.156969899669384,
+    "spreadingCoefficient": 8.443030100330617,
+    "theta": 35.83616899007064
+   },
+   "gammaS": 36.632017657255936,
+   "gammaSMethod": "parachor",
+   "vs": 169.0126748259535,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(ethylene oxide)",
+   "ow": {
+    "gamma12": 13.681891915372235,
+    "cosTheta": 0.7089261902382904,
+    "adhesionTension": 29.218108084627765,
+    "spreadingCoefficient": 15.381891915372236,
+    "theta": 44.85238575452948
+   },
+   "gg": {
+    "phi": 0.957709571951557,
+    "gamma12": 3.7186365941658863,
+    "cosTheta": 0.880748058426774,
+    "adhesionTension": 39.281363405834114,
+    "spreadingCoefficient": 5.318636594165888,
+    "theta": 28.267266676144846
+   },
+   "gammaS": 43.0,
+   "gammaSMethod": "table8.2",
+   "vs": 39.86741980859073,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(tetramethylene oxide)",
+   "ow": {
+    "gamma12": 7.128139218771816,
+    "cosTheta": 0.609234546664309,
+    "adhesionTension": 24.771860781228185,
+    "spreadingCoefficient": 19.828139218771817,
+    "theta": 52.465823738131355
+   },
+   "gg": {
+    "phi": 0.9882443710036785,
+    "gamma12": 1.9483747167927703,
+    "cosTheta": 0.6715611050046462,
+    "adhesionTension": 29.95162528320723,
+    "spreadingCoefficient": 14.648374716792773,
+    "theta": 47.81233373381165
+   },
+   "gammaS": 31.9,
+   "gammaSMethod": "table8.2",
+   "vs": 72.54296124248914,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Poly(ethyleneterephthalate)",
+   "ow": {
+    "gamma12": 9.790465103387858,
+    "cosTheta": 0.8342945044083441,
+    "adhesionTension": 34.80953489661214,
+    "spreadingCoefficient": 9.79046510338786,
+    "theta": 33.45755151700292
+   },
+   "gg": {
+    "phi": 0.999971924437713,
+    "gamma12": 0.002504340156008311,
+    "cosTheta": 0.999943848875426,
+    "adhesionTension": 44.59749565984399,
+    "spreadingCoefficient": 0.002504340156008311,
+    "theta": 0.6071820047143196
+   },
+   "gammaS": 44.6,
+   "gammaSMethod": "table8.2",
+   "vs": 143.89424971576096,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "α-Bromonaphthalene",
+   "polymer": "Polyamide 66",
+   "ow": {
+    "gamma12": 15.333511016548787,
+    "cosTheta": 0.7526118606154981,
+    "adhesionTension": 31.166488983451213,
+    "spreadingCoefficient": 13.433511016548792,
+    "theta": 41.182865324347325
+   },
+   "gg": {
+    "phi": 0.9955818617516299,
+    "gamma12": 0.422220393559428,
+    "cosTheta": 1.0331340718932864,
+    "adhesionTension": 46.07777960644057,
+    "spreadingCoefficient": -1.4777796064405706,
+    "theta": 0.0
+   },
+   "gammaS": 46.5,
+   "gammaSMethod": "table8.2",
+   "vs": 207.823652168098,
+   "vl": 139.3915010829199,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Polyethylene-linear",
+   "ow": {
+    "gamma12": 14.225976077385585,
+    "cosTheta": 0.44737549838780044,
+    "adhesionTension": 21.474023922614418,
+    "spreadingCoefficient": 26.52597607738558,
+    "theta": 63.4245770764777
+   },
+   "gg": {
+    "phi": 0.9889851191803198,
+    "gamma12": 1.8206324540975203,
+    "cosTheta": 0.7058201572063016,
+    "adhesionTension": 33.87936754590248,
+    "spreadingCoefficient": 14.120632454097517,
+    "theta": 45.104158552571384
+   },
+   "gammaS": 35.7,
+   "gammaSMethod": "table8.2",
+   "vs": 32.74,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Polypropylene-isotactic",
+   "ow": {
+    "gamma12": 14.307210438796455,
+    "cosTheta": 0.32901644919174067,
+    "adhesionTension": 15.792789561203547,
+    "spreadingCoefficient": 32.20721043879645,
+    "theta": 70.79091116030938
+   },
+   "gg": {
+    "phi": 0.9985702490474312,
+    "gamma12": 2.3207831051574317,
+    "cosTheta": 0.5683170186425535,
+    "adhesionTension": 27.27921689484257,
+    "spreadingCoefficient": 20.72078310515743,
+    "theta": 55.36705046494169
+   },
+   "gammaS": 29.6,
+   "gammaSMethod": "table8.2",
+   "vs": 49.09,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Polyisobutylene",
+   "ow": {
+    "gamma12": 14.200296736558252,
+    "cosTheta": 0.4041604846550364,
+    "adhesionTension": 19.39970326344175,
+    "spreadingCoefficient": 28.60029673655825,
+    "theta": 66.16147051599299
+   },
+   "gg": {
+    "phi": 0.9999019053580073,
+    "gamma12": 1.288516351842901,
+    "cosTheta": 0.6731559093366062,
+    "adhesionTension": 32.3114836481571,
+    "spreadingCoefficient": 15.6885163518429,
+    "theta": 47.68889081244309
+   },
+   "gammaS": 33.6,
+   "gammaSMethod": "table8.2",
+   "vs": 65.37,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Polystyrene",
+   "ow": {
+    "gamma12": 1.6896139639440886,
+    "cosTheta": 0.8106330424178314,
+    "adhesionTension": 39.01038603605591,
+    "spreadingCoefficient": 8.989613963944088,
+    "theta": 35.842172441957736
+   },
+   "gg": {
+    "phi": 0.9933649448327811,
+    "gamma12": 0.8874378541844834,
+    "cosTheta": 0.8294283780378235,
+    "adhesionTension": 39.81256214581552,
+    "spreadingCoefficient": 8.18743785418448,
+    "theta": 33.95993668968286
+   },
+   "gammaS": 40.7,
+   "gammaSMethod": "table8.2",
+   "vs": 100.53,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(α-methyl styrene)",
+   "ow": {
+    "gamma12": 3.137310967187227,
+    "cosTheta": 0.7471393548502661,
+    "adhesionTension": 35.862689032812774,
+    "spreadingCoefficient": 12.137310967187226,
+    "theta": 41.656816122444695
+   },
+   "gg": {
+    "phi": 0.9886930352757392,
+    "gamma12": 1.5648868705070669,
+    "cosTheta": 0.7561483275578045,
+    "adhesionTension": 36.29511972277463,
+    "spreadingCoefficient": 11.70488027722537,
+    "theta": 40.87419049589011
+   },
+   "gammaS": 37.860006593281696,
+   "gammaSMethod": "parachor",
+   "vs": 116.87,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(vinyl fluoride)",
+   "ow": {
+    "gamma12": 2.0771799404280973,
+    "cosTheta": 0.7213087512410812,
+    "adhesionTension": 34.62282005957191,
+    "spreadingCoefficient": 13.377179940428093,
+    "theta": 43.837360664161956
+   },
+   "gg": {
+    "phi": 0.9931082027491581,
+    "gamma12": 1.3356793247644845,
+    "cosTheta": 0.7367566807340733,
+    "adhesionTension": 35.36432067523552,
+    "spreadingCoefficient": 12.635679324764482,
+    "theta": 42.54413750263333
+   },
+   "gammaS": 36.7,
+   "gammaSMethod": "table8.2",
+   "vs": 37.38934347519502,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(vinylidene fluoride)",
+   "ow": {
+    "gamma12": 2.2338040942172217,
+    "cosTheta": 0.5847124147038079,
+    "adhesionTension": 28.066195905782777,
+    "spreadingCoefficient": 19.93380409421722,
+    "theta": 54.21732397251397
+   },
+   "gg": {
+    "phi": 0.9958767261394522,
+    "gamma12": 1.7903579003295675,
+    "cosTheta": 0.6439508770764673,
+    "adhesionTension": 30.909642099670435,
+    "spreadingCoefficient": 17.090357900329565,
+    "theta": 49.912938661155785
+   },
+   "gammaS": 32.7,
+   "gammaSMethod": "table8.2",
+   "vs": 41.880849191666115,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(trifluoro ethylene)",
+   "ow": {
+    "gamma12": 4.900246984907529,
+    "cosTheta": 0.3958281878144263,
+    "adhesionTension": 18.99975301509247,
+    "spreadingCoefficient": 29.000246984907527,
+    "theta": 66.68236397243084
+   },
+   "gg": {
+    "phi": 0.9979337365022701,
+    "gamma12": 2.0344818946512646,
+    "cosTheta": 0.6013649605280986,
+    "adhesionTension": 28.865518105348734,
+    "spreadingCoefficient": 19.134481894651266,
+    "theta": 53.032281581494104
+   },
+   "gammaS": 30.9,
+   "gammaSMethod": "table8.2",
+   "vs": 46.88560701687871,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(tetrafluoro ethylene)",
+   "ow": {
+    "gamma12": 8.590251927297325,
+    "cosTheta": 0.2377030848479722,
+    "adhesionTension": 11.409748072702675,
+    "spreadingCoefficient": 36.590251927297324,
+    "theta": 76.24898587624057
+   },
+   "gg": {
+    "phi": 0.9990300851304168,
+    "gamma12": 4.791286497664373,
+    "cosTheta": 0.37101486463199174,
+    "adhesionTension": 17.808713502335628,
+    "spreadingCoefficient": 30.191286497664372,
+    "theta": 68.2217797692859
+   },
+   "gammaS": 22.6,
+   "gammaSMethod": "table8.2",
+   "vs": 51.09643169510847,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(vinyl chloride)",
+   "ow": {
+    "gamma12": 5.763629447133599,
+    "cosTheta": 0.7445077198513834,
+    "adhesionTension": 35.736370552866404,
+    "spreadingCoefficient": 12.263629447133596,
+    "theta": 41.88316679673687
+   },
+   "gg": {
+    "phi": 0.9977631627228545,
+    "gamma12": 0.43601385201013443,
+    "cosTheta": 0.8554997114164558,
+    "adhesionTension": 41.063986147989866,
+    "spreadingCoefficient": 6.936013852010134,
+    "theta": 31.185015334499365
+   },
+   "gammaS": 41.5,
+   "gammaSMethod": "table8.2",
+   "vs": 46.370000000000005,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(vinylidene chloride)",
+   "ow": {
+    "gamma12": 3.0152076386908515,
+    "cosTheta": 0.8746831741939405,
+    "adhesionTension": 41.98479236130915,
+    "spreadingCoefficient": 6.015207638690853,
+    "theta": 28.992498449437612
+   },
+   "gg": {
+    "phi": 0.9999961392235794,
+    "gamma12": 0.37434178001183227,
+    "cosTheta": 0.8234512129164202,
+    "adhesionTension": 39.525658219988166,
+    "spreadingCoefficient": 8.474341780011834,
+    "theta": 34.56821923187671
+   },
+   "gammaS": 39.9,
+   "gammaSMethod": "table8.2",
+   "vs": 62.328898658689816,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(chloro trifluoro ethylene)",
+   "ow": {
+    "gamma12": 1.8897649332824344,
+    "cosTheta": 0.6043798972232828,
+    "adhesionTension": 29.010235066717563,
+    "spreadingCoefficient": 18.989764933282437,
+    "theta": 52.81576705876867
+   },
+   "gg": {
+    "phi": 0.9999983882188975,
+    "gamma12": 1.9001889653953157,
+    "cosTheta": 0.6020793965542643,
+    "adhesionTension": 28.899811034604685,
+    "spreadingCoefficient": 19.100188965395315,
+    "theta": 52.98103093339854
+   },
+   "gammaS": 30.8,
+   "gammaSMethod": "table8.2",
+   "vs": 61.13096257489361,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(vinyl acetate)",
+   "ow": {
+    "gamma12": 7.890639608715378,
+    "cosTheta": 0.37102834148509634,
+    "adhesionTension": 28.60936039128462,
+    "spreadingCoefficient": 19.390639608715375,
+    "theta": 68.22094825232263
+   },
+   "gg": {
+    "phi": 0.9996631589134312,
+    "gamma12": 0.8144001009028443,
+    "cosTheta": 0.7434499978978575,
+    "adhesionTension": 35.685599899097156,
+    "spreadingCoefficient": 12.314400100902844,
+    "theta": 41.97386231823903
+   },
+   "gammaS": 36.5,
+   "gammaSMethod": "table8.2",
+   "vs": 68.77,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(methyl acrylate)",
+   "ow": {
+    "gamma12": 0.44490031484779446,
+    "cosTheta": 0.8240645767740042,
+    "adhesionTension": 40.55509968515221,
+    "spreadingCoefficient": 7.444900314847793,
+    "theta": 34.50623195742492
+   },
+   "gg": {
+    "phi": 0.9991707042837485,
+    "gamma12": 0.34928662405022237,
+    "cosTheta": 0.8468898619989533,
+    "adhesionTension": 40.65071337594978,
+    "spreadingCoefficient": 7.349286624050222,
+    "theta": 32.12501210838222
+   },
+   "gammaS": 41.0,
+   "gammaSMethod": "table8.2",
+   "vs": 73.22,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(ethyl acrylate)",
+   "ow": {
+    "gamma12": 1.6578798699865545,
+    "cosTheta": 0.73629416937528,
+    "adhesionTension": 35.34212013001345,
+    "spreadingCoefficient": 12.657879869986552,
+    "theta": 42.58331486057645
+   },
+   "gg": {
+    "phi": 0.996474796172276,
+    "gamma12": 1.011892592675153,
+    "cosTheta": 0.7497522376526013,
+    "adhesionTension": 35.98810740732485,
+    "spreadingCoefficient": 12.011892592675153,
+    "theta": 41.43107949064139
+   },
+   "gammaS": 37.0,
+   "gammaSMethod": "table8.2",
+   "vs": 87.996400219548,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(methyl methacrylate)",
+   "ow": {
+    "gamma12": 0.28149200373069416,
+    "cosTheta": 0.8503855832556104,
+    "adhesionTension": 40.818507996269304,
+    "spreadingCoefficient": 7.181492003730696,
+    "theta": 31.74636766467786
+   },
+   "gg": {
+    "phi": 0.995765459665333,
+    "gamma12": 0.6437379811467707,
+    "cosTheta": 0.842838792059442,
+    "adhesionTension": 40.45626201885323,
+    "spreadingCoefficient": 7.543737981146769,
+    "theta": 32.55888560470216
+   },
+   "gammaS": 41.1,
+   "gammaSMethod": "table8.2",
+   "vs": 91.07000000000001,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(ethyl methacrylate)",
+   "ow": {
+    "gamma12": 0.9837173576352227,
+    "cosTheta": 0.7274225550492661,
+    "adhesionTension": 34.91628264236478,
+    "spreadingCoefficient": 13.083717357635223,
+    "theta": 43.329249288487524
+   },
+   "gg": {
+    "phi": 0.992568777659031,
+    "gamma12": 1.494073132801418,
+    "cosTheta": 0.7167901430666375,
+    "adhesionTension": 34.40592686719858,
+    "spreadingCoefficient": 13.59407313280142,
+    "theta": 44.20989937555097
+   },
+   "gammaS": 35.9,
+   "gammaSMethod": "table8.2",
+   "vs": 103.45637549183131,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(butyl methacrylate)",
+   "ow": {
+    "gamma12": 2.830980113897377,
+    "cosTheta": 0.5910212476271379,
+    "adhesionTension": 28.36901988610262,
+    "spreadingCoefficient": 19.630980113897376,
+    "theta": 53.77048743258537
+   },
+   "gg": {
+    "phi": 0.9827169530340548,
+    "gamma12": 2.075009844011035,
+    "cosTheta": 0.7454020280103291,
+    "adhesionTension": 35.7792973444958,
+    "spreadingCoefficient": 12.220702655504198,
+    "theta": 41.806358282356165
+   },
+   "gammaS": 37.85430718850684,
+   "gammaSMethod": "parachor",
+   "vs": 136.185484337931,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(isobutyl methacrylate)",
+   "ow": {
+    "gamma12": 3.3024948312428193,
+    "cosTheta": 0.5749480243491079,
+    "adhesionTension": 27.59750516875718,
+    "spreadingCoefficient": 20.40249483124282,
+    "theta": 54.90400760971794
+   },
+   "gg": {
+    "phi": 0.9828368653650648,
+    "gamma12": 2.0207674980840835,
+    "cosTheta": 0.7553798546526205,
+    "adhesionTension": 36.258233023325786,
+    "spreadingCoefficient": 11.741766976674214,
+    "theta": 40.9414282931074
+   },
+   "gammaS": 38.27900052140987,
+   "gammaSMethod": "parachor",
+   "vs": 135.80616886982924,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(tert. butyl methacrylate)",
+   "ow": {
+    "gamma12": 3.821159737348918,
+    "cosTheta": 0.5537258388052309,
+    "adhesionTension": 26.57884026265108,
+    "spreadingCoefficient": 21.421159737348923,
+    "theta": 56.377001503923935
+   },
+   "gg": {
+    "phi": 0.9830766976741878,
+    "gamma12": 1.9180082315928786,
+    "cosTheta": 0.7756082276243577,
+    "adhesionTension": 37.22919492596917,
+    "spreadingCoefficient": 10.770805074030832,
+    "theta": 39.13979082724698
+   },
+   "gammaS": 39.147203157562046,
+   "gammaSMethod": "parachor",
+   "vs": 135.04685052885858,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(hexyl methacrylate)",
+   "ow": {
+    "gamma12": 4.527724701499721,
+    "cosTheta": 0.5306724020520892,
+    "adhesionTension": 25.47227529850028,
+    "spreadingCoefficient": 22.52772470149972,
+    "theta": 57.949102410418526
+   },
+   "gg": {
+    "phi": 0.9722264809216274,
+    "gamma12": 3.09619070985714,
+    "cosTheta": 0.6986630614041418,
+    "adhesionTension": 33.535826947398796,
+    "spreadingCoefficient": 14.464173052601204,
+    "theta": 45.680160596755314
+   },
+   "gammaS": 36.632017657255936,
+   "gammaSMethod": "parachor",
+   "vs": 169.0126748259535,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(ethylene oxide)",
+   "ow": {
+    "gamma12": 0.15755475245937098,
+    "cosTheta": 0.8904676093237629,
+    "adhesionTension": 42.74244524754063,
+    "spreadingCoefficient": 5.25755475245937,
+    "theta": 27.067934614734003
+   },
+   "gg": {
+    "phi": 0.9947602802951043,
+    "gamma12": 0.6135606745842068,
+    "cosTheta": 0.8830508192794959,
+    "adhesionTension": 42.38643932541579,
+    "spreadingCoefficient": 5.613560674584207,
+    "theta": 27.987399318393706
+   },
+   "gammaS": 43.0,
+   "gammaSMethod": "table8.2",
+   "vs": 39.86741980859073,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(tetramethylene oxide)",
+   "ow": {
+    "gamma12": 3.048065350888876,
+    "cosTheta": 0.6010819718564815,
+    "adhesionTension": 28.851934649111122,
+    "spreadingCoefficient": 19.148065350888878,
+    "theta": 53.052572463198054
+   },
+   "gg": {
+    "phi": 0.9992574137492655,
+    "gamma12": 1.6970141689714922,
+    "cosTheta": 0.6292288714797605,
+    "adhesionTension": 30.202985831028506,
+    "spreadingCoefficient": 17.797014168971494,
+    "theta": 51.00674704029502
+   },
+   "gammaS": 31.9,
+   "gammaSMethod": "table8.2",
+   "vs": 72.54296124248914,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Poly(ethyleneterephthalate)",
+   "ow": {
+    "gamma12": 0.6136144488429384,
+    "cosTheta": 0.9163830323157722,
+    "adhesionTension": 43.98638555115706,
+    "spreadingCoefficient": 4.013614448842937,
+    "theta": 23.597094211506914
+   },
+   "gg": {
+    "phi": 0.9802675927180069,
+    "gamma12": 1.888428879759303,
+    "cosTheta": 0.8898243983383476,
+    "adhesionTension": 42.7115711202407,
+    "spreadingCoefficient": 5.2884288797593015,
+    "theta": 27.14881085023207
+   },
+   "gammaS": 44.6,
+   "gammaSMethod": "table8.2",
+   "vs": 143.89424971576096,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycol",
+   "polymer": "Polyamide 66",
+   "ow": {
+    "gamma12": 0.013455552070489695,
+    "cosTheta": 0.9684696759985314,
+    "adhesionTension": 46.48654444792951,
+    "spreadingCoefficient": 1.5134555520704893,
+    "theta": 14.426122699864361
+   },
+   "gg": {
+    "phi": 0.9600218392628657,
+    "gamma12": 3.7893657410507444,
+    "cosTheta": 0.8898048803947765,
+    "adhesionTension": 42.710634258949256,
+    "spreadingCoefficient": 5.289365741050744,
+    "theta": 27.151261521943788
+   },
+   "gammaS": 46.5,
+   "gammaSMethod": "table8.2",
+   "vs": 207.823652168098,
+   "vl": 61.598397207638584,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Polyethylene-linear",
+   "ow": {
+    "gamma12": 2.4250334522814097,
+    "cosTheta": 0.6550190265298936,
+    "adhesionTension": 33.27496654771859,
+    "spreadingCoefficient": 17.525033452281406,
+    "theta": 49.07890733720228
+   },
+   "gg": {
+    "phi": 0.9697258117861842,
+    "gamma12": 3.9066815730358257,
+    "cosTheta": 0.6258527249402397,
+    "adhesionTension": 31.793318426964177,
+    "spreadingCoefficient": 19.00668157303582,
+    "theta": 51.25519739913531
+   },
+   "gammaS": 35.7,
+   "gammaSMethod": "table8.2",
+   "vs": 32.74,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Polypropylene-isotactic",
+   "ow": {
+    "gamma12": 3.7002590677922025,
+    "cosTheta": 0.5196799396103899,
+    "adhesionTension": 26.3997409322078,
+    "spreadingCoefficient": 24.4002590677922,
+    "theta": 58.689215071260605
+   },
+   "gg": {
+    "phi": 0.9883678411962905,
+    "gamma12": 3.747501814802561,
+    "cosTheta": 0.5089074445905009,
+    "adhesionTension": 25.85249818519744,
+    "spreadingCoefficient": 24.947501814802557,
+    "theta": 59.40891745561045
+   },
+   "gammaS": 29.6,
+   "gammaSMethod": "table8.2",
+   "vs": 49.09,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Polyisobutylene",
+   "ow": {
+    "gamma12": 2.8353017537611427,
+    "cosTheta": 0.6056042961858044,
+    "adhesionTension": 30.764698246238858,
+    "spreadingCoefficient": 20.03530175376114,
+    "theta": 52.72766088108621
+   },
+   "gg": {
+    "phi": 0.9963439735923679,
+    "gamma12": 2.0732845705147724,
+    "cosTheta": 0.620604634438686,
+    "adhesionTension": 31.52671542948523,
+    "spreadingCoefficient": 19.273284570514768,
+    "theta": 51.639698461021474
+   },
+   "gammaS": 33.6,
+   "gammaSMethod": "table8.2",
+   "vs": 65.37,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Polystyrene",
+   "ow": {
+    "gamma12": 3.1180849801330455,
+    "cosTheta": 0.7378329728320268,
+    "adhesionTension": 37.581915019866955,
+    "spreadingCoefficient": 13.218084980133042,
+    "theta": 42.45285618121402
+   },
+   "gg": {
+    "phi": 0.9998747229193741,
+    "gamma12": 0.5705329018724399,
+    "cosTheta": 0.7899501397269209,
+    "adhesionTension": 40.12946709812756,
+    "spreadingCoefficient": 10.670532901872434,
+    "theta": 37.81914778129419
+   },
+   "gammaS": 40.7,
+   "gammaSMethod": "table8.2",
+   "vs": 100.53,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(α-methyl styrene)",
+   "ow": {
+    "gamma12": 1.9926767465337996,
+    "cosTheta": 0.7284906152257127,
+    "adhesionTension": 37.0073232534662,
+    "spreadingCoefficient": 13.7926767465338,
+    "theta": 43.23999419176483
+   },
+   "gg": {
+    "phi": 0.9986838873824312,
+    "gamma12": 1.064820920150396,
+    "cosTheta": 0.7243146786049468,
+    "adhesionTension": 36.7951856731313,
+    "spreadingCoefficient": 14.004814326868697,
+    "theta": 43.588133006044615
+   },
+   "gammaS": 37.860006593281696,
+   "gammaSMethod": "parachor",
+   "vs": 116.87,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(vinyl fluoride)",
+   "ow": {
+    "gamma12": 3.554393326850114,
+    "cosTheta": 0.6524725723061002,
+    "adhesionTension": 33.145606673149885,
+    "spreadingCoefficient": 17.654393326850112,
+    "theta": 49.27171632170356
+   },
+   "gg": {
+    "phi": 0.976757774320289,
+    "gamma12": 3.150646060527464,
+    "cosTheta": 0.660420353139223,
+    "adhesionTension": 33.54935393947254,
+    "spreadingCoefficient": 17.25064606052746,
+    "theta": 48.66806080675022
+   },
+   "gammaS": 36.7,
+   "gammaSMethod": "table8.2",
+   "vs": 37.38934347519502,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(vinylidene fluoride)",
+   "ow": {
+    "gamma12": 7.144744643988233,
+    "cosTheta": 0.4558121133073185,
+    "adhesionTension": 23.155255356011768,
+    "spreadingCoefficient": 27.64474464398823,
+    "theta": 62.88280079054368
+   },
+   "gg": {
+    "phi": 0.9820613817201684,
+    "gamma12": 3.447599134556114,
+    "cosTheta": 0.5758346627055886,
+    "adhesionTension": 29.25240086544389,
+    "spreadingCoefficient": 21.54759913455611,
+    "theta": 54.84189488927067
+   },
+   "gammaS": 32.7,
+   "gammaSMethod": "table8.2",
+   "vs": 41.880849191666115,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(trifluoro ethylene)",
+   "ow": {
+    "gamma12": 7.469543776420007,
+    "cosTheta": 0.32343417762952753,
+    "adhesionTension": 16.43045622357999,
+    "spreadingCoefficient": 34.36954377642001,
+    "theta": 71.129262925855
+   },
+   "gg": {
+    "phi": 0.9866795035352264,
+    "gamma12": 3.5161237893750155,
+    "cosTheta": 0.5390526813115153,
+    "adhesionTension": 27.383876210624983,
+    "spreadingCoefficient": 23.416123789375014,
+    "theta": 57.38082598208665
+   },
+   "gammaS": 30.9,
+   "gammaSMethod": "table8.2",
+   "vs": 46.88560701687871,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(tetrafluoro ethylene)",
+   "ow": {
+    "gamma12": 7.556632547824207,
+    "cosTheta": 0.24494817819243697,
+    "adhesionTension": 12.443367452175792,
+    "spreadingCoefficient": 38.356632547824205,
+    "theta": 75.82122875738946
+   },
+   "gg": {
+    "phi": 0.9897486523019127,
+    "gamma12": 6.328041109698262,
+    "cosTheta": 0.32031415138389274,
+    "adhesionTension": 16.27195889030174,
+    "spreadingCoefficient": 34.52804110969826,
+    "theta": 71.31807551244724
+   },
+   "gammaS": 22.6,
+   "gammaSMethod": "table8.2",
+   "vs": 51.09643169510847,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(vinyl chloride)",
+   "ow": {
+    "gamma12": 0.6386790627785289,
+    "cosTheta": 0.8043567113626275,
+    "adhesionTension": 40.86132093722147,
+    "spreadingCoefficient": 9.938679062778526,
+    "theta": 36.45182494228739
+   },
+   "gg": {
+    "phi": 0.9862565353517361,
+    "gamma12": 1.731787951416024,
+    "cosTheta": 0.7828388198540155,
+    "adhesionTension": 39.768212048583976,
+    "spreadingCoefficient": 11.031787951416021,
+    "theta": 38.47876500307109
+   },
+   "gammaS": 41.5,
+   "gammaSMethod": "table8.2",
+   "vs": 46.370000000000005,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(vinylidene chloride)",
+   "ow": {
+    "gamma12": 1.4137760114250737,
+    "cosTheta": 0.857996535208168,
+    "adhesionTension": 43.58622398857493,
+    "spreadingCoefficient": 7.213776011425068,
+    "theta": 30.907627247782752
+   },
+   "gg": {
+    "phi": 0.995325296436129,
+    "gamma12": 1.078266169633352,
+    "cosTheta": 0.764207358865485,
+    "adhesionTension": 38.82173383036665,
+    "spreadingCoefficient": 11.97826616963335,
+    "theta": 40.16347339080461
+   },
+   "gammaS": 39.9,
+   "gammaSMethod": "table8.2",
+   "vs": 62.328898658689816,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(chloro trifluoro ethylene)",
+   "ow": {
+    "gamma12": 8.564222320581093,
+    "cosTheta": 0.4396806629806873,
+    "adhesionTension": 22.335777679418904,
+    "spreadingCoefficient": 28.464222320581094,
+    "theta": 63.916492042468896
+   },
+   "gg": {
+    "phi": 0.9948748133029558,
+    "gamma12": 2.894397784798244,
+    "cosTheta": 0.5493228782520032,
+    "adhesionTension": 27.905602215201757,
+    "spreadingCoefficient": 22.89439778479824,
+    "theta": 56.67942801781027
+   },
+   "gammaS": 30.8,
+   "gammaSMethod": "table8.2",
+   "vs": 61.13096257489361,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(vinyl acetate)",
+   "ow": {
+    "gamma12": 4.352880203177243,
+    "cosTheta": 0.42021889363824316,
+    "adhesionTension": 32.14711979682276,
+    "spreadingCoefficient": 18.65288020317724,
+    "theta": 65.15159207097
+   },
+   "gg": {
+    "phi": 0.9972917153729388,
+    "gamma12": 1.4123944335251934,
+    "cosTheta": 0.690700896977851,
+    "adhesionTension": 35.08760556647481,
+    "spreadingCoefficient": 15.71239443352519,
+    "theta": 46.314383426201495
+   },
+   "gammaS": 36.5,
+   "gammaSMethod": "table8.2",
+   "vs": 68.77,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(methyl acrylate)",
+   "ow": {
+    "gamma12": 6.796459959680352,
+    "cosTheta": 0.6536129929196781,
+    "adhesionTension": 34.20354004031965,
+    "spreadingCoefficient": 16.596459959680345,
+    "theta": 49.1854367831285
+   },
+   "gg": {
+    "phi": 0.9982682728787148,
+    "gamma12": 0.6826566768239104,
+    "cosTheta": 0.7936484906137027,
+    "adhesionTension": 40.31734332317609,
+    "spreadingCoefficient": 10.482656676823908,
+    "theta": 37.47221207911415
+   },
+   "gammaS": 41.0,
+   "gammaSMethod": "table8.2",
+   "vs": 73.22,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(ethyl acrylate)",
+   "ow": {
+    "gamma12": 4.110987860452838,
+    "cosTheta": 0.6474214988099836,
+    "adhesionTension": 32.88901213954716,
+    "spreadingCoefficient": 17.910987860452835,
+    "theta": 49.65252513586532
+   },
+   "gg": {
+    "phi": 0.999879005609693,
+    "gamma12": 1.1017835153541284,
+    "cosTheta": 0.7066578048158636,
+    "adhesionTension": 35.89821648464587,
+    "spreadingCoefficient": 14.901783515354126,
+    "theta": 45.03636832778653
+   },
+   "gammaS": 37.0,
+   "gammaSMethod": "table8.2",
+   "vs": 87.996400219548,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(methyl methacrylate)",
+   "ow": {
+    "gamma12": 7.611092071191932,
+    "cosTheta": 0.6592304710395291,
+    "adhesionTension": 33.48890792880807,
+    "spreadingCoefficient": 17.31109207119193,
+    "theta": 48.75878948321851
+   },
+   "gg": {
+    "phi": 0.9999721421821014,
+    "gamma12": 0.5158947287079343,
+    "cosTheta": 0.7988997100648045,
+    "adhesionTension": 40.58410527129207,
+    "spreadingCoefficient": 10.21589472870793,
+    "theta": 36.97483951407015
+   },
+   "gammaS": 41.1,
+   "gammaSMethod": "table8.2",
+   "vs": 91.07000000000001,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(ethyl methacrylate)",
+   "ow": {
+    "gamma12": 6.878128051429103,
+    "cosTheta": 0.5712966919010019,
+    "adhesionTension": 29.021871948570897,
+    "spreadingCoefficient": 21.7781280514291,
+    "theta": 55.159302392283934
+   },
+   "gg": {
+    "phi": 0.9997448268602639,
+    "gamma12": 1.3117246916958578,
+    "cosTheta": 0.6808715611870892,
+    "adhesionTension": 34.58827530830414,
+    "spreadingCoefficient": 16.211724691695856,
+    "theta": 47.08821249356594
+   },
+   "gammaS": 35.9,
+   "gammaSMethod": "table8.2",
+   "vs": 103.45637549183131,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(butyl methacrylate)",
+   "ow": {
+    "gamma12": 4.875984825178605,
+    "cosTheta": 0.5181892750949091,
+    "adhesionTension": 26.324015174821394,
+    "spreadingCoefficient": 24.475984825178603,
+    "theta": 58.78913015701545
+   },
+   "gg": {
+    "phi": 0.9961920870157261,
+    "gamma12": 1.2842559167359724,
+    "cosTheta": 0.7198828990506076,
+    "adhesionTension": 36.570051271770865,
+    "spreadingCoefficient": 14.229948728229132,
+    "theta": 43.955186786735474
+   },
+   "gammaS": 37.85430718850684,
+   "gammaSMethod": "parachor",
+   "vs": 136.185484337931,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(isobutyl methacrylate)",
+   "ow": {
+    "gamma12": 4.398641684784131,
+    "cosTheta": 0.5216802817955879,
+    "adhesionTension": 26.501358315215867,
+    "spreadingCoefficient": 24.29864168478413,
+    "theta": 58.554970887557744
+   },
+   "gg": {
+    "phi": 0.9962490273905038,
+    "gamma12": 1.2151853432409467,
+    "cosTheta": 0.7296026609875772,
+    "adhesionTension": 37.06381517816892,
+    "spreadingCoefficient": 13.736184821831074,
+    "theta": 43.14690593956805
+   },
+   "gammaS": 38.27900052140987,
+   "gammaSMethod": "parachor",
+   "vs": 135.80616886982924,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(tert. butyl methacrylate)",
+   "ow": {
+    "gamma12": 4.104648489704363,
+    "cosTheta": 0.517625029730229,
+    "adhesionTension": 26.295351510295635,
+    "spreadingCoefficient": 24.50464848970436,
+    "theta": 58.82692240286203
+   },
+   "gg": {
+    "phi": 0.9963622025378238,
+    "gamma12": 1.0824649825243,
+    "cosTheta": 0.7493058695873571,
+    "adhesionTension": 38.064738175037746,
+    "spreadingCoefficient": 12.735261824962251,
+    "theta": 41.46971410045529
+   },
+   "gammaS": 39.147203157562046,
+   "gammaSMethod": "parachor",
+   "vs": 135.04685052885858,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(hexyl methacrylate)",
+   "ow": {
+    "gamma12": 3.7339708266500558,
+    "cosTheta": 0.5170478183730305,
+    "adhesionTension": 26.266029173349946,
+    "spreadingCoefficient": 24.533970826650055,
+    "theta": 58.86556749193247
+   },
+   "gg": {
+    "phi": 0.9904997910688867,
+    "gamma12": 1.975211020407059,
+    "cosTheta": 0.6822206030875764,
+    "adhesionTension": 34.65680663684888,
+    "spreadingCoefficient": 16.14319336315112,
+    "theta": 46.982586548462194
+   },
+   "gammaS": 36.632017657255936,
+   "gammaSMethod": "parachor",
+   "vs": 169.0126748259535,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(ethylene oxide)",
+   "ow": {
+    "gamma12": 7.581709395190013,
+    "cosTheta": 0.6952419410395667,
+    "adhesionTension": 35.31829060480999,
+    "spreadingCoefficient": 15.481709395190009,
+    "theta": 45.95350008081589
+   },
+   "gg": {
+    "phi": 0.9798387491242324,
+    "gamma12": 2.209445171919654,
+    "cosTheta": 0.8029636777181168,
+    "adhesionTension": 40.790554828080346,
+    "spreadingCoefficient": 10.009445171919651,
+    "theta": 36.585947967670826
+   },
+   "gammaS": 43.0,
+   "gammaSMethod": "table8.2",
+   "vs": 39.86741980859073,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(tetramethylene oxide)",
+   "ow": {
+    "gamma12": 4.206688361786114,
+    "cosTheta": 0.5451439298861,
+    "adhesionTension": 27.693311638213885,
+    "spreadingCoefficient": 23.106688361786112,
+    "theta": 56.96550015569941
+   },
+   "gg": {
+    "phi": 0.9981372559243789,
+    "gamma12": 2.3386064121197734,
+    "cosTheta": 0.5819171966118153,
+    "adhesionTension": 29.561393587880225,
+    "spreadingCoefficient": 21.238606412119772,
+    "theta": 54.4144986802498
+   },
+   "gammaS": 31.9,
+   "gammaSMethod": "table8.2",
+   "vs": 72.54296124248914,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Poly(ethyleneterephthalate)",
+   "ow": {
+    "gamma12": 4.601815530788514,
+    "cosTheta": 0.7873658360081,
+    "adhesionTension": 39.99818446921149,
+    "spreadingCoefficient": 10.80181553078851,
+    "theta": 38.059978294211334
+   },
+   "gg": {
+    "phi": 0.9949810254408813,
+    "gamma12": 0.6794786298068516,
+    "cosTheta": 0.8645771923266372,
+    "adhesionTension": 43.92052137019315,
+    "spreadingCoefficient": 6.879478629806847,
+    "theta": 30.16553884150901
+   },
+   "gammaS": 44.6,
+   "gammaSMethod": "table8.2",
+   "vs": 143.89424971576096,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Methylene iodide",
+   "polymer": "Polyamide 66",
+   "ow": {
+    "gamma12": 8.549256654193758,
+    "cosTheta": 0.7470618768859498,
+    "adhesionTension": 37.950743345806245,
+    "spreadingCoefficient": 12.849256654193752,
+    "theta": 41.663494454219574
+   },
+   "gg": {
+    "phi": 0.9827164838994197,
+    "gamma12": 1.7751049673389616,
+    "cosTheta": 0.8804113195405716,
+    "adhesionTension": 44.72489503266104,
+    "spreadingCoefficient": 6.075104967338959,
+    "theta": 28.307979482325457
+   },
+   "gammaS": 46.5,
+   "gammaSMethod": "table8.2",
+   "vs": 207.823652168098,
+   "vl": 94.00021214409556,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Polyethylene-linear",
+   "ow": {
+    "gamma12": 19.096072006851735,
+    "cosTheta": 0.2904454981640596,
+    "adhesionTension": 16.603927993148268,
+    "spreadingCoefficient": 41.59607200685174,
+    "theta": 73.11537077447663
+   },
+   "gg": {
+    "phi": 0.9985510346801263,
+    "gamma12": 2.8676273887418375,
+    "cosTheta": 0.564130113595501,
+    "adhesionTension": 32.832372611258165,
+    "spreadingCoefficient": 25.367627388741838,
+    "theta": 55.6580933709082
+   },
+   "gammaS": 35.7,
+   "gammaSMethod": "table8.2",
+   "vs": 32.74,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Polypropylene-isotactic",
+   "ow": {
+    "gamma12": 19.63769145395436,
+    "cosTheta": 0.18491939082552644,
+    "adhesionTension": 10.46230854604564,
+    "spreadingCoefficient": 47.73769145395436,
+    "theta": 79.34356725509348
+   },
+   "gg": {
+    "phi": 0.9991346129919595,
+    "gamma12": 4.860512393122448,
+    "cosTheta": 0.42507710664738063,
+    "adhesionTension": 24.739487606877553,
+    "spreadingCoefficient": 33.46051239312245,
+    "theta": 64.84445589116783
+   },
+   "gammaS": 29.6,
+   "gammaSMethod": "table8.2",
+   "vs": 49.09,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Polyisobutylene",
+   "ow": {
+    "gamma12": 19.238487525992163,
+    "cosTheta": 0.25191602189016904,
+    "adhesionTension": 14.361512474007839,
+    "spreadingCoefficient": 43.83848752599217,
+    "theta": 75.4090784967999
+   },
+   "gg": {
+    "phi": 0.99406978880048,
+    "gamma12": 3.8819591357086125,
+    "cosTheta": 0.5106192588366218,
+    "adhesionTension": 29.71804086429139,
+    "spreadingCoefficient": 28.481959135708614,
+    "theta": 59.29491293068128
+   },
+   "gammaS": 33.6,
+   "gammaSMethod": "table8.2",
+   "vs": 65.37,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Polystyrene",
+   "ow": {
+    "gamma12": 3.7377396951322828,
+    "cosTheta": 0.6385268093619882,
+    "adhesionTension": 36.96226030486772,
+    "spreadingCoefficient": 21.237739695132284,
+    "theta": 50.31794510419352
+   },
+   "gg": {
+    "phi": 0.9781545221670604,
+    "gamma12": 3.68701963724115,
+    "cosTheta": 0.6359618619030731,
+    "adhesionTension": 37.01298036275885,
+    "spreadingCoefficient": 21.18701963724115,
+    "theta": 50.508639472656704
+   },
+   "gammaS": 40.7,
+   "gammaSMethod": "table8.2",
+   "vs": 100.53,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(α-methyl styrene)",
+   "ow": {
+    "gamma12": 5.700434455524481,
+    "cosTheta": 0.5773121227573113,
+    "adhesionTension": 33.29956554447552,
+    "spreadingCoefficient": 24.900434455524483,
+    "theta": 54.73828711164492
+   },
+   "gg": {
+    "phi": 0.9703268553585126,
+    "gamma12": 4.96388612528925,
+    "cosTheta": 0.5652254375943717,
+    "adhesionTension": 32.896120467992446,
+    "spreadingCoefficient": 25.303879532007556,
+    "theta": 55.58205243814761
+   },
+   "gammaS": 37.860006593281696,
+   "gammaSMethod": "parachor",
+   "vs": 116.87,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(vinyl fluoride)",
+   "ow": {
+    "gamma12": 4.5438414678107355,
+    "cosTheta": 0.5576659541613276,
+    "adhesionTension": 32.15615853218927,
+    "spreadingCoefficient": 26.043841467810736,
+    "theta": 56.10546388505532
+   },
+   "gg": {
+    "phi": 0.9997455667003728,
+    "gamma12": 2.49105606600952,
+    "cosTheta": 0.5877825418211424,
+    "adhesionTension": 34.20894393399048,
+    "spreadingCoefficient": 23.99105606600952,
+    "theta": 54.00019195935291
+   },
+   "gammaS": 36.7,
+   "gammaSMethod": "table8.2",
+   "vs": 37.38934347519502,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(vinylidene fluoride)",
+   "ow": {
+    "gamma12": 5.060333197227163,
+    "cosTheta": 0.43882589008200723,
+    "adhesionTension": 25.239666802772838,
+    "spreadingCoefficient": 32.96033319722717,
+    "theta": 63.97100772061516
+   },
+   "gg": {
+    "phi": 0.9999912689895499,
+    "gamma12": 3.650776107185422,
+    "cosTheta": 0.49912755829578326,
+    "adhesionTension": 29.04922389281458,
+    "spreadingCoefficient": 29.150776107185422,
+    "theta": 60.057703512179685
+   },
+   "gammaS": 32.7,
+   "gammaSMethod": "table8.2",
+   "vs": 41.880849191666115,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(trifluoro ethylene)",
+   "ow": {
+    "gamma12": 8.815702974284216,
+    "cosTheta": 0.2643350004418519,
+    "adhesionTension": 15.084297025715783,
+    "spreadingCoefficient": 43.115702974284225,
+    "theta": 74.67255783090535
+   },
+   "gg": {
+    "phi": 0.9995262813376029,
+    "gamma12": 4.325556888006361,
+    "cosTheta": 0.45660555175246786,
+    "adhesionTension": 26.574443111993638,
+    "spreadingCoefficient": 31.625556888006365,
+    "theta": 62.831714073714984
+   },
+   "gammaS": 30.9,
+   "gammaSMethod": "table8.2",
+   "vs": 46.88560701687871,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(tetrafluoro ethylene)",
+   "ow": {
+    "gamma12": 13.554304047113057,
+    "cosTheta": 0.11590542874376197,
+    "adhesionTension": 6.445695952886943,
+    "spreadingCoefficient": 51.75430404711307,
+    "theta": 83.34414846402082
+   },
+   "gg": {
+    "phi": 0.9986977409216986,
+    "gamma12": 8.359777587270273,
+    "cosTheta": 0.2446773610434665,
+    "adhesionTension": 14.240222412729729,
+    "spreadingCoefficient": 43.959777587270274,
+    "theta": 75.8372324226736
+   },
+   "gammaS": 22.6,
+   "gammaSMethod": "table8.2",
+   "vs": 51.09643169510847,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(vinyl chloride)",
+   "ow": {
+    "gamma12": 8.67117199406205,
+    "cosTheta": 0.5692238488992774,
+    "adhesionTension": 32.82882800593795,
+    "spreadingCoefficient": 25.371171994062053,
+    "theta": 55.30387990515443
+   },
+   "gg": {
+    "phi": 0.9996030791313201,
+    "gamma12": 1.4476104194298216,
+    "cosTheta": 0.6881853879823054,
+    "adhesionTension": 40.05238958057018,
+    "spreadingCoefficient": 18.147610419429824,
+    "theta": 46.51336229914621
+   },
+   "gammaS": 41.5,
+   "gammaSMethod": "table8.2",
+   "vs": 46.370000000000005,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(vinylidene chloride)",
+   "ow": {
+    "gamma12": 5.013008235252774,
+    "cosTheta": 0.6922163533461723,
+    "adhesionTension": 39.98699176474722,
+    "spreadingCoefficient": 18.21300823525278,
+    "theta": 46.19419048209047
+   },
+   "gg": {
+    "phi": 0.9952237281944103,
+    "gamma12": 2.1823217620294457,
+    "cosTheta": 0.6480700728173632,
+    "adhesionTension": 37.71767823797055,
+    "spreadingCoefficient": 20.48232176202945,
+    "theta": 49.60374881824153
+   },
+   "gammaS": 39.9,
+   "gammaSMethod": "table8.2",
+   "vs": 62.328898658689816,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(chloro trifluoro ethylene)",
+   "ow": {
+    "gamma12": 4.476163634868335,
+    "cosTheta": 0.45917244613628294,
+    "adhesionTension": 26.423836365131663,
+    "spreadingCoefficient": 31.77616363486834,
+    "theta": 62.666280152632105
+   },
+   "gg": {
+    "phi": 0.9956583934754909,
+    "gamma12": 4.690365709221453,
+    "cosTheta": 0.4486191458896658,
+    "adhesionTension": 26.109634290778548,
+    "spreadingCoefficient": 32.09036570922146,
+    "theta": 63.344875754674604
+   },
+   "gammaS": 30.8,
+   "gammaSMethod": "table8.2",
+   "vs": 61.13096257489361,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(vinyl acetate)",
+   "ow": {
+    "gamma12": 12.432769969740225,
+    "cosTheta": 0.2331139180457007,
+    "adhesionTension": 24.067230030259775,
+    "spreadingCoefficient": 34.132769969740224,
+    "theta": 76.5195292645948
+   },
+   "gg": {
+    "phi": 0.9927063649264708,
+    "gamma12": 3.1920709740872724,
+    "cosTheta": 0.572301186012246,
+    "adhesionTension": 33.30792902591273,
+    "spreadingCoefficient": 24.892070974087275,
+    "theta": 55.08914915302384
+   },
+   "gammaS": 36.5,
+   "gammaSMethod": "table8.2",
+   "vs": 68.77,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(methyl acrylate)",
+   "ow": {
+    "gamma12": 2.0188820805312893,
+    "cosTheta": 0.6577511670011806,
+    "adhesionTension": 38.98111791946871,
+    "spreadingCoefficient": 19.218882080531294,
+    "theta": 48.87141131273928
+   },
+   "gg": {
+    "phi": 0.9908286621855558,
+    "gamma12": 2.3985244141713054,
+    "cosTheta": 0.663255594258225,
+    "adhesionTension": 38.601475585828695,
+    "spreadingCoefficient": 19.598524414171308,
+    "theta": 48.45136189145926
+   },
+   "gammaS": 41.0,
+   "gammaSMethod": "table8.2",
+   "vs": 73.22,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(ethyl acrylate)",
+   "ow": {
+    "gamma12": 3.972251963776245,
+    "cosTheta": 0.5726417188354596,
+    "adhesionTension": 33.027748036223755,
+    "spreadingCoefficient": 25.172251963776247,
+    "theta": 55.06535294951163
+   },
+   "gg": {
+    "phi": 0.9841175114129591,
+    "gamma12": 3.8645632688158997,
+    "cosTheta": 0.5693374008794518,
+    "adhesionTension": 33.1354367311841,
+    "spreadingCoefficient": 25.064563268815903,
+    "theta": 55.29596638277537
+   },
+   "gammaS": 37.0,
+   "gammaSMethod": "table8.2",
+   "vs": 87.996400219548,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(methyl methacrylate)",
+   "ow": {
+    "gamma12": 1.649375709063635,
+    "cosTheta": 0.6830004173700408,
+    "adhesionTension": 39.45062429093637,
+    "spreadingCoefficient": 18.749375709063635,
+    "theta": 46.92144649378056
+   },
+   "gg": {
+    "phi": 0.9826675311614672,
+    "gamma12": 3.1788395156887503,
+    "cosTheta": 0.6515663313455542,
+    "adhesionTension": 37.92116048431125,
+    "spreadingCoefficient": 20.27883951568875,
+    "theta": 49.34019909526149
+   },
+   "gammaS": 41.1,
+   "gammaSMethod": "table8.2",
+   "vs": 91.07000000000001,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(ethyl methacrylate)",
+   "ow": {
+    "gamma12": 3.053048374797589,
+    "cosTheta": 0.5695352512921374,
+    "adhesionTension": 32.84695162520241,
+    "spreadingCoefficient": 25.353048374797595,
+    "theta": 55.28217623080951
+   },
+   "gg": {
+    "phi": 0.9767508702905897,
+    "gamma12": 4.80595041864801,
+    "cosTheta": 0.5342620202981441,
+    "adhesionTension": 31.09404958135199,
+    "spreadingCoefficient": 27.105950418648014,
+    "theta": 57.70612271927831
+   },
+   "gammaS": 35.9,
+   "gammaSMethod": "table8.2",
+   "vs": 103.45637549183131,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(butyl methacrylate)",
+   "ow": {
+    "gamma12": 5.866687966245755,
+    "cosTheta": 0.4404349146693167,
+    "adhesionTension": 25.333312033754243,
+    "spreadingCoefficient": 32.86668796624575,
+    "theta": 63.868366306806166
+   },
+   "gg": {
+    "phi": 0.9612376191006121,
+    "gamma12": 5.818294195124977,
+    "cosTheta": 0.5504469586491729,
+    "adhesionTension": 32.03601299338186,
+    "spreadingCoefficient": 26.163987006618143,
+    "theta": 56.60231839591825
+   },
+   "gammaS": 37.85430718850684,
+   "gammaSMethod": "parachor",
+   "vs": 136.185484337931,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(isobutyl methacrylate)",
+   "ow": {
+    "gamma12": 6.493383684575901,
+    "cosTheta": 0.42451230782515625,
+    "adhesionTension": 24.406616315424095,
+    "spreadingCoefficient": 33.79338368457591,
+    "theta": 64.88020200575127
+   },
+   "gg": {
+    "phi": 0.9614133857751882,
+    "gamma12": 5.721621097767141,
+    "cosTheta": 0.5594051447361295,
+    "adhesionTension": 32.55737942364273,
+    "spreadingCoefficient": 25.642620576357274,
+    "theta": 55.98533048512605
+   },
+   "gammaS": 38.27900052140987,
+   "gammaSMethod": "parachor",
+   "vs": 135.80616886982924,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(tert. butyl methacrylate)",
+   "ow": {
+    "gamma12": 7.180230373966003,
+    "cosTheta": 0.4041197530246392,
+    "adhesionTension": 23.219769626033994,
+    "spreadingCoefficient": 34.980230373966,
+    "theta": 66.16402190764299
+   },
+   "gg": {
+    "phi": 0.9617656055357735,
+    "gamma12": 5.532739903301064,
+    "cosTheta": 0.5775680971522505,
+    "adhesionTension": 33.61446325426098,
+    "spreadingCoefficient": 24.58553674573902,
+    "theta": 54.72032329611033
+   },
+   "gammaS": 39.147203157562046,
+   "gammaSMethod": "parachor",
+   "vs": 135.04685052885858,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(hexyl methacrylate)",
+   "ow": {
+    "gamma12": 8.085707958226779,
+    "cosTheta": 0.3816888666971343,
+    "adhesionTension": 21.914292041773223,
+    "spreadingCoefficient": 36.28570795822678,
+    "theta": 67.56166575300612
+   },
+   "gg": {
+    "phi": 0.9465368652597208,
+    "gamma12": 7.422355586814575,
+    "cosTheta": 0.501884228014456,
+    "adhesionTension": 29.20966207044136,
+    "spreadingCoefficient": 28.990337929558642,
+    "theta": 59.87526198521745
+   },
+   "gammaS": 36.632017657255936,
+   "gammaSMethod": "parachor",
+   "vs": 169.0126748259535,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(ethylene oxide)",
+   "ow": {
+    "gamma12": 1.3279207927343555,
+    "cosTheta": 0.7194515327708872,
+    "adhesionTension": 41.572079207265645,
+    "spreadingCoefficient": 16.627920792734358,
+    "theta": 43.99078348389324
+   },
+   "gg": {
+    "phi": 0.9999723676197222,
+    "gamma12": 1.15077818751233,
+    "cosTheta": 0.7190587940289976,
+    "adhesionTension": 41.84922181248767,
+    "spreadingCoefficient": 16.350778187512333,
+    "theta": 44.023172693040955
+   },
+   "gammaS": 43.0,
+   "gammaSMethod": "table8.2",
+   "vs": 39.86741980859073,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(tetramethylene oxide)",
+   "ow": {
+    "gamma12": 6.110101541087957,
+    "cosTheta": 0.4482800422493478,
+    "adhesionTension": 25.78989845891204,
+    "spreadingCoefficient": 32.41010154108796,
+    "theta": 63.36661331456259
+   },
+   "gg": {
+    "phi": 0.9911201794009882,
+    "gamma12": 4.689129522496472,
+    "cosTheta": 0.4675407298540124,
+    "adhesionTension": 27.210870477503526,
+    "spreadingCoefficient": 30.989129522496476,
+    "theta": 62.12522195551813
+   },
+   "gammaS": 31.9,
+   "gammaSMethod": "table8.2",
+   "vs": 72.54296124248914,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Poly(ethyleneterephthalate)",
+   "ow": {
+    "gamma12": 1.947939683941356,
+    "cosTheta": 0.7380079092106295,
+    "adhesionTension": 42.652060316058645,
+    "spreadingCoefficient": 15.547939683941358,
+    "theta": 42.43800464941152
+   },
+   "gg": {
+    "phi": 0.9576930314882699,
+    "gamma12": 5.214510553567692,
+    "cosTheta": 0.6767266227909332,
+    "adhesionTension": 39.38548944643231,
+    "spreadingCoefficient": 18.814510553567693,
+    "theta": 47.41162366855442
+   },
+   "gammaS": 44.6,
+   "gammaSMethod": "table8.2",
+   "vs": 143.89424971576096,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Formamide",
+   "polymer": "Polyamide 66",
+   "ow": {
+    "gamma12": 0.7220728300133015,
+    "cosTheta": 0.7917169616836202,
+    "adhesionTension": 45.7779271699867,
+    "spreadingCoefficient": 12.422072830013306,
+    "theta": 37.653745039956846
+   },
+   "gg": {
+    "phi": 0.9305354468037987,
+    "gamma12": 7.8831639823029604,
+    "cosTheta": 0.6635195192044165,
+    "adhesionTension": 38.61683601769704,
+    "spreadingCoefficient": 19.583163982302963,
+    "theta": 48.43115305662637
+   },
+   "gammaS": 46.5,
+   "gammaSMethod": "table8.2",
+   "vs": 207.823652168098,
+   "vl": 41.144885944327655,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Polyethylene-linear",
+   "ow": {
+    "gamma12": 26.011624037952256,
+    "cosTheta": 0.1465043527136869,
+    "adhesionTension": 9.688375962047747,
+    "spreadingCoefficient": 53.71162403795225,
+    "theta": 81.57559736107193
+   },
+   "gg": {
+    "phi": 0.9749630650808445,
+    "gamma12": 6.33227716579637,
+    "cosTheta": 0.46321329391488364,
+    "adhesionTension": 29.367722834203633,
+    "spreadingCoefficient": 34.03227716579637,
+    "theta": 62.40534934214007
+   },
+   "gammaS": 35.7,
+   "gammaSMethod": "table8.2",
+   "vs": 32.74,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Polypropylene-isotactic",
+   "ow": {
+    "gamma12": 26.355711854871053,
+    "cosTheta": 0.05274902437111906,
+    "adhesionTension": 3.744288145128948,
+    "spreadingCoefficient": 59.65571185487105,
+    "theta": 86.9763002026515
+   },
+   "gg": {
+    "phi": 0.9915722940232206,
+    "gamma12": 7.089773591916426,
+    "cosTheta": 0.3550508897174065,
+    "adhesionTension": 22.510226408083575,
+    "spreadingCoefficient": 40.889773591916416,
+    "theta": 69.2034366748878
+   },
+   "gammaS": 29.6,
+   "gammaSMethod": "table8.2",
+   "vs": 49.09,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Polyisobutylene",
+   "ow": {
+    "gamma12": 26.081917212675155,
+    "cosTheta": 0.11227259916916155,
+    "adhesionTension": 7.518082787324847,
+    "spreadingCoefficient": 55.881917212675155,
+    "theta": 83.55366240155382
+   },
+   "gg": {
+    "phi": 0.9980376824556407,
+    "gamma12": 4.872093516833189,
+    "cosTheta": 0.45312155336225257,
+    "adhesionTension": 28.727906483166812,
+    "spreadingCoefficient": 34.67209351683319,
+    "theta": 63.05586334430904
+   },
+   "gammaS": 33.6,
+   "gammaSMethod": "table8.2",
+   "vs": 65.37,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Polystyrene",
+   "ow": {
+    "gamma12": 6.95642127391075,
+    "cosTheta": 0.5243466676039314,
+    "adhesionTension": 33.743578726089254,
+    "spreadingCoefficient": 29.656421273910752,
+    "theta": 58.37572835539213
+   },
+   "gg": {
+    "phi": 0.9992493384450438,
+    "gamma12": 2.581381611073553,
+    "cosTheta": 0.6012400376802278,
+    "adhesionTension": 38.11861838892645,
+    "spreadingCoefficient": 25.28138161107354,
+    "theta": 53.04123947845171
+   },
+   "gammaS": 40.7,
+   "gammaSMethod": "table8.2",
+   "vs": 100.53,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(α-methyl styrene)",
+   "ow": {
+    "gamma12": 9.631705083842531,
+    "cosTheta": 0.4569131690245656,
+    "adhesionTension": 29.368294916157467,
+    "spreadingCoefficient": 34.031705083842525,
+    "theta": 62.81190138946856
+   },
+   "gg": {
+    "phi": 0.9972481722081082,
+    "gamma12": 3.5434361311638867,
+    "cosTheta": 0.541270827478199,
+    "adhesionTension": 34.31657046211781,
+    "spreadingCoefficient": 29.083429537882182,
+    "theta": 57.229808452237314
+   },
+   "gammaS": 37.860006593281696,
+   "gammaSMethod": "parachor",
+   "vs": 116.87,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(vinyl fluoride)",
+   "ow": {
+    "gamma12": 7.830553631935052,
+    "cosTheta": 0.4490448953953461,
+    "adhesionTension": 28.86944636806495,
+    "spreadingCoefficient": 34.53055363193505,
+    "theta": 63.31757807176374
+   },
+   "gg": {
+    "phi": 0.9813456028533244,
+    "gamma12": 5.426237389250204,
+    "cosTheta": 0.49327701278785163,
+    "adhesionTension": 31.2737626107498,
+    "spreadingCoefficient": 32.12623738925019,
+    "theta": 60.443801348441724
+   },
+   "gammaS": 36.7,
+   "gammaSMethod": "table8.2",
+   "vs": 37.38934347519502,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(vinylidene fluoride)",
+   "ow": {
+    "gamma12": 7.595445935183234,
+    "cosTheta": 0.35180684644821403,
+    "adhesionTension": 22.70455406481677,
+    "spreadingCoefficient": 40.69544593518323,
+    "theta": 69.40213019708385
+   },
+   "gg": {
+    "phi": 0.9860805235386837,
+    "gamma12": 6.30319555823111,
+    "cosTheta": 0.41635338236228536,
+    "adhesionTension": 26.396804441768893,
+    "spreadingCoefficient": 37.0031955582311,
+    "theta": 65.39542562987776
+   },
+   "gammaS": 32.7,
+   "gammaSMethod": "table8.2",
+   "vs": 41.880849191666115,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(trifluoro ethylene)",
+   "ow": {
+    "gamma12": 12.117375671903694,
+    "cosTheta": 0.1795366613264402,
+    "adhesionTension": 11.782624328096304,
+    "spreadingCoefficient": 51.617375671903694,
+    "theta": 79.65722719111166
+   },
+   "gg": {
+    "phi": 0.9901216367038328,
+    "gamma12": 6.651918302446589,
+    "cosTheta": 0.38246185642828734,
+    "adhesionTension": 24.24808169755341,
+    "spreadingCoefficient": 39.15191830244658,
+    "theta": 67.51374068281464
+   },
+   "gammaS": 30.9,
+   "gammaSMethod": "table8.2",
+   "vs": 46.88560701687871,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(tetrafluoro ethylene)",
+   "ow": {
+    "gamma12": 17.91609877936093,
+    "cosTheta": 0.02655995616149953,
+    "adhesionTension": 2.0839012206390706,
+    "spreadingCoefficient": 61.31609877936093,
+    "theta": 88.47804763331692
+   },
+   "gg": {
+    "phi": 0.9927446586667108,
+    "gamma12": 10.84352488005041,
+    "cosTheta": 0.1854333615134005,
+    "adhesionTension": 11.756475119949592,
+    "spreadingCoefficient": 51.643524880050414,
+    "theta": 79.31360063994106
+   },
+   "gammaS": 22.6,
+   "gammaSMethod": "table8.2",
+   "vs": 51.09643169510847,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(vinyl chloride)",
+   "ow": {
+    "gamma12": 13.618655483682934,
+    "cosTheta": 0.43345969268638895,
+    "adhesionTension": 27.881344516317064,
+    "spreadingCoefficient": 35.518655483682934,
+    "theta": 64.31267783549319
+   },
+   "gg": {
+    "phi": 0.9897556410281049,
+    "gamma12": 3.362455023132796,
+    "cosTheta": 0.6015385643038991,
+    "adhesionTension": 38.137544976867204,
+    "spreadingCoefficient": 25.262455023132787,
+    "theta": 53.01983114939857
+   },
+   "gammaS": 41.5,
+   "gammaSMethod": "table8.2",
+   "vs": 46.370000000000005,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(vinylidene chloride)",
+   "ow": {
+    "gamma12": 8.945764943832422,
+    "cosTheta": 0.5623696381098988,
+    "adhesionTension": 36.05423505616758,
+    "spreadingCoefficient": 27.34576494383242,
+    "theta": 55.780167066124896
+   },
+   "gg": {
+    "phi": 0.997273151991597,
+    "gamma12": 2.982846668635119,
+    "cosTheta": 0.5822894847218436,
+    "adhesionTension": 36.91715333136488,
+    "spreadingCoefficient": 26.482846668635126,
+    "theta": 54.388265560925916
+   },
+   "gammaS": 39.9,
+   "gammaSMethod": "table8.2",
+   "vs": 62.328898658689816,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(chloro trifluoro ethylene)",
+   "ow": {
+    "gamma12": 6.544371058965822,
+    "cosTheta": 0.3778490369248293,
+    "adhesionTension": 24.355628941034176,
+    "spreadingCoefficient": 39.04437105896583,
+    "theta": 67.79948945658033
+   },
+   "gg": {
+    "phi": 0.9969259292736391,
+    "gamma12": 6.092500790175222,
+    "cosTheta": 0.389708189429413,
+    "adhesionTension": 24.70749920982478,
+    "spreadingCoefficient": 38.69250079017523,
+    "theta": 67.06365668326144
+   },
+   "gammaS": 30.8,
+   "gammaSMethod": "table8.2",
+   "vs": 61.13096257489361,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(vinyl acetate)",
+   "ow": {
+    "gamma12": 17.312331095686464,
+    "cosTheta": 0.12598846852229562,
+    "adhesionTension": 19.187668904313536,
+    "spreadingCoefficient": 44.212331095686466,
+    "theta": 82.76215783656049
+   },
+   "gg": {
+    "phi": 0.9987139897837437,
+    "gamma12": 3.8135407119764437,
+    "cosTheta": 0.5155592947637784,
+    "adhesionTension": 32.686459288023556,
+    "spreadingCoefficient": 30.713540711976435,
+    "theta": 58.96515364359972
+   },
+   "gammaS": 36.5,
+   "gammaSMethod": "table8.2",
+   "vs": 68.77,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(methyl acrylate)",
+   "ow": {
+    "gamma12": 3.971486873583289,
+    "cosTheta": 0.5619639294387495,
+    "adhesionTension": 37.02851312641671,
+    "spreadingCoefficient": 26.371486873583294,
+    "theta": 55.80827435000374
+   },
+   "gg": {
+    "phi": 0.9993537868041797,
+    "gamma12": 2.497270844694256,
+    "cosTheta": 0.6072985671183873,
+    "adhesionTension": 38.502729155305744,
+    "spreadingCoefficient": 24.897270844694248,
+    "theta": 52.60557294567386
+   },
+   "gammaS": 41.0,
+   "gammaSMethod": "table8.2",
+   "vs": 73.22,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(ethyl acrylate)",
+   "ow": {
+    "gamma12": 6.996894024789523,
+    "cosTheta": 0.4669259617541084,
+    "adhesionTension": 30.003105975210477,
+    "spreadingCoefficient": 33.39689402478952,
+    "theta": 62.16506163730501
+   },
+   "gg": {
+    "phi": 0.9999728388665323,
+    "gamma12": 3.5357119975213323,
+    "cosTheta": 0.527827886474427,
+    "adhesionTension": 33.46428800247867,
+    "spreadingCoefficient": 29.935711997521338,
+    "theta": 58.141188991560234
+   },
+   "gammaS": 37.0,
+   "gammaSMethod": "table8.2",
+   "vs": 87.996400219548,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(methyl methacrylate)",
+   "ow": {
+    "gamma12": 3.329154934425058,
+    "cosTheta": 0.5894455057661663,
+    "adhesionTension": 37.770845065574946,
+    "spreadingCoefficient": 25.629154934425053,
+    "theta": 53.88233052376926
+   },
+   "gg": {
+    "phi": 0.9998804621851742,
+    "gamma12": 2.419305090473358,
+    "cosTheta": 0.6101055979420607,
+    "adhesionTension": 38.68069490952664,
+    "spreadingCoefficient": 24.719305090473362,
+    "theta": 52.40286122493855
+   },
+   "gammaS": 41.1,
+   "gammaSMethod": "table8.2",
+   "vs": 91.07000000000001,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(ethyl methacrylate)",
+   "ow": {
+    "gamma12": 5.209131813493361,
+    "cosTheta": 0.4777739461594106,
+    "adhesionTension": 30.690868186506638,
+    "spreadingCoefficient": 32.709131813493364,
+    "theta": 61.45988441850078
+   },
+   "gg": {
+    "phi": 0.9989646884279207,
+    "gamma12": 3.982644242990972,
+    "cosTheta": 0.5034283242430446,
+    "adhesionTension": 31.917355757009027,
+    "spreadingCoefficient": 31.48264424299098,
+    "theta": 59.77292350452347
+   },
+   "gammaS": 35.9,
+   "gammaSMethod": "table8.2",
+   "vs": 103.45637549183131,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(butyl methacrylate)",
+   "ow": {
+    "gamma12": 9.126113307420065,
+    "cosTheta": 0.3418594115548885,
+    "adhesionTension": 22.073886692579933,
+    "spreadingCoefficient": 41.32611330742006,
+    "theta": 70.00979997638849
+   },
+   "gg": {
+    "phi": 0.99394079835578,
+    "gamma12": 3.8691447173103057,
+    "cosTheta": 0.5360435721008918,
+    "adhesionTension": 33.98516247119653,
+    "spreadingCoefficient": 29.41483752880346,
+    "theta": 57.58528838621978
+   },
+   "gammaS": 37.85430718850684,
+   "gammaSMethod": "parachor",
+   "vs": 136.185484337931,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(isobutyl methacrylate)",
+   "ow": {
+    "gamma12": 10.00897217075778,
+    "cosTheta": 0.3232023316915176,
+    "adhesionTension": 20.89102782924222,
+    "spreadingCoefficient": 42.50897217075778,
+    "theta": 71.14330068359223
+   },
+   "gg": {
+    "phi": 0.9940125194661718,
+    "gamma12": 3.7420056740702563,
+    "cosTheta": 0.544747552797155,
+    "adhesionTension": 34.536994847339614,
+    "spreadingCoefficient": 28.863005152660378,
+    "theta": 56.99258603744614
+   },
+   "gammaS": 38.27900052140987,
+   "gammaSMethod": "parachor",
+   "vs": 135.80616886982924,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(tert. butyl methacrylate)",
+   "ow": {
+    "gamma12": 10.921927185930956,
+    "cosTheta": 0.3009159749853161,
+    "adhesionTension": 19.478072814069044,
+    "spreadingCoefficient": 43.92192718593096,
+    "theta": 72.48737299729544
+   },
+   "gg": {
+    "phi": 0.9941554189022368,
+    "gamma12": 3.4915471415838653,
+    "cosTheta": 0.562392050725208,
+    "adhesionTension": 35.65565601597818,
+    "spreadingCoefficient": 27.74434398402181,
+    "theta": 55.77861405861923
+   },
+   "gammaS": 39.147203157562046,
+   "gammaSMethod": "parachor",
+   "vs": 135.04685052885858,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(hexyl methacrylate)",
+   "ow": {
+    "gamma12": 12.122555750227871,
+    "cosTheta": 0.27566946766202083,
+    "adhesionTension": 17.87744424977213,
+    "spreadingCoefficient": 45.522555750227866,
+    "theta": 73.99808597178854
+   },
+   "gg": {
+    "phi": 0.9871177197423359,
+    "gamma12": 4.889641738398993,
+    "cosTheta": 0.5006683898873334,
+    "adhesionTension": 31.742375918856943,
+    "spreadingCoefficient": 31.657624081143048,
+    "theta": 59.95576982007969
+   },
+   "gammaS": 36.632017657255936,
+   "gammaSMethod": "parachor",
+   "vs": 169.0126748259535,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(ethylene oxide)",
+   "ow": {
+    "gamma12": 2.94751753426511,
+    "cosTheta": 0.6238561903112758,
+    "adhesionTension": 39.95248246573489,
+    "spreadingCoefficient": 23.44751753426511,
+    "theta": 51.401715977816906
+   },
+   "gg": {
+    "phi": 0.984106342912665,
+    "gamma12": 3.633661446141744,
+    "cosTheta": 0.6209201664646413,
+    "adhesionTension": 39.366338553858256,
+    "spreadingCoefficient": 24.033661446141735,
+    "theta": 51.61663891697522
+   },
+   "gammaS": 43.0,
+   "gammaSMethod": "table8.2",
+   "vs": 39.86741980859073,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(tetramethylene oxide)",
+   "ow": {
+    "gamma12": 9.586240087515518,
+    "cosTheta": 0.345642900827831,
+    "adhesionTension": 22.31375991248448,
+    "spreadingCoefficient": 41.08624008751551,
+    "theta": 69.77895424405449
+   },
+   "gg": {
+    "phi": 0.9992727304003626,
+    "gamma12": 5.421875356174837,
+    "cosTheta": 0.417636035391564,
+    "adhesionTension": 26.47812464382516,
+    "spreadingCoefficient": 36.921875356174844,
+    "theta": 65.31456976629593
+   },
+   "gammaS": 31.9,
+   "gammaSMethod": "table8.2",
+   "vs": 72.54296124248914,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Poly(ethyleneterephthalate)",
+   "ow": {
+    "gamma12": 4.419382796175375,
+    "cosTheta": 0.6274545300287797,
+    "adhesionTension": 40.180617203824625,
+    "spreadingCoefficient": 23.219382796175374,
+    "theta": 51.13742893395904
+   },
+   "gg": {
+    "phi": 0.9924387740663696,
+    "gamma12": 2.4530282305498474,
+    "cosTheta": 0.664778734533914,
+    "adhesionTension": 42.146971769450154,
+    "spreadingCoefficient": 21.25302823054985,
+    "theta": 48.3346472498353
+   },
+   "gammaS": 44.6,
+   "gammaSMethod": "table8.2",
+   "vs": 143.89424971576096,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Glycerol",
+   "polymer": "Polyamide 66",
+   "ow": {
+    "gamma12": 1.9882684057233653,
+    "cosTheta": 0.6957686371337009,
+    "adhesionTension": 44.51173159427663,
+    "spreadingCoefficient": 18.888268405723366,
+    "theta": 45.9115006585783
+   },
+   "gg": {
+    "phi": 0.978284091336881,
+    "gamma12": 3.6653742630031303,
+    "cosTheta": 0.6756250116245566,
+    "adhesionTension": 42.83462573699687,
+    "spreadingCoefficient": 20.56537426300312,
+    "theta": 47.49729522955302
+   },
+   "gammaS": 46.5,
+   "gammaSMethod": "table8.2",
+   "vs": 207.823652168098,
+   "vl": 85.28732219204961,
+   "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Polyethylene-linear",
+   "ow": {
+    "gamma12": 52.70537660311704,
+    "cosTheta": -0.23359033795490425,
+    "adhesionTension": -17.005376603117035,
+    "spreadingCoefficient": 89.80537660311704,
+    "theta": 103.50854258501188
+   },
+   "gg": {
+    "phi": 0.9903153736618265,
+    "gamma12": 7.527452271667016,
+    "cosTheta": 0.38698554571885957,
+    "adhesionTension": 28.172547728332987,
+    "spreadingCoefficient": 44.62745227166701,
+    "theta": 67.23293919437005
+   },
+   "gammaS": 35.7,
+   "gammaSMethod": "table8.2",
+   "vs": 32.74,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Polypropylene-isotactic",
+   "ow": {
+    "gamma12": 51.66797876327736,
+    "cosTheta": -0.2962634445505131,
+    "adhesionTension": -21.56797876327736,
+    "spreadingCoefficient": 94.36797876327736,
+    "theta": 107.23331450629308
+   },
+   "gg": {
+    "phi": 0.9728656616620078,
+    "gamma12": 12.077819058771638,
+    "cosTheta": 0.24068929864324695,
+    "adhesionTension": 17.522180941228363,
+    "spreadingCoefficient": 55.277819058771634,
+    "theta": 76.07277311435554
+   },
+   "gammaS": 29.6,
+   "gammaSMethod": "table8.2",
+   "vs": 49.09,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Polyisobutylene",
+   "ow": {
+    "gamma12": 52.271264563080734,
+    "cosTheta": -0.25647341432803195,
+    "adhesionTension": -18.671264563080733,
+    "spreadingCoefficient": 91.47126456308072,
+    "theta": 104.86090942361538
+   },
+   "gg": {
+    "phi": 0.9555770737502974,
+    "gamma12": 11.87840410727091,
+    "cosTheta": 0.29837356995507003,
+    "adhesionTension": 21.72159589272909,
+    "spreadingCoefficient": 51.078404107270906,
+    "theta": 72.64005787256025
+   },
+   "gammaS": 33.6,
+   "gammaSMethod": "table8.2",
+   "vs": 65.37,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Polystyrene",
+   "ow": {
+    "gamma12": 23.27506249211207,
+    "cosTheta": 0.2379799108226366,
+    "adhesionTension": 17.424937507887932,
+    "spreadingCoefficient": 55.375062492112065,
+    "theta": 76.23265632298546
+   },
+   "gg": {
+    "phi": 0.9226168376324662,
+    "gamma12": 13.058251096477505,
+    "cosTheta": 0.37969435307036403,
+    "adhesionTension": 27.641748903522497,
+    "spreadingCoefficient": 45.1582510964775,
+    "theta": 67.68524852789314
+   },
+   "gammaS": 40.7,
+   "gammaSMethod": "table8.2",
+   "vs": 100.53,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(α-methyl styrene)",
+   "ow": {
+    "gamma12": 27.98937701809607,
+    "cosTheta": 0.15124482117999904,
+    "adhesionTension": 11.010622981903929,
+    "spreadingCoefficient": 61.789377018096076,
+    "theta": 81.30092734806455
+   },
+   "gg": {
+    "phi": 0.9092957156925016,
+    "gamma12": 15.184675571446462,
+    "cosTheta": 0.3114743272230116,
+    "adhesionTension": 22.675331021835234,
+    "spreadingCoefficient": 50.12466897816476,
+    "theta": 71.85189722624389
+   },
+   "gammaS": 37.860006593281696,
+   "gammaSMethod": "parachor",
+   "vs": 116.87,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(vinyl fluoride)",
+   "ow": {
+    "gamma12": 23.843976950461823,
+    "cosTheta": 0.17659372320794176,
+    "adhesionTension": 12.85602304953818,
+    "spreadingCoefficient": 59.94397695046182,
+    "theta": 79.82858369465023
+   },
+   "gg": {
+    "phi": 0.9855336039221224,
+    "gamma12": 7.617368308035552,
+    "cosTheta": 0.399486699065446,
+    "adhesionTension": 29.08263169196445,
+    "spreadingCoefficient": 43.717368308035546,
+    "theta": 66.45390651855169
+   },
+   "gammaS": 36.7,
+   "gammaSMethod": "table8.2",
+   "vs": 37.38934347519502,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(vinylidene fluoride)",
+   "ow": {
+    "gamma12": 20.23606421441636,
+    "cosTheta": 0.13824087617559955,
+    "adhesionTension": 10.063935785583642,
+    "spreadingCoefficient": 62.73606421441636,
+    "theta": 82.05393390176022
+   },
+   "gg": {
+    "phi": 0.980716378218724,
+    "gamma12": 9.799768169361727,
+    "cosTheta": 0.31456362404722915,
+    "adhesionTension": 22.900231830638276,
+    "spreadingCoefficient": 49.89976816936172,
+    "theta": 71.66552780680337
+   },
+   "gammaS": 32.7,
+   "gammaSMethod": "table8.2",
+   "vs": 41.880849191666115,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(trifluoro ethylene)",
+   "ow": {
+    "gamma12": 26.227523829337308,
+    "cosTheta": -0.0319714811722156,
+    "adhesionTension": -2.3275238293373093,
+    "spreadingCoefficient": 75.12752382933729,
+    "theta": 91.83214315506906
+   },
+   "gg": {
+    "phi": 0.975267367205806,
+    "gamma12": 11.187883298084515,
+    "cosTheta": 0.2707708338175203,
+    "adhesionTension": 19.712116701915484,
+    "spreadingCoefficient": 53.08788329808451,
+    "theta": 74.28985890639596
+   },
+   "gammaS": 30.9,
+   "gammaSMethod": "table8.2",
+   "vs": 46.88560701687871,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(tetrafluoro ethylene)",
+   "ow": {
+    "gamma12": 34.677495480197905,
+    "cosTheta": -0.20161394890381734,
+    "adhesionTension": -14.677495480197905,
+    "spreadingCoefficient": 87.4774954801979,
+    "theta": 101.63135425770984
+   },
+   "gg": {
+    "phi": 0.9706860416851131,
+    "gamma12": 16.65396609748956,
+    "cosTheta": 0.08167628986964903,
+    "adhesionTension": 5.946033902510443,
+    "spreadingCoefficient": 66.85396609748955,
+    "theta": 85.31507455586402
+   },
+   "gammaS": 22.6,
+   "gammaSMethod": "table8.2",
+   "vs": 51.09643169510847,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(vinyl chloride)",
+   "ow": {
+    "gamma12": 35.41197922685675,
+    "cosTheta": 0.08362665897174804,
+    "adhesionTension": 6.088020773143249,
+    "spreadingCoefficient": 66.71197922685676,
+    "theta": 85.20294296289948
+   },
+   "gg": {
+    "phi": 0.9758296459240515,
+    "gamma12": 7.0261810925424015,
+    "cosTheta": 0.4735414685090329,
+    "adhesionTension": 34.4738189074576,
+    "spreadingCoefficient": 38.3261810925424,
+    "theta": 61.73557239946441
+   },
+   "gammaS": 41.5,
+   "gammaSMethod": "table8.2",
+   "vs": 46.370000000000005,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(vinylidene chloride)",
+   "ow": {
+    "gamma12": 28.074218715724736,
+    "cosTheta": 0.23249699566312199,
+    "adhesionTension": 16.925781284275264,
+    "spreadingCoefficient": 55.87421871572474,
+    "theta": 76.55587497329411
+   },
+   "gg": {
+    "phi": 0.958722801294409,
+    "gamma12": 9.358398049824999,
+    "cosTheta": 0.41952749931559064,
+    "adhesionTension": 30.541601950175,
+    "spreadingCoefficient": 42.258398049825,
+    "theta": 65.19523985627563
+   },
+   "gammaS": 39.9,
+   "gammaSMethod": "table8.2",
+   "vs": 62.328898658689816,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(chloro trifluoro ethylene)",
+   "ow": {
+    "gamma12": 17.717276187819,
+    "cosTheta": 0.1810813710464425,
+    "adhesionTension": 13.182723812180999,
+    "spreadingCoefficient": 59.617276187818995,
+    "theta": 79.56724706044494
+   },
+   "gg": {
+    "phi": 0.9599740198189545,
+    "gamma12": 12.686050834533845,
+    "cosTheta": 0.24881798304211755,
+    "adhesionTension": 18.113949165466156,
+    "spreadingCoefficient": 54.686050834533845,
+    "theta": 75.59242245986846
+   },
+   "gammaS": 30.8,
+   "gammaSMethod": "table8.2",
+   "vs": 61.13096257489361,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(vinyl acetate)",
+   "ow": {
+    "gamma12": 36.63270697369995,
+    "cosTheta": -0.1501745463420321,
+    "adhesionTension": -0.13270697369995332,
+    "spreadingCoefficient": 72.93270697369995,
+    "theta": 98.6370419064741
+   },
+   "gg": {
+    "phi": 0.9521142144148599,
+    "gamma12": 11.140764683965031,
+    "cosTheta": 0.34834114445103004,
+    "adhesionTension": 25.35923531603497,
+    "spreadingCoefficient": 47.44076468396503,
+    "theta": 69.61411437994994
+   },
+   "gammaS": 36.5,
+   "gammaSMethod": "table8.2",
+   "vs": 68.77,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(methyl acrylate)",
+   "ow": {
+    "gamma12": 16.07068122619622,
+    "cosTheta": 0.328699433706096,
+    "adhesionTension": 24.92931877380378,
+    "spreadingCoefficient": 47.87068122619621,
+    "theta": 70.81014458434576
+   },
+   "gg": {
+    "phi": 0.9476711950350648,
+    "gamma12": 10.25114669586543,
+    "cosTheta": 0.4223743585732773,
+    "adhesionTension": 30.74885330413457,
+    "spreadingCoefficient": 42.05114669586543,
+    "theta": 65.01541832226714
+   },
+   "gammaS": 41.0,
+   "gammaSMethod": "table8.2",
+   "vs": 73.22,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(ethyl acrylate)",
+   "ow": {
+    "gamma12": 22.210193979124767,
+    "cosTheta": 0.2031566761109238,
+    "adhesionTension": 14.789806020875233,
+    "spreadingCoefficient": 58.010193979124764,
+    "theta": 78.27838613924963
+   },
+   "gg": {
+    "phi": 0.9336533108746984,
+    "gamma12": 12.886966226038183,
+    "cosTheta": 0.33122299140057443,
+    "adhesionTension": 24.113033773961817,
+    "spreadingCoefficient": 48.68696622603818,
+    "theta": 70.65697709710776
+   },
+   "gammaS": 37.0,
+   "gammaSMethod": "table8.2",
+   "vs": 87.996400219548,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(methyl methacrylate)",
+   "ow": {
+    "gamma12": 14.659751656966897,
+    "cosTheta": 0.36319022449221294,
+    "adhesionTension": 26.440248343033105,
+    "spreadingCoefficient": 46.359751656966885,
+    "theta": 68.703751608372
+   },
+   "gg": {
+    "phi": 0.9308767348094094,
+    "gamma12": 12.062255390554938,
+    "cosTheta": 0.3988701182616081,
+    "adhesionTension": 29.037744609445063,
+    "spreadingCoefficient": 43.762255390554934,
+    "theta": 66.492436902071
+   },
+   "gammaS": 41.1,
+   "gammaSMethod": "table8.2",
+   "vs": 91.07000000000001,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(ethyl methacrylate)",
+   "ow": {
+    "gamma12": 17.419208748703877,
+    "cosTheta": 0.2538570226826391,
+    "adhesionTension": 18.48079125129612,
+    "spreadingCoefficient": 54.31920874870388,
+    "theta": 75.29413106338207
+   },
+   "gg": {
+    "phi": 0.9201459248203547,
+    "gamma12": 14.619500040963175,
+    "cosTheta": 0.2923145598768795,
+    "adhesionTension": 21.280499959036824,
+    "spreadingCoefficient": 51.51950004096317,
+    "theta": 73.0034237292688
+   },
+   "gammaS": 35.9,
+   "gammaSMethod": "table8.2",
+   "vs": 103.45637549183131,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(butyl methacrylate)",
+   "ow": {
+    "gamma12": 24.264653250649697,
+    "cosTheta": 0.09526575205151522,
+    "adhesionTension": 6.935346749350302,
+    "spreadingCoefficient": 65.8646532506497,
+    "theta": 84.53338434355514
+   },
+   "gg": {
+    "phi": 0.8949136331524795,
+    "gamma12": 16.69615643734086,
+    "cosTheta": 0.2906339388896424,
+    "adhesionTension": 21.158150751165977,
+    "spreadingCoefficient": 51.64184924883402,
+    "theta": 73.10408717479096
+   },
+   "gammaS": 37.85430718850684,
+   "gammaSMethod": "parachor",
+   "vs": 136.185484337931,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(isobutyl methacrylate)",
+   "ow": {
+    "gamma12": 25.92104231388283,
+    "cosTheta": 0.06839227590820296,
+    "adhesionTension": 4.97895768611717,
+    "spreadingCoefficient": 67.82104231388283,
+    "theta": 86.07834992237294
+   },
+   "gg": {
+    "phi": 0.8951832176610867,
+    "gamma12": 16.566791962468045,
+    "cosTheta": 0.29824462306238764,
+    "adhesionTension": 21.712208558941825,
+    "spreadingCoefficient": 51.08779144105817,
+    "theta": 72.64779841757725
+   },
+   "gammaS": 38.27900052140987,
+   "gammaSMethod": "parachor",
+   "vs": 135.80616886982924,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(tert. butyl methacrylate)",
+   "ow": {
+    "gamma12": 27.474536942428603,
+    "cosTheta": 0.04018493210949736,
+    "adhesionTension": 2.9254630575713954,
+    "spreadingCoefficient": 69.87453694242859,
+    "theta": 87.69695286847913
+   },
+   "gg": {
+    "phi": 0.8957243420509274,
+    "gamma12": 16.31141709330882,
+    "cosTheta": 0.31367838000347836,
+    "adhesionTension": 22.835786064253227,
+    "spreadingCoefficient": 49.96421393574677,
+    "theta": 71.71895277056127
+   },
+   "gammaS": 39.147203157562046,
+   "gammaSMethod": "parachor",
+   "vs": 135.04685052885858,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(hexyl methacrylate)",
+   "ow": {
+    "gamma12": 29.5392063603203,
+    "cosTheta": 0.006329582962633529,
+    "adhesionTension": 0.4607936396797001,
+    "spreadingCoefficient": 72.3392063603203,
+    "theta": 89.63733918855152
+   },
+   "gg": {
+    "phi": 0.8732671919282295,
+    "gamma12": 19.238931079584333,
+    "cosTheta": 0.23891602441856596,
+    "adhesionTension": 17.393086577671603,
+    "spreadingCoefficient": 55.406913422328394,
+    "theta": 76.17742791403305
+   },
+   "gammaS": 36.632017657255936,
+   "gammaSMethod": "parachor",
+   "vs": 169.0126748259535,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(ethylene oxide)",
+   "ow": {
+    "gamma12": 14.314351666366962,
+    "cosTheta": 0.3926600045828714,
+    "adhesionTension": 28.58564833363304,
+    "spreadingCoefficient": 44.21435166636696,
+    "theta": 66.87988576684953
+   },
+   "gg": {
+    "phi": 0.9828905018003667,
+    "gamma12": 5.814596766800705,
+    "cosTheta": 0.5107885059505397,
+    "adhesionTension": 37.185403233199295,
+    "spreadingCoefficient": 35.6145967668007,
+    "theta": 59.28363398908273
+   },
+   "gammaS": 43.0,
+   "gammaSMethod": "table8.2",
+   "vs": 39.86741980859073,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(tetramethylene oxide)",
+   "ow": {
+    "gamma12": 25.521223319821445,
+    "cosTheta": 0.0876205587936616,
+    "adhesionTension": 6.378776680178554,
+    "spreadingCoefficient": 66.42122331982145,
+    "theta": 84.97326572576199
+   },
+   "gg": {
+    "phi": 0.9483405619802876,
+    "gamma12": 13.298072723621047,
+    "cosTheta": 0.25552097907113946,
+    "adhesionTension": 18.60192727637895,
+    "spreadingCoefficient": 54.198072723621046,
+    "theta": 75.19554220766793
+   },
+   "gammaS": 31.9,
+   "gammaSMethod": "table8.2",
+   "vs": 72.54296124248914,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Poly(ethyleneterephthalate)",
+   "ow": {
+    "gamma12": 18.835004561384444,
+    "cosTheta": 0.3539147725084557,
+    "adhesionTension": 25.764995438615557,
+    "spreadingCoefficient": 47.03500456138445,
+    "theta": 69.27305204842132
+   },
+   "gg": {
+    "phi": 0.8895380691008955,
+    "gamma12": 16.02575009504868,
+    "cosTheta": 0.3925034327603205,
+    "adhesionTension": 28.574249904951323,
+    "spreadingCoefficient": 44.225750095048674,
+    "theta": 66.88963974921406
+   },
+   "gammaS": 44.6,
+   "gammaSMethod": "table8.2",
+   "vs": 143.89424971576096,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  },
+  {
+   "liquid": "Water",
+   "polymer": "Polyamide 66",
+   "ow": {
+    "gamma12": 12.623116519625793,
+    "cosTheta": 0.46534180604909636,
+    "adhesionTension": 33.876883480374204,
+    "spreadingCoefficient": 38.92311651962579,
+    "theta": 62.26765460912503
+   },
+   "gg": {
+    "phi": 0.8512310542008065,
+    "gamma12": 20.2465467495703,
+    "cosTheta": 0.3606243578355728,
+    "adhesionTension": 26.2534532504297,
+    "spreadingCoefficient": 46.5465467495703,
+    "theta": 68.86145507899253
+   },
+   "gammaS": 46.5,
+   "gammaSMethod": "table8.2",
+   "vs": 207.823652168098,
+   "vl": 18.105527638190956,
+   "vlSource": "溶劑資料表（water）：M ÷ ρ，ρ 為 25 °C 的值"
+  }
+ ]
+}

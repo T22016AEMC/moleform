@@ -232,7 +232,7 @@ def _unit_spec(request: dict, smiles: str) -> dict:
 
 
 def handle_tm(request: object) -> tuple[int, dict]:
-    """聚合物重複單元的結晶熔點 Tm。請求 {"smiles", "crystallizable": true／false／省略（自動判斷）, "units"?, "fractionBasis"?}。
+    """聚合物重複單元的結晶熔點 Tm。請求 {"smiles", "crystallizable": true／false／省略（自動判斷）, "networkResin"?: true（成分在反應判定中屬於每分子官能度 ≥ 3 的交聯樹脂，任務 P8-11）, "units"?, "fractionBasis"?}。
 
     任務 P8-10（D77 補註）：先做可結晶判斷（fill_p8_10.crystallizable，只用書中寫明的條件並標頁碼）；判為「不能結晶」或「判斷不出」時
     Tm 為不適用（notApplicable，結果頁不顯示）。可結晶時：書（Ym 基團加成，式 6.20、6.21）＞ 新方法（Table 6.15 校準）；共聚物依 Ym 可加成。
@@ -245,6 +245,9 @@ def handle_tm(request: object) -> tuple[int, dict]:
     crystallizable = request.get("crystallizable")
     if crystallizable is not None and not isinstance(crystallizable, bool):
         return 400, {"ok": False, "errors": ["crystallizable 必須是 true、false 或省略"]}
+    network_resin = request.get("networkResin")
+    if network_resin is not None and not isinstance(network_resin, bool):
+        return 400, {"ok": False, "errors": ["networkResin 必須是 true、false 或省略"]}
     loaded, err = _load_core("tm", "mol_graph", "y_tables", "fill_p8_10", "method_resolve")
     if err is not None:
         return err
@@ -271,7 +274,11 @@ def handle_tm(request: object) -> tuple[int, dict]:
     try:
         q = fill.resolve_temperature("tm", spec)
         tg = mr.resolve_tg(spec)
-        judge = fill.crystallizable(spec, crystallizable, tg.get("value"), q["value"])
+        try:
+            td_k = fill.resolve_temperature("td", spec)["value"]
+        except (ValueError, OSError, y_tables.YTableError):
+            td_k = None
+        judge = fill.crystallizable(spec, crystallizable, tg.get("value"), q["value"], td_k, network_resin is True)
         book = tm.compute_tm(smiles) if "units" not in spec or len(spec["units"]) < 2 else None
     except (y_tables.YTableError, ValueError, OSError) as e:
         return 500 if isinstance(e, (y_tables.YTableError, OSError)) else 400, {"ok": False, "errors": [f"Tm：{e}"]}
@@ -434,7 +441,8 @@ def handle_modulus(request: object) -> tuple[int, dict]:
 
 def _fill_moduli(req: dict, smiles: str, moduli: dict) -> dict:
     """任務 P8-10：K、G 書算得出的值不變、加預估誤差（書 Table 13.5、13.6）；書缺基團的 K、G 用新方法補；ν、E 依 Table 13.2 由 K、G 算出，
-    誤差由 K、G 傳遞。共聚物（units 兩種以上）整組用 fill_p8_10.resolve_moduli（不以第一種單元代表）。"""
+    誤差由 K、G 傳遞。共聚物（units 兩種以上）整組用 fill_p8_10.resolve_moduli（不以第一種單元代表）。
+    任務 P8-11：書算不出的 K、G 不再用 P8-10 的新方法補（維持缺值），ν、E 需要 K、G 都有。"""
     from moleform_core import fill_p8_10 as fill
     from moleform_core import descriptor_models_p8_10 as nm
 
@@ -453,7 +461,8 @@ def _fill_moduli(req: dict, smiles: str, moduli: dict) -> dict:
     for k in ("bulk", "shear"):
         q = moduli[k]
         if q.get("value") is None:
-            out[k] = {**res[names[k]], "basis": res[names[k]].get("note", "")}
+            # 任務 P8-11：書算不出時不補新方法（結果頁的使用順序移除），維持缺值並寫明原因
+            out[k] = {**q, "reason": res[names[k]].get("reason", q.get("reason", ""))} if "reason" in res[names[k]] else {**res[names[k]], "basis": res[names[k]].get("note", "")}
         else:
             u = fill.unc("book", names[k], "book")
             out[k] = fill.with_unc({**q}, u)
@@ -638,11 +647,12 @@ def _cte_fill(req: dict, smiles: str, cte) -> dict | None:
     parts = pm.unit_parts(spec) or [(smiles, 1.0)]
     books = [_vw.compute_vdw_volume(s) for s, _x in parts]
     tg = mr.resolve_tg(spec)
-    if tg.get("value") is None:
+    has_tg = tg.get("value") is not None
+    if not has_tg and all(b["status"] == "ok" for b in books):
         return None
     absent = lambda: {"value": None, "unit": CTE_UNIT, "source": cte.CTE_MODEL, "status": "missing"}  # noqa: E731
     q = {n: absent() for n in ("rubberyAlpha", "rubberyBeta", "glassyAlpha", "glassyBeta", "glassyFromTgAlpha", "glassyFromTgBeta")}
-    tg_how = "書的基團加成" if tg["method"] == "book" else "新方法（書的基團加成算不出；參考趨勢）"
+    tg_how = "" if not has_tg else ("書的基團加成" if tg["method"] == "book" else "新方法（書的基團加成算不出；參考趨勢）")
     if all(b["status"] == "ok" for b in books):
         vw = sum(x * b["vw"] for (_s, x), b in zip(parts, books))
         mass = sum(x * b["formulaMass"] for (_s, x), b in zip(parts, books))
@@ -658,17 +668,31 @@ def _cte_fill(req: dict, smiles: str, cte) -> dict | None:
     for s, x in parts:
         d = pm.descriptors_for(s)
         vw3 += x * float(d["descriptors"]["vdwVolume3d"]["value"]) * dm.A3_TO_CM3_MOL
-    g = cte.glass_alpha_from_tg(vw3, tg["value"])
+    g = cte.glass_alpha_from_tg(vw3, tg["value"]) if has_tg else None
     src = cte.CTE_MODEL + "；書的 VW 基團表缺基團，VW 改用 3D 凡德瓦體積（RDKit 3D），只算式 4.27"
-    note = "；".join(x for x in (f"VW ＝ {vw3:.4g} cm³/mol（3D 凡德瓦體積{'，共聚物依莫耳分率加成' if len(parts) > 1 else ''}）", f"此算法用的 Tg：{tg_how}",
-                                  "Tg 低於 298 K：298 K 時已是橡膠態，V_g(298) 是外推值" if tg["value"] < 298 else "") if x)
-    for n, v in (("glassyFromTgAlpha", g["alpha"]), ("glassyFromTgBeta", g["beta"])):
-        q[n] = {"value": v, "unit": CTE_UNIT, "source": src, "status": "predicted", "uncertainty": fill.unc("polymer", "cte_glassy_tg_3d", "rdkit", v), "note": note}
-    reason = "書的熱膨脹基團（Table 4.2 的 VW）缺基團：式 4.17、4.18 不算；玻璃態 α 改用式 4.27（3D 凡德瓦體積與成分 Tg）"
-    for n in ("rubberyAlpha", "rubberyBeta", "glassyAlpha", "glassyBeta"):
+    note = "；".join(x for x in (f"VW ＝ {vw3:.4g} cm³/mol（3D 凡德瓦體積{'，共聚物依莫耳分率加成' if len(parts) > 1 else ''}）", f"此算法用的 Tg：{tg_how}" if has_tg else "",
+                                  "Tg 低於 298 K：298 K 時已是橡膠態，V_g(298) 是外推值" if has_tg and tg["value"] < 298 else "") if x)
+    if g is not None:
+        for n, v in (("glassyFromTgAlpha", g["alpha"]), ("glassyFromTgBeta", g["beta"])):
+            q[n] = {"value": v, "unit": CTE_UNIT, "source": src, "status": "predicted", "uncertainty": fill.unc("polymer", "cte_glassy_tg_3d", "rdkit", v), "note": note}
+    # 任務 P8-11（第 4 點）：Tg 以上（橡膠態）用書式 4.17（E_l = 1.00×10⁻³·VW，書頁 91）與式 4.24（V_r(298) = 1.60·VW，書頁 95）、α = E/V（式 4.9）；
+    # VW 同樣用 3D 凡德瓦體積（D77 補註 2）。α_r ＝ E_l/V_r ＝ 6.25×10⁻⁴ K⁻¹（書式 4.29 的 0.625×10⁻³，書頁 97），與 VW 的大小無關。
+    rub = cte.cte_from_vw(vw3, None)["rubbery"]
+    rsrc = (cte.CTE_MODEL + "；書的 VW 基團表缺基團，VW 改用 3D 凡德瓦體積；橡膠態用式 4.17、4.24（書頁 91、95）與式 4.29（書頁 97）")
+    rnote = "橡膠態 α ＝ E_l/V_r ＝ 1.00×10⁻³·VW ÷ 1.60·VW（式 4.17、4.24；式 4.29 的 0.625×10⁻³），與 VW 的大小無關，所以 3D 體積的誤差不影響 α；用於 Tg 以上"
+    for n, v in (("rubberyAlpha", rub["alpha"]), ("rubberyBeta", rub["beta"])):
+        q[n] = {"value": v, "unit": CTE_UNIT, "source": rsrc, "status": "predicted", "uncertainty": fill.unc("book", "cte_rubbery", "book", v), "note": rnote}
+    reason = "書的熱膨脹基團（Table 4.2 的 VW）缺基團：式 4.18（玻璃態）不算；玻璃態 α 改用式 4.27（3D 凡德瓦體積與成分 Tg）"
+    for n in ("glassyAlpha", "glassyBeta"):
         q[n]["reason"] = reason
-    return {"quantities": q, "vw": vw3, "vwSource": "3D", "message": reason,
-            "glassyFromTg": {"status": "ok", "tgK": tg["value"], "tgMethod": tg["method"], **g, "note": note}}
+    out = {"quantities": q, "vw": vw3, "vwSource": "3D", "message": reason}
+    if g is None:
+        for n in ("glassyFromTgAlpha", "glassyFromTgBeta"):
+            q[n]["reason"] = "缺成分 Tg（書的基團加成與新方法都算不出）：式 4.27 不計算"
+        out["message"] = "書的熱膨脹基團（Table 4.2 的 VW）缺基團：式 4.18 不算；Tg 以上用式 4.17、4.24（3D 凡德瓦體積）；式 4.27 缺成分 Tg，不計算"
+    if g is not None:
+        out["glassyFromTg"] = {"status": "ok", "tgK": tg["value"], "tgMethod": tg["method"], **g, "note": note}
+    return out
 
 
 MASS_UNIT = "g/mol"

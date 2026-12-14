@@ -10,6 +10,7 @@
   3. 其餘（相繼單元在結構上幾何規整）：書頁 27（2.4.2 節）「決定能否結晶的主要因素是鏈中相繼單元的構型有高度幾何規整性」→ 判「可結晶」。
   4. 判「可結晶」後，Tg/Tm ＞ 0.79：書頁 719（式 19.29 的說明）「上限 0.79 表示 Tm 不夠高時 xc,max 為 0，沒有結晶驅動力，聚合物為非晶」→ 改判「不能結晶」。
   使用者在成分進階區選「是」或「否」時覆蓋自動判斷。
+  5. （任務 P8-11）以上之後再加兩條，任一條成立就判「不能結晶」：估算 Tm ≥ 估算 Td（熔融前分解）；成分是每分子官能度 ≥ 3 的交聯樹脂（熱固性預聚物，視為非晶）。
 - 共聚物（D04 Random）：Tm、Td 依 Y 函數可加成（Y ＝ T·M），T ＝ Σx·T_i·M_i ÷ Σx·M_i；KΘ 依 J、M、Z 可加成；
   模數與表面能沒有書的共聚加成規則 → 各單元依體積分率簡易加權，標「簡易加權，未校正」。
 """
@@ -122,12 +123,8 @@ def stereo_backbone_atoms(smiles: str) -> list[int]:
     return out
 
 
-def crystallizable(spec: Mapping[str, Any], override: object = None, tg_k: float | None = None, tm_k: float | None = None) -> dict[str, Any]:
-    """{verdict: yes／no／unknown, reason, page, source}。override：True／False（使用者在成分進階區選的）、None＝自動。"""
-    if override is True:
-        return {"verdict": "yes", "reason": "使用者在成分進階區選「可結晶：是」", "page": None, "source": "user"}
-    if override is False:
-        return {"verdict": "no", "reason": "使用者在成分進階區選「可結晶：否」", "page": None, "source": "user"}
+def _structure_verdict(spec: Mapping[str, Any], tg_k: float | None, tm_k: float | None) -> dict[str, Any]:
+    """書中寫明的結構條件（書頁 170、27、719）。"""
     units = _units(spec)
     if len(units) > 1:
         return {"verdict": "unknown", "page": "書頁 170（6.4.1 節）", "source": "auto",
@@ -142,6 +139,28 @@ def crystallizable(spec: Mapping[str, Any], override: object = None, tg_k: float
                 "reason": f"結構幾何規整，但 Tg/Tm ＝ {tg_k / tm_k:.2f} ＞ {TG_TM_LIMIT}：Tm 不夠高，沒有結晶驅動力，為非晶（書頁 719）"}
     return {"verdict": "yes", "page": "書頁 27（2.4.2 節）", "source": "auto",
             "reason": "主鏈沒有帶不同取代基的原子，相繼單元幾何規整：可結晶（書頁 27：結晶的主要條件是相繼單元構型高度幾何規整）"}
+
+
+def crystallizable(spec: Mapping[str, Any], override: object = None, tg_k: float | None = None, tm_k: float | None = None,
+                   td_k: float | None = None, network_resin: bool = False) -> dict[str, Any]:
+    """{verdict: yes／no／unknown, reason, page, source}。override：True／False（使用者在成分進階區選的）、None＝自動。
+
+    自動判斷（任務 P8-11 第 5 點，D77 補註）：先看書中寫明的結構條件（書頁 170、27、719）；之後再加兩條，任一條成立就判為「不能結晶」，Tm 列不顯示：
+    ① 熔融前會分解：估算的 Tm ≥ 估算的 Td（本程式的規則）；② 網路形成樹脂：成分在反應判定中屬於每分子官能度 ≥ 3 的交聯樹脂（熱固性預聚物，本程式的分類規則）。"""
+    if override is True:
+        return {"verdict": "yes", "reason": "使用者在成分進階區選「可結晶：是」", "page": None, "source": "user"}
+    if override is False:
+        return {"verdict": "no", "reason": "使用者在成分進階區選「可結晶：否」", "page": None, "source": "user"}
+    base = _structure_verdict(spec, tg_k, tm_k)
+    if base["verdict"] == "no":
+        return base
+    if network_resin:
+        return {"verdict": "no", "page": None, "source": "rule", "rule": "network-resin", "reason": "熱固性預聚物，視為非晶（本程式的分類規則：成分在反應判定中屬於每分子官能度 ≥ 3 的交聯樹脂）",
+                "structure": base}
+    if tm_k is not None and td_k is not None and tm_k >= td_k:
+        return {"verdict": "no", "page": None, "source": "rule", "rule": "decomposes-before-melting",
+                "reason": f"預估在熔融前分解，不顯示 Tm（估算 Tm {tm_k:.0f} K ≥ 估算 Td {td_k:.0f} K；本程式的規則）", "structure": base}
+    return base
 
 
 # ---------------------------------------------------------------- Tm、Td
@@ -196,8 +215,14 @@ def resolve_temperature(prop: str, spec: Mapping[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------- 模數
 
 
-def _unit_moduli(smiles: str) -> dict[str, Any]:
-    """一個單元的 K、G：書（Rao／Tobolsky、Hartmann；V 用新方法密度，同 /modulus）＞ 新方法（K、G 各自）。"""
+MODULUS_NEW_METHOD_REASON = (
+    "書的 Rao、Hartmann 方法算不出（缺基團）；P8-10 的模數新方法不採用（任務 P8-11，D77 補註：校準 R² 只有 0.27、0.38，體積模數的極化率係數為負，與物理預期相反）"
+)
+
+
+def _unit_moduli(smiles: str, allow_new: bool = False) -> dict[str, Any]:
+    """一個單元的 K、G：書（Rao／Tobolsky、Hartmann；V 用新方法密度，同 /modulus）。書算不出時：
+    任務 P8-11 起不用新方法（allow_new = False，預設），該量為 None；allow_new = True 才用 P8-10 的新方法（程式保留紀錄，結果頁不用）。"""
     from . import modulus as _mod
 
     pred = pm.predict_unit(smiles)
@@ -208,20 +233,27 @@ def _unit_moduli(smiles: str) -> dict[str, Any]:
         v = (r.get(key) or {}).get("value") if r.get("status") != "invalid" else None
         if v is not None:
             out[prop] = {"value": v, "method": "book"}
-        else:
+        elif allow_new:
             out[prop] = {"value": _new_value(prop, smiles), "method": "newMethod"}
+        else:
+            out[prop] = {"value": None, "method": None}
     return out
 
 
-def resolve_moduli(spec: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    """K、G、ν、E（quantity 形式）。K、G：書 ＞ 新方法；ν、E 由 K、G 依 Table 13.2 算出，誤差由 K、G 傳遞。"""
+def resolve_moduli(spec: Mapping[str, Any], allow_new: bool = False) -> dict[str, dict[str, Any]]:
+    """K、G、ν、E（quantity 形式）。K、G：書（任務 P8-11 起不補新方法，allow_new = True 才補）；ν、E 由 K、G 依 Table 13.2 算出，誤差由 K、G 傳遞。
+    任一單元的 K（或 G）算不出時，該量為缺值；ν、E 需要 K、G 都有。"""
     from . import modulus as _mod
 
     units = _units(spec)
-    res = [(_unit_moduli(s), x) for s, x in units]
+    res = [(_unit_moduli(s, allow_new), x) for s, x in units]
     out: dict[str, dict[str, Any]] = {}
     vals: dict[str, tuple[float, float, str]] = {}
     for prop, label in (("bulk_modulus", "體積模數"), ("shear_modulus", "剪切模數")):
+        src_book = _mod.MODULUS_MODEL if prop == "bulk_modulus" else _mod.SOURCE_HARTMANN
+        if any(u[prop]["value"] is None for u, _x in res):
+            out[prop] = {"value": None, "unit": "GPa", "source": src_book, "status": "missing", "reason": f"{label}：{MODULUS_NEW_METHOD_REASON}"}
+            continue
         if len(res) == 1:
             u = res[0][0][prop]
             v, method = u["value"], u["method"]
@@ -233,13 +265,18 @@ def resolve_moduli(spec: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
             notes = [COPOLYMER_SIMPLE]
         if method == "book":
             u_ = unc("book", prop, "book")
-            src = _mod.MODULUS_MODEL if prop == "bulk_modulus" else _mod.SOURCE_HARTMANN
+            src = src_book
         else:
             u_ = unc("polymer", prop, nm.VARIANT)
             src = f"{NEW_LABEL}（{nm.MODEL[prop]}）"
         q = with_unc({"value": v, "unit": "GPa", "source": src, "status": "predicted", "method": method, "note": "；".join(notes)}, u_)
         out[prop] = q
         vals[prop] = (v, (u_ or {}).get("value", 0.0) if u_ else 0.0, method)
+    if len(vals) < 2:
+        why = f"需要 K 與 G：{MODULUS_NEW_METHOD_REASON}"
+        for prop in ("poisson_ratio", "young_modulus"):
+            out[prop] = {"value": None, "unit": "" if prop == "poisson_ratio" else "GPa", "source": _mod.SOURCE_TABLE132, "status": "missing", "reason": why}
+        return out
     k, dk, km = vals["bulk_modulus"]
     g, dg, gm = vals["shear_modulus"]
     nu, e = nm.poisson_young(k, g)

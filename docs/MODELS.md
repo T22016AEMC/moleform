@@ -307,3 +307,17 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 
 驗證：`engine/tests/test_p8_10_fill.py`（Table A.2 使用順序、只缺 δP／δH 的含氟結構、可結晶規則、書算得出的值不變、新方法照公式、共聚物加成、式 4.27 的 3D 退路、誤差傳遞式、Joback 改用文獻值、Owens–Wendt 用溶劑 γd／γp、3D 體積重現性）；`tests/workbench/p8_10Requests.test.ts`。
 
+## 界面類物性補齊與修正（任務 P8-11；DECISIONS D77 補註；`engine/moleform_core/interfacial.py`、`fill_p8_10.py`、`property_methods.py`、`engine/scripts/p8_11_*.py`）
+
+| 項目 | 式子或規則 | 可信度 | 資料 | 出處 |
+|---|---|---|---|---|
+| 界面張力、接觸角（液體沒有 γd、γp） | Girifalco–Good：γSL ＝ γS ＋ γLV − 2Φ(γS·γLV)^½（式 8.7）；Φ ≈ 4(VS·VL)^⅓ / (VS^⅓ + VL^⅓)²（式 8.8）；cosθ ＝ 2Φ(γS/γLV)^½ − 1（式 8.10，πeq 取 0）。VS：重複單元莫耳體積（書 Vm 模組＞新方法密度）；VL：溶劑資料表 M÷ρ（不在表內用小分子新方法密度）；γS：書 Table 8.2 實測值＞Parachor（式 8.5，Sugden 值）；共聚物 Ps、V 依莫耳分率加成 | 參考趨勢 | polymer_measured_p8_10.csv（Table 8.2）、solvents.csv | 書式 8.5、8.7、8.8、8.10（書頁 231、233）；書提到此式只適用沒有氫鍵的物質（式 8.19 後的說明） |
+| 黏附張力、鋪展係數 | 定義不變：γS − γSL、γLV + γSL − γS；γSL 用 Girifalco–Good | 參考趨勢 | — | 書式 8.6 |
+| Girifalco–Good 的 ± | 書 Table 8.6 液體（11 種有 SMILES）× Table 8.7 聚合物（26 種）共 275 組，各用兩套式子算一次，取平均絕對差：γ12 5.59 mN/m、θ 10.6°、黏附張力 7.12 mN/m、鋪展係數 7.12 mN/m | — | descriptor_test_errors.csv（對象 interfacial） | engine/scripts/p8_11_gg_check.py（只跑一次） |
+| Tg 以上熱膨脹 | α_r ＝ E_l/V_r ＝ 1.00×10⁻³·VW ÷ 1.60·VW ＝ 6.25×10⁻⁴ K⁻¹，與 VW 大小無關；書缺 VW 基團時照算（VW 本來就不影響 α），± 沿用書的橡膠態誤差 | 理論估算 | — | 書式 4.17、4.24、4.9、4.29（書頁 89、91、95、97） |
+| 模數新方法 | 不採用（校準 R² 0.27、0.38，K 的極化率係數為負）；書算不出就維持缺值，程式保留（`resolve_moduli(allow_new=True)`） | — | — | P8-10 報告 |
+| 小分子介電常數的 ± | 依估算值分段：< 4、4–10、≥ 10；用 P8-9 檢驗組（10 筆），某段少於 5 筆併入相鄰段。結果：< 4 段 0.68（5 筆）、4–10 段 24.1（5 筆）、≥ 10 段沒有檢驗筆數，併入 4–10 段（24.1）；配方混合介電常數用各成分的分段 ± 傳遞 | — | descriptor_test_errors.csv（變體 rdkit@<4、rdkit@4-10、rdkit@>=10） | engine/scripts/p8_11_dielectric_bins.py（只跑一次） |
+| 可結晶判斷（加兩條） | 估算 Tm ≥ 估算 Td → 不能結晶（預估在熔融前分解）；成分在反應判定中屬每分子官能度 ≥ 3 的交聯樹脂 → 不能結晶（熱固性預聚物，視為非晶；本程式的分類規則，不是書中的條件）；使用者選「是／否」照使用者 | — | — | 書頁 27、170、719 ＋ 本程式規則 |
+| 溶劑表面張力核對 | 19 個值都用第二來源核對；差 ≥ 10 % 採有原始文獻出處的值。乙酸丁酯 14.5 → 24.88 mN/m（Jasper 1972 Table 9：γ ＝ 27.55 − 0.1068·t）；其餘差 < 10 %；5 個溶劑找不到第二來源（標「未核對」） | 文獻值 | solvents.csv（pending） | Jasper 1972, J. Phys. Chem. Ref. Data 1, 841；Burdick & Jackson 溶劑表 |
+
+驗證：`engine/tests/test_p8_11.py`（式 8.7、8.8、8.10 手算與書 Example 8.1：Φ ≈ 1.00、cosθ ＝ 0.83；Girifalco–Good 與 Owens–Wendt 的切換、γS 的 Table 8.2 ＞ Parachor、± 列數；橡膠態熱膨脹；可結晶兩條規則與使用者覆蓋；分段 ±；乙酸丁酯改採 Jasper 與每個表面張力列有核對備註）、`tests/workbench/p8_11Requests.test.ts`。

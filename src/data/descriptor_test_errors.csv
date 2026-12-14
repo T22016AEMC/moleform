@@ -53,3 +53,10 @@ book,td,book,書的方法,25,10.2,65.7,K,,任務 P8-10 報告（docs/reports/P8-
 book,bulk_modulus,book,書的方法,19,1.49,3.69,GPa,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 13.6
 book,shear_modulus,book,書的方法,15,0.283,0.948,GPa,,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 13.5
 book,ktheta,book,書的方法,21,0.0257,0.125,cm³·mol^½/g^(3/2),,任務 P8-10 報告（docs/reports/P8-10-結果.md）；engine/scripts/p8_10_calibration.py：書的方法算得出的全部列；van Krevelen 2009 Table 9.4
+interfacial,gg_gamma12,girifalco-good,書的 Owens–Wendt（式 8.22、8.23）,275,5.59,45.2,mN/m,,任務 P8-11 報告（docs/reports/P8-11-結果.md）；engine/scripts/p8_11_gg_check.py：書 Table 8.6 液體 × Table 8.7 聚合物，Girifalco–Good 與 Owens–Wendt 的平均差異
+interfacial,gg_theta,girifalco-good,書的 Owens–Wendt（式 8.22、8.23）,275,10.6,47.1,°,,任務 P8-11 報告（docs/reports/P8-11-結果.md）；engine/scripts/p8_11_gg_check.py：書 Table 8.6 液體 × Table 8.7 聚合物，Girifalco–Good 與 Owens–Wendt 的平均差異
+interfacial,gg_adhesionTension,girifalco-good,書的 Owens–Wendt（式 8.22、8.23）,275,7.12,45.2,mN/m,,任務 P8-11 報告（docs/reports/P8-11-結果.md）；engine/scripts/p8_11_gg_check.py：書 Table 8.6 液體 × Table 8.7 聚合物，Girifalco–Good 與 Owens–Wendt 的平均差異
+interfacial,gg_spreadingCoefficient,girifalco-good,書的 Owens–Wendt（式 8.22、8.23）,275,7.12,45.2,mN/m,,任務 P8-11 報告（docs/reports/P8-11-結果.md）；engine/scripts/p8_11_gg_check.py：書 Table 8.6 液體 × Table 8.7 聚合物，Girifalco–Good 與 Owens–Wendt 的平均差異
+small,dielectric_constant,rdkit@<4,descriptor_calibration_p8_8.csv（small-rdkit 小分子係數）,5,0.682,2.14,,採用（P8-9）,任務 P8-11 報告（docs/reports/P8-11-結果.md）；engine/scripts/p8_11_dielectric_bins.py：P8-9 檢驗組依估算值分段（估算值 <4）
+small,dielectric_constant,rdkit@4-10,descriptor_calibration_p8_8.csv（small-rdkit 小分子係數）,5,24.1,30.6,,採用（P8-9）,任務 P8-11 報告（docs/reports/P8-11-結果.md）；engine/scripts/p8_11_dielectric_bins.py：P8-9 檢驗組依估算值分段（估算值 4-10）
+small,dielectric_constant,rdkit@>=10,descriptor_calibration_p8_8.csv（small-rdkit 小分子係數）,5,24.1,30.6,,採用（P8-9）,任務 P8-11 報告（docs/reports/P8-11-結果.md）；engine/scripts/p8_11_dielectric_bins.py：P8-9 檢驗組依估算值分段（估算值 >=10）；該段只有 0 筆（< 5），併入相鄰段，共 5 筆

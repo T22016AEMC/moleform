@@ -7,6 +7,9 @@ Table 8.6（14 種液體的力分量）、Table 8.7（27 種聚合物的 γc、�
 - 式 8.23：1 + cosθ = (2/γLV)[(γSd·γLd)^½ + (γSp·γLp)^½]。cosθ > 1 → 完全潤濕（θ = 0）；cosθ < −1 → θ 回 missing 並說明。
 - 式 8.6（Young，πeq ≈ 0）：γLV·cosθ = γSV − γSL ≈ γS − γSL（黏附張力）。
 - 鋪展係數（書的定義）：S = γLV + γSL − γSV；**書原文：完全潤濕時 S 為負**（S < 0 → 完全潤濕、液體會鋪展；S ≥ 0 → 不完全潤濕）。
+- 任務 P8-11（D77 補註）：液體沒有 γd、γp 時改用 Girifalco–Good（書頁 233）：式 8.7 γSL = γSV + γLV − 2Φ(γSV·γLV)^½；式 8.8 Φ ≈ 4(VS·VL)^⅓ / (VS^⅓ + VL^⅓)²；
+  式 8.10 cosθ = 2Φ(γS/γLV)^½ − 1（πeq 取 0，忽略平衡展布壓）；γS ＝ 書 Table 8.2 的實測值（polymer_measured_p8_10.csv），沒有時用 Parachor（式 8.5，Sugden 值）。
+  式 8.19 後書說明：此式只適用沒有氫鍵的物質（Fowkes 1964），有氫鍵的系統準確度較差。
 - 資料只來自 `surface_energy.csv`（書的表號與頁碼，pending）；不在表內的物質（沒有 γd、γp）Owens–Wendt 輸出 missing，不補。γcr 只作資料顯示，不另做擬合。
 """
 
@@ -168,6 +171,166 @@ def interfacial_tension(d1: float, p1: float, d2: float, p2: float) -> float:
 def cos_theta(sd: float, sp: float, ld: float, lp: float, g_lv: float) -> float:
     """式 8.23：1 + cosθ = (2/γLV)[(γSd γLd)^½ + (γSp γLp)^½]。"""
     return 2 * (math.sqrt(sd * ld) + math.sqrt(sp * lp)) / g_lv - 1
+
+
+def girifalco_phi(v_s: float, v_l: float) -> float:
+    """式 8.8（書頁 233）：Φ ≈ 4(VS·VL)^⅓ / (VS^⅓ + VL^⅓)²。V 為莫耳體積（cm³/mol）。"""
+    return 4 * (v_s * v_l) ** (1 / 3) / (v_s ** (1 / 3) + v_l ** (1 / 3)) ** 2
+
+
+def gg_interfacial_tension(g_s: float, g_lv: float, phi: float) -> float:
+    """式 8.7（書頁 233）：γSL = γSV + γLV − 2Φ(γSV·γLV)^½（γSV ≈ γS）。"""
+    return g_s + g_lv - 2 * phi * math.sqrt(g_s * g_lv)
+
+
+def gg_cos_theta(g_s: float, g_lv: float, phi: float) -> float:
+    """式 8.10（書頁 233）：cosθ = 2Φ(γS/γLV)^½ − 1 − πeq/γLV ≈ 2Φ(γS/γLV)^½ − 1（πeq 取 0）。"""
+    return 2 * phi * math.sqrt(g_s / g_lv) - 1
+
+
+# ---------- Girifalco–Good 的輸入（任務 P8-11）----------
+
+GG_MODEL = "Girifalco–Good 界面張力（van Krevelen & te Nijenhuis 4th ed. (2009)，式 8.7、8.8，書頁 233）"
+GG_CONTACT_MODEL = "接觸角（Girifalco–Good，書式 8.10，書頁 233；πeq 取 0）"
+GG_NOTE = (
+    "液體沒有 γd、γp 的公開文獻值，改用 Girifalco–Good（式 8.7、8.8、8.10）；忽略平衡展布壓（πeq 取 0）。"
+    "書提到這組式子只適用沒有氫鍵的物質（式 8.19 後的說明，Fowkes 1964），有氫鍵的系統準確度較差"
+)
+GG_UNC_BASIS = "與 Owens–Wendt 的平均差異"
+MEASURED_FILE = "polymer_measured_p8_10.csv"
+
+
+@lru_cache(maxsize=1)
+def _measured_surface_tension() -> tuple[tuple[str, str, float], ...]:
+    """書 Table 8.2 的實測表面張力（polymer_measured_p8_10.csv 的「採用」列）：(標準化 SMILES, 名稱, 值)。"""
+    from .csv_reader import parse_csv
+
+    recs = parse_csv(read_data_file(MEASURED_FILE))
+    head = recs[0]
+    out: list[tuple[str, str, float]] = []
+    for r in recs[1:]:
+        row = dict(zip(head, r))
+        if row.get("物性") != "surface_tension" or row.get("採用") != "是":
+            continue
+        key = _canonical_unmapped(row["重複單元 SMILES"])
+        if key is not None:
+            out.append((key, row["名稱"], float(row["採用值"])))
+    return tuple(out)
+
+
+def _polymer_parts(m: Mapping[str, Any]) -> list[tuple[str, float]]:
+    from . import property_methods as pm
+
+    smiles = m.get("smiles")
+    if not isinstance(smiles, str):
+        return []
+    spec: dict[str, Any] = {"smiles": smiles}
+    if m.get("units"):
+        spec["units"] = m["units"]
+        if m.get("fractionBasis"):
+            spec["fractionBasis"] = m["fractionBasis"]
+    return pm.unit_parts(spec) or [(smiles, 1.0)]
+
+
+def _unit_molar_volume(smiles: str) -> tuple[float, str] | tuple[None, str]:
+    """重複單元的莫耳體積：書（Vm 模組，Table 4.10，非晶 298 K）＞ 新方法（密度 → M/ρ）。"""
+    from . import property_methods as pm
+    from . import vm as _vm
+
+    res = _vm.compute_molar_volume_density(smiles)
+    if res["status"] == "ok" and res.get("amorphous"):
+        return res["amorphous"]["vm"], "書的 Vm 模組（Table 4.10，非晶，298 K）"
+    try:
+        return pm.predict_unit(smiles)["vm"], "新方法密度（M/ρ；書的 Vm 基團缺值）"
+    except Exception as e:  # noqa: BLE001
+        return None, f"算不出重複單元的莫耳體積：{e}"
+
+
+def _solid_gamma_gg(m: Mapping[str, Any]) -> dict[str, Any]:
+    """Girifalco–Good 用的固體 γS 與 VS。γS：書 Table 8.2 實測值（單一單元且在表內）＞ Parachor（式 8.5，Sugden 值，書頁 234 說明用 Sugden 原值最接近實驗）。
+    共聚物：Ps 與 V 各依莫耳分率加成（Parachor 的 Ps、V 都是可加成量）。"""
+    from . import parachor as par
+
+    parts = _polymer_parts(m)
+    if not parts:
+        return {"reason": "固體沒有結構（SMILES）"}
+    vols: list[tuple[float, float]] = []
+    vol_src = ""
+    for s, x in parts:
+        v, why = _unit_molar_volume(s)
+        if v is None:
+            return {"reason": why}
+        vols.append((v, x))
+        vol_src = why
+    v_s = sum(v * x for v, x in vols)
+    out: dict[str, Any] = {"vs": v_s, "vsSource": vol_src + ("；共聚物依莫耳分率加成" if len(parts) > 1 else "")}
+    if len(parts) == 1:
+        key = _canonical_unmapped(parts[0][0])
+        hit = next(((n, g) for k, n, g in _measured_surface_tension() if k == key), None)
+        if hit is not None:
+            out.update({"gammaS": hit[1], "method": "table8.2", "source": f"書 Table 8.2 的實測值（{hit[0]}；書頁 235）", "status": "literature"})
+            return out
+    ps_total = 0.0
+    for s, x in parts:
+        c = par.count_parachor_units(Chem.MolFromSmiles(s))
+        if c["missing"]:
+            return {"reason": f"Parachor：Table 8.1 沒有涵蓋的原子或結構（{len(c['missing'])} 處），書 Table 8.2 也沒有這個聚合物的實測值"}
+        ps = par.parachor_sets(c["counts"])["sugden"]
+        if ps["value"] is None:
+            return {"reason": f"Parachor（Sugden 值）算不出：{ps.get('reason', '')}"}
+        ps_total += ps["value"] * x
+    out.update({"gammaS": (ps_total / v_s) ** 4, "method": "parachor", "psTotal": ps_total, "status": "predicted",
+                "source": "Parachor 基團加成（式 8.5，Table 8.1 的 Sugden 值，書頁 231）；書 Table 8.2 沒有這個聚合物的實測值" + ("；共聚物 Ps、V 依莫耳分率加成" if len(parts) > 1 else "")})
+    return out
+
+
+def _liquid_volume_gg(m: Mapping[str, Any]) -> dict[str, Any]:
+    """液體的莫耳體積 VL：溶劑資料表（M ÷ ρ，25 °C）＞ 小分子新方法密度（M/ρ）。"""
+    from . import parachor as par
+    from . import property_methods as pm
+
+    smiles = m.get("smiles") or (m["solvent"].smiles if m.get("solvent") is not None else None)
+    if not isinstance(smiles, str) or smiles == "":
+        return {"reason": f"「{m['label']}」沒有結構（SMILES），算不出莫耳體積"}
+    sid = m["solvent"].id if m.get("solvent") is not None else None
+    vol, _why = par.volume_for(smiles, None, False, None, None, None, sid)
+    if vol is not None:
+        return {"vl": vol["value"], "vlSource": vol["basis"]}
+    try:
+        p = pm.predict_unit(smiles)
+    except Exception as e:  # noqa: BLE001
+        return {"reason": f"「{m['label']}」算不出莫耳體積：{e}"}
+    return {"vl": p["vm"], "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"}
+
+
+def gg_inputs(solid: Mapping[str, Any], liquid: Mapping[str, Any]) -> dict[str, Any]:
+    """Girifalco–Good 的全部輸入；缺任何一項時回傳 {reasons: [...]}。"""
+    reasons: list[str] = []
+    s = _solid_gamma_gg(solid)
+    if "reason" in s:
+        reasons.append(s["reason"])
+    lv = _gamma_of(liquid)
+    if lv["value"] is None:
+        reasons.append(lv.get("reason") or f"「{liquid['label']}」沒有表面張力")
+    l = _liquid_volume_gg(liquid)
+    if "reason" in l:
+        reasons.append(l["reason"])
+    if reasons:
+        return {"reasons": reasons}
+    return {"solid": s, "gammaLV": lv, "vl": l["vl"], "vlSource": l["vlSource"], "reasons": []}
+
+
+def gg_outputs(g_s: float, g_lv: float, v_s: float, v_l: float) -> dict[str, float]:
+    """Girifalco–Good 的四個結果（γSL、cosθ、黏附張力、鋪展係數），θ 的處理同 Owens–Wendt（cosθ > 1 → 0°；< −1 → 沒有 θ）。"""
+    phi = girifalco_phi(v_s, v_l)
+    g_sl = gg_interfacial_tension(g_s, g_lv, phi)
+    c = gg_cos_theta(g_s, g_lv, phi)
+    out = {"phi": phi, "gamma12": g_sl, "cosTheta": c, "adhesionTension": g_s - g_sl, "spreadingCoefficient": g_lv + g_sl - g_s}
+    if c > 1:
+        out["theta"] = 0.0
+    elif c >= -1:
+        out["theta"] = math.degrees(math.acos(c))
+    return out
 
 
 # ---------- 物質解析 ----------
@@ -360,9 +523,11 @@ def compute_wetting(solid_spec: object, liquid_spec: object) -> dict[str, Any]:
     reason_text = "；".join(reasons) if reasons else None
     out_q: dict[str, Any] = {"gammaSV": g_sv_q, "gammaLV": g_lv_q}
     result: dict[str, Any] = {
-        "model": f"{OW_MODEL}；{CONTACT_MODEL}；{YOUNG_MODEL}", "confidence": "參考趨勢", "trend": INTERFACIAL_TREND,
+        "model": f"{OW_MODEL}；{CONTACT_MODEL}；{YOUNG_MODEL}", "confidence": "參考趨勢", "trend": INTERFACIAL_TREND, "method": "owensWendt",
         "solid": ds, "liquid": dl, "notes": notes, "reasons": reasons,
     }  # fmt: skip
+    if dl["componentsReason"] is not None and solid["kind"] == "polymer":
+        return _wetting_gg(result, solid, liquid, reasons, notes)
     if reasons or g_sv_q["value"] is None or g_lv_q["value"] is None:
         why = reason_text or "表面張力缺值"
         out_q.update({
@@ -403,6 +568,61 @@ def compute_wetting(solid_spec: object, liquid_spec: object) -> dict[str, Any]:
             f"式 8.23 的 cosθ（{cos_t:.3f}）與 Young 式（γS − γSL）/γLV（{adhesion / g_lv:.3f}）略有差異：式 8.23 只用分量，Young 式用書的 γS（γ ≠ γd + γp 時兩者不同）"
         )
     return {**result, "status": "ok", "quantities": out_q, "verdict": verdict}
+
+
+@lru_cache(maxsize=1)
+def gg_uncertainty() -> dict[str, dict[str, Any]]:
+    """Girifalco–Good 的 ±（任務 P8-11 第 2 點）：descriptor_test_errors.csv 的 interfacial 列（engine/scripts/p8_11_gg_check.py 只跑一次寫入）。"""
+    from . import property_methods as pm
+
+    out: dict[str, dict[str, Any]] = {}
+    for key in ("gamma12", "theta", "adhesionTension", "spreadingCoefficient"):
+        u = pm.uncertainty("interfacial", f"gg_{key}", "girifalco-good")
+        if u is not None:
+            out[key] = {"value": u["value"], "unit": u["unit"], "n": u["n"], "basis": f"{GG_UNC_BASIS}（{u['n']} 組液體與聚合物，書 Table 8.6、8.7）"}
+    return out
+
+
+def _wetting_gg(result: dict[str, Any], solid: Mapping[str, Any], liquid: Mapping[str, Any], ow_reasons: list[str], notes: list[str]) -> dict[str, Any]:
+    """液體沒有 γd、γp：用 Girifalco–Good（式 8.7、8.8、8.10）。算不出時回 missing，原因包含 Owens–Wendt 缺什麼與 Girifalco–Good 缺什麼。"""
+    gi = gg_inputs(solid, liquid)
+    result = {**result, "method": "girifalcoGood", "model": f"{GG_MODEL}；{GG_CONTACT_MODEL}；{YOUNG_MODEL}"}
+    if gi["reasons"]:
+        why = "；".join(ow_reasons + ["Girifalco–Good 也算不出：" + "、".join(gi["reasons"])])
+        absent = lambda unit: _q(None, unit, GG_MODEL, reason=why)  # noqa: E731
+        q = {"gammaSV": absent(GAMMA_UNIT), "gammaLV": absent(GAMMA_UNIT), "gamma12": absent(GAMMA_UNIT), "cosTheta": absent(""), "theta": absent("°"),
+             "adhesionTension": absent(GAMMA_UNIT), "spreadingCoefficient": absent(GAMMA_UNIT)}
+        return {**result, "status": "missing", "quantities": q, "verdict": None, "reasons": ow_reasons + gi["reasons"]}
+    s = gi["solid"]
+    g_lv = gi["gammaLV"]["value"]
+    o = gg_outputs(s["gammaS"], g_lv, s["vs"], gi["vl"])
+    unc = gg_uncertainty()
+    from . import property_methods as pm
+
+    q: dict[str, Any] = {}
+    q["gammaSV"] = _q(s["gammaS"], GAMMA_UNIT, s["source"], s["status"],
+                      **({"uncertainty": pm.uncertainty("book", "surface_tension_parachor", "book")} if s["method"] == "parachor" else {}))
+    q["gammaLV"] = gi["gammaLV"]
+    q["gamma12"] = _q(o["gamma12"], GAMMA_UNIT, GG_MODEL)
+    q["cosTheta"] = _q(o["cosTheta"], "", GG_CONTACT_MODEL)
+    if o["cosTheta"] > 1:
+        q["theta"] = _q(0.0, "°", GG_CONTACT_MODEL, note="cosθ > 1：完全潤濕，θ 以 0° 表示")
+    elif o["cosTheta"] < -1:
+        q["theta"] = _q(None, "°", GG_CONTACT_MODEL, reason=f"cosθ = {o['cosTheta']:.3f} < −1，式 8.10 無法給出物理上成立的角度，不給 θ")
+    else:
+        q["theta"] = _q(o["theta"], "°", GG_CONTACT_MODEL)
+    q["adhesionTension"] = _q(o["adhesionTension"], GAMMA_UNIT, YOUNG_MODEL + "；式 8.6：γLV·cosθ ≈ γS − γSL（πeq ≈ 0），γSL 用式 8.7")
+    q["spreadingCoefficient"] = _q(o["spreadingCoefficient"], GAMMA_UNIT, YOUNG_MODEL + "；S = γLV + γSL − γSV（書的定義，S 為負時完全潤濕），γSL 用式 8.7")
+    for k in ("gamma12", "theta", "adhesionTension", "spreadingCoefficient"):
+        if k in unc and q[k]["value"] is not None:
+            q[k]["uncertainty"] = unc[k]
+    notes = list(notes) + [
+        GG_NOTE,
+        f"Φ = {o['phi']:.3f}（式 8.8；VS = {s['vs']:.1f} cm³/mol：{s['vsSource']}；VL = {gi['vl']:.1f} cm³/mol：{gi['vlSource']}）",
+        f"固體 γS：{s['source']}",
+    ]
+    verdict = "不潤濕（cosθ < −1，式 8.10 無法給出角度）" if o["cosTheta"] < -1 else verdict_of(o["spreadingCoefficient"], o["cosTheta"])
+    return {**result, "status": "ok", "quantities": q, "verdict": verdict, "notes": notes, "reasons": [], "ggPhi": o["phi"], "gammaSMethod": s["method"]}
 
 
 def _propagate_wetting(out_q: dict[str, Any], cs: Mapping[str, Any], cl: Mapping[str, Any], g_lv: float) -> None:

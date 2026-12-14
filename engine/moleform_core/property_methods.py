@@ -165,6 +165,19 @@ def uncertainty(target: str, prop: str, variant: str) -> dict[str, Any] | None:
     return {"value": float(e["平均絕對誤差"]), "unit": e["單位"], "n": int(e["檢驗筆數"]), "basis": f"依 {e['檢驗筆數']} 個{who}檢驗", "source": e["出處"]}
 
 
+DIELECTRIC_SEGMENTS = (("<4", None, 4.0), ("4-10", 4.0, 10.0), (">=10", 10.0, None))
+
+
+def small_dielectric_uncertainty(value: float, variant: str) -> dict[str, Any] | None:
+    """任務 P8-11（第 7 點）：小分子介電常數估算值的 ±，依「估算值落在哪一段」（< 4、4–10、≥ 10）取該段的檢驗組平均絕對誤差；
+    沒有分段列（例如 xtb 變體）時退回整體的平均絕對誤差。"""
+    seg = "<4" if value < 4 else ("4-10" if value < 10 else ">=10")
+    u = uncertainty("small", "dielectric_constant", f"{variant}@{seg}")
+    if u is None:
+        return uncertainty("small", "dielectric_constant", variant)
+    return {**u, "basis": f"{u['basis']}（估算值 {seg} 段）", "segment": seg}
+
+
 def uncertainty_text(u: dict[str, Any] | None) -> str:
     if not u:
         return ""
@@ -201,6 +214,8 @@ def predict_unit(smiles: str) -> dict[str, Any]:
     vals = {p: dm.predict(p, f, cv) for p in props}
     labels = {p: _method_label(variant, small) for p in props}
     unc = {p: uncertainty(target, p, variant) for p in props}
+    if small:
+        unc["dielectric_constant"] = small_dielectric_uncertainty(vals["dielectric_constant"], variant)
     return {
         "smiles": smiles, "small": small, "variant": variant, "M": f["M"], "vm": f["M"] / vals["density"], "values": vals,
         "labels": labels, "uncertainty": unc, "errors": {p: uncertainty_text(u) for p, u in unc.items()}, "xtb": desc["xtb"],
