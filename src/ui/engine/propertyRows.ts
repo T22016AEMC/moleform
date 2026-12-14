@@ -33,7 +33,7 @@ export const DENSITY_SOURCE_TEXT: Record<string, string> = {
 export const DENSITY_ORDER_NOTE = '成分密度取得順序：聚合物＝堆積係數 k（使用者輸入 ＞ k 表名稱命中）＞ 使用者密度 ＞ 新方法；小分子＝文獻值 ＞ 使用者密度 ＞ 新方法（書 Va 只列作對照）';
 export const DENSITY_REMEDY = '可以：填寫成分密度（文獻或供應商資料）、把成分名稱改成 k 表的材料名稱、或輸入堆積係數 k';
 export const TG_REMEDY = '可以：在此成分的「參考材料 A」改選其他材料，或選「手動輸入」補上 A 的重複單元 SMILES 與 A 的 Tg（錨點）';
-export const DIELECTRIC_MISSING_NOTE = '成分介電常數：書的極化基團表（式 11.8）算得出用書，算不出時小分子用文獻值、再不行用新方法補；共聚物依單元加成';
+export const DIELECTRIC_MISSING_NOTE = '成分介電常數：書的極化基團表（式 11.8）算得出用書，算不出時小分子依序用實測值（文獻值）、Bouteloup 2019 片段式模型（估算值）、描述值估算；共聚物依單元加成';
 export const POLYMER_HSP_MISSING_NOTE = '書的 HSP 基團貢獻缺這些基團時，改用 Stefanis–Panayiotou（2008）基團貢獻（任務 P8-9）';
 
 function absent(unit: string): EngineQuantity {
@@ -167,6 +167,7 @@ export function methodText(method: unknown): string {
   if (method === 'book') return '方法：書的方法';
   if (method === 'newMethod') return '方法：RDKit 3D 描述值＋文獻資料校準';
   if (method === 'literature') return '方法：文獻值';
+  if (method === 'bouteloup2019') return '方法：Bouteloup & Mathieu 2019 片段式 Kirkwood–Fröhlich 模型';
   return '';
 }
 

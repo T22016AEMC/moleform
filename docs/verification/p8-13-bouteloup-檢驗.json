@@ -1,0 +1,1173 @@
+{
+ "nTest": 59,
+ "overall": {
+  "nComputed": 43,
+  "nNotComputed": 16,
+  "bMAE": 1.6879599945989514,
+  "oldMAE": 8.490300212817434,
+  "bAllEstMAE": 1.6769385926675235,
+  "oldMAEAll59": 8.436575281219048,
+  "nVmLiterature": 10,
+  "nNdLiterature": 8,
+  "adopt": true
+ },
+ "counts": {
+  "<4": 16,
+  "4-10": 10,
+  ">=10": 17
+ },
+ "groups": {
+  "<4": "<4",
+  "4-10": "4-10",
+  ">=10": ">=10"
+ },
+ "stats": {
+  "<4": {
+   "group": "<4",
+   "n": 16,
+   "mae": 0.42064627402418436,
+   "max": 5.676725847635237,
+   "oldMae": 0.46949736939886155
+  },
+  "4-10": {
+   "group": "4-10",
+   "n": 10,
+   "mae": 0.3389924435094547,
+   "max": 0.9076423059812209,
+   "oldMae": 3.5663091946890995
+  },
+  ">=10": {
+   "group": ">=10",
+   "n": 17,
+   "mae": 3.6742361734278473,
+   "max": 11.928050709830188,
+   "oldMae": 18.935756429051583
+  }
+ },
+ "expOver15": {
+  "n": 11,
+  "meanUnder": 0.015516705368504479,
+  "oldMeanUnder": 9.118868258646433
+ },
+ "items": [
+  {
+   "name": "2-Methoxyethanol",
+   "smiles": "COCCO",
+   "exp": 16.93,
+   "old": 4.551643123811935,
+   "oldAbsErr": 12.378356876188064,
+   "status": "ok",
+   "fragments": [
+    "Ether",
+    "Alcohol"
+   ],
+   "unmatched": [],
+   "b": 16.26056161811827,
+   "bAbsErr": 0.6694383818817293,
+   "gmu2": 7.539499999999999,
+   "vm": 79.8966344910594,
+   "nD": 1.4021,
+   "vmLiterature": false,
+   "nDLiterature": true,
+   "bAllEst": 15.688581885403336,
+   "bAllEstAbsErr": 1.241418114596664
+  },
+  {
+   "name": "Chloroform",
+   "smiles": "ClC(Cl)Cl",
+   "exp": 4.81,
+   "old": 2.6708871455379652,
+   "oldAbsErr": 2.1391128544620344,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "ClC(Cl)Cl",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Dimethyl acetamide",
+   "smiles": "CC(=O)N(C)C",
+   "exp": 37.78,
+   "old": 7.152929095793973,
+   "oldAbsErr": 30.62707090420603,
+   "status": "ok",
+   "fragments": [
+    "N,N-Amide"
+   ],
+   "unmatched": [],
+   "b": 41.11677665617952,
+   "bAbsErr": 3.3367766561795165,
+   "gmu2": 22.02,
+   "vm": 93.01943198804186,
+   "nD": 1.4384,
+   "vmLiterature": true,
+   "nDLiterature": true,
+   "bAllEst": 37.14504326442539,
+   "bAllEstAbsErr": 0.6349567355746117
+  },
+  {
+   "name": "Ethyl ether",
+   "smiles": "CCOCC",
+   "exp": 4.33,
+   "old": 3.380020450961388,
+   "oldAbsErr": 0.9499795490386123,
+   "status": "ok",
+   "fragments": [
+    "Ether"
+   ],
+   "unmatched": [],
+   "b": 4.1990030991923675,
+   "bAbsErr": 0.1309969008076326,
+   "gmu2": 1.74,
+   "vm": 90.27420425633241,
+   "nD": 1.3524,
+   "vmLiterature": false,
+   "nDLiterature": true,
+   "bAllEst": 4.440575907829681,
+   "bAllEstAbsErr": 0.11057590782968063
+  },
+  {
+   "name": "Hexane",
+   "smiles": "CCCCCC",
+   "exp": 1.88,
+   "old": 1.993444945890345,
+   "oldAbsErr": 0.11344494589034504,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 1.8903500100000001,
+   "bAbsErr": 0.010350010000000243,
+   "gmu2": 0.0,
+   "vm": 116.10300041006309,
+   "nD": 1.3749,
+   "vmLiterature": false,
+   "nDLiterature": true,
+   "bAllEst": 1.99344230648611,
+   "bAllEstAbsErr": 0.11344230648611009
+  },
+  {
+   "name": "Methanol",
+   "smiles": "CO",
+   "exp": 32.7,
+   "old": 6.04770373109155,
+   "oldAbsErr": 26.65229626890845,
+   "status": "ok",
+   "fragments": [
+    "Alcohol"
+   ],
+   "unmatched": [],
+   "b": 33.61411247188593,
+   "bAbsErr": 0.9141124718859288,
+   "gmu2": 9.19,
+   "vm": 40.69859011812524,
+   "nD": 1.3284,
+   "vmLiterature": true,
+   "nDLiterature": true,
+   "bAllEst": 36.74915007578112,
+   "bAllEstAbsErr": 4.049150075781114
+  },
+  {
+   "name": "N,N-Dimethylformamide",
+   "smiles": "CN(C)C=O",
+   "exp": 36.71,
+   "old": 9.88021930334606,
+   "oldAbsErr": 26.82978069665394,
+   "status": "ok",
+   "fragments": [
+    "N,N-Formamide"
+   ],
+   "unmatched": [],
+   "b": 42.213688633980695,
+   "bAbsErr": 5.503688633980694,
+   "gmu2": 19.04,
+   "vm": 77.39015352038115,
+   "nD": 1.4305,
+   "vmLiterature": true,
+   "nDLiterature": true,
+   "bAllEst": 39.63562860074522,
+   "bAllEstAbsErr": 2.9256286007452204
+  },
+  {
+   "name": "N-Methylpyrrolidone",
+   "smiles": "CN1CCCC1=O",
+   "exp": 32.2,
+   "old": 8.220321074938628,
+   "oldAbsErr": 23.979678925061375,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "CC(=O)N(C)C",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Pentane",
+   "smiles": "CCCCC",
+   "exp": 1.84,
+   "old": 1.978491206414457,
+   "oldAbsErr": 0.138491206414457,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 1.8428062499999998,
+   "bAbsErr": 0.002806249999999677,
+   "gmu2": 0.0,
+   "vm": 99.2523300671992,
+   "nD": 1.3575,
+   "vmLiterature": false,
+   "nDLiterature": true,
+   "bAllEst": 1.9784713983856173,
+   "bAllEstAbsErr": 0.13847139838561717
+  },
+  {
+   "name": "Toluene",
+   "smiles": "Cc1ccccc1",
+   "exp": 2.38,
+   "old": 2.31187380525752,
+   "oldAbsErr": 0.06812619474247983,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.2407096099999997,
+   "bAbsErr": 0.1392903900000002,
+   "gmu2": 0.0,
+   "vm": 106.85492288066797,
+   "nD": 1.4969,
+   "vmLiterature": true,
+   "nDLiterature": true,
+   "bAllEst": 2.3063859301639864,
+   "bAllEstAbsErr": 0.07361406983601348
+  },
+  {
+   "name": "Acetophenone",
+   "smiles": "CC(=O)c1ccccc1",
+   "exp": 17.3,
+   "old": 6.6556451351925485,
+   "oldAbsErr": 10.644354864807452,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "CC(=O)c1ccccc1",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Benzaldehyde",
+   "smiles": "O=Cc1ccccc1",
+   "exp": 17.8,
+   "old": 7.7116212313509385,
+   "oldAbsErr": 10.088378768649061,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "O=Cc1ccccc1",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Benzonitrile",
+   "smiles": "N#Cc1ccccc1",
+   "exp": 26.0,
+   "old": 6.04521861849323,
+   "oldAbsErr": 19.95478138150677,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "N#Cc1ccccc1",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Benzyl alcohol",
+   "smiles": "OCc1ccccc1",
+   "exp": 13.0,
+   "old": 3.3579535366560456,
+   "oldAbsErr": 9.642046463343954,
+   "status": "ok",
+   "fragments": [
+    "Alcohol"
+   ],
+   "unmatched": [],
+   "b": 17.93191409785127,
+   "bAbsErr": 4.931914097851269,
+   "gmu2": 9.19,
+   "vm": 102.20676423511723,
+   "nD": 1.503082947908296,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 17.93191409785127,
+   "bAllEstAbsErr": 4.931914097851269
+  },
+  {
+   "name": "Cyclohexanone",
+   "smiles": "O=C1CCCCC1",
+   "exp": 18.2,
+   "old": 6.6062185109038305,
+   "oldAbsErr": 11.59378148909617,
+   "status": "ok",
+   "fragments": [
+    "Ketone (ring)"
+   ],
+   "unmatched": [],
+   "b": 14.089824714762084,
+   "bAbsErr": 4.110175285237915,
+   "gmu2": 8.27,
+   "vm": 104.17683897675407,
+   "nD": 1.412990126000874,
+   "vmLiterature": true,
+   "nDLiterature": false,
+   "bAllEst": 13.50766558451582,
+   "bAllEstAbsErr": 4.692334415484179
+  },
+  {
+   "name": "Cyclohexanol",
+   "smiles": "OC1CCCCC1",
+   "exp": 15.0,
+   "old": 2.868272387718423,
+   "oldAbsErr": 12.131727612281576,
+   "status": "ok",
+   "fragments": [
+    "Alcohol"
+   ],
+   "unmatched": [],
+   "b": 13.992273389371128,
+   "bAbsErr": 1.0077266106288718,
+   "gmu2": 9.19,
+   "vm": 115.1159579159171,
+   "nD": 1.4044557729201754,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 13.992273389371128,
+   "bAllEstAbsErr": 1.0077266106288718
+  },
+  {
+   "name": "Epichlorohydrin",
+   "smiles": "ClCC1CO1",
+   "exp": 22.9,
+   "old": 2.669758061338366,
+   "oldAbsErr": 20.23024193866163,
+   "status": "ok",
+   "fragments": [
+    "Chlore",
+    "Ether (ring)"
+   ],
+   "unmatched": [],
+   "b": 10.97194929016981,
+   "bAbsErr": 11.928050709830188,
+   "gmu2": 5.025,
+   "vm": 81.88722383390841,
+   "nD": 1.399274157667701,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 10.97194929016981,
+   "bAllEstAbsErr": 11.928050709830188
+  },
+  {
+   "name": "Ethylene glycol",
+   "smiles": "OCCO",
+   "exp": 37.0,
+   "old": 1.860325254105244,
+   "oldAbsErr": 35.13967474589476,
+   "status": "ok",
+   "fragments": [
+    "Alcohol",
+    "Alcohol"
+   ],
+   "unmatched": [],
+   "b": 30.506277855567024,
+   "bAbsErr": 6.493722144432976,
+   "gmu2": 11.947,
+   "vm": 61.598397207638584,
+   "nD": 1.3639374084175246,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 30.506277855567024,
+   "bAllEstAbsErr": 6.493722144432976
+  },
+  {
+   "name": "Ethylenediamine",
+   "smiles": "NCCN",
+   "exp": 14.2,
+   "old": 2.5559549161468853,
+   "oldAbsErr": 11.644045083853115,
+   "status": "ok",
+   "fragments": [
+    "Amine",
+    "Amine"
+   ],
+   "unmatched": [],
+   "b": 14.378436882502527,
+   "bAbsErr": 0.17843688250252754,
+   "gmu2": 5.358,
+   "vm": 67.83179487769452,
+   "nD": 1.4305433992539853,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 14.378436882502527,
+   "bAllEstAbsErr": 0.17843688250252754
+  },
+  {
+   "name": "Furfural",
+   "smiles": "O=Cc1ccco1",
+   "exp": 42.0,
+   "old": 57.99999999999995,
+   "oldAbsErr": 15.99999999999995,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "O=Cc1ccco1",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Nitrobenzene",
+   "smiles": "O=[N+]([O-])c1ccccc1",
+   "exp": 34.8,
+   "old": 57.99999999999995,
+   "oldAbsErr": 23.199999999999953,
+   "status": "ok",
+   "fragments": [
+    "Nitrobenzene"
+   ],
+   "unmatched": [],
+   "b": 31.1773004966847,
+   "bAbsErr": 3.622699503315296,
+   "gmu2": 15.14,
+   "vm": 98.8630731485033,
+   "nD": 1.5402309519354798,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 31.1773004966847,
+   "bAllEstAbsErr": 3.622699503315296
+  },
+  {
+   "name": "Nitroethane",
+   "smiles": "CC[N+](=O)[O-]",
+   "exp": 19.7,
+   "old": 57.99999999999995,
+   "oldAbsErr": 38.299999999999955,
+   "status": "ok",
+   "fragments": [
+    "Nitro"
+   ],
+   "unmatched": [],
+   "b": 31.33562989092325,
+   "bAbsErr": 11.635629890923251,
+   "gmu2": 12.68,
+   "vm": 68.243717709764,
+   "nD": 1.4121596805005574,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 31.33562989092325,
+   "bAllEstAbsErr": 11.635629890923251
+  },
+  {
+   "name": "Nitromethane",
+   "smiles": "C[N+](=O)[O-]",
+   "exp": 39.4,
+   "old": 57.99999999999995,
+   "oldAbsErr": 18.59999999999995,
+   "status": "ok",
+   "fragments": [
+    "Nitro"
+   ],
+   "unmatched": [],
+   "b": 41.50838370661771,
+   "bAbsErr": 2.1083837066177082,
+   "gmu2": 12.68,
+   "vm": 50.74228281346114,
+   "nD": 1.407854184985788,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 41.50838370661771,
+   "bAllEstAbsErr": 2.1083837066177082
+  },
+  {
+   "name": "Propionitrile",
+   "smiles": "CCC#N",
+   "exp": 27.7,
+   "old": 10.743652074498408,
+   "oldAbsErr": 16.95634792550159,
+   "status": "ok",
+   "fragments": [
+    "Nitrile"
+   ],
+   "unmatched": [],
+   "b": 30.854810906057455,
+   "bAbsErr": 3.154810906057456,
+   "gmu2": 12.13,
+   "vm": 64.52055483755237,
+   "nD": 1.3932124552852565,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 30.854810906057455,
+   "bAllEstAbsErr": 3.154810906057456
+  },
+  {
+   "name": "1-Pentanol",
+   "smiles": "CCCCCO",
+   "exp": 13.9,
+   "old": 3.0039474855475268,
+   "oldAbsErr": 10.896052514452474,
+   "status": "ok",
+   "fragments": [
+    "Alcohol"
+   ],
+   "unmatched": [],
+   "b": 14.733123723071245,
+   "bAbsErr": 0.8331237230712443,
+   "gmu2": 9.19,
+   "vm": 108.59923617099913,
+   "nD": 1.4033029497906697,
+   "vmLiterature": true,
+   "nDLiterature": false,
+   "bAllEst": 15.121236215137088,
+   "bAllEstAbsErr": 1.221236215137088
+  },
+  {
+   "name": "1-Hexanol",
+   "smiles": "CCCCCCO",
+   "exp": 13.3,
+   "old": 2.782545053778861,
+   "oldAbsErr": 10.51745494622114,
+   "status": "ok",
+   "fragments": [
+    "Alcohol"
+   ],
+   "unmatched": [],
+   "b": 13.320142780727029,
+   "bAbsErr": 0.020142780727027798,
+   "gmu2": 9.19,
+   "vm": 122.38047213465956,
+   "nD": 1.408911677814348,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 13.320142780727029,
+   "bAllEstAbsErr": 0.020142780727027798
+  },
+  {
+   "name": "Methyl acetate",
+   "smiles": "COC(C)=O",
+   "exp": 6.7,
+   "old": 1.9190995952900969,
+   "oldAbsErr": 4.780900404709904,
+   "status": "ok",
+   "fragments": [
+    "Carboxylate"
+   ],
+   "unmatched": [],
+   "b": 7.221892345172884,
+   "bAbsErr": 0.5218923451728834,
+   "gmu2": 2.95,
+   "vm": 75.31022777240099,
+   "nD": 1.3724833385702506,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 7.221892345172884,
+   "bAllEstAbsErr": 0.5218923451728834
+  },
+  {
+   "name": "Methyl formate",
+   "smiles": "COC=O",
+   "exp": 8.5,
+   "old": 1.9310181713858412,
+   "oldAbsErr": 6.568981828614159,
+   "status": "ok",
+   "fragments": [
+    "Formate"
+   ],
+   "unmatched": [],
+   "b": 10.51318256314981,
+   "bAbsErr": 2.01318256314981,
+   "gmu2": 3.51,
+   "vm": 56.761604929624376,
+   "nD": 1.3643779526858717,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 10.51318256314981,
+   "bAllEstAbsErr": 2.01318256314981
+  },
+  {
+   "name": "Propyl acetate",
+   "smiles": "CCCOC(C)=O",
+   "exp": 6.3,
+   "old": 1.9822038095739085,
+   "oldAbsErr": 4.317796190426091,
+   "status": "ok",
+   "fragments": [
+    "Carboxylate"
+   ],
+   "unmatched": [],
+   "b": 5.599598068684459,
+   "bAbsErr": 0.7004019313155405,
+   "gmu2": 2.95,
+   "vm": 109.11406417440129,
+   "nD": 1.3936730612407089,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 5.599598068684459,
+   "bAllEstAbsErr": 0.7004019313155405
+  },
+  {
+   "name": "Isobutyl acetate",
+   "smiles": "CC(C)COC(C)=O",
+   "exp": 5.6,
+   "old": 1.9820053680509309,
+   "oldAbsErr": 3.6179946319490686,
+   "status": "ok",
+   "fragments": [
+    "Carboxylate"
+   ],
+   "unmatched": [],
+   "b": 5.046344296194038,
+   "bAbsErr": 0.553655703805962,
+   "gmu2": 2.95,
+   "vm": 127.00649766543917,
+   "nD": 1.395545877153838,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 5.046344296194038,
+   "bAllEstAbsErr": 0.553655703805962
+  },
+  {
+   "name": "Methyl benzoate",
+   "smiles": "COC(=O)c1ccccc1",
+   "exp": 6.6,
+   "old": 2.250494022658533,
+   "oldAbsErr": 4.349505977341467,
+   "status": "ok",
+   "fragments": [
+    "Benzoate"
+   ],
+   "unmatched": [],
+   "b": 6.507879993098838,
+   "bAbsErr": 0.09212000690116184,
+   "gmu2": 3.33,
+   "vm": 121.85496220665337,
+   "nD": 1.495069332224731,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 6.507879993098838,
+   "bAllEstAbsErr": 0.09212000690116184
+  },
+  {
+   "name": "Ethyl benzoate",
+   "smiles": "CCOC(=O)c1ccccc1",
+   "exp": 6.0,
+   "old": 2.236523619406032,
+   "oldAbsErr": 3.763476380593968,
+   "status": "ok",
+   "fragments": [
+    "Benzoate"
+   ],
+   "unmatched": [],
+   "b": 5.855238292535917,
+   "bAbsErr": 0.1447617074640828,
+   "gmu2": 3.33,
+   "vm": 139.12922694786133,
+   "nD": 1.4866585828512076,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 5.855238292535917,
+   "bAllEstAbsErr": 0.1447617074640828
+  },
+  {
+   "name": "Acetyl chloride",
+   "smiles": "CC(Cl)=O",
+   "exp": 15.8,
+   "old": 8.834684268459707,
+   "oldAbsErr": 6.965315731540294,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "CC(=O)Cl",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Allyl chloride",
+   "smiles": "C=CCCl",
+   "exp": 8.2,
+   "old": 3.011833389411865,
+   "oldAbsErr": 5.188166610588134,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "C=CCCl",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Bromobenzene",
+   "smiles": "Brc1ccccc1",
+   "exp": 5.4,
+   "old": 2.7980200836055116,
+   "oldAbsErr": 2.601979916394489,
+   "status": "ok",
+   "fragments": [
+    "Bromobenzene"
+   ],
+   "unmatched": [],
+   "b": 5.60097091383188,
+   "bAbsErr": 0.20097091383187937,
+   "gmu2": 1.91,
+   "vm": 98.62264593734784,
+   "nD": 1.556098017825725,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 5.60097091383188,
+   "bAllEstAbsErr": 0.20097091383187937
+  },
+  {
+   "name": "Iodomethane",
+   "smiles": "CI",
+   "exp": 7.0,
+   "old": 3.3012082550510233,
+   "oldAbsErr": 3.6987917449489767,
+   "status": "ok",
+   "fragments": [
+    "Iode"
+   ],
+   "unmatched": [],
+   "b": 7.907642305981221,
+   "bAbsErr": 0.9076423059812209,
+   "gmu2": 2.06,
+   "vm": 62.30625933715484,
+   "nD": 1.5324205795962351,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 7.907642305981221,
+   "bAllEstAbsErr": 0.9076423059812209
+  },
+  {
+   "name": "Carbon tetrachloride",
+   "smiles": "ClC(Cl)(Cl)Cl",
+   "exp": 2.2,
+   "old": 2.0596528244561916,
+   "oldAbsErr": 0.1403471755438086,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "ClC(Cl)(Cl)Cl",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Carbon disulfide",
+   "smiles": "S=C=S",
+   "exp": 2.6,
+   "old": 2.467017791839445,
+   "oldAbsErr": 0.13298220816055517,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "S=C=S",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Benzene",
+   "smiles": "c1ccccc1",
+   "exp": 2.3,
+   "old": 2.3616959994977718,
+   "oldAbsErr": 0.061695999497771936,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.3616959994972553,
+   "bAbsErr": 0.06169599949725546,
+   "gmu2": 0.0,
+   "vm": 78.08892261687676,
+   "nD": 1.5367810512552709,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 2.3616959994972553,
+   "bAllEstAbsErr": 0.06169599949725546
+  },
+  {
+   "name": "Styrene",
+   "smiles": "C=Cc1ccccc1",
+   "exp": 2.4,
+   "old": 2.4076426047844004,
+   "oldAbsErr": 0.007642604784400486,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.4070559202664645,
+   "bAbsErr": 0.0070559202664646214,
+   "gmu2": 0.0,
+   "vm": 106.83415202019087,
+   "nD": 1.5514689556244639,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 2.4070559202664645,
+   "bAllEstAbsErr": 0.0070559202664646214
+  },
+  {
+   "name": "Cumene",
+   "smiles": "CC(C)c1ccccc1",
+   "exp": 2.4,
+   "old": 2.2429130708828207,
+   "oldAbsErr": 0.15708692911717925,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.2379106977433314,
+   "bAbsErr": 0.1620893022566685,
+   "gmu2": 0.0,
+   "vm": 130.09024635942336,
+   "nD": 1.495964804981498,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 2.2379106977433314,
+   "bAllEstAbsErr": 0.1620893022566685
+  },
+  {
+   "name": "p-Xylene",
+   "smiles": "Cc1ccc(C)cc1",
+   "exp": 2.3,
+   "old": 2.264230944303073,
+   "oldAbsErr": 0.03576905569692679,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.263788002643465,
+   "bAbsErr": 0.03621199735653491,
+   "gmu2": 0.0,
+   "vm": 123.3020533308557,
+   "nD": 1.504588981298037,
+   "vmLiterature": true,
+   "nDLiterature": false,
+   "bAllEst": 2.263788002643465,
+   "bAllEstAbsErr": 0.03621199735653491
+  },
+  {
+   "name": "m-Xylene",
+   "smiles": "Cc1cccc(C)c1",
+   "exp": 2.4,
+   "old": 2.272563939645021,
+   "oldAbsErr": 0.12743606035497912,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.2680964813383717,
+   "bAbsErr": 0.1319035186616282,
+   "gmu2": 0.0,
+   "vm": 112.86452562252994,
+   "nD": 1.506020079991755,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 2.2680964813383717,
+   "bAllEstAbsErr": 0.1319035186616282
+  },
+  {
+   "name": "Mesitylene",
+   "smiles": "Cc1cc(C)cc(C)c1",
+   "exp": 2.4,
+   "old": 2.2385786550306634,
+   "oldAbsErr": 0.16142134496933647,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.237652412073664,
+   "bAbsErr": 0.16234758792633608,
+   "gmu2": 0.0,
+   "vm": 130.5010996104374,
+   "nD": 1.4958784750352094,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 2.237652412073664,
+   "bAllEstAbsErr": 0.16234758792633608
+  },
+  {
+   "name": "Octane",
+   "smiles": "CCCCCCCC",
+   "exp": 2.0,
+   "old": 2.015460367353557,
+   "oldAbsErr": 0.015460367353556936,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.015437784254129,
+   "bAbsErr": 0.015437784254129117,
+   "gmu2": 0.0,
+   "vm": 163.49219979962788,
+   "nD": 1.4196611512097277,
+   "vmLiterature": true,
+   "nDLiterature": false,
+   "bAllEst": 2.015437784254129,
+   "bAllEstAbsErr": 0.015437784254129117
+  },
+  {
+   "name": "Nonane",
+   "smiles": "CCCCCCCCC",
+   "exp": 2.0,
+   "old": 2.022654724008051,
+   "oldAbsErr": 0.02265472400805102,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.0226502138009868,
+   "bAbsErr": 0.02265021380098675,
+   "gmu2": 0.0,
+   "vm": 166.39022648816294,
+   "nD": 1.4221990767121833,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 2.0226502138009868,
+   "bAllEstAbsErr": 0.02265021380098675
+  },
+  {
+   "name": "Decane",
+   "smiles": "CCCCCCCCCC",
+   "exp": 2.0,
+   "old": 2.030531494104543,
+   "oldAbsErr": 0.030531494104542922,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.0305314597972313,
+   "bAbsErr": 0.030531459797231264,
+   "gmu2": 0.0,
+   "vm": 182.9336509304539,
+   "nD": 1.4249671784982387,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 2.0305314597972313,
+   "bAllEstAbsErr": 0.030531459797231264
+  },
+  {
+   "name": "Dodecane",
+   "smiles": "CCCCCCCCCCCC",
+   "exp": 2.0,
+   "old": 2.0377025359369685,
+   "oldAbsErr": 0.037702535936968484,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.037700206039471,
+   "bAbsErr": 0.037700206039470885,
+   "gmu2": 0.0,
+   "vm": 216.79798592649186,
+   "nD": 1.4274803697562608,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 2.037700206039471,
+   "bAllEstAbsErr": 0.037700206039470885
+  },
+  {
+   "name": "Isoprene",
+   "smiles": "C=CC(C)=C",
+   "exp": 2.1,
+   "old": 2.1314552210236104,
+   "oldAbsErr": 0.031455221023610314,
+   "status": "nonpolar",
+   "fragments": [],
+   "unmatched": [],
+   "b": 2.128504553494117,
+   "bAbsErr": 0.02850455349411707,
+   "gmu2": 0.0,
+   "vm": 88.63593046258433,
+   "nD": 1.458939530444671,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 2.128504553494117,
+   "bAllEstAbsErr": 0.02850455349411707
+  },
+  {
+   "name": "Isopropyl ether",
+   "smiles": "CC(C)OC(C)C",
+   "exp": 3.9,
+   "old": 2.7988452397380827,
+   "oldAbsErr": 1.1011547602619172,
+   "status": "ok",
+   "fragments": [
+    "Ether"
+   ],
+   "unmatched": [],
+   "b": 3.69496065659911,
+   "bAbsErr": 0.2050393434008897,
+   "gmu2": 1.74,
+   "vm": 126.03992085172226,
+   "nD": 1.3973422071197361,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 3.69496065659911,
+   "bAllEstAbsErr": 0.2050393434008897
+  },
+  {
+   "name": "Anisole",
+   "smiles": "COc1ccccc1",
+   "exp": 4.3,
+   "old": 5.554166442486721,
+   "oldAbsErr": 1.2541664424867216,
+   "status": "ok",
+   "fragments": [
+    "Anisole"
+   ],
+   "unmatched": [],
+   "b": 4.223199363350842,
+   "bAbsErr": 0.07680063664915782,
+   "gmu2": 1.43,
+   "vm": 108.61791884290876,
+   "nD": 1.5106593686877086,
+   "vmLiterature": true,
+   "nDLiterature": false,
+   "bAllEst": 4.3434677104710655,
+   "bAllEstAbsErr": 0.04346771047106568
+  },
+  {
+   "name": "Furan",
+   "smiles": "c1ccoc1",
+   "exp": 3.0,
+   "old": 25.050499072033745,
+   "oldAbsErr": 22.050499072033745,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "c1ccoc1",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Piperidine",
+   "smiles": "C1CCNCC1",
+   "exp": 5.9,
+   "old": 2.32273758382905,
+   "oldAbsErr": 3.5772624161709503,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "CNC",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Tetrachloroethylene",
+   "smiles": "ClC(Cl)=C(Cl)Cl",
+   "exp": 2.5,
+   "old": 2.1252401460755452,
+   "oldAbsErr": 0.37475985392445477,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "ClC(Cl)=C(Cl)Cl",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Trimethyl borate",
+   "smiles": "COB(OC)OC",
+   "exp": 8.2,
+   "old": 2.7981155337747374,
+   "oldAbsErr": 5.401884466225262,
+   "status": "ok",
+   "fragments": [
+    "Borate"
+   ],
+   "unmatched": [],
+   "b": 2.5232741523647624,
+   "bAbsErr": 5.676725847635237,
+   "gmu2": 0.52,
+   "vm": 106.87428747330554,
+   "nD": 1.4005911714541974,
+   "vmLiterature": false,
+   "nDLiterature": false,
+   "bAllEst": 2.5232741523647624,
+   "bAllEstAbsErr": 5.676725847635237
+  },
+  {
+   "name": "Dimethyl phthalate",
+   "smiles": "COC(=O)c1ccccc1C(=O)OC",
+   "exp": 8.5,
+   "old": 2.1714992909983075,
+   "oldAbsErr": 6.328500709001693,
+   "status": "ok",
+   "fragments": [
+    "Phthalate"
+   ],
+   "unmatched": [],
+   "b": 8.560681983165026,
+   "bAbsErr": 0.0606819831650256,
+   "gmu2": 6.61,
+   "vm": 163.00344161840002,
+   "nD": 1.4729914200560716,
+   "vmLiterature": true,
+   "nDLiterature": false,
+   "bAllEst": 8.429974510519909,
+   "bAllEstAbsErr": 0.07002548948009135
+  },
+  {
+   "name": "Diethyl oxalate",
+   "smiles": "CCOC(=O)C(=O)OCC",
+   "exp": 8.2,
+   "old": 1.9259649584701417,
+   "oldAbsErr": 6.274035041529857,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "COC(=O)C(=O)OC",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Bromoform",
+   "smiles": "BrC(Br)Br",
+   "exp": 4.4,
+   "old": 2.678886483094406,
+   "oldAbsErr": 1.7211135169055942,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "BrC(Br)Br",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  },
+  {
+   "name": "Phenyl isocyanate",
+   "smiles": "O=C=Nc1ccccc1",
+   "exp": 8.9,
+   "old": 5.455755980109864,
+   "oldAbsErr": 3.444244019890136,
+   "status": "unsupported",
+   "fragments": [],
+   "unmatched": [
+    {
+     "smiles": "O=C=Nc1ccccc1",
+     "reason": "不在片段表內（Table S2、S3 沒有這個極性片段）"
+    }
+   ]
+  }
+ ]
+}

@@ -1108,8 +1108,8 @@ def _solvent_literature_temperatures(smiles: str) -> dict:
 def handle_dielectric(request: object) -> tuple[int, dict]:
     """介電常數 ε、折射率 n、莫耳折射 ΣR 與分子極化率 α（任務 M05；任務 P8-8 起依 D07、D08 補註）。
     請求 {"smiles": "<含 * 的重複單元或小分子 SMILES>", "units"?, "fractionBasis"?}（units 兩個以上＝共聚物）。
-    200：quantities＝epsilon（書的式 11.8 算得出用書；算不出時小分子用文獻值、再不行用新方法）、refractiveIndex（新方法；小分子有文獻值時用文獻值）、
-    epsilonSecondary（式 11.7）、molarRefraction、alphaPrime、alpha（書，只作對照）；epsilonMethod／refractiveIndexMethod 為 book／literature／newMethod，
+    200：quantities＝epsilon（書的式 11.8 算得出用書；算不出時小分子依序用實測值、Bouteloup 2019 片段式模型、描述值估算）、refractiveIndex（新方法；小分子有文獻值時用文獻值）、
+    epsilonSecondary（式 11.7）、molarRefraction、alphaPrime、alpha（書，只作對照）；epsilonMethod 為 book／literature／bouteloup2019／newMethod、refractiveIndexMethod 為 literature／newMethod，
     epsilonNote／refractiveIndexNote 寫明方法與檢驗誤差。無法解析、空白、含多個分子：400。"""
     smiles, error = _read_smiles(request)
     if error is not None:

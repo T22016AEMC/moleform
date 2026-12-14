@@ -1,6 +1,7 @@
 """書的方法與新方法的取捨（任務 P8-8；D07、D08、D74 補註，D76）。
 
-- 介電常數：書（式 11.8；共聚物 ε ＝ (Σx·ΣP_V ÷ Σx·M)²，P_V 本來就可加成）算得出用書，算不出時小分子用文獻值，再不行用新方法。
+- 介電常數：書（式 11.8；共聚物 ε ＝ (Σx·ΣP_V ÷ Σx·M)²，P_V 本來就可加成）算得出用書，算不出時小分子依序用：實測值（溶劑資料表 ＞ 小分子實測表，approved 與 pending
+  都可用，InChIKey 比對）＞ Bouteloup 2019 片段式模型（任務 P8-13；檢驗採用，見 `BOUTELOUP_ADOPTED`）＞ 描述值估算（含該模型沒有的極性片段時）。
 - 折射率：新方法（D07 補註 2）；小分子有文獻值時用文獻值。
 - Tg（簡易）：書的基團加成算得出用書（含 D54 校準基團；共聚物 Tg ＝ Σx·ΣYg ÷ Σx·ΣM，Yg 可加成），算不出用新方法補，標參考趨勢。
 - HSP（任務 P8-9，D77）：`resolve_hsp`；小分子 文獻值 ＞ SP2008；聚合物 Table 7.8 ＞ 書（Hoftyzer–Van Krevelen，三分量齊全）＞ SP2008。
@@ -14,10 +15,15 @@ from typing import Any, Mapping
 
 from . import book_writing as bw
 from . import dielectric as de
+from . import dielectric_bouteloup as bt
 from . import property_methods as pm
 from . import tg as tgm
 
 BOOK = "book"
+BOUTELOUP = "bouteloup2019"
+# 任務 P8-13 第 10 點：事先定好的規則（Bouteloup 法在它算得出的分子上的平均絕對誤差 < 舊方法在同一批分子上的）；
+# engine/scripts/p8_13_bouteloup_check.py 只跑一次：43 筆算得出，1.69 對 8.49 → 採用（docs/reports/P8-13-結果.md）。
+BOUTELOUP_ADOPTED = True
 
 
 def _smiles_of(spec: Mapping[str, Any]) -> str | None:
@@ -68,12 +74,50 @@ def resolve_epsilon(spec: Mapping[str, Any]) -> dict[str, Any]:
         note = "；".join(x for x in (note, pm.uncertainty_text(pm.uncertainty("book", "dielectric_constant", "book"))) if x)
         return {"value": b["epsPrimary"], "unit": "", "source": de.DIELECTRIC_MODEL, "status": "predicted", "method": BOOK, "note": note, "book": b,
                 "uncertainty": pm.uncertainty("book", "dielectric_constant", "book")}
-    if "*" not in smiles:
-        lit = pm.small_literature(smiles, "dielectric_constant")
-        if lit is not None:
-            return pm.literature_quantity(lit[0], lit[1], "dielectric_constant")
     why = "極化表缺基團" if b["status"] == "missing" else "書的極化基團表只適用聚合物重複單元"
+    if "*" not in smiles:
+        # 任務 P8-13：實測值（溶劑資料表 ＞ 小分子實測表）＞ Bouteloup 2019 ＞ 描述值估算
+        lit = pm.small_dielectric_literature(smiles)
+        if lit is not None:
+            return pm.small_dielectric_literature_quantity(lit)
+        bq, bwhy = bouteloup_epsilon(smiles) if BOUTELOUP_ADOPTED else (None, None)
+        if bq is not None:
+            return bq
+        if bwhy:
+            why = f"{why}；{bwhy}"
+        q = _new(spec, "dielectric_constant", why)
+        if q.get("value") is not None:
+            q["note"] = "估算值（描述值估算）：" + q["note"]
+        return q
     return _new(spec, "dielectric_constant", why)
+
+
+def bouteloup_epsilon(smiles: str) -> tuple[dict[str, Any] | None, str | None]:
+    """小分子的 Bouteloup 2019 估算（任務 P8-13）。回傳（結果列, 算不出的原因）；算不出（含未涵蓋片段）時結果列為 None，呼叫端改用描述值估算。"""
+    a = bt.analyze(smiles)
+    if a["status"] == "invalid":
+        return None, None
+    if a["status"] == "unsupported":
+        miss = "、".join(u["smiles"] for u in a["unmatched"])
+        return None, f"Bouteloup 2019 法算不出（片段表沒有這些極性片段：{miss}）"
+    try:
+        inp = pm.bouteloup_inputs(smiles)
+        r = bt.estimate(smiles, inp["vm"], inp["nD"])
+    except Exception as e:  # noqa: BLE001
+        return None, f"Bouteloup 2019 法無法計算：{e}"
+    unc = pm.small_dielectric_uncertainty(r["value"], "bouteloup2019")
+    if a["status"] == "nonpolar":
+        frag = "沒有極性片段，εr ＝ nD²（論文式 1 的 gμ² ＝ 0 特例）"
+    else:
+        names: dict[str, int] = {}
+        for f in a["fragments"]:
+            names[f["name"]] = names.get(f["name"], 0) + 1
+        frag = "極性片段：" + "、".join(f"{k}×{v}" if v > 1 else k for k, v in names.items()) + f"；gμ² ＝ {r['gmu2']:.4g} D²"
+    note = "；".join(x for x in (
+        f"估算值：{bt.MODEL_NAME}（t0 ＝ {bt.T0:g}，T ＝ {bt.TEMPERATURE_K:g} K）", frag,
+        f"Vm ＝ {inp['vm']:.4g} cm³/mol（{inp['vmSource']}）", f"nD ＝ {inp['nD']:.4g}（{inp['nDSource']}）", pm.uncertainty_text(unc)) if x)  # fmt: skip
+    return {"value": r["value"], "unit": "", "source": bt.MODEL_NAME, "status": pm.NEW_STATUS, "method": BOUTELOUP, "note": note, "uncertainty": unc, "bouteloup": {
+        "fragments": a["fragments"], "gmu2": r["gmu2"], "vm": inp["vm"], "nD": inp["nD"]}}, None  # fmt: skip
 
 
 def resolve_refractive_index(spec: Mapping[str, Any]) -> dict[str, Any]:

@@ -323,3 +323,21 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 | 溶劑表面張力核對 | 19 個值都用第二來源核對；差 ≥ 10 % 採有原始文獻出處的值。乙酸丁酯 14.5 → 24.88 mN/m（Jasper 1972 Table 9：γ ＝ 27.55 − 0.1068·t）；其餘差 < 10 %；5 個溶劑找不到第二來源（標「未核對」） | 文獻值 | solvents.csv（pending） | Jasper 1972, J. Phys. Chem. Ref. Data 1, 841；Burdick & Jackson 溶劑表 |
 
 驗證（P8-12：`engine/tests/test_p8_12.py`、`tests/workbench/p8_12Resin.test.ts`）：`engine/tests/test_p8_11.py`（式 8.7、8.8、8.10 手算與書 Example 8.1：Φ ≈ 1.00、cosθ ＝ 0.83；Girifalco–Good 與 Owens–Wendt 的切換、γS 的 Table 8.2 ＞ Parachor、± 列數；橡膠態熱膨脹；可結晶兩條規則與使用者覆蓋；分段 ±；乙酸丁酯改採 Jasper 與每個表面張力列有核對備註）、`tests/workbench/p8_11Requests.test.ts`。
+
+## 小分子介電常數：文獻值優先、查不到用 Bouteloup 2019（任務 P8-13；DECISIONS D77 補註；`engine/moleform_core/dielectric_bouteloup.py`、`method_resolve.py`、`property_methods.py`、`engine/scripts/p8_13_bouteloup_check.py`）
+
+| 項目 | 式子或規則 | 可信度 | 資料 | 出處 |
+|---|---|---|---|---|
+| 小分子介電常數的使用順序 | ① 溶劑資料表實測值 ＞ ② 小分子實測表（approved、pending 都可用，pending 標「文獻值（待審）」；InChIKey 比對、不用名稱；多個溫度取最接近 25 °C）＞ ③ Bouteloup 2019 ＞ ④ 描述值估算（含該方法沒有的極性片段時；沿用 P8-12 分段 ±）。聚合物與共聚物不變 | 文獻值／估算值 | small_molecule_benchmark.csv（92 列介電常數；49 列 approved）、solvents.csv | D77 補註（P8-13） |
+| Kirkwood–Fröhlich（式 1） | (εr − ε∞)(2εr + ε∞) ÷ [εr(2 + ε∞)²] ＝ N_A ÷ (9ε0·kB·T) × gμ² ÷ Vm，ε∞ ＝ nD²。解 εr：2εr² − [ε∞ + K(2 + ε∞)²]εr − ε∞² ＝ 0，K 為右邊；取正根。gμ² ＝ 0 時 εr ＝ nD² | 理論估算 | — | Bouteloup & Mathieu 2019 正文式 1、2 |
+| 片段加成（式 3–6） | gμ² ＝ Σ(gμ²)_i；(gμ²)_i ＝ (gμ²)⁰_i·(1 + δ_i)；六種片段（R–F、R–Cl、R–Br、R–I、N-Formamide、N-Amide）(gμ²)⁰_i ＝ A_i·N_H(R1) ＋ B_i，N_H(R1) 是與鹵素或 N 直接相連的 sp3 碳上的氫數；其餘片段取 Table S2 的固定值 | 理論估算 | dielectric_fragments_bouteloup2019.csv（Table S2 的 68 個、S3 的 6 組 A、B、S4 的 11 個 Ti；全部 pending） | 正文式 4–6；補充資料 Table S2–S4 |
+| 片段間交互作用（式 7） | δ_i ＝ T_i ÷ (N − 1) × Σ_{j≠i} exp[−(t_ij − 1) ÷ t0]；t0 ＝ 1.7；N 是極性片段數；t_ij 是兩片段之間最少隔了幾個被切斷的 C–C 鍵；只有 11 種片段有 Ti（其餘 δ ＝ 0）；單一片段 δ ＝ 0 | 理論估算 | 同上 | 正文式 7、4.4 節 |
+| 片段切法 | 切斷所有 C–X 單鍵（C 是 sp3 碳、X 是另一個 sp3 碳或芳香碳）；只留含雜原子的片段；兩個連接原子在同一個環上的二價片段標「環」（醚、酮、碳酸酯、內酯、環碸〔五員環〕、噁唑烷酮〔五員環〕有環版本）。每個片段必須**整個**與片段表某一列的 SMARTS 命中範圍相同；任何一個極性片段不在表內 → 這個分子算不出（列出未涵蓋的片段），不猜、不用相近片段代替 | — | 同上（SMARTS：Figure S1 有寫的照用並補上氫數與環條件，其餘自行撰寫，D22，每條附正反例） | 正文 4.1 節；補充資料 Figure S1 |
+| Vm、nD、T | Vm ＝ M ÷ 密度；密度與 nD 用 MoleForm 已有的值，文獻值（溶劑資料表、小分子實測表）優先於估算值（小分子係數），說明欄寫來源；T ＝ 298.15 K（論文資料集範圍 25 ± 75 °C；本程式其他介電文獻值也取最接近 25 °C） | — | — | 任務 P8-13 第 9 點 |
+| 沒有極性片段 | εr ＝ nD²（論文：零偶極矩時式 1 化簡） | 估算值 | — | 正文第 2 節 |
+| 採用規則與檢驗（只跑一次） | P8-12 的 59 筆：算得出 43 筆（29 筆有極性片段、14 筆無極性片段）；Bouteloup 的平均絕對誤差 1.69，舊方法在同一批分子上 8.49 → 採用。只看 29 筆有極性片段的：2.47 對 12.55。算不出的 16 筆（含未涵蓋片段）：CHCl3、CCl4、BrCHBr2、四氯乙烯、NMP、苯乙酮、苯甲醛、苄腈、糠醛、呋喃、乙醯氯、烯丙基氯、CS2、哌啶、草酸二乙酯、異氰酸苯酯 | — | docs/verification/p8-13-bouteloup-檢驗.json | engine/scripts/p8_13_bouteloup_check.py |
+| 結果頁的 ±（Bouteloup 估算值） | 依 Bouteloup 估算值分段：< 4 段 16 筆 0.421、4–10 段 10 筆 0.339、≥ 10 段 17 筆 3.67（每段 ≥ 10 筆，沒有併段）；文獻值不顯示 ±（混合時算 0） | — | descriptor_test_errors.csv（變體 bouteloup2019@<4、@4-10、@>=10） | 同上 |
+
+自行詮釋（待使用者審核，D22）：① 氯、溴代羧酸酯（Chlorocarboxylate、Bromocarboxylate）的圖在 α 碳標了 R2、R3，原文沒說可否是 H；取 α 碳只帶一個鹵素、其餘取代基是 H 或被切開的 sp3 碳。② Ti 只用在非環片段（表中畫的是非環結構）；Table S4 的 Ketone*、Acid* 星號原文沒有註腳。③「環」的判定：核心原子（非 sp3 碳、非芳香）有落在環內者；環內胺、六員環碸等表中沒有環版本的片段算不出。④ 檢驗組的常見溶劑很可能也在論文的資料集內，所以這次檢驗不是獨立檢驗；Vm、nD 在 43 筆中只有 10 筆、8 筆用文獻值，其餘用估算值（全部用估算值時平均絕對誤差 1.68，只當參考）。
+
+驗證：`engine/tests/test_p8_13.py`（片段表筆數與數值、與 PDF 文字層的 Table S2 數字逐一核對、每條 SMARTS 的正反例、式 1 解的殘差與丙酮手算、式 5–7 手算〔乙二醇、1,3-丙二醇、1,2-二氯乙烷、甘油、N-甲基甲醯胺〕、環判定、算不出的分子、InChIKey 比對與最接近 25 °C、文獻值優先順序、混合 ± 傳遞、檢驗結果與採用規則）、`tests/workbench/p8_13Dielectric.test.ts`。

@@ -141,6 +141,87 @@ def small_literature(smiles: str, prop: str) -> tuple[float, str] | None:
     return hit
 
 
+def _inchikey(smiles: str) -> str | None:
+    """InChIKey（含立體層）；小分子比對用，不用名稱（任務 P8-13）。算不出回傳 None。"""
+    m = Chem.MolFromSmiles(smiles) if isinstance(smiles, str) and smiles.strip() != "" else None
+    if m is None or len(Chem.GetMolFrags(m)) > 1:
+        return None
+    try:
+        key = Chem.MolToInchiKey(m)
+    except Exception:  # noqa: BLE001 - InChI 產生器失敗時不比對
+        return None
+    return key or None
+
+
+@lru_cache(maxsize=1)
+def _small_dielectric_rows() -> dict[str, list[dict[str, Any]]]:
+    """InChIKey → small_molecule_benchmark.csv 的介電常數採用列（approved 與 pending 都收）。"""
+    recs = parse_csv(read_data_file(SMALL_FILE))
+    head = recs[0]
+    out: dict[str, list[dict[str, Any]]] = {}
+    for r in recs[1:]:
+        row = dict(zip(head, r))
+        if row.get("物性") != "dielectric_constant" or row.get("採用") != "是" or not row.get("SMILES"):
+            continue
+        key = _inchikey(row["SMILES"])
+        if key is None:
+            continue
+        t = row.get("溫度（°C）") or ""
+        out.setdefault(key, []).append({"id": row["id"], "value": float(row["採用值"]), "temperatureC": float(t) if t != "" else None, "source": row["出處"],
+                                        "reviewStatus": row.get("review_status", "")})  # fmt: skip
+    return out
+
+
+def small_dielectric_literature(smiles: str, target_c: float = 25.0) -> dict[str, Any] | None:
+    """小分子介電常數的實測值（任務 P8-13，D77 補註）：溶劑資料表 ＞ 小分子實測表（approved 與 pending 都可用）；
+    用 InChIKey 比對，不用名稱；同一分子有多個溫度時取最接近 target_c（25 °C）的一列（沒有溫度的列視為距離 0）。
+    回傳 {value, temperatureC, source, reviewStatus, origin} 或 None。"""
+    from . import solvents as sv
+
+    sid = sv.solvent_id_for_smiles(smiles)
+    if sid is not None:
+        s = sv.get_solvent(sid)
+        v = s.pick("dielectric_constant", target_c) if s is not None else None
+        if v is not None:
+            return {"value": float(v.value), "temperatureC": v.temperature_c, "source": f"溶劑資料表（{sid}）：{v.source}", "reviewStatus": getattr(v, "review_status", ""),
+                    "origin": "solvents"}  # fmt: skip
+    key = _inchikey(smiles)
+    rows = _small_dielectric_rows().get(key or "", [])
+    best = None
+    best_d = None
+    for r in rows:
+        d = 0.0 if r["temperatureC"] is None else abs(r["temperatureC"] - target_c)
+        if best is None or d < best_d or (d == best_d and (r["temperatureC"] or 0) < (best["temperatureC"] or 0)):
+            best, best_d = r, d
+    if best is None:
+        return None
+    return {**best, "origin": "small_molecule_benchmark"}
+
+
+def small_dielectric_literature_quantity(lit: dict[str, Any]) -> dict[str, Any]:
+    """文獻值 → 結果列。文獻值不附 ±；說明欄寫「文獻值」、溫度、出處，pending 的標「待審」。"""
+    t = f"{lit['temperatureC']:g} °C" if lit.get("temperatureC") is not None else "未標溫度"
+    pending = "（待審）" if lit.get("reviewStatus") == "pending" else ""
+    return {"value": lit["value"], "unit": "", "source": f"文獻值：{lit['source']}", "status": LIT_STATUS, "method": "literature",
+            "note": f"文獻值{pending}：{t}；{lit['source']}"}  # fmt: skip
+
+
+def bouteloup_inputs(smiles: str) -> dict[str, Any]:
+    """Bouteloup 方法要的 Vm、nD（任務 P8-13 第 9 點）：MoleForm 已有的值，文獻值優先於估算值。
+    密度：溶劑資料表／小分子實測表 ＞ 新方法（小分子係數）；折射率同；Vm ＝ M ÷ 密度。"""
+    pu = predict_unit(smiles)
+    rho_lit = small_literature(smiles, "density")
+    n_lit = small_literature(smiles, "refractive_index")
+    rho = rho_lit[0] if rho_lit is not None else pu["values"]["density"]
+    n_d = n_lit[0] if n_lit is not None else pu["values"]["refractive_index"]
+    return {
+        "vm": pu["M"] / rho, "nD": n_d, "density": rho, "M": pu["M"],
+        "vmSource": "文獻值密度" if rho_lit is not None else "估算值密度（新方法，小分子係數）",
+        "nDSource": "文獻值" if n_lit is not None else "估算值（新方法，小分子係數）",
+        "vmLiterature": rho_lit is not None, "nDLiterature": n_lit is not None,
+    }  # fmt: skip
+
+
 # ---------------------------------------------------------------- 新方法
 
 

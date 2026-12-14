@@ -358,3 +358,20 @@ MoleForm 的化學資料放在 `src/data/` 的四個 CSV。**目前 `functional_
 | `src/data/surface_tension_temperature.csv` | Table 8.3（書頁 237）：γ(0)、Tc、γ∞、ks、ke | 11 | 書印「–」的欄位留空；只用於 Guggenheim 式（式 8.13）的文獻對照，不用來外推其他聚合物 |
 
 SMILES 欄（重複單元與液體結構）是依書的名稱撰寫的結構，不是書的數值；書沒有說明結構的物質（二甲基矽氧烷液體、磷酸三甲苯酯與三氯聯苯〔異構物混合〕、纖維素類）不填 SMILES。
+
+## Bouteloup 2019 片段參數表 dielectric_fragments_bouteloup2019.csv（任務 P8-13，D22、D39 補註 2、D77 補註）
+
+來源：Bouteloup & Mathieu, Phys. Chem. Chem. Phys. 2019（DOI 10.1039/C9CP01704F）補充資料 Table S2、S3、S4（表格是結構圖，逐列看圖謄錄；docs/references/bouteloup2019_suppl.pdf 第 3–5 頁，補充資料頁碼同）。Table S1 是 Excel 檔，沒有下載。85 列：Table S2 的 68 個固定值（g0）、Table S3 的 6 組 A、B、Table S4 的 11 個 Ti；全部 `review_status = pending`。看不清而留空的值：沒有。
+
+| 欄位 | 說明 |
+|---|---|
+| `id`、`片段` | 片段編號（BF01–BF74）與補充資料的名稱；T 列用同一個 id（Ketone*、Acid* 是表中的寫法） |
+| `參數`、`表號`、`頁` | g0（S2，頁 3–4）、AB（S3，頁 5）、T（S4，頁 5） |
+| `g0（D²）`、`A（D²）`、`B（D²）`、`Ti` | 原表數值（Ti 無單位）；`TR`、`TE` 是原表的訓練集、測試集化合物數（S4 只有 TR） |
+| `環` | 空＝不檢查（含芳香環的片段）；否＝片段不可在環內；是＝在環內；五員環＝在環內且核心原子同在一個五員環 |
+| `SMARTS` | 整個片段的 SMARTS（`[CX4]` ＝ 圖中的 R，sp3 碳）；AB 列的第一個原子是 R1。片段的原子範圍必須與命中範圍完全相同 |
+| `Figure S1 寫法`、`SMARTS 出處` | 補充資料 Figure S1 有寫的 SMARTS 原文，與本表「Figure S1 的寫法加上整個片段比對所需的條件」或「自行撰寫（D22）」 |
+| `正例`、`反例` | 切片結果必須含／不得含這個片段的 SMILES（測試用） |
+
+程式：`engine/moleform_core/dielectric_bouteloup.py`（載入與格式檢查、切片段、式 1–7）；測試 `engine/tests/test_p8_13.py`。
+

@@ -49,8 +49,9 @@ def test_solvent_melting_point_and_surface_tension_rows_approved():
         assert len(sel) == n and all(r["review_status"] == "approved" and AUDIT in r["notes"] for r in sel), prop
     st = [r for r in rows if r["property"] == "surface_tension"]
     approved = [r for r in st if r["review_status"] == "approved"]
-    assert len(approved) == 19 and all(AUDIT in r["notes"] for r in approved)
-    assert {r["solvent_id"] for r in st if r["review_status"] == "pending"} == {"pgmea", "pgme", "cyclopentanone", "dmso"}
+    # P8-13（第 1、2 點）：PGMEA、PGME 也改為 approved；只剩環戊酮、DMSO 仍是 pending
+    assert len(approved) == 21 and all(AUDIT in r["notes"] for r in approved)
+    assert {r["solvent_id"] for r in st if r["review_status"] == "pending"} == {"cyclopentanone", "dmso"}
 
 
 def test_cyclohexanone_melting_point_is_minus_47():
@@ -61,11 +62,11 @@ def test_cyclohexanone_melting_point_is_minus_47():
 # ---------------------------------------------------------------- 第 4 點：補總表面張力
 
 
-@pytest.mark.parametrize("sid,temp", [("pgmea", 20), ("pgme", 25), ("cyclopentanone", 25), ("dmso", 20)])
-def test_missing_total_surface_tension_filled_with_source_and_temperature(sid, temp):
+@pytest.mark.parametrize("sid,temp,status", [("pgmea", 20, "approved"), ("pgme", 25, "approved"), ("cyclopentanone", 25, "pending"), ("dmso", 20, "pending")])
+def test_missing_total_surface_tension_filled_with_source_and_temperature(sid, temp, status):
     v = sv.get_solvent(sid).pick("surface_tension", temp)
-    assert v is not None and v.temperature_c == temp and v.review_status == "pending"
-    assert v.source and v.source_detail and "P8-12" in v.notes
+    assert v is not None and v.temperature_c == temp and v.review_status == status  # P8-13：PGMEA、PGME 改 approved
+    assert v.source and v.source_detail and ("P8-12" in v.notes or "P8-13" in v.notes)
 
 
 def test_dmso_surface_tension_matches_jasper_and_components():
@@ -114,7 +115,8 @@ def test_new_dielectric_rows_have_source_temperature_and_pending():
     rows = [r for r in _rows("small_molecule_benchmark.csv") if r["物性"] == "dielectric_constant" and int(r["id"][2:]) > 542]
     assert len(rows) == 49
     for r in rows:
-        assert r["review_status"] == "pending" and r["採用"] == "是" and r["溫度（°C）"] and r["出處"] and float(r["採用值"]) > 1
+        # P8-13（第 1 點）：49 筆改 approved，出處欄尾寫審核者與日期
+        assert r["review_status"] == "approved" and AUDIT in r["出處"] and r["採用"] == "是" and r["溫度（°C）"] and float(r["採用值"]) > 1
     names = [r["名稱"] for r in rows]
     assert len(set(names)) == len(names)
 
