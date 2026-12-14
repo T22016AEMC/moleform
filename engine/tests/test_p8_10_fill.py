@@ -186,12 +186,13 @@ def test_cte_book_value_unchanged_with_relative_uncertainty():
     assert q["uncertainty"]["value"] == pytest.approx(q["value"] * pct / 100)
 
 
-def test_vdw_3d_is_reproducible_and_reported():
+def test_vdw_3d_is_reproducible_and_reported(pytestconfig):
     """第 10 點：固定亂數種子（ETKDGv3 randomSeed），同一台電腦重複計算完全相同；數值以警告印出，供比對 Windows 與 CI（Linux）。"""
     smiles = ["*CC(*)c1ccccc1", PAA, "CN1CCCC1=O"]
     first = [ds.compute_descriptors(s, use_xtb=False, use_cache=False)["descriptors"]["vdwVolume3d"]["value"] for s in smiles]
     second = [ds.compute_descriptors(s, use_xtb=False, use_cache=False)["descriptors"]["vdwVolume3d"]["value"] for s in smiles]
     assert first == second
+    pytestconfig._p8_10_vdw = list(zip(smiles, first))  # conftest 的終端摘要印出（CI 上另印 notice 註記）
     warnings.warn("P8-10 3D 凡德瓦體積（Å³）：" + "；".join(f"{s}={v!r}" for s, v in zip(smiles, first)), UserWarning, stacklevel=1)
 
 

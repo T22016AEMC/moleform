@@ -41,3 +41,10 @@ def pytest_terminal_summary(terminalreporter, exitstatus: int, config: pytest.Co
     terminalreporter.write_line(f"放寬（相對誤差 ≤ {gc.REL_FALLBACK}）的浮點案例：{len(cases)} 個；清單：{REPORT_PATH}")
     for c in cases:
         terminalreporter.write_line(f"  {c['module']} {c['case_id']} {c['path']}: golden={c['golden']} python={c['python']} rel={c['rel_err']:.3e}")
+    # 任務 P8-10 第 10 點：3D 凡德瓦體積的平台差異。CI（GitHub Actions）上以 notice 註記印出，供與 Windows 的值比對。
+    vdw = getattr(config, "_p8_10_vdw", None)
+    if vdw:
+        line = "；".join(f"{s}={v!r}" for s, v in vdw)
+        terminalreporter.write_line(f"P8-10 3D 凡德瓦體積（Å³）：{line}")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            terminalreporter.write_line(f"::notice title=P8-10 3D VdW volume::{line}")
