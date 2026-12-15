@@ -100,6 +100,8 @@
 .formula-props h2 { margin-bottom: var(--space-gap-sm); }
 .formula-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr)); gap: var(--space-gap-sm) var(--space-gap-xl); }
 .formula-section h3 { margin: var(--space-gap) 0 4px; font-size: 1rem; color: var(--color-heading); }
+/* 任務 P8-17：預設收合的「反應細節」 */
+.formula-collapsed > summary { margin: var(--space-gap) 0 4px; font-size: 1rem; font-weight: 600; color: var(--color-heading); cursor: pointer; }
 .formula-table { width: 100%; border-collapse: collapse; font-size: 1.08rem; font-variant-numeric: tabular-nums; }
 .formula-table th, .formula-table td { padding: 5px 8px; border-bottom: 1px solid var(--color-border-row); text-align: left; vertical-align: baseline; }
 .formula-table th { font-weight: 600; width: 45%; }

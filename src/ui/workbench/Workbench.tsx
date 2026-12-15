@@ -312,6 +312,27 @@ function AreaCard({ area, state, setState, issues, units, onAdd, onOpenDetail, d
                       <AndradeFieldsBox row={row} onPatch={(patch) => patchRow(row.id, patch)} />
                     </details>
                   )}
+                  {isSolid && row.canonicalSmiles.trim() !== '' && !row.canonicalSmiles.includes('*') && (
+                    <details className="comp-advanced">
+                      <summary>進階（選填）</summary>
+                      <div className="comp-fields">
+                        <label>
+                          成分類型{' '}
+                          <select
+                            aria-label={`${row.name} 成分類型`}
+                            value={row.componentKind ?? 'auto'}
+                            onChange={(e) => patchRow(row.id, { componentKind: e.target.value === 'auto' ? undefined : (e.target.value as 'small' | 'oligomer') })}
+                          >
+                            <option value="auto">自動</option>
+                            <option value="small">小分子</option>
+                            <option value="oligomer">寡聚物</option>
+                          </select>
+                        </label>
+                        <small className="auto-note">自動＝同一種反應性官能基 2 個以上、而且分子量 250 g/mol 以上的成分當作多官能反應性單體／樹脂（寡聚物）：Tg 用文獻值並計入配方 Tg，不用小分子的熔點、沸點估算</small>
+                        <FieldNote k="componentKind" />
+                      </div>
+                    </details>
+                  )}
                   {isSolid && row.canonicalSmiles.includes('*') && (
                     <details className="comp-advanced">
                       <summary>進階（選填）</summary>
@@ -425,6 +446,7 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
   const [settings, setSettings] = useState<AnalysisSettings>(defaultAnalysisSettings);
   const [snapshot, setSnapshot] = useState<AnalysisSnapshot | null>(null);
   const [scanSlot, setScanSlot] = useState<HTMLDivElement | null>(null);
+  const [screenSlot, setScreenSlot] = useState<HTMLDivElement | null>(null);
   const runCounter = useRef(0);
 
   const setState = useCallback((update: (s: EditorState) => EditorState) => setStateRaw(update), []);
@@ -696,7 +718,7 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
       </div>
 
       <div hidden={page !== 'results'}>
-        <ResultsPage snapshot={snapshot} status={status} onGoToRecipe={() => onNavigate('recipe')} scanSlot={scanSlot} scanSettings={settings} />
+        <ResultsPage snapshot={snapshot} status={status} onGoToRecipe={() => onNavigate('recipe')} scanSlot={scanSlot} screenSlot={screenSlot} scanSettings={settings} />
       </div>
 
       {/* 優化頁（任務 P8-16 第 9 點）：找最佳配比的設定與結果；結果用上次分析的配方計算（由結果頁的反應計算放進 scanSlot） */}
@@ -712,6 +734,18 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
           ) : null}
           {status === 'stale' && <p className="form-warning" role="status">配方在上次分析之後改過：下面的結果是改之前的配方，請到配方頁重新分析。</p>}
           <div ref={setScanSlot} className="scan-slot" />
+        </section>
+        {/* 任務 P8-17：溶劑篩選（用上次分析時算好的聚合物 HSP，不必重新分析） */}
+        <section className="card" aria-labelledby="solvent-screen-title">
+          <h2 id="solvent-screen-title">溶劑篩選</h2>
+          <p className="settings-lead">配方裡每個聚合物，把溶劑資料表的所有溶劑依 RED 由小到大排序，列前 10 名。用的是上次按「分析」時算好的溶解度參數。</p>
+          {snapshot === null ? (
+            <p role="status">請先在配方頁按「分析」。</p>
+          ) : snapshot.settings.deselected.includes('solvent.solubility') ? (
+            <p role="status">「要算哪些」沒有勾「溶解性」，不計算。</p>
+          ) : null}
+          {status === 'stale' && <p className="form-warning" role="status">配方在上次分析之後改過：下面的結果是改之前的配方，請到配方頁重新分析。</p>}
+          <div ref={setScreenSlot} className="screen-slot" />
         </section>
       </div>
 

@@ -7,12 +7,16 @@ import { rowVisibility, statusWord, type RowVisibility, type StatusWord } from '
 export type FormulaSection = 'thermal' | 'reaction' | 'solution' | 'film' | 'other';
 
 /** 配方物性的五小段（依使用順序） */
+/** 預設收合的小段（任務 P8-17） */
+export const COLLAPSED_SECTIONS: readonly FormulaSection[] = ['other'];
+
 export const FORMULA_SECTIONS: readonly (readonly [FormulaSection, string])[] = [
   ['thermal', '熱性質'],
   ['reaction', '反應'],
   ['solution', '溶液與塗佈'],
   ['film', '固化後膜'],
-  ['other', '其他'],
+  // 任務 P8-17：反應判定移到「反應」第一列；其餘反應的中間結果收成預設收合的「反應細節」
+  ['other', '反應細節'],
 ];
 
 export type DetailGroup = 'thermal' | 'solvent' | 'site' | 'other';
@@ -34,6 +38,7 @@ export const FORMULA_PLACEMENT: Readonly<Record<string, { section: FormulaSectio
   'cure-tg': { section: 'thermal', order: 20, label: '完全固化 Tg' },
   'max-conv': { section: 'thermal', order: 30, label: '在硬化溫度最多反應到多少' },
   'tginf-td': { section: 'thermal', order: 40, label: '完全固化 Tg 與分解溫度比較' },
+  'verdict': { section: 'reaction', order: 0, label: '反應判定' },
   'gel': { section: 'reaction', order: 10, label: '凝膠點轉化率' },
   'xlink': { section: 'reaction', order: 20, label: '交聯密度' },
   'mc': { section: 'reaction', order: 30, label: '網目分子量（Mc）' },
@@ -52,7 +57,6 @@ export const FORMULA_PLACEMENT: Readonly<Record<string, { section: FormulaSectio
   'mix-cte': { section: 'film', order: 30, label: '熱膨脹' },
   'shrinkage': { section: 'film', order: 40, label: '固化收縮' },
   'mix-moisture': { section: 'film', order: 50, label: '吸濕' },
-  'verdict': { section: 'other', order: 10, label: '反應判定' },
   'ratio': { section: 'other', order: 20, label: '反應官能基比' },
   'limiting': { section: 'other', order: 21, label: '限量官能基' },
   'max-bonds': { section: 'other', order: 30, label: '最多可形成的鍵數' },
@@ -60,9 +64,6 @@ export const FORMULA_PLACEMENT: Readonly<Record<string, { section: FormulaSectio
   'sol': { section: 'other', order: 32, label: '未連入網路的比例（溶膠分率）' },
   'junctions': { section: 'other', order: 33, label: '連入網路的分子數' },
   'rule-temp': { section: 'other', order: 40, label: '文獻反應溫度' },
-  'solid-mass': { section: 'other', order: 50, label: '固體區質量' },
-  'liquid-mass': { section: 'other', order: 51, label: '溶劑區質量' },
-  'total-mass': { section: 'other', order: 52, label: '總重' },
   'target': { section: 'other', order: 60, label: '目標固含量所需的溶劑' },
 };
 

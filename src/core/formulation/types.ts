@@ -70,6 +70,11 @@ export interface Component<Category extends string = string> {
    */
   crystallizable?: Crystallizable;
   /**
+   * 成分類型（任務 P8-17，D77 補註）：沒有＝自動（不含 * 的成分，同一種反應性官能基 ≥ 2 個且分子量 ≥ 250 g/mol 判為寡聚物）；
+   * 'small'／'oligomer' 由使用者指定，覆蓋自動判斷。只對不含連接點 * 的成分有意義。舊檔沒有這個欄位，視為自動；自動不寫入。
+   */
+  componentKind?: ComponentKind;
+  /**
    * 聚合物溶液黏度的選填材料數值（任務 P8-16：從分析設定移到成分設定的進階區；有文獻值才填，沒填就不算相關結果）。
    * 存使用者打的原文，計算時才轉成數字。K、a 不內建（MODELS）。舊檔沒有，視為空。
    */
@@ -101,6 +106,8 @@ export interface AndradeInputs {
 }
 
 export type Crystallizable = 'yes' | 'no';
+/** 成分類型（任務 P8-17）：小分子／多官能反應性單體或樹脂（寡聚物路徑） */
+export type ComponentKind = 'small' | 'oligomer';
 
 export type TgChoice = 'simple' | 'relative';
 

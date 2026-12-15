@@ -1,0 +1,3 @@
+id,名稱,SMILES,物性,採用值,單位,原文,方法,升溫速率,出處,採用,不採用原因,review_status,備註
+OL001,DGEBA（雙酚 A 二縮水甘油醚）,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,melting_point,,°C,8-12 °C,未註明,未註明,"PubChem CID 2286，Experimental Properties > Melting Point，引 HSDB（Bingham, Cohrssen, Powell, Patty's Toxicology 5th ed., Wiley 2001, Vol. 6 p. 1087）；DECISIONS D39 補註 2，AI 搜尋（任務 P8-17）",否,與 OL002（43 °C）差異很大：8–12 °C 應為工業級液態樹脂，43 °C 為高純度結晶；分不清對應哪一種材料，兩筆都不採用,pending,
+OL002,DGEBA（雙酚 A 二縮水甘油醚）,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,melting_point,,°C,43 °C,未註明,未註明,PubChem CID 2286，Experimental Properties > Melting Point，來源 Human Metabolome Database（HMDB0032737），未附原始文獻；DECISIONS D39 補註 2，AI 搜尋（任務 P8-17）,否,與 OL001（8–12 °C）差異很大，且沒有原始文獻；不採用,pending,

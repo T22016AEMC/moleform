@@ -298,12 +298,39 @@ BOOK_INF_LABEL = "書的基團加成 Tg∞（簡易；缺 K 或 Mn，未做分�
 NEW_LABEL = "新方法補（書的基團加成算不出；參考趨勢）"
 
 
+NO_K_PREFIX = "缺 K：此重複單元不屬於任何已有 K 的樹脂類別"
+FLAG_K_OTHER_WRITING = "K 依同一重複單元的另一種寫法對應類別"
+
+
+def _k_from_other_writing(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
+    """任務 P8-17（第 4 點第 1 步）：tg_flory_k.csv 的類別用代表單元 SMILES 逐字比對；同一重複單元換個連接點寫法（例如苯酚酚醛
+    `*c1cc(C*)ccc1O` 與表中的 `*Cc1cc(*)ccc1O`）會對不到 K。這裡把重複單元的所有寫法（`book_writing.rotations`，只依結構）逐一比對，
+    有一種寫法對到已有 K 的類別，就用那個寫法重算 Fox–Flory（K、Tg∞ 與適用 Mn 範圍都照該類別，不改數字）。均聚物且原本回「缺 K：不屬於任何類別」才做。"""
+    from . import book_writing as bw
+    from .tg_mixing import find_k_class, polymer_component_tg
+
+    if not str(r.get("missingReason") or "").startswith(NO_K_PREFIX) or len(_units(c)) != 1:
+        return r
+    for w in bw.rotations(c["canonicalSmiles"].replace("[*:1]", "*").replace("[*:2]", "*")):
+        if find_k_class(w) is None:
+            continue
+        alt = polymer_component_tg({**c, "canonicalSmiles": w}, c.get("_mn"), r.get("solidFraction"))
+        if alt.get("resinClass") is None:
+            continue
+        alt = {**alt, "id": r["id"], "name": r["name"], "category": r["category"], "flags": [*alt["flags"], FLAG_K_OTHER_WRITING], "kWriting": w}
+        if alt["status"] != "ok":
+            return {**r, **{k: alt[k] for k in ("resinClass", "missingReason", "kWriting")}}
+        return alt
+    return r
+
+
 def _simple(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     """任務 P8-5「簡易」；任務 P8-8（D74 補註，目標不能缺值）：
     書的基團加成用固定寫法（`book_writing`，同一結構不同寫法結果相同）；有 K 與 Mn 時照原本做 Fox–Flory 修正（修正量不變）；
     缺 K 或 Mn 時用書的 Tg∞（標「未做分子量修正」）；共聚物用書的 Yg 加成；書算不出時用新方法補，標參考趨勢。"""
     from . import method_resolve as mr
 
+    r = _k_from_other_writing(c, r)
     out = {**r, "tgSource": "book", "tgSourceLabel": BOOK_SIMPLE_LABEL}
     try:
         tr = mr.resolve_tg(_spec_of(c))
@@ -381,11 +408,25 @@ def _resolve_component_tg(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, 
     return _relative(c, r, a, units)
 
 
+def resolve_small_component(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
+    """任務 P8-17（D77 補註）：不含 * 的成分依 `component_kind.classify`（可由成分的 componentKind 覆寫）分類；
+    多官能反應性單體／樹脂走寡聚物路徑（文獻 Tg 計入混合；沒有文獻值時不計並寫明），其餘照舊是小分子。"""
+    from . import component_kind as ck
+
+    info = ck.classify(c["canonicalSmiles"], c.get("componentKind"))
+    if info["kind"] != "oligomer":
+        return {**r, "componentKind": "small", "kindReason": info["reason"]}
+    return ck.oligomer_component_tg({**c, "_kindReason": info["reason"]}, r)
+
+
 def compute_panel_tg(solid: Any, wt_pct_by_id: Any, mn_by_id: Any, *, error_messages: Any = None) -> dict[str, Any]:
     """配方面板的成分 Tg 與混合 Tg：每個聚合物成分用 `resolve_component_tg` 最後採用的 Tg 混合，並逐成分標出來源。"""
-    out = compute_formulation_tg(solid, wt_pct_by_id, mn_by_id, error_messages=error_messages, polymer_resolver=resolve_component_tg)
+    out = compute_formulation_tg(solid, wt_pct_by_id, mn_by_id, error_messages=error_messages, polymer_resolver=resolve_component_tg, small_resolver=resolve_small_component)
     sources: list[dict[str, Any]] = []
     for comp in out.get("components", []):
+        if comp.get("kind") == "oligomer":
+            sources.append({"id": comp["id"], "name": comp["name"], "source": comp.get("tgSource", "none"), "label": comp.get("tgSourceLabel") or "寡聚物路徑：沒有文獻 Tg（未計入）", "status": comp["status"]})
+            continue
         if comp.get("kind") != "polymer":
             continue
         src = comp.get("tgSource", "book")

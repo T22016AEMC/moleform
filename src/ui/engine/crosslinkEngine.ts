@@ -9,7 +9,7 @@ import type { ScanOption, ScanResult, ScanSettings } from '../../core/crosslink/
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { averageWeightOf, drawCrosslinkInWorker } from '../../worker/client';
 import { getBridge } from './engineClient';
-import { cureTgChoiceFields, packingKFields, userDensityFields } from './propertyRequests';
+import { componentKindFields, cureTgChoiceFields, packingKFields, userDensityFields } from './propertyRequests';
 
 export type EngineOutcome<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -133,6 +133,7 @@ export function cureBody(
         ...userDensityFields(c),
         ...packingKFields(c),
         ...cureTgChoiceFields(c),
+        ...componentKindFields(c),
       })),
     },
     wtPct: base.wtPct,

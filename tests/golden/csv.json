@@ -12433,6 +12433,209 @@
    }
   },
   {
+   "id": "parseCsv/data:hsp_polymers_a2_classes.csv",
+   "input": {
+    "fn": "parseCsv",
+    "text": "id,編號,類別,聚合物（書中寫法）,δd,δp,δH,R0,表號,書頁,PDF頁,出處,review_status,備註\nHA2C-005,5,epoxy_resin,ARALDITE DY O25,14.00,7.40,9.40,13.70,Table A.2,493,518,\"Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）\",pending,書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES\nHA2C-006,6,epoxy_resin,EPIKOTE 828,23.10,14.60,5.00,20.50,Table A.2,493,518,\"Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）\",pending,書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES\nHA2C-007,7,epoxy_resin,EPIKOTE 1001,20.00,10.32,10.11,10.02,Table A.2,493,518,\"Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）\",pending,書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES\nHA2C-008,8,epoxy_resin,EPIKOTE 1004,17.40,10.50,9.00,7.90,Table A.2,493,518,\"Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）\",pending,書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES\nHA2C-009,9,epoxy_resin,EPIKOTE 1007,21.00,11.10,13.40,11.70,Table A.2,493,518,\"Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）\",pending,書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES\nHA2C-010,10,epoxy_resin,EPIKOTE 1009,19.30,9.37,10.95,8.26,Table A.2,493,518,\"Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）\",pending,書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES\nHA2C-011,11,epoxy_resin,PKHH,23.40,7.20,14.80,14.90,Table A.2,493,518,\"Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）\",pending,書中列在「Epoxy」段（PKHH 是苯氧樹脂）；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES\nHA2C-025,25,phenolic_resin,SUPER BECKACITE 1001,23.26,6.55,8.35,19.85,Table A.2,493,518,\"Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）\",pending,書中列在「Phenolic Resins」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES\nHA2C-026,26,phenolic_resin,PHENODUR 373U,19.74,11.62,14.59,12.69,Table A.2,493,518,\"Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）\",pending,書中列在「Phenolic Resins」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES\nHA2C-178,178,phenolic_resin,PHENOLIC,21.60,5.20,18.80,15.40,Table A.2,498,523,\"Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 498（PDF 第 523 頁），看圖謄錄（任務 P8-17）\",pending,書頁 498 的未分段列；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES\nHA2C-206,206,phenolic_resin,PHENOLICS,19.80,7.20,10.80,12.80,Table A.2,498,523,\"Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 498（PDF 第 523 頁），看圖謄錄（任務 P8-17）\",pending,書中列在「Based on Solvent Range Solubility Data - Not too Reliable」段（書註明不太可靠）；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES\n"
+   },
+   "output": {
+    "value": [
+     [
+      "id",
+      "編號",
+      "類別",
+      "聚合物（書中寫法）",
+      "δd",
+      "δp",
+      "δH",
+      "R0",
+      "表號",
+      "書頁",
+      "PDF頁",
+      "出處",
+      "review_status",
+      "備註"
+     ],
+     [
+      "HA2C-005",
+      "5",
+      "epoxy_resin",
+      "ARALDITE DY O25",
+      "14.00",
+      "7.40",
+      "9.40",
+      "13.70",
+      "Table A.2",
+      "493",
+      "518",
+      "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）",
+      "pending",
+      "書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES"
+     ],
+     [
+      "HA2C-006",
+      "6",
+      "epoxy_resin",
+      "EPIKOTE 828",
+      "23.10",
+      "14.60",
+      "5.00",
+      "20.50",
+      "Table A.2",
+      "493",
+      "518",
+      "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）",
+      "pending",
+      "書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES"
+     ],
+     [
+      "HA2C-007",
+      "7",
+      "epoxy_resin",
+      "EPIKOTE 1001",
+      "20.00",
+      "10.32",
+      "10.11",
+      "10.02",
+      "Table A.2",
+      "493",
+      "518",
+      "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）",
+      "pending",
+      "書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES"
+     ],
+     [
+      "HA2C-008",
+      "8",
+      "epoxy_resin",
+      "EPIKOTE 1004",
+      "17.40",
+      "10.50",
+      "9.00",
+      "7.90",
+      "Table A.2",
+      "493",
+      "518",
+      "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）",
+      "pending",
+      "書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES"
+     ],
+     [
+      "HA2C-009",
+      "9",
+      "epoxy_resin",
+      "EPIKOTE 1007",
+      "21.00",
+      "11.10",
+      "13.40",
+      "11.70",
+      "Table A.2",
+      "493",
+      "518",
+      "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）",
+      "pending",
+      "書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES"
+     ],
+     [
+      "HA2C-010",
+      "10",
+      "epoxy_resin",
+      "EPIKOTE 1009",
+      "19.30",
+      "9.37",
+      "10.95",
+      "8.26",
+      "Table A.2",
+      "493",
+      "518",
+      "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）",
+      "pending",
+      "書中列在「Epoxy」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES"
+     ],
+     [
+      "HA2C-011",
+      "11",
+      "epoxy_resin",
+      "PKHH",
+      "23.40",
+      "7.20",
+      "14.80",
+      "14.90",
+      "Table A.2",
+      "493",
+      "518",
+      "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）",
+      "pending",
+      "書中列在「Epoxy」段（PKHH 是苯氧樹脂）；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES"
+     ],
+     [
+      "HA2C-025",
+      "25",
+      "phenolic_resin",
+      "SUPER BECKACITE 1001",
+      "23.26",
+      "6.55",
+      "8.35",
+      "19.85",
+      "Table A.2",
+      "493",
+      "518",
+      "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）",
+      "pending",
+      "書中列在「Phenolic Resins」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES"
+     ],
+     [
+      "HA2C-026",
+      "26",
+      "phenolic_resin",
+      "PHENODUR 373U",
+      "19.74",
+      "11.62",
+      "14.59",
+      "12.69",
+      "Table A.2",
+      "493",
+      "518",
+      "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 493（PDF 第 518 頁），看圖謄錄（任務 P8-17）",
+      "pending",
+      "書中列在「Phenolic Resins」段；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES"
+     ],
+     [
+      "HA2C-178",
+      "178",
+      "phenolic_resin",
+      "PHENOLIC",
+      "21.60",
+      "5.20",
+      "18.80",
+      "15.40",
+      "Table A.2",
+      "498",
+      "523",
+      "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 498（PDF 第 523 頁），看圖謄錄（任務 P8-17）",
+      "pending",
+      "書頁 498 的未分段列；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES"
+     ],
+     [
+      "HA2C-206",
+      "206",
+      "phenolic_resin",
+      "PHENOLICS",
+      "19.80",
+      "7.20",
+      "10.80",
+      "12.80",
+      "Table A.2",
+      "498",
+      "523",
+      "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 498（PDF 第 523 頁），看圖謄錄（任務 P8-17）",
+      "pending",
+      "書中列在「Based on Solvent Range Solubility Data - Not too Reliable」段（書註明不太可靠）；R0 欄為書中「Interaction Radius」（半徑）；商品名，沒有單一重複單元，不填 SMILES"
+     ]
+    ]
+   }
+  },
+  {
    "id": "parseCsv/data:hsp_polymers_hansen_a2.csv",
    "input": {
     "fn": "parseCsv",
@@ -12743,6 +12946,47 @@
       "Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007), Appendix A Table A.2（Hansen Solubility Parameters for Selected Correlations），書頁 504（PDF 第 529 頁），看圖謄錄（任務 P8-10）",
       "approved",
       "段名「Fluorinated Polyethers」；商品樹脂，不填 SMILES　Claude 2026-12-14 審核（使用者委託）：與 Hansen 2007 書頁 496–504 原表一致"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "parseCsv/data:hsp_r0_classes.csv",
+   "input": {
+    "fn": "parseCsv",
+    "text": "id,類別名稱,判定 SMARTS（全部命中，以 ; 分隔）,正例 SMILES,反例 SMILES,依據,review_status,備註\nphenolic_resin,酚醛樹脂,\"[OX2H]c;[CH2X4](c)[c#6,#0]\",[*:1]c1cc(C[*:2])ccc1O|[*:1]Cc1cc([*:2])ccc1O|[*:1]Cc1cc(C)cc([*:2])c1O,[*:1]CC([*:2])c1ccc(O)cc1|[*:1]Cc1ccc([*:2])cc1|[*:1]CC([*:2])(C)C(=O)OCc1ccc(O)cc1,Hansen 2007 Table A.2 的「Phenolic Resins」段與名為 PHENOLIC／PHENOLICS 的列（見 hsp_polymers_a2_classes.csv）,pending,本程式規則（任務 P8-17，D77 補註）：重複單元有酚羥基，且有一個 CH2 同時接在芳香碳與另一個芳香碳或連接點上（酚醛的亞甲基橋）；聚對羥基苯乙烯（CH2 不接芳香環）不算\nepoxy_resin,環氧樹脂（雙酚型環氧與苯氧樹脂）,\"[$(c[OX2][CH2][CH1]([OX2H])[CH2]),$(c[OX2][CH2][CH1]1[CH2]O1)]\",[*:1]Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OCC(O)C[*:2]|[*:1]c1ccc(OCC2CO2)cc1C[*:2],[*:1]CC([*:2])(C)C(=O)OCC1CO1|[*:1]CC([*:2])c1ccc(O)cc1,Hansen 2007 Table A.2 的「Epoxy」段（見 hsp_polymers_a2_classes.csv）,pending,本程式規則（任務 P8-17，D77 補註）：重複單元有芳香醚接的 2-羥丙基（開環後的環氧）或芳香縮水甘油醚；甲基丙烯酸縮水甘油酯聚合物（非芳香醚）不算\n"
+   },
+   "output": {
+    "value": [
+     [
+      "id",
+      "類別名稱",
+      "判定 SMARTS（全部命中，以 ; 分隔）",
+      "正例 SMILES",
+      "反例 SMILES",
+      "依據",
+      "review_status",
+      "備註"
+     ],
+     [
+      "phenolic_resin",
+      "酚醛樹脂",
+      "[OX2H]c;[CH2X4](c)[c#6,#0]",
+      "[*:1]c1cc(C[*:2])ccc1O|[*:1]Cc1cc([*:2])ccc1O|[*:1]Cc1cc(C)cc([*:2])c1O",
+      "[*:1]CC([*:2])c1ccc(O)cc1|[*:1]Cc1ccc([*:2])cc1|[*:1]CC([*:2])(C)C(=O)OCc1ccc(O)cc1",
+      "Hansen 2007 Table A.2 的「Phenolic Resins」段與名為 PHENOLIC／PHENOLICS 的列（見 hsp_polymers_a2_classes.csv）",
+      "pending",
+      "本程式規則（任務 P8-17，D77 補註）：重複單元有酚羥基，且有一個 CH2 同時接在芳香碳與另一個芳香碳或連接點上（酚醛的亞甲基橋）；聚對羥基苯乙烯（CH2 不接芳香環）不算"
+     ],
+     [
+      "epoxy_resin",
+      "環氧樹脂（雙酚型環氧與苯氧樹脂）",
+      "[$(c[OX2][CH2][CH1]([OX2H])[CH2]),$(c[OX2][CH2][CH1]1[CH2]O1)]",
+      "[*:1]Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OCC(O)C[*:2]|[*:1]c1ccc(OCC2CO2)cc1C[*:2]",
+      "[*:1]CC([*:2])(C)C(=O)OCC1CO1|[*:1]CC([*:2])c1ccc(O)cc1",
+      "Hansen 2007 Table A.2 的「Epoxy」段（見 hsp_polymers_a2_classes.csv）",
+      "pending",
+      "本程式規則（任務 P8-17，D77 補註）：重複單元有芳香醚接的 2-羥丙基（開環後的環氧）或芳香縮水甘油醚；甲基丙烯酸縮水甘油酯聚合物（非芳香醚）不算"
      ]
     ]
    }
@@ -17901,6 +18145,65 @@
       "van Krevelen & te Nijenhuis, Properties of Polymers 4th ed. (2009), 4.3.7 節，Table 4.10（二價基團），書頁 88（PDF 第 115 頁）；SMARTS 自行撰寫（D22）",
       "待使用者審",
       "三甲基矽基（同一矽接三個甲基）不配對。任務 031 補收。"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "parseCsv/data:oligomer_literature.csv",
+   "input": {
+    "fn": "parseCsv",
+    "text": "id,名稱,SMILES,物性,採用值,單位,原文,方法,升溫速率,出處,採用,不採用原因,review_status,備註\nOL001,DGEBA（雙酚 A 二縮水甘油醚）,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,melting_point,,°C,8-12 °C,未註明,未註明,\"PubChem CID 2286，Experimental Properties > Melting Point，引 HSDB（Bingham, Cohrssen, Powell, Patty's Toxicology 5th ed., Wiley 2001, Vol. 6 p. 1087）；DECISIONS D39 補註 2，AI 搜尋（任務 P8-17）\",否,與 OL002（43 °C）差異很大：8–12 °C 應為工業級液態樹脂，43 °C 為高純度結晶；分不清對應哪一種材料，兩筆都不採用,pending,\nOL002,DGEBA（雙酚 A 二縮水甘油醚）,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,melting_point,,°C,43 °C,未註明,未註明,PubChem CID 2286，Experimental Properties > Melting Point，來源 Human Metabolome Database（HMDB0032737），未附原始文獻；DECISIONS D39 補註 2，AI 搜尋（任務 P8-17）,否,與 OL001（8–12 °C）差異很大，且沒有原始文獻；不採用,pending,\n"
+   },
+   "output": {
+    "value": [
+     [
+      "id",
+      "名稱",
+      "SMILES",
+      "物性",
+      "採用值",
+      "單位",
+      "原文",
+      "方法",
+      "升溫速率",
+      "出處",
+      "採用",
+      "不採用原因",
+      "review_status",
+      "備註"
+     ],
+     [
+      "OL001",
+      "DGEBA（雙酚 A 二縮水甘油醚）",
+      "CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1",
+      "melting_point",
+      "",
+      "°C",
+      "8-12 °C",
+      "未註明",
+      "未註明",
+      "PubChem CID 2286，Experimental Properties > Melting Point，引 HSDB（Bingham, Cohrssen, Powell, Patty's Toxicology 5th ed., Wiley 2001, Vol. 6 p. 1087）；DECISIONS D39 補註 2，AI 搜尋（任務 P8-17）",
+      "否",
+      "與 OL002（43 °C）差異很大：8–12 °C 應為工業級液態樹脂，43 °C 為高純度結晶；分不清對應哪一種材料，兩筆都不採用",
+      "pending",
+      ""
+     ],
+     [
+      "OL002",
+      "DGEBA（雙酚 A 二縮水甘油醚）",
+      "CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1",
+      "melting_point",
+      "",
+      "°C",
+      "43 °C",
+      "未註明",
+      "未註明",
+      "PubChem CID 2286，Experimental Properties > Melting Point，來源 Human Metabolome Database（HMDB0032737），未附原始文獻；DECISIONS D39 補註 2，AI 搜尋（任務 P8-17）",
+      "否",
+      "與 OL001（8–12 °C）差異很大，且沒有原始文獻；不採用",
+      "pending",
+      ""
      ]
     ]
    }
@@ -67198,7 +67501,7 @@
    }
   }
  ],
- "commit": "29592ebfd78638ea608d70a7f9d2795b7c69f016+dirty-src",
+ "commit": "bfb168e57d6e0ed67b3e360bec498a0151585388+dirty-src",
  "module": "csv",
  "rdkitjs": "2026.09.1",
  "tolerance": {

@@ -63,6 +63,8 @@ function parseComponent(value: unknown, where: string): Component | string {
     if (value.tgChoice !== 'simple' && value.tgChoice !== 'relative') return `${where}的 Tg 算法必須是 simple（簡易）或 relative（相對 Tg 法）`;
     if (value.tgChoice === 'relative') component.tgChoice = 'relative';
   }
+  // 成分類型（任務 P8-17）：選填；舊檔沒有＝自動。只接受 small／oligomer，其他值略過（不拒絕讀取）
+  if (value.componentKind === 'small' || value.componentKind === 'oligomer') component.componentKind = value.componentKind;
   // 任務 P8-16：溶液黏度的選填材料數值與 Andrade 參數（原文）；格式不合的欄位略過，不拒絕讀取
   if (isRecord(value.solutionViscosity)) {
     const v = value.solutionViscosity;

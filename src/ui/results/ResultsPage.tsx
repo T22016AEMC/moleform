@@ -67,9 +67,7 @@ function CompositionPublisher({ snapshot }: { snapshot: AnalysisSnapshot }) {
       const it = cellItem(place === 'target' ? `target-${sub}` : place, label, r);
       if (it) formula.push({ place, sub, item: it });
     };
-    add('solid-mass', '固體區質量', o.solidMass);
-    add('liquid-mass', '溶劑區質量', o.liquidMass);
-    add('total-mass', '總重', o.totalMass);
+    // 任務 P8-17：固體區質量、溶劑區質量、總重在配方頁已經有，結果頁不再列
     add('sc-all', '固含量', o.solidContent);
     if (o.solidContentExcludingVolatile && o.solidContent && o.solidContentExcludingVolatile.value !== o.solidContent.value) add('sc-ex', '固含量（扣除揮發／分解成分）', o.solidContentExcludingVolatile);
     if (o.target) {
@@ -161,7 +159,7 @@ function SiteList({ snapshot }: { snapshot: AnalysisSnapshot }) {
 }
 
 /** 一次分析的所有結果：每次按「分析」以 runId 重新掛載，全部重新計算 */
-function AnalysisResults({ snapshot, scanSlot, scanSettings }: { snapshot: AnalysisSnapshot; scanSlot: HTMLElement | null; scanSettings: ScanSettingsInput }) {
+function AnalysisResults({ snapshot, scanSlot, screenSlot, scanSettings }: { snapshot: AnalysisSnapshot; scanSlot: HTMLElement | null; screenSlot: HTMLElement | null; scanSettings: ScanSettingsInput }) {
   const { formulation, outcome, mnById, settings } = snapshot;
   const dsel = settings.deselected;
   const props = useEngineProperties({ formulation, outcome, mnById, rh: settings.rh, deselected: dsel });
@@ -200,7 +198,7 @@ function AnalysisResults({ snapshot, scanSlot, scanSettings }: { snapshot: Analy
       <CompositionPublisher snapshot={snapshot} />
       <PropertiesPublisher items={items} snapshot={snapshot} />
       {isSelected(dsel, 'composition.volume') && formulation.liquid.components.length > 0 && <LiquidVolumePublisher formulation={formulation} outcome={outcome} />}
-      {isSelected(dsel, 'solvent.solubility') && <SolubilityPublisher formulation={formulation} outcome={outcome} />}
+      {isSelected(dsel, 'solvent.solubility') && <SolubilityPublisher formulation={formulation} outcome={outcome} screenSlot={screenSlot} />}
       {isSelected(dsel, 'solvent.viscosity') && <ViscosityPublisher formulation={formulation} mnById={mnById} masses={masses} densities={densities} />}
       {isSelected(dsel, 'solvent.surface') && <SurfacePublisher formulation={formulation} />}
       <ReactionCategoryContent formulation={formulation} settings={settings} scanSlot={scanSlot} scanSettings={scanSettings} />
@@ -230,10 +228,12 @@ interface Props {
   onGoToRecipe: () => void;
   /** 優化頁「找最佳配比」的位置與設定（任務 P8-16） */
   scanSlot?: HTMLElement | null;
+  /** 優化頁「溶劑篩選」的位置（任務 P8-17） */
+  screenSlot?: HTMLElement | null;
   scanSettings: ScanSettingsInput;
 }
 
-export function ResultsPage({ snapshot, status, onGoToRecipe, scanSlot = null, scanSettings }: Props) {
+export function ResultsPage({ snapshot, status, onGoToRecipe, scanSlot = null, screenSlot = null, scanSettings }: Props) {
   const { progress, total, done } = useProgressStore();
   const busy = snapshot !== null && done < total;
   return (
@@ -268,7 +268,7 @@ export function ResultsPage({ snapshot, status, onGoToRecipe, scanSlot = null, s
         <ProgressProvider value={progress}>
             <ResultsRegistry key={snapshot.runId}>
               <div className="results-blocks">
-                <AnalysisResults snapshot={snapshot} scanSlot={scanSlot} scanSettings={scanSettings} />
+                <AnalysisResults snapshot={snapshot} scanSlot={scanSlot} screenSlot={screenSlot} scanSettings={scanSettings} />
               </div>
             </ResultsRegistry>
         </ProgressProvider>

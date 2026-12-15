@@ -204,6 +204,7 @@ def compute_formulation_tg(
     k_rows: Sequence[TgKRow] | None = None,
     polymer_fallback: Callable[[Mapping[str, Any], dict[str, Any]], dict[str, Any]] | None = None,
     polymer_resolver: Callable[[Mapping[str, Any], dict[str, Any]], dict[str, Any]] | None = None,
+    small_resolver: Callable[[Mapping[str, Any], dict[str, Any]], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """對應 computeFormulationTg 的 Fox 混合部分。
 
@@ -215,6 +216,8 @@ def compute_formulation_tg(
     省略時與 TS 逐步等價（黃金比對不受影響）。
     `polymer_resolver`（任務 P8-4，選用）：每個聚合物成分都呼叫 (成分, 書的結果) → 最後採用的結果（`component_tg.resolve_component_tg`）；
     省略時與 TS 逐步等價。
+    `small_resolver`（任務 P8-17，選用）：不含 * 的成分都呼叫 (成分, 小分子結果) → 最後採用的結果（`component_tg.resolve_small_component`：
+    多官能反應性單體走寡聚物路徑）；省略時與 TS 逐步等價。
     """
     k_rows = load_tg_k_rows() if k_rows is None else k_rows
     base: dict[str, Any] = {
@@ -253,17 +256,22 @@ def compute_formulation_tg(
             if polymer_fallback is not None and pc["status"] == "missing":
                 pc = polymer_fallback(c, pc)
             if polymer_resolver is not None:
-                pc = polymer_resolver(c, pc)
+                pc = polymer_resolver({**c, "_mn": mn_by_id.get(c["id"])}, pc)
             components.append(pc)
         else:
-            components.append(small_molecule_component_tg(c, w))
+            sc = small_molecule_component_tg(c, w)
+            components.append(small_resolver(c, sc) if small_resolver is not None else sc)
 
     not_counted = [c["name"] for c in components if c["status"] == "not-applicable"]
     messages: list[str] = []
     for e in excluded:
         messages.append(f"{'催化劑／起始劑' if e['kind'] == 'catalyst' else '揮發或分解'}成分未混入：{e['name']}（{e['reason']}）")
-    if len(not_counted) > 0:
-        messages.append(f"未計入：{'、'.join(not_counted)}（{SMALL_MOLECULE_TG_NA}）；{SMALL_MOLECULE_WARNING}")
+    plain = [c["name"] for c in components if c["status"] == "not-applicable" and c.get("missingReason") == SMALL_MOLECULE_TG_NA]
+    if len(plain) > 0:
+        messages.append(f"未計入：{'、'.join(plain)}（{SMALL_MOLECULE_TG_NA}）；{SMALL_MOLECULE_WARNING}")
+    for c in components:
+        if c["status"] == "not-applicable" and c.get("missingReason") != SMALL_MOLECULE_TG_NA:
+            messages.append(f"未計入：{c['name']}（{c.get('missingReason')}）；未計入此成分的增塑效應，混合 Tg 可能偏高")
     if len(components) == 0:
         return {**base, "status": "unavailable", "components": components, "excluded": excluded, "messages": [*messages, "沒有可混合的 Solid 成分"]}
     missing = [c for c in components if c["status"] == "missing"]

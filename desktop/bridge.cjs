@@ -36,6 +36,8 @@ const ALLOWED_PATHS = Object.freeze([
   '/hsp',
   '/solubility',
   '/liquid-volume',
+  // P8-17：溶劑篩選（優化頁）
+  '/solvent-screen',
   // P8-2：黏度、表面張力（Parachor）、界面張力與潤濕
   '/viscosity',
   '/surface-tension',

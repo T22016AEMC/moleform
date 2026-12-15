@@ -1,11 +1,12 @@
 // 右欄的「Liquid 體積比（vol%）」與「溶解性」卡片（任務 P8-1，PLAN 8.2、8.3）：呼叫桌面版的 Python 引擎。
 // 沿用 ResultBlock 與既有表格樣式；純網頁沒有引擎：顯示「需要桌面版與引擎」。數值由引擎計算，這裡只顯示。
 import { useEffect, useMemo, useState } from 'react';
-import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
+import { createPortal } from 'react-dom';
+import type { Component, Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { plainText } from '../results/vocabulary';
 import { getBridge, type EngineQuantity, type EngineReply, type EngineStatus } from './engineClient';
 import { useBridgeStatus } from './useBridgeStatus';
-import { liquidVolumeRequest, solubilityPolymers, solubilityRequest, type SolventChoice } from './solventRequests';
+import { liquidVolumeRequest, polymerHspRequest, solubilityPolymers, solubilityRequest, solventScreenRequest, type SolventChoice } from './solventRequests';
 import type { ResultItem } from '../results/ResultList';
 import { usePublishResults } from '../results/ResultsLayout';
 import { componentCols, mainCell, type DetailEntry, type FormulaEntry, type ResultsBundle } from '../results/layout';
@@ -227,8 +228,8 @@ function judgementItem(key: string, label: string, r: SolubilityReply): ResultIt
   };
 }
 
-/** 聚合物 HSP 一格 */
-function polymerHspItem(key: string, name: string, r: SolubilityReply): ResultItem {
+/** 聚合物 HSP 一格（任務 P8-17：用 /hsp 的回覆，不論有沒有溶劑） */
+function polymerHspItem(key: string, name: string, r: Pick<SolubilityReply, 'polymer'>): ResultItem {
   const poly = polymerSet(r.polymer.quantities);
   const text = hspCell(poly);
   const reasons = Array.from(new Set(Object.values(r.polymer.reasons)));
@@ -278,7 +279,7 @@ function solventHspItem(key: string, name: string, r: SolubilityReply): ResultIt
  * 溶解性（任務 P8-16）：分析時把所有「聚合物 × 溶劑」組合都算好（配方溶劑區的每一種＋混合溶劑）。
  * 配方物性：配方本身的溶液（聚合物 × 混合溶劑）；成分明細：各成分的 HSP 與溶解性矩陣（列是聚合物，欄是各溶劑與混合溶劑）。
  */
-export function SolubilityPublisher({ formulation, outcome }: Props) {
+export function SolubilityPublisher({ formulation, outcome, screenSlot = null }: Props & { screenSlot?: HTMLElement | null }) {
   const { bridge, status } = useEngineStatus();
   const polymers = useMemo(() => solubilityPolymers(formulation), [formulation]);
   const liquids = useMemo(() => formulation.liquid.components.filter((c) => c.canonicalSmiles.trim() !== ''), [formulation]);
@@ -300,13 +301,55 @@ export function SolubilityPublisher({ formulation, outcome }: Props) {
       cancelled = true;
     };
   }, [ready, bridge, plans]);
-  useReportProgress('solubility', engineBusy(bridge, status, plans.some((x) => x.planned.request !== null) && replies === null));
+  // 任務 P8-17：聚合物 HSP 不論有沒有溶劑都算（/hsp），溶劑篩選用這份 HSP
+  const [hspReplies, setHspReplies] = useState<Record<string, EngineReply> | null>(null);
+  useEffect(() => {
+    if (!ready || !bridge) return;
+    let cancelled = false;
+    setHspReplies(null);
+    void Promise.all(polymers.map(async (p) => { const r = polymerHspRequest(p); return [p.id, await bridge.call(r.path, r.body)] as const; })).then((entries) => {
+      if (!cancelled) setHspReplies(Object.fromEntries(entries));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, bridge, polymers]);
+  const [screens, setScreens] = useState<Record<string, EngineReply> | null>(null);
+  useEffect(() => {
+    if (!ready || !bridge || hspReplies === null) return;
+    let cancelled = false;
+    setScreens(null);
+    void Promise.all(
+      polymers.flatMap((p) => {
+        const body = replyBody(hspReplies[p.id] ?? null).body as { quantities?: Record<string, Quantity> } | null;
+        const q = body?.quantities;
+        const v = (k: string) => q?.[k]?.value ?? null;
+        if (v('deltaD') === null || v('deltaP') === null || v('deltaH') === null) return [];
+        const r = solventScreenRequest(p, { deltaD: v('deltaD') as number, deltaP: v('deltaP') as number, deltaH: v('deltaH') as number });
+        return [(async () => [p.id, await bridge.call(r.path, r.body)] as const)()];
+      }),
+    ).then((entries) => {
+      if (!cancelled) setScreens(Object.fromEntries(entries));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, bridge, polymers, hspReplies]);
+  useReportProgress('solubility', engineBusy(bridge, status, (plans.some((x) => x.planned.request !== null) && replies === null) || (polymers.length > 0 && (hspReplies === null || screens === null))));
   const bundle = useMemo<ResultsBundle | null>(() => {
-    if (replies === null) return null;
+    if (replies === null || hspReplies === null) return null;
     const cols = componentCols(formulation);
     const formula: FormulaEntry[] = [];
     const detail: DetailEntry[] = [];
-    const polyHspDone = new Set<string>();
+    for (const p of polymers) {
+      const name = p.name.trim() || '（未命名）';
+      const { body, error } = replyBody(hspReplies[p.id] ?? null);
+      const item: ResultItem = body
+        ? polymerHspItem(`hsp-${p.id}`, name, { polymer: body as unknown as SolubilityReply['polymer'] })
+        : { key: `hsp-${p.id}`, label: `${HSP_ROW}— ${name}`, value: null, status: 'missing', reason: plainText(error ?? '算不出') };
+      const e = mainCell('solvent', cols, p.id, HSP_ROW, 10, item);
+      if (e) detail.push(e);
+    }
     const solventHspDone = new Set<string>();
     plans.forEach((x) => {
       const name = x.p.name.trim() || '（未命名）';
@@ -322,11 +365,6 @@ export function SolubilityPublisher({ formulation, outcome }: Props) {
       const item = judgementItem(`sol-${x.key}`, `溶解性— ${name}／${x.c.label}`, r);
       detail.push({ group: 'solvent', table: 'solubility', tableTitle: '溶解性（列是聚合物、欄是溶劑）', tableOrder: 10, row: name, rowOrder: polymers.indexOf(x.p), col: x.c.key, colLabel: x.c.label, colOrder: choices.indexOf(x.c), item });
       if (mixture) formula.push({ place: 'solubility', sub: polymers.indexOf(x.p), item: { ...item, key: `sol-f-${x.p.id}`, label: polymers.length > 1 ? `溶解性— ${name}` : '溶解性' } });
-      if (!polyHspDone.has(x.p.id)) {
-        polyHspDone.add(x.p.id);
-        const e = mainCell('solvent', cols, x.p.id, HSP_ROW, 10, polymerHspItem(`hsp-${x.p.id}`, name, r));
-        if (e) detail.push(e);
-      }
       if (x.c.choice.kind === 'component' && !solventHspDone.has(x.c.key)) {
         solventHspDone.add(x.c.key);
         const e = mainCell('solvent', cols, x.c.key, HSP_ROW, 10, solventHspItem(`hsp-${x.c.key}`, x.c.label, r));
@@ -334,7 +372,79 @@ export function SolubilityPublisher({ formulation, outcome }: Props) {
       }
     });
     return { formula, detail };
-  }, [replies, plans, formulation, polymers, choices, liquids]);
+  }, [replies, hspReplies, plans, formulation, polymers, choices, liquids]);
   usePublishResults('solubility', bundle);
-  return null;
+  if (!screenSlot) return null;
+  return createPortal(<SolventScreen polymers={polymers} screens={screens} waiting={ready && polymers.length > 0 && screens === null} />, screenSlot);
+}
+
+interface ScreenRow {
+  id: string;
+  nameZh: string;
+  nameEn: string;
+  red: number;
+  ra: number;
+  judgement: string;
+  hsp: { deltaD: number; deltaP: number; deltaH: number };
+}
+
+/** 優化頁的溶劑篩選（任務 P8-17 第 14 點）：每個聚合物一張表，溶劑資料表依 RED 由小到大的前 10 名 */
+function SolventScreen({ polymers, screens, waiting }: { polymers: readonly Component[]; screens: Record<string, EngineReply> | null; waiting: boolean }) {
+  if (polymers.length === 0) return <p role="status">配方固體區沒有聚合物（含連接點 * 的重複單元），沒有溶劑可篩選。</p>;
+  if (waiting || screens === null) return <p role="status">計算中…</p>;
+  return (
+    <>
+      {polymers.map((p) => {
+        const name = p.name.trim() || '（未命名）';
+        const { body, error } = replyBody(screens[p.id] ?? null);
+        const rows = (body?.solvents as ScreenRow[] | undefined) ?? [];
+        const r0 = body?.r0 as Quantity | undefined;
+        return (
+          <div key={p.id} className="solvent-screen" data-polymer={p.id}>
+            <h3>{name}</h3>
+            {!body ? (
+              <p className="structure-notice">算不出：{plainText(error ?? '聚合物的溶解度參數算不出')}</p>
+            ) : (
+              <>
+                <div className="table-scroll">
+                  <table className="detail-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">名次</th>
+                        <th scope="col">溶劑</th>
+                        <th scope="col">RED</th>
+                        <th scope="col">結論</th>
+                        <th scope="col">HSP（δD / δP / δH，MPa^0.5）</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((s, i) => (
+                        <tr key={s.id}>
+                          <td>{i + 1}</td>
+                          <th scope="row">{s.nameZh || s.nameEn}</th>
+                          <td>{s.red.toFixed(2)}</td>
+                          <td>{s.judgement.replace('（R0 為預設值）', '')}</td>
+                          <td>{`${sig(s.hsp.deltaD)} / ${sig(s.hsp.deltaP)} / ${sig(s.hsp.deltaH)}`}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="settings-lead">
+                  RED ＝ Ra ÷ R0，小於 1 可溶、1 以上不易溶解（參考趨勢）。
+                  {r0 && r0.value !== null ? ` R0 ＝ ${sig(r0.value)} MPa^0.5${body.r0Default ? '（預設值，非該聚合物的值）' : ''}。` : ''}
+                </p>
+                <details className="explain-details">
+                  <summary>方法與出處</summary>
+                  <p>Hansen 溶解球：Ra² ＝ 4(ΔδD)² ＋ (ΔδP)² ＋ (ΔδH)²，RED ＝ Ra ÷ R0。聚合物 HSP 用分析時算好的值；溶劑 HSP 是溶劑資料表 25 °C 的值。</p>
+                  {r0 && <p>R0 的來源：{plainText(r0.source)}</p>}
+                  <p className="unified-note">本數值為依理論模型估算之參考值，非實測值。實際結果受原料純度、製程條件與反應動力學影響，請以實驗結果為準。</p>
+                </details>
+              </>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
 }

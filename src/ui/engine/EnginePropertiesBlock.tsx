@@ -6,7 +6,7 @@ import { getBridge, type EngineReply } from './engineClient';
 import { useBridgeStatus } from './useBridgeStatus';
 import { networkResinIds } from './crosslinkEngine';
 import { componentDensityRequest, formulationRequests, isPolymerSmiles, thermalRequests, unitRequests, type EngineRequest } from './propertyRequests';
-import { formulationRows, unitRows, type PropertyRow } from './propertyRows';
+import { formulationRows, isOligomerReply, unitRows, type PropertyRow } from './propertyRows';
 import { catalogItems } from '../results/propertyCatalog';
 import type { ResultItem } from '../results/ResultList';
 import { useReportProgress } from '../results/progress';
@@ -39,7 +39,7 @@ interface Args {
 /** 分析快照的物性：配方（混合）與每個成分各送一次請求，結果依八類整理 */
 export function useEngineProperties({ formulation, outcome, mnById, rh, deselected = [] }: Args): EnginePropertiesState {
   const { bridge, status } = useBridgeStatus();
-  const [data, setData] = useState<{ byComponent: Record<string, PropertyRow[]>; formulation: PropertyRow[] } | null>(null);
+  const [data, setData] = useState<{ byComponent: Record<string, PropertyRow[]>; formulation: PropertyRow[]; oligomers: Set<string> } | null>(null);
   const components = useMemo(() => [...formulation.solid.components, ...formulation.liquid.components], [formulation]);
 
   const ready = status?.state === 'ready';
@@ -50,6 +50,7 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
     setData(null);
     void (async () => {
       const byComponent: Record<string, PropertyRow[]> = {};
+      const oligomers = new Set<string>();
       let mix: PropertyRow[] = [];
       const req = formulationRequests(formulation, outcome, mnById);
       // 任務 P8-11：每分子官能度 ≥ 3 的交聯樹脂（熱固性預聚物）不顯示 Tm
@@ -71,10 +72,11 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
         ...components.map((c) =>
           run([...unitRequests(c), ...thermalRequests(c, rh, resins.has(c.id)), componentDensityRequest(c)]).then((replies) => {
             byComponent[c.id] = unitRows(replies, isPolymerSmiles(c.canonicalSmiles));
+            if (isOligomerReply(replies)) oligomers.add(c.id);
           }),
         ),
       ]);
-      if (!cancelled) setData({ byComponent, formulation: mix });
+      if (!cancelled) setData({ byComponent, formulation: mix, oligomers });
     })();
     return () => {
       cancelled = true;
@@ -90,6 +92,7 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
         id: c.id,
         name: c.name,
         polymer: isPolymerSmiles(c.canonicalSmiles),
+        oligomer: data.oligomers.has(c.id),
         copolymerUnits: (c.polymer?.units?.length ?? 0) > 1 ? c.polymer!.units!.map((u) => ({ smiles: u.smiles, fraction: u.fraction })) : null,
         fractionBasis: c.polymer?.fractionBasis ?? 'mol',
       })),

@@ -212,6 +212,84 @@ def median_r0() -> float:
     return vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2
 
 
+CLASS_R0_LABEL = "同類聚合物 R0 的中位數（Hansen 2007 Table A.2「{name}」類 {n} 列：{rows}），非該聚合物的值"
+HSP_CLASS_FILE = "hsp_r0_classes.csv"
+HSP_CLASS_COLUMNS = ["id", "類別名稱", "判定 SMARTS（全部命中，以 ; 分隔）", "正例 SMILES", "反例 SMILES", "依據", "review_status", "備註"]
+HSP_CLASS_ROWS_FILE = "hsp_polymers_a2_classes.csv"
+HSP_CLASS_ROWS_COLUMNS = ["id", "編號", "類別", "聚合物（書中寫法）", "δd", "δp", "δH", "R0", "表號", "書頁", "PDF頁", "出處", "review_status", "備註"]
+
+
+@dataclass(frozen=True)
+class PolymerClass:
+    id: str
+    name: str
+    smarts: tuple[str, ...]
+    rows: tuple[dict[str, Any], ...]
+
+    @property
+    def median_r0(self) -> float:
+        vals = sorted(r["r0"] for r in self.rows)
+        n = len(vals)
+        return vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2
+
+
+@lru_cache(maxsize=1)
+def load_polymer_classes() -> tuple[PolymerClass, ...]:
+    """任務 P8-17（D77 補註）：書 Table 7.8 沒有該聚合物時，R0 先找 Hansen 2007 Table A.2 的同類聚合物。
+    類別用結構判定（hsp_r0_classes.csv 的 SMARTS，全部命中才算），每類的 R0 列在 hsp_polymers_a2_classes.csv（看圖謄錄，pending）。依表的順序，第一個命中的類別為準。"""
+    issues: list[str] = []
+    rows_by_class: dict[str, list[dict[str, Any]]] = {}
+    for no, c in enumerate(_records(read_data_file(HSP_CLASS_ROWS_FILE), HSP_CLASS_ROWS_FILE, HSP_CLASS_ROWS_COLUMNS), start=2):
+        id_, num, cls, name, dd, dp, dh, r0, table, page, _pdf, source, status, _notes = c
+        try:
+            vals = [float(x) for x in (dd, dp, dh, r0)]
+        except ValueError:
+            issues.append(f"{HSP_CLASS_ROWS_FILE} 第 {no} 列：δd、δp、δH、R0 必須是數字")
+            continue
+        if table != "Table A.2" or "Table A.2" not in source or page == "" or status not in ("pending", "approved"):
+            issues.append(f"{HSP_CLASS_ROWS_FILE} 第 {no} 列：出處需寫明 Hansen 2007 Table A.2 與書頁碼，review_status 只能是 pending 或 approved")
+        rows_by_class.setdefault(cls, []).append({"id": id_, "number": num, "name": name, "deltaD": vals[0], "deltaP": vals[1], "deltaH": vals[2], "r0": vals[3], "page": page})
+    out: list[PolymerClass] = []
+    for no, c in enumerate(_records(read_data_file(HSP_CLASS_FILE), HSP_CLASS_FILE, HSP_CLASS_COLUMNS), start=2):
+        id_, name, smarts, _pos, _neg, _basis, status, _notes = c
+        pats = tuple(s.strip() for s in smarts.split(";") if s.strip())
+        if not pats or any(Chem.MolFromSmarts(p) is None for p in pats):
+            issues.append(f"{HSP_CLASS_FILE} 第 {no} 列：SMARTS 無法解析")
+            continue
+        if status not in ("pending", "approved"):
+            issues.append(f"{HSP_CLASS_FILE} 第 {no} 列：review_status 只能是 pending 或 approved")
+        if not rows_by_class.get(id_):
+            issues.append(f"{HSP_CLASS_FILE} 第 {no} 列：{HSP_CLASS_ROWS_FILE} 沒有「{id_}」類的列")
+            continue
+        out.append(PolymerClass(id=id_, name=name, smarts=pats, rows=tuple(rows_by_class[id_])))
+    if issues:
+        raise HspTableError(issues)
+    return tuple(out)
+
+
+def polymer_class_for(smiles: str) -> PolymerClass | None:
+    """重複單元（含 *）屬於哪個 R0 類別；小分子或都不符合回傳 None。"""
+    if "*" not in smiles:
+        return None
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        return None
+    for cls in load_polymer_classes():
+        if all(mol.HasSubstructMatch(Chem.MolFromSmarts(p)) for p in cls.smarts):
+            return cls
+    return None
+
+
+def class_r0(smiles: str) -> tuple[float, str, dict[str, Any]] | None:
+    """同類聚合物 R0 的中位數、來源文字與類別資訊；沒有類別時 None。"""
+    cls = polymer_class_for(smiles)
+    if cls is None:
+        return None
+    rows = "、".join(f"No. {r['number']} {r['name']} {r['r0']:.2f}（書頁 {r['page']}）" for r in cls.rows)
+    info = {"id": cls.id, "name": cls.name, "median": cls.median_r0, "rows": [dict(r) for r in cls.rows]}
+    return cls.median_r0, CLASS_R0_LABEL.format(name=cls.name, n=len(cls.rows), rows=rows), info
+
+
 HSP_A2_FILE = "hsp_polymers_hansen_a2.csv"
 HSP_A2_COLUMNS = ["id", "編號", "聚合物（書中寫法）", "重複單元 SMILES", "δd", "δp", "δH", "R0", "表號", "書頁", "PDF頁", "出處", "review_status", "備註"]
 
@@ -608,6 +686,59 @@ def judge(red: float | None, chi: float | None, missing_text: str | None, chi_re
     return {"overall": overall, "parts": parts, "rule": RED_RULE, "note": TREND_NOTE, "confidence": "參考趨勢"}
 
 
+def resolve_r0(polymer_smiles: str, default_r0: bool = True) -> dict[str, Any]:
+    """溶解球半徑 R0 的取得順序（任務 P8-10、P8-17，D77 補註）：書 Table 7.8 ＞ Hansen 2007 Table A.2（同一聚合物）＞
+    Table A.2 同類聚合物 R0 的中位數（hsp_r0_classes.csv）＞ 書 Table 7.8 全表中位數。後兩者標「預設值」（非該聚合物的值）。"""
+    table_row = literature_polymer_row_for(polymer_smiles)
+    r0 = None if table_row is None else table_row.r0
+    if table_row is None:
+        r0_reason = "書 Table 7.8 與 Hansen 2007 Table A.2 沒有這個聚合物的 R0（本專案不自行訂 R0）"
+    elif r0 is None:
+        r0_reason = f"書 Table 7.8 的「{table_row.name}」2R 印「–」，沒有 R0"
+    else:
+        r0_reason = None
+    if table_row is not None and table_row.table == "Table A.2":
+        r0_source = f"Hansen 2007 Table A.2 的 Interaction Radius（{table_row.name}，書頁見出處）"
+    else:
+        r0_source = "van Krevelen 2009 Table 7.8：R0 = 2R ÷ 2" + ("" if table_row is None else f"（{table_row.name}）")
+    default = False
+    cls_info = None
+    if r0 is None and default_r0:
+        hit = class_r0(polymer_smiles)
+        if hit is not None:
+            r0, r0_source, cls_info = hit
+        else:
+            r0 = median_r0()
+            r0_source = DEFAULT_R0_LABEL
+        default = True
+        r0_reason = None
+    return {"tableRow": table_row, "r0": r0, "source": r0_source, "reason": r0_reason, "default": default, "class": cls_info}
+
+
+def screen_solvents(polymer_smiles: str, polymer_hsp: Mapping[str, float], top: int = 10) -> dict[str, Any]:
+    """溶劑篩選（任務 P8-17 第 14 點）：聚合物 HSP（呼叫端傳分析時已算好的值）對溶劑資料表的每個溶劑算 Ra（Hansen 式 1.9）與
+    RED ＝ Ra ÷ R0（R0 順序同 `resolve_r0`），依 RED 由小到大排序取前 top 名。溶劑資料表缺任一 HSP 分量的溶劑不排，列在 skipped。"""
+    rr = resolve_r0(polymer_smiles, True)
+    r0 = rr["r0"]
+    d, p, h = (float(polymer_hsp[k]) for k in ("deltaD", "deltaP", "deltaH"))
+    rows: list[dict[str, Any]] = []
+    skipped: list[str] = []
+    for sid, s in _sv.load_solvents().items():
+        vals = [s.pick(k) for k in ("hsp_d", "hsp_p", "hsp_h")]
+        if any(v is None for v in vals):
+            skipped.append(s.name_zh or s.name_en or sid)
+            continue
+        sd, sp, sh = (float(v.value) for v in vals)  # type: ignore[union-attr]
+        ra = hansen_ra(d, p, h, sd, sp, sh)
+        red = ra / r0
+        rows.append({"id": sid, "nameZh": s.name_zh, "nameEn": s.name_en, "smiles": s.smiles, "ra": ra, "red": red,
+                     "judgement": judge(red, None, None, None, rr["default"])["overall"], "hsp": {"deltaD": sd, "deltaP": sp, "deltaH": sh}})
+    rows.sort(key=lambda r: (r["red"], r["id"]))
+    return {"status": "ok", "r0": _q(r0, HSP_UNIT, rr["source"]), "r0Default": rr["default"], "r0Class": rr["class"], "solvents": rows[: max(1, top)],
+            "count": len(rows), "skipped": skipped, "models": {"ra": RA_MODEL, "red": RED_MODEL}, "notes": [TREND_NOTE, "溶劑的 HSP 是溶劑資料表 25 °C 的值"],
+            "disclaimer": HSP_DISCLAIMER}
+
+
 def compute_solubility(
     polymer_smiles: str,
     solvents: object,
@@ -637,24 +768,13 @@ def compute_solubility(
     s_hsp = mix.get("hsp")
     reasons: dict[str, str] = {}
 
-    # R0（書 Table 7.8 ＞ Hansen 2007 Table A.2，任務 P8-10）
-    table_row = literature_polymer_row_for(polymer_smiles)
-    r0 = None if table_row is None else table_row.r0
-    if table_row is None:
-        r0_reason = "書 Table 7.8 與 Hansen 2007 Table A.2 沒有這個聚合物的 R0（本專案不自行訂 R0）"
-    elif r0 is None:
-        r0_reason = f"書 Table 7.8 的「{table_row.name}」2R 印「–」，沒有 R0"
-    else:
-        r0_reason = None
-    if table_row is not None and table_row.table == "Table A.2":
-        r0_source = f"Hansen 2007 Table A.2 的 Interaction Radius（{table_row.name}，書頁見出處）"
-    else:
-        r0_source = "van Krevelen 2009 Table 7.8：R0 = 2R ÷ 2" + ("" if table_row is None else f"（{table_row.name}）")
-    if r0 is None and default_r0:
-        r0 = median_r0()
-        r0_source = DEFAULT_R0_LABEL
+    # R0（書 Table 7.8 ＞ Hansen 2007 Table A.2 ＞ 同類聚合物中位數 ＞ 全表中位數；任務 P8-10、P8-17）
+    rr = resolve_r0(polymer_smiles, default_r0)
+    table_row, r0, r0_source, r0_reason = rr["tableRow"], rr["r0"], rr["source"], rr["reason"]
+    if rr["default"]:
         out["r0Default"] = True
-        r0_reason = None
+    if rr["class"] is not None:
+        out["r0Class"] = rr["class"]
     out["r0"] = _q(r0, HSP_UNIT, r0_source)
     out["tableMatch"] = None if table_row is None else {"id": table_row.id, "name": table_row.name, "deltaD": table_row.delta_d, "deltaP": table_row.delta_p, "deltaH": table_row.delta_h, "delta": table_row.delta, "twoR": table_row.two_r, "source": table_row.source}
 

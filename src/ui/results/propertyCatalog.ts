@@ -14,6 +14,8 @@ export interface CatalogComponent {
   id: string;
   name: string;
   polymer: boolean;
+  /** 多官能反應性單體／樹脂（寡聚物路徑，任務 P8-17）：成分 Tg 來自配方 Tg 的成分列；熔點只用文獻值、不給沸點 */
+  oligomer?: boolean;
   /** 共聚物各單元（兩種以上才給）：SMILES 與比例文字 */
   copolymerUnits?: { smiles: string; fraction: number }[] | null;
   fractionBasis?: 'mol' | 'wt';
@@ -119,6 +121,8 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   // ---- 熱性質 ----
   if (c.polymer) {
     put('thermal', 'tg', tgRow ? rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, tgRow, { details: units ? [units] : [], method: tgMethod(tgRow) }) : rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, { key: 'tg', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '成分 Tg 只計算配方固體區的成分：此成分不在固體區' }));
+  } else if (c.oligomer) {
+    put('thermal', 'tg', tgRow ? rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, tgRow, { method: tgRow.quantity.status === 'missing' ? undefined : '文獻值（未硬化樹脂）' }) : rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, { key: 'tg', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '成分 Tg 只計算配方固體區的成分：此成分不在固體區' }));
   } else {
     put('thermal', 'tg', rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, find(rows, 'tg')));
   }
@@ -126,9 +130,11 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   const tf = find(rows, 'tf');
   const lit = (r: PropertyRow | undefined) => r?.quantity.status === 'literature';
   if (c.polymer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tm, { details: [...perUnit, tf && val(tf) !== null ? `小分子方法（Joback）的熔點：${fmtValue(val(tf) as number)} K（只供參考）` : null] }));
+  else if (c.oligomer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, lit(tf) ? { method: '文獻值', details: ['多官能反應性單體／樹脂：只用文獻熔點，不用 Joback（任務 P8-17）'] } : {}));
   else put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, lit(tf) ? { method: '文獻值（溶劑資料表）', details: ['任務 P8-10：溶劑資料表有文獻值時優先於 Joback（D72、D76）'] } : { details: ['方法：Joback 基團貢獻（小分子）', JOBACK_TF_ERROR] }));
   const tb = find(rows, 'tb');
-  if (c.polymer && val(tb) === null) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, { key: 'tb', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '不適用：沸點只算小分子（含連接點 * 的重複單元不計算）' }, { details: [tb?.reason ? `原因：${tb.reason}` : null] }));
+  if (c.oligomer) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb));
+  else if (c.polymer && val(tb) === null) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, { key: 'tb', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '不適用：沸點只算小分子（含連接點 * 的重複單元不計算）' }, { details: [tb?.reason ? `原因：${tb.reason}` : null] }));
   else put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb, lit(tb) ? { method: '文獻值（溶劑資料表）', details: firstOnly } : { details: [...firstOnly, JOBACK_TB_ERROR] }));
   put('thermal', 'td', rowItem(k('td'), `分解溫度（Td，失重一半）— ${n}`, find(rows, 'td'), { details: perUnit }));
   put('thermal', 'cte-rubbery', rowItem(k('cte-r'), `熱膨脹係數（Tg 以上）— ${n}`, find(rows, 'cte-rubbery'), { details: perUnit }));

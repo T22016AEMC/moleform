@@ -64,7 +64,7 @@ describe("格子與說明（第 3、4 點）", () => {
 
 describe("配方物性（第 1 點）", () => {
   it("五小段依使用順序；每個配方層級結果都有段落；算不出隱藏、不適用不顯示", () => {
-    expect(FORMULA_SECTIONS.map((s) => s[1])).toEqual(["熱性質", "反應", "溶液與塗佈", "固化後膜", "其他"]);
+    expect(FORMULA_SECTIONS.map((s) => s[1])).toEqual(["熱性質", "反應", "溶液與塗佈", "固化後膜", "反應細節"]);
     const m = formulaModel([
       { place: "mix-density", item: item({ key: "d", label: "混合密度", value: 1.1, unit: "g/cm³" }) },
       { place: "tg0", item: item({ key: "t", label: "固化前 Tg", value: 400, unit: "K" }) },

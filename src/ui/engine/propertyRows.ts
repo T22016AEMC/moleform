@@ -84,6 +84,11 @@ function bodyOf(reply: EngineReply | undefined): Obj {
   return reply && reply.ok && isObj(reply.body) ? reply.body : {};
 }
 
+/** 成分類型（任務 P8-17）：引擎 /joback 回報的 componentKind 是 oligomer（多官能反應性單體／樹脂，走寡聚物路徑） */
+export function isOligomerReply(replies: UnitReplies): boolean {
+  return bodyOf(replies['/joback']).componentKind === 'oligomer';
+}
+
 /** 單一對象（聚合物單元／小分子）的所有物性列 */
 export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] {
   const rows: PropertyRow[] = [];
@@ -148,8 +153,10 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
   const jb = of('/joback');
   const jq = isObj(jb.quantities) ? jb.quantities : {};
   const tfReason = () => (jb.tfUnavailable ? '表 III 沒有此分子基團的 Tfi，Tf 算不出' : undefined);
-  rows.push(rowFrom('tb', 'Tb（沸點，Joback）', jq.tb, 'K', get('/joback'), () => bodyReason(jb)));
-  rows.push(rowFrom('tf', 'Tf（熔點，Joback）', jq.tf, 'K', get('/joback'), () => bodyReason(jb) ?? tfReason()));
+  // 任務 P8-17：寡聚物路徑（多官能反應性單體／樹脂）不用 Joback，引擎回 tbReason／tfReason
+  const own = (k: 'tbReason' | 'tfReason') => (typeof jb[k] === 'string' ? (jb[k] as string) : undefined);
+  rows.push(rowFrom('tb', 'Tb（沸點，Joback）', jq.tb, 'K', get('/joback'), () => own('tbReason') ?? bodyReason(jb)));
+  rows.push(rowFrom('tf', 'Tf（熔點，Joback）', jq.tf, 'K', get('/joback'), () => own('tfReason') ?? bodyReason(jb) ?? tfReason()));
 
   const tl = of('/tpsa-logp');
   const tq = isObj(tl.quantities) ? tl.quantities : {};

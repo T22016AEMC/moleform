@@ -57,6 +57,11 @@ export function componentDensityRequest(c: Pick<Component, 'name' | 'canonicalSm
 
 export const isPolymerSmiles =(smiles: string) => smiles.includes('*');
 
+/** 成分類型（任務 P8-17）：使用者指定的小分子／寡聚物；自動不送 */
+export function componentKindFields(c: Pick<Component, 'canonicalSmiles' | 'componentKind'>): Record<string, unknown> {
+  return !isPolymerSmiles(c.canonicalSmiles) && (c.componentKind === 'small' || c.componentKind === 'oligomer') ? { componentKind: c.componentKind } : {};
+}
+
 /** 共聚物（兩種以上單元）：單元性質不能用第一種單元代表 */
 export function isCopolymer(c: Pick<Component, 'polymer'>): boolean {
   return (c.polymer?.units?.length ?? 0) > 1;
@@ -77,7 +82,7 @@ function compositionSpec(c: Pick<Component, 'polymer'>): Record<string, unknown>
  * 單一對象（聚合物單元或小分子）的引擎請求。
  * 小分子不呼叫 /tg（D56：小分子不計算 Tg，只給 Tm），面板會直接顯示 missing 與原因。
  */
-export function unitRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer'>): EngineRequest[] {
+export function unitRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 'componentKind'>): EngineRequest[] {
   const smiles = c.canonicalSmiles;
   const polymer = isPolymerSmiles(smiles);
   const list: EngineRequest[] = [{ path: '/vw', body: { smiles } }];
@@ -89,7 +94,7 @@ export function unitRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer'>):
     { path: '/free-volume', body: { smiles, ...compositionSpec(c) } },
     // 任務 P8-8：共聚物送各單元，介電常數與折射率依單元加權（不再只用第一種單元）
     { path: '/dielectric', body: { smiles, ...compositionSpec(c) } },
-    { path: '/joback', body: { smiles } },
+    { path: '/joback', body: { smiles, ...componentKindFields(c) } },
     { path: '/tpsa-logp', body: { smiles } },
   );
   return list;
@@ -165,6 +170,7 @@ export function formulationRequests(
         ...(c.volatileFlag ? { volatileFlag: true } : {}),
         ...packingKFields(c),
         ...tgChoiceFields(c),
+        ...componentKindFields(c),
       })),
       wtPct,
       mn,

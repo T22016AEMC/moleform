@@ -64,6 +64,23 @@ export function solubilityPolymers(formulation: Formulation): Component[] {
   return formulation.solid.components.filter((c) => isPolymerSmiles(c.canonicalSmiles));
 }
 
+/** 聚合物 HSP（POST /hsp，任務 P8-17）：不論配方有沒有溶劑都算；與溶解性同一套取得順序 */
+export function polymerHspRequest(polymer: Component): EngineRequest {
+  return {
+    path: '/hsp',
+    body: {
+      smiles: polymer.canonicalSmiles,
+      ...((polymer.polymer?.units?.length ?? 0) > 1 ? { units: polymer.polymer!.units, ...(polymer.polymer!.fractionBasis ? { fractionBasis: polymer.polymer!.fractionBasis } : {}) } : {}),
+      ...(isValidDensity(polymer.density) ? { density: polymer.density } : {}),
+    },
+  };
+}
+
+/** 溶劑篩選（POST /solvent-screen，任務 P8-17）：用分析時已算好的聚合物 HSP，對溶劑資料表排序取前 10 名 */
+export function solventScreenRequest(polymer: Component, hsp: { deltaD: number; deltaP: number; deltaH: number }, top = 10): EngineRequest {
+  return { path: '/solvent-screen', body: { smiles: polymer.canonicalSmiles, polymerHsp: hsp, top } };
+}
+
 /** 溶解性（POST /solubility）：聚合物重複單元＋（混合）溶劑。混合溶劑用 Liquid 區成分的質量比例，體積分率由引擎以密度算 */
 export function solubilityRequest(formulation: Formulation, outcome: FormulationOutcome | null, polymerId: string | null, choice: SolventChoice): PlannedRequest {
   const polymer = solubilityPolymers(formulation).find((c) => c.id === polymerId);

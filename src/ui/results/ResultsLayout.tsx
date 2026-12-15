@@ -2,7 +2,7 @@
 // 最上方「配方物性」五小段；下方「成分明細」四組（預設收合，列是物性、欄是成分）。說明一律點了數字才顯示。
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cellText, explainItem } from './explain';
-import { DETAIL_GROUPS, detailTables, formulaModel, type DetailGroup, type DetailTableModel, type FormulaRowModel, type ResultsBundle } from './layout';
+import { COLLAPSED_SECTIONS, DETAIL_GROUPS, detailTables, formulaModel, type DetailGroup, type DetailTableModel, type FormulaRowModel, type ResultsBundle } from './layout';
 import type { ResultItem } from './ResultList';
 import type { StatusWord } from './vocabulary';
 import './results.css';
@@ -117,7 +117,7 @@ function useSelection() {
 function FormulaTable({ title, rows, selected, onSelect }: { title: string; rows: FormulaRowModel[]; selected: string | null; onSelect: (item: ResultItem) => void }) {
   return (
     <div className="formula-section">
-      <h3>{title}</h3>
+      {title && <h3>{title}</h3>}
       <table className="formula-table">
         <tbody>
           {rows.map((r) => (
@@ -149,9 +149,16 @@ export function FormulaProperties({ busy }: { busy: boolean }) {
       <h2 id="formula-props-title">配方物性</h2>
       {sections.length === 0 && <p role="status">{busy ? '計算中…' : '沒有可顯示的配方物性。'}</p>}
       <div className="formula-grid">
-        {sections.map((s) => (
-          <FormulaTable key={s.id} title={s.title} rows={s.rows} selected={current?.key ?? null} onSelect={toggle} />
-        ))}
+        {sections.map((s) =>
+          COLLAPSED_SECTIONS.includes(s.id) ? (
+            <details key={s.id} className="formula-collapsed" data-section={s.id}>
+              <summary>{s.title}</summary>
+              <FormulaTable title="" rows={s.rows} selected={current?.key ?? null} onSelect={toggle} />
+            </details>
+          ) : (
+            <FormulaTable key={s.id} title={s.title} rows={s.rows} selected={current?.key ?? null} onSelect={toggle} />
+          ),
+        )}
       </div>
       {current && <ExplainPanel item={current} onClose={close} />}
       {(model.missing.length > 0 || model.optional > 0) && (

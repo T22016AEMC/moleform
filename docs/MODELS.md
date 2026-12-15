@@ -382,3 +382,12 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 | 固化曲線 | `postCure.curve`：轉化率 0–1、每 0.05 一點，用同一個式子（Pascault & Williams 式 4）分別以 Tg∞ 下限與上限算，供結果頁說明裡的圖 | 參考趨勢 | `cure_prediction.compute_post_cure` |
 
 驗證：`engine/tests/test_p8_14.py`（雙酚 A 取 9.60、Fukui 取最大值）、`test_p8_10_fill.py`（Td 原式、不呼叫斷鍵能、書的值不變）、`tests/engine-ui/viscositySurfaceRequests.test.ts`（25 °C、c 的換算）、`tests/workbench/p8_16Layout.test.ts`（數字格式、版面）。
+
+## 寡聚物路徑、酚醛分子量修正、R0 依類別、溶劑篩選（任務 P8-17；DECISIONS D77 補註；`engine/moleform_core/component_kind.py`、`component_tg.py`、`hsp.py`，`POST /solvent-screen`）
+
+- **成分類型**（本程式規則）：不含 `*`、同一種反應性官能基（reaction_rules.csv 用到的 functional_groups.csv 官能基）≥ 2 個位點、RDKit 平均分子量 ≥ 250 g/mol → 多官能反應性單體／樹脂（寡聚物路徑）；可由成分的 `componentKind`（small／oligomer）覆寫。
+- **寡聚物的 Tg**：oligomer_literature.csv 的採用值（°C → K），計入 Fox 混合（D56），± 視為 0；沒有文獻值時不計並寫明原因。Tm 只用採用的文獻熔點，Tb 不給；不用 Joback。`tg_mixing.compute_formulation_tg` 新增選用參數 `small_resolver`（省略時與 TS 黃金檔逐步等價），配方 Tg 面板（`compute_panel_tg`）與固化預測（`compute_tg0`）都傳 `component_tg.resolve_small_component`。
+- **酚醛的 K**：`component_tg._k_from_other_writing`：均聚物回「缺 K：不屬於任何類別」時，對 `book_writing.rotations` 的每種寫法呼叫 `find_k_class`（逐字比對），對到就用該寫法重算 Fox–Flory `Tg = Tg∞ − K/Mn`（van Krevelen 式 6.10）；之後「簡易」路徑照舊把同一個 K/Mn 修正量套在書的固定寫法 Tg∞ 上。
+- **R0**（`hsp.resolve_r0`）：書 Table 7.8 ＞ Hansen 2007 Table A.2（同一聚合物）＞ Table A.2 同類聚合物 R0 的中位數（hsp_r0_classes.csv 的 SMARTS 判定、hsp_polymers_a2_classes.csv 的列）＞ Table 7.8 全表中位數。後兩者 `r0Default = true`。
+- **溶劑篩選**（`hsp.screen_solvents`）：輸入聚合物 HSP（分析時已算好）；對溶劑資料表每個有三分量 HSP 的溶劑算 Ra（Hansen 2007 式 1.9：Ra² ＝ 4(ΔδD)² ＋ (ΔδP)² ＋ (ΔδH)²）與 RED ＝ Ra ÷ R0（式 1.10），依 RED 由小到大取前 top 名（預設 10），判斷規則同溶解性（RED < 1 可溶）。
+

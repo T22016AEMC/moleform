@@ -202,7 +202,7 @@ def compute_tg0(solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float |
     # 任務 P8-8（D74 補註）：沒選相對 Tg 法的均聚物一律照「簡易」（component_tg._simple：書的固定寫法 ＞ 書 Tg∞ ＞ 新方法）；
     # 共聚物維持下方各單元 Tg∞ 的 Fox 混合，單元缺基團時才用新方法補。
     chosen = any(c.get("tgChoice") in ("simple", "relative") for c in solid)
-    from .component_tg import SOURCE_LABELS, _simple, resolve_component_tg  # 延後匯入：component_tg 也匯入 tg_mixing
+    from .component_tg import SOURCE_LABELS, _simple, resolve_component_tg, resolve_small_component  # 延後匯入：component_tg 也匯入 tg_mixing
 
     def resolver(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
         if c.get("tgChoice") == "relative":
@@ -211,7 +211,8 @@ def compute_tg0(solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float |
             return r
         return _simple(c, r)
 
-    mix = compute_formulation_tg(solid, wt_pct, mn_by_id, polymer_resolver=resolver)
+    # 任務 P8-17（D77 補註）：多官能反應性單體／樹脂走寡聚物路徑（文獻 Tg 計入混合 Tg，D56）
+    mix = compute_formulation_tg(solid, wt_pct, mn_by_id, polymer_resolver=resolver, small_resolver=resolve_small_component)
     cop_ids = {c["id"] for c in solid if _is_copolymer(c) and c.get("tgChoice") != "relative"}
     if mix["status"] in ("complete", "incomplete") and any(m["id"] in cop_ids for m in mix["components"] if m["status"] == "missing"):
         mix = _mix_with_copolymers(solid, mix, cop_ids)

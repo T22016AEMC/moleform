@@ -1051,6 +1051,14 @@ def handle_relative_tg(request: object) -> tuple[int, dict]:
     return 200, {"ok": True, "quantity": quantity, "calculationStatus": result["status"], **{k: result[k] for k in keys}}
 
 
+def _check_component_kind(c: object) -> str | None:
+    """任務 P8-17：成分類型（選用）auto／small／oligomer。"""
+    k = c.get("componentKind") if isinstance(c, dict) else None
+    if k is not None and k not in ("auto", "small", "oligomer"):
+        return "componentKind（成分類型，選用）必須是 auto、small 或 oligomer"
+    return None
+
+
 def handle_joback(request: object) -> tuple[int, dict]:
     """Joback 法的沸點 Tb 與熔點 Tf（任務 M05；小分子，基團加成估算）。請求 {"smiles": "<小分子 SMILES>"}。
     200：quantities＝tb、tf（K，predicted）；缺基團或含表 III 沒有 Tfi 的基團時對應的 quantity 為 missing；含連接點（*）：notApplicable。無法解析、空白、含多個分子：400。"""
@@ -1058,10 +1066,26 @@ def handle_joback(request: object) -> tuple[int, dict]:
     if error is not None:
         return error
     assert smiles is not None
-    mods, err = _import_core("joback")
+    problem = _check_component_kind(request)
+    if problem is not None:
+        return 400, {"ok": False, "errors": [problem]}
+    mods, err = _import_core("joback", "component_kind")
     if err is not None:
         return err
-    (jb,) = mods
+    (jb, ck) = mods
+    # 任務 P8-17（D77 補註）：多官能反應性單體／樹脂走寡聚物路徑：不用 Joback；熔點只有採用的文獻值才給，沸點不給
+    kind = None
+    if "*" not in smiles:
+        try:
+            kind = ck.classify(smiles, request.get("componentKind"))
+        except Exception as e:  # noqa: BLE001
+            return _computation_error(e)
+        if kind["kind"] == "oligomer":
+            mp = ck.literature(smiles, "melting_point")
+            tf = _q(None, TEMPERATURE_UNIT, ck.OLIGOMER_LABEL) if mp is None else {**_q(mp["value"] + 273.15, TEMPERATURE_UNIT, f"文獻值：{mp['出處']}"), "status": "literature"}
+            return 200, {"ok": True, "quantities": {"tb": _q(None, TEMPERATURE_UNIT, ck.OLIGOMER_LABEL), "tf": tf}, "componentKind": "oligomer", "kindReason": kind["reason"],
+                         "tbReason": ck.NO_TB, "tfReason": None if mp is not None else ck.NO_TM, "disclaimer": jb.JOBACK_DISCLAIMER}
+    kind_fields = {} if kind is None else {"componentKind": "small", "kindReason": kind["reason"]}
     try:
         result = jb.compute_joback(smiles)
     except Exception as e:  # noqa: BLE001
@@ -1071,17 +1095,17 @@ def handle_joback(request: object) -> tuple[int, dict]:
         return 400, {"ok": False, "errors": [result["message"]]}
     absent = {"tb": _q(None, TEMPERATURE_UNIT, jb.JOBACK_MODEL), "tf": _q(None, TEMPERATURE_UNIT, jb.JOBACK_MODEL)}
     if status == "not-applicable":
-        return 200, {"ok": True, "quantities": absent, "notApplicable": True, "message": result["reason"], "disclaimer": jb.JOBACK_DISCLAIMER}
+        return 200, {"ok": True, "quantities": absent, "notApplicable": True, "message": result["reason"], "disclaimer": jb.JOBACK_DISCLAIMER, **kind_fields}
     literature = _solvent_literature_temperatures(smiles)
     if status == "missing":
         quantities = {k: literature.get(k, v) for k, v in absent.items()}
-        return 200, {"ok": True, "quantities": quantities, "groups": result["groups"], "missing": result["missing"], "disclaimer": jb.JOBACK_DISCLAIMER,
+        return 200, {"ok": True, "quantities": quantities, "groups": result["groups"], "missing": result["missing"], "disclaimer": jb.JOBACK_DISCLAIMER, **kind_fields,
                      **({"literature": sorted(literature)} if literature else {})}
     quantities = {"tb": _q(result["tbK"], TEMPERATURE_UNIT, jb.JOBACK_MODEL), "tf": _q(result["tfK"], TEMPERATURE_UNIT, jb.JOBACK_MODEL)}
     joback_values = dict(quantities)
     quantities.update(literature)
     keys = ("tbC", "tfC", "sumTb", "sumTf", "tfUnavailable", "groups", "sources")
-    return 200, {"ok": True, "quantities": quantities, **{k: result[k] for k in keys}, "disclaimer": jb.JOBACK_DISCLAIMER,
+    return 200, {"ok": True, "quantities": quantities, **{k: result[k] for k in keys}, "disclaimer": jb.JOBACK_DISCLAIMER, **kind_fields,
                  **({"literature": sorted(literature), "joback": {k: joback_values[k] for k in literature}} if literature else {})}
 
 
@@ -1259,7 +1283,7 @@ def handle_tg_mixing(request: object) -> tuple[int, dict]:
             problem = _check_spec(c["polymer"])
             if problem is not None:
                 return 400, {"ok": False, "errors": [problem]}
-        problem = _check_tg_fallback_inputs(c)
+        problem = _check_tg_fallback_inputs(c) or _check_component_kind(c)
         if problem is not None:
             return 400, {"ok": False, "errors": [problem]}
     ids = {c["id"] for c in comps}
@@ -1539,7 +1563,7 @@ def handle_crosslink_cure(request: object) -> tuple[int, dict]:
         if c.get("packingK") is not None and not (_is_number(c["packingK"]) and 0 < c["packingK"] < 1):
             return 400, {"ok": False, "errors": ["packingK（使用者輸入的堆積係數 k，選用）必須是 0 與 1 之間的數字"]}
         # 任務 P8-5：Tg 算法（tgChoice）與參考材料 A，只用於未交聯 Tg,0（與配方面板同一套檢查）
-        problem = _check_tg_fallback_inputs(c)
+        problem = _check_tg_fallback_inputs(c) or _check_component_kind(c)
         if problem is not None:
             return 400, {"ok": False, "errors": [problem]}
     ids = {c["id"] for c in solid["components"]}
@@ -1848,6 +1872,34 @@ def handle_solubility(request: object) -> tuple[int, dict]:
     return 200, {"ok": True, **result}
 
 
+def handle_solvent_screen(request: object) -> tuple[int, dict]:
+    """溶劑篩選（任務 P8-17 第 14 點）：{"smiles": "<聚合物重複單元>", "polymerHsp": {deltaD, deltaP, deltaH}（分析時已算好的值）, "top"?: 1–50（預設 10）}。
+    回傳溶劑資料表所有溶劑依 RED 由小到大的前 top 名（溶劑名、Ra、RED、判斷、HSP）與用的 R0。格式不合：400。"""
+    if not isinstance(request, dict):
+        return 400, {"ok": False, "errors": ["請求必須是 JSON 物件"]}
+    smiles, error = _read_smiles(request)
+    if error is not None:
+        return error
+    assert smiles is not None
+    ph = request.get("polymerHsp")
+    if not (isinstance(ph, dict) and all(_is_number(ph.get(k)) for k in ("deltaD", "deltaP", "deltaH"))):
+        return 400, {"ok": False, "errors": ["polymerHsp 需要數字欄位 deltaD、deltaP、deltaH（MPa^0.5）"]}
+    top = request.get("top", 10)
+    if not (isinstance(top, int) and not isinstance(top, bool) and 1 <= top <= 50):
+        return 400, {"ok": False, "errors": ["top 必須是 1 到 50 的整數"]}
+    mods, err = _import_core("hsp")
+    if err is not None:
+        return err
+    (hsp,) = mods
+    try:
+        result = hsp.screen_solvents(smiles, ph, top)
+    except Exception as e:  # noqa: BLE001
+        return _computation_error(e)
+    if not _json_safe(result):
+        return 400, {"ok": False, "errors": ["結果不是有限數字"]}
+    return 200, {"ok": True, **result}
+
+
 def handle_liquid_volume(request: object) -> tuple[int, dict]:
     """Liquid 區 vol% 換算（任務 P8-1，PLAN 8.2）。請求 {"components": [{"id"?, "name", "amount": 質量（g）或 wt% 比例, "amountIsGram"?: bool,
     "smiles"?, "solventId"?, "userDensity"?: g/cm³, "userDensitySource"?}]}。密度：輸入優先，否則依 SMILES／solventId 取溶劑資料表。
@@ -2089,6 +2141,7 @@ POST_ROUTES = {
     "/interfacial": handle_interfacial,
     "/wetting": handle_wetting,
     "/hsp": handle_hsp,
+    "/solvent-screen": handle_solvent_screen,
     "/solubility": handle_solubility,
     "/liquid-volume": handle_liquid_volume,
     "/pka": handle_pka,
@@ -2205,7 +2258,7 @@ class EngineHandler(BaseHTTPRequestHandler):
 PRELOAD_CORE_MODULES = (
     "tables", "vm", "tg", "tg_fit", "tg_mixing", "component_tg", "relative_tg", "free_volume", "dielectric", "joback", "tpsa_logp",
     "mixing", "liquid_volume", "hsp", "viscosity", "parachor", "interfacial", "crosslink", "layer1", "cure_prediction", "pka", "site_activity",
-    "descriptors", "descriptor_models", "book_writing", "property_methods", "method_resolve", "hsp_sp2008", "vdw_source",
+    "descriptors", "descriptor_models", "book_writing", "property_methods", "method_resolve", "hsp_sp2008", "vdw_source", "component_kind",
 )
 
 
