@@ -123,6 +123,22 @@ function shrinkageEntries(data: CureShrinkage): FormulaEntry[] {
 const uncText = (x: { uncertainty?: { value: number; basis?: string }; uncertaintyReason?: string }) =>
   x.uncertainty ? `預估誤差 ±${Number(x.uncertainty.value.toPrecision(3))} K（${x.uncertainty.basis ?? '由成分誤差傳遞'}）` : x.uncertaintyReason ?? null;
 
+/** 任務 P8-18：完全固化 Tg 的網路基準（成分 Tg∞，不套用 −K/Mn）；固化前 Tg 仍用分子量修正後的成分 Tg */
+function networkBaseLines(tg0: CureData['tg0']): string[] {
+  const nb = tg0.status === 'predicted' ? tg0.networkBase : undefined;
+  if (!nb) return [];
+  if (nb.status !== 'predicted') return [`網路基準缺值：${nb.reason}`];
+  return [
+    `網路基準 ${sig(nb.tgC)} °C：${nb.model}`,
+    ...nb.components.map((c) =>
+      c.kUsed !== null && c.mn !== null
+        ? `${c.name}：固化前用 Tg∞ − K/Mn = ${round(c.tg0K, 4)} K；網路基準用 Tg∞ = ${round(c.tgInfK, 4)} K（加回 K/Mn = ${round(c.kUsed, 5)} ÷ ${round(c.mn, 4)} = ${round(c.addedBackK, 4)} K）`
+        : `${c.name}：Tg ${round(c.tgInfK, 4)} K（沒有做分子量修正，固化前與網路基準相同）`,
+    ),
+    ...(nb.skipped.length > 0 && nb.skippedNote ? [`未計入網路基準：${nb.skipped.join('、')}（${nb.skippedNote}）`] : []),
+  ];
+}
+
 function cureEntries(data: CureData): FormulaEntry[] {
   const { tg0, mCrl, tgInf, postCure, td, notes } = data;
   const out: FormulaEntry[] = [];
@@ -145,7 +161,8 @@ function cureEntries(data: CureData): FormulaEntry[] {
           uncText(tgInf),
           `下限 ${round(tgInf.low.tgC, 4)} °C（${round(tgInf.low.tgK, 4)} K）；${tgInf.low.source}`,
           `上限 ${round(tgInf.high.tgC, 4)} °C（${round(tgInf.high.tgK, 4)} K）；${tgInf.high.source}`,
-          `書式 (6.13)；ΔTg = Tg∞ − Tg,0 = ${round(tgInf.deltaLowK, 3)} 至 ${round(tgInf.deltaHighK, 3)} K`,
+          ...networkBaseLines(tg0),
+          `書式 (6.13)；ΔTg = 完全固化 Tg − 網路基準 = ${round(tgInf.deltaLowK, 3)} 至 ${round(tgInf.deltaHighK, 3)} K`,
           postCure.status === 'predicted' ? `完全固化所需最低溫度：${sig(postCure.minFullCureTemp.low.tgC)}–${sig(postCure.minFullCureTemp.high.tgC)} °C（T ≥ 完全固化 Tg；${notes.fullCure}）` : null,
           ...(postCure.status === 'predicted' ? postCure.table.map((r) => `轉化率 ${sig(r.conversion * 100)}% 的 Tg：${sig(r.low.tgC)}–${sig(r.high.tgC)} °C`) : []),
           postCure.status === 'predicted' ? `${data.models.postCure}；${notes.lambda}（λ = ${round(postCure.lambda.low, 3)}／${round(postCure.lambda.high, 3)}）` : null,

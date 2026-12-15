@@ -65,6 +65,8 @@ function parseComponent(value: unknown, where: string): Component | string {
   }
   // 成分類型（任務 P8-17）：選填；舊檔沒有＝自動。只接受 small／oligomer，其他值略過（不拒絕讀取）
   if (value.componentKind === 'small' || value.componentKind === 'oligomer') component.componentKind = value.componentKind;
+  // 可結晶（任務 P8-10；P8-18 修讀檔）：選填；舊檔沒有＝自動。只接受 yes／no，其他值略過（不拒絕讀取）
+  if (value.crystallizable === 'yes' || value.crystallizable === 'no') component.crystallizable = value.crystallizable;
   // 任務 P8-16：溶液黏度的選填材料數值與 Andrade 參數（原文）；格式不合的欄位略過，不拒絕讀取
   if (isRecord(value.solutionViscosity)) {
     const v = value.solutionViscosity;

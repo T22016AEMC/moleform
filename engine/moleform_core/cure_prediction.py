@@ -2,7 +2,8 @@
 
 方法來源（全部取自本機文獻，不憑記憶）：
 - 交聯對 Tg（7.4）：van Krevelen & te Nijenhuis, Properties of Polymers 4th ed. (2009), 6.2.4.4 節（書頁 148–149，PDF 第 175–176 頁，已對原文）。
-  式 (6.13)：Tg,crl = Tg,0 + K_crl / M_crl；本節給兩個 K_crl：3.9×10⁴（Nielsen 1969，經驗式）與 5.2×10⁴（書以 Bicerano 2002 的苯乙烯–二乙烯苯資料畫 Fig. 6.5 擬合）。
+  式 (6.13)：Tg,crl = Tg,0 + K_crl / M_crl；任務 P8-18 起式中的 Tg,0 取「網路基準」＝各成分無限分子量 Tg∞ 的 Fox 混合（不套用 −K/Mn；
+  Fox & Loshaek, J. Polym. Sci. 15 (1955) 371 式 (13-1)，期刊頁 376：Tg ≅ Tg(∞) − K/M + Kx·ρ，完全硬化時 M → ∞）；固化前 Tg 仍用分子量修正後的成分 Tg。本節給兩個 K_crl：3.9×10⁴（Nielsen 1969，經驗式）與 5.2×10⁴（書以 Bicerano 2002 的苯乙烯–二乙烯苯資料畫 Fig. 6.5 擬合）。
   書印的單位是「K mol g⁻¹」，但式 (6.13) 的量綱（ΔTg 為 K、M_crl 為 g/mol）要求 K_crl 的單位是 K·g/mol；本模組只取書印的數字、M_crl 以 g/mol 代入，不改數字。
   式 (6.14)（DiBenedetto 未發表式，由 Nielsen 引用）：Tg,crl = Tg,0 + 1.2·Tg,0·x_crl/(1 − x_crl)，x_crl ＝ 交聯數／主鏈原子數（4 官能交聯點計為 3 官能的兩倍）。
 - 固化後 Tg（7.5）：Pascault & Williams, J. Polym. Sci. B 28 (1990) 85–95（本機 PDF，已看原圖），式 (4)（期刊頁 89）：
@@ -37,7 +38,7 @@ K_CRL_SOURCES = {
 DEFAULT_CONVERSIONS = (0.5, 0.8, 0.9, 1.0)
 FULL_CONVERSION = 1.0
 
-TG_INF_MODEL = "交聯對 Tg：Tg,crl = Tg,0 + K_crl / M_crl（van Krevelen 式 6.13，書頁 149）"
+TG_INF_MODEL = "交聯對 Tg：Tg,crl = Tg,0 + K_crl / M_crl（van Krevelen 式 6.13，書頁 149）；Tg,0 取網路基準（成分 Tg∞ 的 Fox 混合，不套用 −K/Mn；Fox & Loshaek 1955 式 13-1，期刊頁 376）"
 EQ614_MODEL = "交聯對 Tg：Tg,crl = Tg,0 + 1.2·Tg,0·x_crl/(1 − x_crl)（DiBenedetto 式，van Krevelen 式 6.14，書頁 149）"
 POST_CURE_MODEL = "固化後 Tg：(Tg − Tg0)/(Tg∞ − Tg0) = λx/(1 − (1 − λ)x)（Pascault & Williams 1990 式 4）；λ ≈ Tg0/Tg∞（同文式 11，S02，近似）"
 TD_MODEL_NOTE = "Td,1/2：1000·ΣYd,1/2,i ÷ M（van Krevelen 式 21.4，書頁 767）"
@@ -234,7 +235,7 @@ def compute_tg0(solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float |
     if mix["status"] == "complete":
         from .tg_mixing import fox_uncertainty
 
-        return {"status": "predicted", "tgK": mix["tgK"], "tgC": mix["tgC"], **base, **fox_uncertainty(mix["components"], mix["tgK"])}
+        return {"status": "predicted", "tgK": mix["tgK"], "tgC": mix["tgC"], **base, **fox_uncertainty(mix["components"], mix["tgK"]), "networkBase": network_base(mix["components"])}
     if mix["status"] == "incomplete":
         reason = f"配方有成分缺 Tg：{'、'.join(mix['missing'])}（詳見訊息），未交聯 Tg 不完整"
     elif mix["status"] == "unavailable":
@@ -242,6 +243,44 @@ def compute_tg0(solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float |
     else:
         reason = "配方換算失敗，沒有未交聯 Tg"
     return _missing(reason, **base)
+
+
+NETWORK_BASE_MODEL = (
+    "完全固化 Tg 的網路基準：各成分的無限分子量 Tg∞（不套用 −K/Mn）以 Fox 混合。依據 Fox & Loshaek 1955（J. Polym. Sci. 15, 371）式 (13-1)（期刊頁 376）："
+    "Tg ≅ Tg(∞) − K/M + Kx·ρ，Tg(∞) 是對應的未交聯、無限鏈長聚合物的 Tg；完全硬化時鏈端已反應掉（M → ∞），−K/M 項消失，只剩交聯項"
+)
+NETWORK_BASE_OLIGOMER_NOTE = (
+    "寡聚物路徑的成分只有未硬化樹脂本身的文獻 Tg，這是有限分子量的值，沒有無限分子量 Tg∞；"
+    "硬化後它連進網路，不另計入網路基準（網路基準只混有 Tg∞ 的成分）"
+)
+
+
+def network_base(components: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """任務 P8-18（D77 補註）：完全固化 Tg 的網路基準。固化前 Tg 用的成分 Tg 若做過 Fox–Flory 修正（Tg∞ − K/Mn），把 K/Mn 加回去得 Tg∞；
+    沒做分子量修正的成分（書 Tg∞、相對 Tg 法、表內值、共聚物、新方法）照用；寡聚物路徑（文獻 Tg）不計入。"""
+    from .component_tg import FLAG_NO_MN
+    from .tg_mixing import fox_uncertainty
+
+    used: list[dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
+    skipped: list[str] = []
+    for c in components:
+        if c.get("status") != "ok" or not (c.get("solidFraction") or 0) > 0:
+            continue
+        if c.get("kind") == "oligomer":
+            skipped.append(str(c["name"]))
+            continue
+        k, mn = c.get("kUsed"), c.get("mn")
+        corrected = c.get("tgSource", "book") == "book" and k is not None and mn is not None and mn > 0 and FLAG_NO_MN not in (c.get("flags") or [])
+        tg_inf = c["tgK"] + k / mn if corrected else c["tgK"]
+        used.append({**c, "tgK": tg_inf})
+        rows.append({"id": c["id"], "name": c["name"], "tg0K": c["tgK"], "tgInfK": tg_inf, "kUsed": k if corrected else None, "mn": mn if corrected else None,
+                     "addedBackK": k / mn if corrected else 0.0})
+    if not used:
+        return _missing("沒有可當網路基準的成分（寡聚物路徑的文獻 Tg 沒有 Tg∞）", model=NETWORK_BASE_MODEL, skipped=skipped)
+    tg_k = fox_mix([{"w": c["solidFraction"], "tgK": c["tgK"]} for c in used])
+    return {"status": "predicted", "tgK": tg_k, "tgC": tg_k - 273.15, "model": NETWORK_BASE_MODEL, "components": rows, "skipped": skipped,
+            **({"skippedNote": NETWORK_BASE_OLIGOMER_NOTE} if skipped else {}), **fox_uncertainty(used, tg_k)}
 
 
 def compute_m_crl(setup: Mapping[str, Any]) -> dict[str, Any]:
@@ -260,15 +299,21 @@ def compute_tg_inf(tg0: Mapping[str, Any], m_crl: Mapping[str, Any]) -> dict[str
         return _missing(f"Tg,0 缺值：{tg0['reason']}")
     if m_crl["status"] != "predicted":
         return _missing(f"M_crl 缺值：{m_crl['reason']}")
-    low = tg_crosslinked(tg0["tgK"], K_CRL_NIELSEN, m_crl["value"])
-    high = tg_crosslinked(tg0["tgK"], K_CRL_BOOK_FIT, m_crl["value"])
+    # 任務 P8-18：式 (6.13) 的基準改用網路基準（成分 Tg∞，不套用 −K/Mn）；呼叫端沒給網路基準時（舊的直接呼叫）退回 Tg,0
+    nb = tg0.get("networkBase") or {"status": "predicted", "tgK": tg0["tgK"], **{k: tg0[k] for k in ("uncertainty", "uncertaintyReason") if tg0.get(k)}}
+    if nb["status"] != "predicted":
+        return _missing(f"網路基準缺值：{nb['reason']}")
+    low = tg_crosslinked(nb["tgK"], K_CRL_NIELSEN, m_crl["value"])
+    high = tg_crosslinked(nb["tgK"], K_CRL_BOOK_FIT, m_crl["value"])
     return {
         "status": "predicted",
         "low": {"tgK": low, "tgC": low - 273.15, "kCrl": K_CRL_NIELSEN, "source": K_CRL_SOURCES["low"]},
         "high": {"tgK": high, "tgC": high - 273.15, "kCrl": K_CRL_BOOK_FIT, "source": K_CRL_SOURCES["high"]},
-        "deltaLowK": low - tg0["tgK"],
-        "deltaHighK": high - tg0["tgK"],
-        **({"uncertainty": tg0["uncertainty"]} if tg0.get("uncertainty") else {"uncertaintyReason": tg0.get("uncertaintyReason")} if tg0.get("uncertaintyReason") else {}),
+        "baseK": nb["tgK"],
+        "baseC": nb["tgK"] - 273.15,
+        "deltaLowK": low - nb["tgK"],
+        "deltaHighK": high - nb["tgK"],
+        **({"uncertainty": nb["uncertainty"]} if nb.get("uncertainty") else {"uncertaintyReason": nb.get("uncertaintyReason")} if nb.get("uncertaintyReason") else {}),
     }
 
 

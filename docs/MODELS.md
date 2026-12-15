@@ -153,7 +153,7 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 | 條目 | 公式 | 適用條件 | 限制 | 出處 |
 |---|---|---|---|---|
 | Tg,0（未交聯 Tg 估計） | 既有的配方混合 Tg（Fox，`tg_mixing.compute_formulation_tg`；成分 Tg 為 Fox–Flory，小分子不計，D56），不新增模型。**共聚物成分**（成分的聚合物設定有兩種以上單元）：既有混合 Tg 不處理共聚物，這裡改以各單元均聚物的 Tg∞（`tg.compute_tg`，基團貢獻）做 Fox 混合，wᵢ ∝ xᵢ·Mᵢ（單元莫耳分率與單元質量取自 `analyze_polymer_units`〔M04〕），與 `/copolymer-scan`〔P6A〕同一做法，再把這個 Tg 當成該成分的 Tg 放進配方混合 | 配方所有參與混合的成分都算得出 Tg 才給值；缺成分 Tg 時回報 `missing` 並列原因。共聚物：單元比例缺漏或合計不是 100、任一單元缺基團，該成分 Tg 為缺值並列原因（例：「單元 2 缺基團，算不出 Tg」） | 標「未交聯 Tg 估計」；小分子的增塑效應未計入，可能偏高 | 沿用 P6 |
-| Tg∞ 範圍（7.4） | 式 (6.13)：Tg,crl = Tg,0 + K_crl / M_crl。K_crl 兩個值各算一次：3.9×10⁴（Nielsen 1969，經驗式）與 5.2×10⁴（書以 Bicerano 2002 的苯乙烯–二乙烯苯資料擬合，Fig. 6.5）。輸出為**範圍**（下限 K = 3.9×10⁴、上限 K = 5.2×10⁴），各標來源，狀態 `predicted` | 第 1 層在限量官能基轉化率 = 1 時已凝膠；Tg,0 有值 | 參考趨勢；K_crl 依體系而異；書頁 149：環氧以二胺或酸酐硬化的資料，ΔTg 在高交聯度趨近定值（約 80 K），本模型沒有這個上限，**不調整 K**；未凝膠（限量官能基 100% 反應仍無網目）回報缺項。書印 K_crl 單位為「K mol g⁻¹」，但式的量綱要求 K·g/mol；只取書印數字、M_crl 以 g/mol 代入 | van Krevelen 2009 式 6.13，書頁 149（Nielsen 1969 *J. Macromol. Sci. C* 3, 69 引自該書） |
+| Tg∞ 範圍（7.4） | 式 (6.13)：Tg,crl = Tg,0 + K_crl / M_crl；**P8-18 起式中的 Tg,0 取網路基準**（各成分無限分子量 Tg∞ 的 Fox 混合，不套用 −K/Mn；寡聚物路徑的文獻 Tg 不計入；見文末 P8-18 段）。K_crl 兩個值各算一次：3.9×10⁴（Nielsen 1969，經驗式）與 5.2×10⁴（書以 Bicerano 2002 的苯乙烯–二乙烯苯資料擬合，Fig. 6.5）。輸出為**範圍**（下限 K = 3.9×10⁴、上限 K = 5.2×10⁴），各標來源，狀態 `predicted` | 第 1 層在限量官能基轉化率 = 1 時已凝膠；Tg,0 有值 | 參考趨勢；K_crl 依體系而異；書頁 149：環氧以二胺或酸酐硬化的資料，ΔTg 在高交聯度趨近定值（約 80 K），本模型沒有這個上限，**不調整 K**；未凝膠（限量官能基 100% 反應仍無網目）回報缺項。書印 K_crl 單位為「K mol g⁻¹」，但式的量綱要求 K·g/mol；只取書印數字、M_crl 以 g/mol 代入 | van Krevelen 2009 式 6.13，書頁 149（Nielsen 1969 *J. Macromol. Sci. C* 3, 69 引自該書） |
 | M_crl 與本專案 Mc 的定義差異 | M_crl 直接取 Mc：1 ÷（每克固體的有效網目鏈莫耳數），有效網目鏈 = Σ(m−2)/2·[X_m]（[M76] 式 51；固體含不參與反應與過量的成分，質量基準） | — | 書的 x_crl = 交聯數／主鏈原子數，且「4 官能交聯點計為 3 官能的兩倍」（書頁 148），即每個 m 官能交聯點計 m−2；本專案每個 m 官能交聯點計 (m−2)/2 條有效鏈。書沒有給 M_crl 與 x_crl 的換算式，**兩者可能差 2 倍（推論，未驗證）**，因此不換算、直接代入，請使用者決定 | 本專案推導 |
 | 式 (6.14) 對照值 | Tg,crl = Tg,0 + 1.2·Tg,0·x_crl/(1 − x_crl)（DiBenedetto 未發表式，Nielsen 引用；書頁 149） | 需要 x_crl = 交聯數／主鏈原子數 | 引擎沒有「網路主鏈原子數」，書也沒說明熱固網路哪些原子算主鏈：**一律回報「無法取得 x_crl」並說明缺什麼，不估**；(6.13) 與 (6.14) 差很多時兩個都列出、不選（目前 (6.14) 恆缺項） | van Krevelen 2009 式 6.14 |
 | 固化後 Tg（7.5） | Pascault & Williams 式 (4)：(Tg − Tg0)/(Tg∞ − Tg0) = λx/(1 − (1 − λ)x)，x 為官能基轉化率（本專案用限量官能基轉化率）；λ ≈ Tg0/Tg∞（式 11，假設 ΔCp·Tg 近似為常數；S02（現 D68），標示近似）。Tg∞ 取式 (6.13) 的下限與上限各算一次，結果為範圍；預設轉化率 0.5、0.8、0.9、1.0 | Tg∞ 有值 | λ 近似；原文建議 λ 當作可調參數，本程式不接受實驗值，不調整；式 (4) 原由 DiBenedetto（J. Polym. Sci. B 25 (1987) 1949，本機有）的對應態理論經 Nielsen 引用 | Pascault & Williams 1990 式 4、式 11 |
@@ -391,3 +391,13 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 - **R0**（`hsp.resolve_r0`）：書 Table 7.8 ＞ Hansen 2007 Table A.2（同一聚合物）＞ Table A.2 同類聚合物 R0 的中位數（hsp_r0_classes.csv 的 SMARTS 判定、hsp_polymers_a2_classes.csv 的列）＞ Table 7.8 全表中位數。後兩者 `r0Default = true`。
 - **溶劑篩選**（`hsp.screen_solvents`）：輸入聚合物 HSP（分析時已算好）；對溶劑資料表每個有三分量 HSP 的溶劑算 Ra（Hansen 2007 式 1.9：Ra² ＝ 4(ΔδD)² ＋ (ΔδP)² ＋ (ΔδH)²）與 RED ＝ Ra ÷ R0（式 1.10），依 RED 由小到大取前 top 名（預設 10），判斷規則同溶解性（RED < 1 可溶）。
 
+## 完全固化 Tg 的網路基準、DGEBA 文獻 Tg、介電 ± 留一交叉驗證（任務 P8-18；DECISIONS D77 補註；`engine/moleform_core/cure_prediction.py`、`component_tg.py`）
+
+- **固化前 Tg（Tg0）**：不變，成分 Tg 照 P8-17（有 K 與 Mn 時 Fox–Flory `Tg∞ − K/Mn`），寡聚物用 oligomer_literature.csv 的採用值，Fox 混合。
+- **網路基準**（`cure_prediction.network_base`）：參與 Tg0 混合的成分中，做過 Fox–Flory 修正的把 K/Mn 加回（＝ 該成分實際用的 Tg∞），沒做修正的（書 Tg∞、相對 Tg 法、表內值、共聚物、新方法）照用；寡聚物路徑的成分不計入（只有未硬化樹脂本身的 Tg，沒有無限分子量 Tg∞）；Fox 混合（質量分率在計入的成分間重新歸一）。± 由計入成分的誤差傳遞。依據：Fox & Loshaek, J. Polym. Sci. 15 (1955) 371，式 (13-1)（期刊頁 376）`Tg ≅ Tg(∞) − K/M + Kx·ρ`，Tg(∞) 為對應的未交聯、無限鏈長聚合物的 Tg；完全硬化時視為鏈端已反應掉（M → ∞，本程式的推論），只剩交聯項。交聯項仍用 van Krevelen 式 6.13 的 K_crl/M_crl。
+- **完全固化 Tg** ＝ 網路基準 ＋ K_crl / M_crl（兩個 K_crl 各算一次）。**Tg(x)**、最大轉化率：Pascault & Williams 式 (4)、(11) 不變，端點為 Tg0 與完全固化 Tg。
+- **DGEBA**：OL003（Djemour 2015 博士論文 p. 39，D.E.R. 331 純樹脂，溫度調變 DSC，0.3 K/min，cp 反曲點 256.1 K ＝ −17.05 °C），pending、採用。
+- **Mn 超出 K 的資料範圍**：`component_tg.mn_range_note`，說明加「Mn 超出 K 的資料範圍（最小–最大 g/mol），為外插值」；數值不變。
+- **聚合物介電常數新方法的 ±**：P8-8 校準組 20 筆的留一交叉驗證平均絕對誤差 1.56（最大 8.69；`engine/scripts/p8_18_dielectric_loocv.py`，只跑一次，結果 `docs/verification/p8-18-dielectric-loocv.json`），取代檢驗組 6 筆的 0.167。係數 g 不變（3.05804）。
+
+驗證：`engine/tests/test_p8_18.py`、`tests/workbench/p8_18.test.ts`（可結晶讀檔）。

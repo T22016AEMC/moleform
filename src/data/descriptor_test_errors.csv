@@ -6,7 +6,7 @@ polymer,refractive_index,rdkit,descriptor_calibration.csv,12,0.011,0.034,,,任�
 polymer,tg,xtb,descriptor_calibration.csv,16,34.6,81,K,,任務 P8-7 報告檢驗組
 polymer,tg,rdkit,descriptor_calibration.csv,16,34.2,81,K,,任務 P8-7 報告檢驗組
 polymer,dielectric_constant,xtb,descriptor_calibration_p8_8.csv,6,0.276,0.535,,,任務 P8-8 報告附錄（重新校準後的檢驗組；van Krevelen 2009 ＋ 公開文獻）
-polymer,dielectric_constant,rdkit,descriptor_calibration_p8_8.csv,6,0.167,0.394,,,任務 P8-8 報告附錄
+polymer,dielectric_constant,rdkit,descriptor_calibration_p8_8.csv,20,1.56,8.69,,,任務 P8-18 報告（docs/reports/P8-18-結果.md）；engine/scripts/p8_18_dielectric_loocv.py：P8-8 校準組的留一交叉驗證（每次留一筆、其餘照 P8-8 同一式子擬合 g 再預測它，取平均絕對誤差；只跑一次）；取代 P8-8 檢驗組 6 筆的 0.167
 polymer,solubility_parameter,xtb,descriptor_calibration.csv,9,2.6,7.4,MPa^0.5,,任務 P8-7 報告檢驗組
 polymer,solubility_parameter,rdkit,descriptor_calibration.csv,9,2.0,7.4,MPa^0.5,,任務 P8-7 報告檢驗組
 small,density,xtb,descriptor_calibration_p8_8.csv（small-xtb 小分子係數）,22,0.075,0.344,g/cm³,採用（P8-9）,任務 P8-9 報告（docs/reports/P8-9-結果.md）；engine/scripts/p8_9_sp2008_check.py：P8-8 小分子檢驗組，小分子係數

@@ -65,9 +65,11 @@ def test_joback_oligomer_has_no_joback_tm_tb() -> None:
 def test_oligomer_literature_table() -> None:
     rows = _rows("oligomer_literature.csv")
     assert rows and all(r["review_status"] == "pending" and r["出處"] for r in rows)
-    # 本卡沒有找到可採用的 DGEBA 未硬化 Tg；兩筆熔點互相矛盾，都不採用
-    assert all(r["採用"] == "否" and r["不採用原因"] for r in rows)
-    assert ck.literature(DGEBA, "tg") is None and ck.literature(DGEBA, "melting_point") is None
+    # 兩筆熔點互相矛盾，都不採用；任務 P8-18 新增純 DGEBA 的 DSC Tg（OL003，採用）
+    mp = [r for r in rows if r["物性"] == "melting_point"]
+    assert mp and all(r["採用"] == "否" and r["不採用原因"] for r in mp)
+    assert ck.literature(DGEBA, "melting_point") is None
+    assert ck.literature(DGEBA, "tg")["id"] == "OL003"
 
 
 # ---------------------------------------------------------------- 第 2、4 點：寡聚物與酚醛的混合 Tg
@@ -91,7 +93,8 @@ def test_novolac_k_found_through_other_writing() -> None:
     assert nov["tgK"] == pytest.approx(nov["tgInfGroupK"] - 76820 / 700)
 
 
-def test_oligomer_without_literature_not_counted_with_reason() -> None:
+def test_oligomer_without_literature_not_counted_with_reason(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ck, "literature", lambda s, p: None)  # 任務 P8-18 起 DGEBA 有文獻 Tg；這裡測沒有文獻值的情況
     _, body = e.handle_tg_mixing({"components": SOLID, "wtPct": WT, "mn": MN})
     dg = next(c for c in body["components"] if c["id"] == "dgeba")
     assert dg["kind"] == "oligomer" and dg["status"] == "not-applicable" and dg["missingReason"] == ck.NO_LIT_TG

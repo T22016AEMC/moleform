@@ -87,9 +87,15 @@ def test_endpoint_returns_range_with_sources() -> None:
     assert (code, out["ok"], out["supported"]) == (200, True, True)
     tg0, m_crl, tg_inf = out["tg0"], out["mCrl"], out["tgInf"]
     assert (tg0["status"], m_crl["status"], tg_inf["status"]) == ("predicted", "predicted", "predicted")
-    # 範圍：兩個書中 K 值各算一次，各標來源；數值照式 (6.13)
-    assert tg_inf["low"]["tgK"] == pytest.approx(tg0["tgK"] + 3.9e4 / m_crl["value"])
-    assert tg_inf["high"]["tgK"] == pytest.approx(tg0["tgK"] + 5.2e4 / m_crl["value"])
+    # 範圍：兩個書中 K 值各算一次，各標來源；數值照式 (6.13)。任務 P8-18：式中的基準是網路基準（酚醛的 Tg∞，不套用 −K/Mn；
+    # BADGE 是寡聚物路徑的文獻 Tg，計入固化前 Tg、不計入網路基準）
+    base = tg0["networkBase"]
+    assert base["status"] == "predicted" and base["skipped"] == ["BADGE"]
+    (nov,) = base["components"]
+    assert nov["tgInfK"] == pytest.approx(nov["tg0K"] + nov["kUsed"] / 1000) and base["tgK"] == pytest.approx(nov["tgInfK"])
+    assert tg_inf["baseK"] == pytest.approx(base["tgK"])
+    assert tg_inf["low"]["tgK"] == pytest.approx(base["tgK"] + 3.9e4 / m_crl["value"])
+    assert tg_inf["high"]["tgK"] == pytest.approx(base["tgK"] + 5.2e4 / m_crl["value"])
     assert "3.9×10⁴" in tg_inf["low"]["source"] and "5.2×10⁴" in tg_inf["high"]["source"]
     assert out["quantities"]["tgInfLow"]["status"] == "predicted" and out["quantities"]["tgInfHigh"]["unit"] == "K"
     # M_crl 就是限量官能基轉化率 100% 時第 1 層的 Mc
@@ -101,8 +107,9 @@ def test_endpoint_returns_range_with_sources() -> None:
     assert [r["conversion"] for r in table] == [0.5, 0.8, 0.9, 1.0]
     assert table[-1]["low"]["tgK"] == pytest.approx(tg_inf["low"]["tgK"]) and table[-1]["high"]["tgK"] == pytest.approx(tg_inf["high"]["tgK"])
     assert out["postCure"]["minFullCureTemp"]["high"]["tgK"] == pytest.approx(tg_inf["high"]["tgK"])
-    # 150 °C 高於這個體系的 Tg∞（約 358 K），最大轉化率為 1
-    assert out["postCure"]["maxConversion"]["low"] == 1.0
+    # 最大轉化率：用固化前 Tg 與完全固化 Tg 兩個端點解 Tg(x) = 423.15 K
+    for key in ("low", "high"):
+        assert out["postCure"]["maxConversion"][key] == pytest.approx(cp.max_conversion_at(tg0["tgK"], tg_inf[key]["tgK"], 423.15))
     assert out["disclaimer"].startswith("本數值為依理論模型估算之參考值")
 
 

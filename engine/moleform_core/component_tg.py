@@ -324,7 +324,29 @@ def _k_from_other_writing(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, 
     return r
 
 
+def mn_range_note(r: dict[str, Any]) -> dict[str, Any]:
+    """任務 P8-18 第 8 點：做了 Fox–Flory 修正、Mn 落在 K 的資料範圍外（標「外推，未驗證」）時，說明寫
+    「Mn 超出 K 的資料範圍（最小–最大 g/mol），為外插值」（放在 tgNote 最前面）。數值不變；已加過就不再加。"""
+    from .tg_mixing import FLAG_EXTRAPOLATED
+    from .tg_mn_data import load_tg_k_rows
+
+    if r.get("status") != "ok" or r.get("tgSource", "book") != "book" or FLAG_EXTRAPOLATED not in (r.get("flags") or []):
+        return r
+    if r.get("kUsed") is None or r.get("mn") is None or "mnRangeNote" in r:
+        return r
+    row = next((x for x in load_tg_k_rows() if x.resin_class == r.get("resinClass")), None)
+    if row is None:
+        return r
+    fmt = lambda v: "—" if v is None else f"{v:g}"  # noqa: E731
+    note = f"Mn 超出 K 的資料範圍（{fmt(row.mn_min)}–{fmt(row.mn_max)} g/mol），為外插值"
+    return {**r, "mnRangeNote": note, "tgNote": "；".join(x for x in (note, r.get("tgNote")) if x)}
+
+
 def _simple(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
+    return mn_range_note(_simple_inner(c, r))
+
+
+def _simple_inner(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     """任務 P8-5「簡易」；任務 P8-8（D74 補註，目標不能缺值）：
     書的基團加成用固定寫法（`book_writing`，同一結構不同寫法結果相同）；有 K 與 Mn 時照原本做 Fox–Flory 修正（修正量不變）；
     缺 K 或 Mn 時用書的 Tg∞（標「未做分子量修正」）；共聚物用書的 Yg 加成；書算不出時用新方法補，標參考趨勢。"""
@@ -377,7 +399,7 @@ def resolve_component_tg(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, A
     from .vdw_source import relative_tg_volumes
 
     with relative_tg_volumes():
-        return _resolve_component_tg(c, r)
+        return mn_range_note(_resolve_component_tg(c, r))
 
 
 def _resolve_component_tg(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:

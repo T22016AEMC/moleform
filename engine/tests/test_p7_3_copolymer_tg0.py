@@ -20,6 +20,14 @@ M_PS = 8 * 12.011 + 8 * 1.008  # C8H8
 M_PE = 3 * 12.011 + 6 * 1.008  # C3H6
 
 
+@pytest.fixture(autouse=True)
+def _no_badge_literature(monkeypatch: pytest.MonkeyPatch) -> None:
+    """任務 P8-18 起 BADGE（DGEBA）有文獻 Tg（oligomer_literature.csv OL003）會計入 Tg,0；本檔測的是共聚物，維持 BADGE 不計入。"""
+    from moleform_core import component_kind as ck
+
+    monkeypatch.setattr(ck, "literature", lambda s, p: None)
+
+
 def _cop(units: list[dict], basis: str | None = "mol", smiles: str = PS) -> dict:
     polymer: dict = {"mnInput": 3000, "units": units}
     if basis is not None:

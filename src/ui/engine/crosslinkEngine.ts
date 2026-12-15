@@ -275,10 +275,33 @@ export interface CureTgSource {
   label: string;
   status: string;
 }
-export type CureTg0 = ({ status: 'predicted'; tgK: number; tgC: number; model: string; messages: string[]; uncertainty?: { value: number; basis?: string }; uncertaintyReason?: string } | { status: 'missing'; reason: string; model: string; messages: string[] }) & { componentSources?: CureTgSource[] };
+/** 任務 P8-18：完全固化 Tg 的網路基準（成分 Tg∞ 的 Fox 混合；寡聚物路徑的文獻 Tg 不計入） */
+export type CureNetworkBase =
+  | {
+      status: 'predicted';
+      tgK: number;
+      tgC: number;
+      model: string;
+      components: { id: string; name: string; tg0K: number; tgInfK: number; kUsed: number | null; mn: number | null; addedBackK: number }[];
+      skipped: string[];
+      skippedNote?: string;
+    }
+  | { status: 'missing'; reason: string; model: string; skipped: string[] };
+export type CureTg0 = ({ status: 'predicted'; tgK: number; tgC: number; model: string; messages: string[]; uncertainty?: { value: number; basis?: string }; uncertaintyReason?: string; networkBase?: CureNetworkBase } | { status: 'missing'; reason: string; model: string; messages: string[] }) & { componentSources?: CureTgSource[] };
 export type CureMCrl = { status: 'predicted'; value: number; unit: string } | { status: 'missing'; reason: string };
 export type CureTgInf =
-  | { status: 'predicted'; low: CureTgInfEnd; high: CureTgInfEnd; deltaLowK: number; deltaHighK: number; uncertainty?: { value: number; basis?: string }; uncertaintyReason?: string }
+  | {
+      status: 'predicted';
+      low: CureTgInfEnd;
+      high: CureTgInfEnd;
+      /** 任務 P8-18：式 (6.13) 的基準（網路基準：成分 Tg∞ 的 Fox 混合，不套用 −K/Mn） */
+      baseK?: number;
+      baseC?: number;
+      deltaLowK: number;
+      deltaHighK: number;
+      uncertainty?: { value: number; basis?: string };
+      uncertaintyReason?: string;
+    }
   | { status: 'missing'; reason: string };
 export type CurePostCure =
   | {
