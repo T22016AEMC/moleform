@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import requirements from "../../engine/requirements.txt?raw";
 import lockText from "../../scripts/embed-python.lock.json?raw";
 import desktopPkg from "../../desktop/package.json";
+import assembleScript from "../../scripts/assemble-engine.mjs?raw";
 
 describe("embedded engine runtime (I02)", () => {
   it("requirements.txt pins every package with sha256 hashes", () => {
@@ -27,5 +28,12 @@ describe("embedded engine runtime (I02)", () => {
   it("desktop build assembles the runtime before packaging and ships it", () => {
     expect(desktopPkg.scripts.dist).toContain("assemble-engine");
     expect(JSON.stringify(desktopPkg.build.extraResources)).toContain("engine-runtime");
+  });
+
+  it("P8-15：Python 與套件壓成單一封存檔、安裝後由程式首次啟動解壓（不再複製上萬個小檔案）", () => {
+    expect(assembleScript).toContain("make-runtime-archive.py");
+    expect(assembleScript).toContain("runtime-manifest.json");
+    expect(assembleScript).toContain("rmSync(py, { recursive: true, force: true })");
+    expect(desktopPkg.build.files).toContain("engine-prepare.cjs");
   });
 });

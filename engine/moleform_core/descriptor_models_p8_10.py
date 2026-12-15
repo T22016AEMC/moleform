@@ -34,8 +34,9 @@ from .tables import read_data_file
 CAL_FILE = "descriptor_calibration_p8_10.csv"
 VARIANT = "p8_10"
 PROPS = ("gamma_d", "gamma_p", "bulk_modulus", "shear_modulus", "ktheta", "tm", "td")
+TD_BDE = "td_bde"
 UNITS = {"gamma_d": "mN/m", "gamma_p": "mN/m", "gamma": "mN/m", "bulk_modulus": "GPa", "shear_modulus": "GPa", "ktheta": "cm³·mol^½/g^(3/2)",
-         "tm": "K", "td": "K", "poisson_ratio": "", "young_modulus": "GPa"}
+         "tm": "K", "td": "K", "td_bde": "K", "poisson_ratio": "", "young_modulus": "GPa"}
 TERMS: dict[str, list[tuple[str, str]]] = {
     "gamma_d": [("b0", "截距（mN/m）"), ("aV", "α′/V_W"), ("arom", "芳香比例")],
     "gamma_p": [("b0", "截距（mN/m）"), ("mu2V", "μ²/V_W（D²/Å³）"), ("hbdV", "100·氫鍵供體/V_W（1/Å³）"), ("polar", "TPSA/SASA")],
@@ -44,6 +45,9 @@ TERMS: dict[str, list[tuple[str, str]]] = {
     "ktheta": [("nHeavy", "重原子數"), ("nSide", "側基重原子數（重原子數 − Z）"), ("nArom", "芳香原子數"), ("nHetero", "雜原子數（非 C）")],
     "tm": [("b0", "截距（K）"), ("rotH", "可轉動鍵/重原子"), ("arom", "芳香比例"), ("ringH", "（環＋稠環）/重原子"), ("hbdH", "氫鍵供體/重原子"), ("mu2V", "μ²/V_W（D²/Å³）")],
     "td": [("b0", "截距（K）"), ("arom", "芳香比例"), ("ringH", "（環＋稠環）/重原子"), ("rotH", "可轉動鍵/重原子"), ("heteroH", "雜原子/重原子")],
+    # 任務 P8-15：Td 新方法加一項最弱鍵斷鍵能（xtb GFN2-xTB 單點、kcal/mol；xtb_bde.py）。其餘項與 "td" 相同；校準分組也相同。
+    "td_bde": [("b0", "截距（K）"), ("arom", "芳香比例"), ("ringH", "（環＋稠環）/重原子"), ("rotH", "可轉動鍵/重原子"), ("heteroH", "雜原子/重原子"),
+               ("bde", "最弱鍵斷鍵能 BDE_min（kcal/mol，xtb GFN2-xTB 單點）")],
 }
 MODEL = {
     "gamma_d": "γd：Fowkes 分散力 ∝ 極化率密度（RDKit 3D 描述值＋書 Table 8.7 校準）",
@@ -53,6 +57,7 @@ MODEL = {
     "ktheta": "KΘ：書式 9.42 J ＝ KΘ^½·M − 4.2Z，J 以原子數加成（RDKit 結構計數＋書 Table 9.4 校準）",
     "tm": "Tm：鏈剛性、極性、氫鍵（RDKit 3D 描述值＋書 Table 6.15 校準）",
     "td": "Td,1/2：鍵解離能與芳香／環結構（RDKit 3D 描述值＋書 Table 21.1 校準）",
+    "td_bde": "Td,1/2：最弱鍵斷鍵能（xtb GFN2-xTB 單點）與芳香／環結構（RDKit 3D 描述值＋書 Table 21.1 校準）",
 }
 
 

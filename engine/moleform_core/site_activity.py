@@ -97,11 +97,13 @@ def _rank(values: Sequence[float], descending: bool, tol: float) -> list[int]:
 
 def _site_pka(groups: Sequence[Mapping[str, Any]], site: Sequence[int]) -> dict[str, Any]:
     """位點對應的 pKa 基團：基團的反應中心（或共振等價的酸根氧）落在位點原子內。
-    位點裡有多個時：優先取 Hammett／Taft 式子認得的基團類別（classId 不是 pkasolver.generic），再取 pkasolver 模型間標準差最小者。"""
+    位點裡有多個時（任務 P8-15）：先取算得出的、再取 Hammett／Taft 的值（使用順序 Hammett／Taft ＞ pkasolver）、再取書的式子認得的基團類別
+    （classId 不是 pkasolver.generic）、最後取 pkasolver 模型間標準差最小者。"""
     site_set = set(site)
     cands = [g for g in groups if g["keyAtom"] in site_set or site_set & set(g.get("atoms", ()))]
     if cands:
-        best = min(cands, key=lambda g: (g["classId"] == "pkasolver.generic", g.get("ensembleStd") if g.get("ensembleStd") is not None else 0.0, g["keyAtom"]))
+        best = min(cands, key=lambda g: (g["quantity"]["status"] != "predicted", g.get("method") != pka.HT_METHOD, g["classId"] == "pkasolver.generic",
+                                         g.get("ensembleStd") if g.get("ensembleStd") is not None else 0.0, g["keyAtom"]))
         return {**best, "applicable": True, "otherCandidates": len(cands) - 1}
     return {
         "applicable": False,
@@ -144,6 +146,8 @@ def _fukui_entries(group_id: str, fk: dict[str, Any], site: Sequence[int], canon
             "role": role, "index": FUKUI_INDEX[role], "atoms": atoms, "value": None, "status": "missing", "rank": None, "of": 0,
             "atomValues": [], "reason": None, "direction": FUKUI_DIRECTION[role], "trend": ELECTRONIC_TREND, "classKey": None,
         }
+        if canon is not None and atoms and all(0 <= a < len(canon) for a in atoms):
+            entry["classKey"] = (unit_index, tuple(sorted(canon[a] for a in atoms)))  # 對稱等價類別（RDKit CanonicalRankAtoms，breakTies = False）
         if fk.get("status") != "ok":
             entry["reason"] = fk.get("reason") or "xtb 沒有算出 Fukui 指數"
         elif not atoms or any(a < 0 or a >= len(fk["fPlus"]) for a in atoms):
@@ -152,8 +156,6 @@ def _fukui_entries(group_id: str, fk: dict[str, Any], site: Sequence[int], canon
             arr = fk["fPlus"] if role == ELECTROPHILE else fk["fMinus"]
             vals = [float(arr[a]) for a in atoms]
             entry.update(value=max(vals), status="predicted", atomValues=vals)
-            if canon is not None:
-                entry["classKey"] = (unit_index, tuple(sorted(canon[a] for a in atoms)))
         out.append(entry)
     return out
 
@@ -214,19 +216,27 @@ def _apply_rankings(rows: list[dict[str, Any]]) -> None:
             members = [e for r in pool for e in r["electronic"] if e["role"] == role]
             for e in members:
                 e["of"] = len(members)
+            # 對稱等價的位點共用數值（任務 P8-15）：同一類別的位點只要有一個算得出，其餘就用同一個值（等價位點的平均）
+            classes: dict[Any, list[dict[str, Any]]] = {}
+            for e in members:
+                classes.setdefault(e["classKey"] if e["classKey"] is not None else id(e), []).append(e)
+            for cl in classes.values():
+                ok = [x for x in cl if x["status"] == "predicted"]
+                if not ok:
+                    continue
+                mean = sum(x["value"] for x in ok) / len(ok)
+                for x in cl:
+                    if x["status"] != "predicted":
+                        x.update(status="predicted", reason=None, atomValues=list(ok[0]["atomValues"]), symmetryShared=True)
+                    x["ownValue"] = x["value"] if x.get("value") is not None else None
+                    x["value"] = mean
+                    x["rankValue"] = mean
+                    x["equivalentSites"] = len(cl)
             if any(e["status"] != "predicted" for e in members):
                 for e in members:
                     if e["status"] == "predicted":
                         e["reason"] = "同類位點有 Fukui 缺值（missing），不排序（缺值的位點列出原因）"
                 continue
-            classes: dict[Any, list[dict[str, Any]]] = {}
-            for e in members:
-                classes.setdefault(e["classKey"] if e["classKey"] is not None else id(e), []).append(e)
-            for cl in classes.values():
-                mean = sum(x["value"] for x in cl) / len(cl)
-                for x in cl:
-                    x["rankValue"] = mean
-                    x["equivalentSites"] = len(cl)
             ranks = _rank([e["rankValue"] for e in members], descending=True, tol=1e-9)
             for e, k in zip(members, ranks):
                 e["rank"] = k

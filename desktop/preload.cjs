@@ -9,7 +9,9 @@ contextBridge.exposeInMainWorld(
   Object.freeze({
     /** call('/tg', { smiles }) → { ok, status, body } 或 { ok: false, error } */
     call: (path, body) => ipcRenderer.invoke('moleform-engine:call', path, body),
-    /** → { state: 'starting' | 'ready' | 'unavailable' | 'not-started', error? } */
+    /** → { state: 'preparing' | 'starting' | 'ready' | 'unavailable' | 'not-started', error?, progress?, canRetry?, prepareFailed? }（任務 P8-15：preparing ＝ 首次啟動解壓計算環境） */
     status: () => ipcRenderer.invoke('moleform-engine:status'),
+    /** 準備或啟動失敗後重試（只有 unavailable 時動作） */
+    retry: () => ipcRenderer.invoke('moleform-engine:retry'),
   }),
 );

@@ -15,9 +15,13 @@
 
 結果是水溶液 25 °C 的估算值，可信度「參考趨勢」。
 
-任務 P8-14（D77 補註）：**使用順序** ① pkasolver（每個可解離位點一個 pKa，圖神經網路；`pkasolver_adapter.py`）→ ② pkasolver 沒有這個位點的值時用上面的
-Hammett／Taft → ③ 都算不出才回報缺值。是否使用 pkasolver 由 `pka_test_errors.csv`（Perrin 1981 實驗值的檢驗，事先定好採用規則、只跑一次）的 `adopted` 欄決定；
-結果頁的 ±＝該方法在那次檢驗的平均絕對誤差。`groups_for_mol` 仍是只用 Hammett／Taft 的函式（書的式子與驗證腳本沿用）。
+任務 P8-14（D77 補註）曾把 pkasolver 排在前面；**任務 P8-15 改順序**（D77 補註，P8-14 檢驗後的新資訊，不重跑檢驗）：
+① Hammett／Taft（位點的所有取代基都在書的表裡時；± 0.18）→ ② Hammett／Taft 算不出時用 pkasolver（± 0.45）→ ③ 都算不出才回報缺值。
+原因：P8-14 在兩者都算得出的 52 筆 Perrin 實驗值上，Hammett／Taft 的平均絕對誤差 0.178、pkasolver 0.464；pkasolver 的模型結構又是在包裝層重建的
+（對作者自己的 3 個測試分子差 0.15–0.4）。pkasolver 仍用來找出書的式子沒有涵蓋的可解離位點，並在 Hammett／Taft 算得出的位點上附作參考值。
+**對稱等價的位點**（RDKit `CanonicalRankAtoms(breakTies=False)` 同一類）只要其中一個算得出，其他位點就用同一個值，說明寫「與對稱等價位點相同」。
+`ERRORS_FILE`（`pka_test_errors.csv`）的 `adopted` 欄決定 pkasolver 能不能當退路；結果頁的 ±＝該方法在那次檢驗的平均絕對誤差。
+`groups_for_mol` 仍是只用 Hammett／Taft 的函式（書的式子與驗證腳本沿用）。
 """
 
 from __future__ import annotations
@@ -484,7 +488,11 @@ def pkasolver_adopted() -> bool:
     return bool(r) and r["adopted"] == "yes"
 
 
-def _pk_group(capped: Chem.Mol, s: dict[str, Any], ht: dict[str, Any] | None) -> dict[str, Any]:
+SYMMETRY_NOTE = "與對稱等價位點相同"
+
+
+def _pk_group(capped: Chem.Mol, s: dict[str, Any], ht: dict[str, Any] | None, fallback_reason: str | None = None) -> dict[str, Any]:
+    """pkasolver 的一個位點。ht：同一位點的 Hammett／Taft 基團（用它的類別與角色；它算不出時才用 pkasolver 的值，原因放 fallbackReason）。"""
     from . import pkasolver_adapter as ad
 
     role = ht["role"] if ht else ("nucleophile" if s["centerCharges"][0] >= 1 else "acid")
@@ -494,7 +502,7 @@ def _pk_group(capped: Chem.Mol, s: dict[str, Any], ht: dict[str, Any] | None) ->
         "role": role,
         "direction": DIRECTION_TEXT[role],
         "keyAtom": s["atom"],
-        "atoms": s["atoms"],
+        "atoms": s["atoms"] if ht is None else sorted(set(s["atoms"]) | set(ht["atoms"])),
         "quantity": {"value": s["pka"], "unit": PKA_UNIT, "source": PKASOLVER_SOURCE, "status": "predicted"},
         "equation": {
             "text": "pkasolver 圖神經網路（25 個模型的平均值）預測質子化態與去質子態這一對的 pKa",
@@ -515,15 +523,64 @@ def _pk_group(capped: Chem.Mol, s: dict[str, Any], ht: dict[str, Any] | None) ->
             "method": HT_METHOD, "value": ht["quantity"]["value"], "status": ht["quantity"]["status"], "reason": ht["reason"],
             "source": PKA_MODEL, "uncertainty": method_error(HT_METHOD),
         },
+        **({"fallbackReason": fallback_reason} if fallback_reason else {}),
         "pkasolverModel": ad.PKASOLVER_NAME,
     }
 
 
+def _ht_group(g: dict[str, Any], state: dict[str, Any] | None, pk_on: bool, why: str | None) -> dict[str, Any]:
+    """Hammett／Taft 的一個基團（算得出或缺值）；pkasolver 在同一位點有值時附為參考值（alternative）。"""
+    out = {**g, "method": HT_METHOD, "uncertainty": method_error(HT_METHOD)}
+    if state is not None:
+        out["alternative"] = {
+            "method": PKASOLVER_METHOD, "value": state["pka"], "status": "predicted", "reason": None, "source": PKASOLVER_SOURCE,
+            "uncertainty": method_error(PKASOLVER_METHOD), "ensembleStd": state["stddev"],
+        }
+    elif pk_on and g["quantity"]["status"] != "predicted" and why:
+        out["fallbackReason"] = why
+    return out
+
+
+def _share_symmetric(capped: Chem.Mol, groups: list[dict[str, Any]]) -> int:
+    """對稱等價的位點共用數值：RDKit 原子對稱等價類別（CanonicalRankAtoms，breakTies = False）相同的位點用同一個值。
+    類別裡只要有一個算得出就行（其餘缺值的位點用它）；有多個值時取使用順序最前的方法（Hammett／Taft ＞ pkasolver）的值，多個值取平均
+    （例如 pkasolver 對雙酚 A 兩個等價酚羥基給 9.60 與 10.07 → 兩者都用 9.83）。回傳「值被共用或改成共用值」的位點數。"""
+    canon = list(Chem.CanonicalRankAtoms(capped, breakTies=False))
+    classes: dict[int, list[int]] = {}
+    for i, g in enumerate(groups):
+        classes.setdefault(canon[g["keyAtom"]], []).append(i)
+    n = 0
+    for members in classes.values():
+        if len(members) < 2:
+            continue
+        have = [i for i in members if groups[i]["quantity"]["status"] == "predicted" and groups[i]["quantity"]["value"] is not None]
+        if not have:
+            continue
+        tier = [i for i in have if groups[i]["method"] == HT_METHOD] or have
+        mean = sum(groups[i]["quantity"]["value"] for i in tier) / len(tier)
+        base = groups[min(tier, key=lambda i: groups[i]["keyAtom"])]
+        for i in members:
+            g = groups[i]
+            own = g["quantity"]["value"] if g["quantity"]["status"] == "predicted" else None
+            if own is not None and abs(own - mean) < 1e-9 and i in tier:
+                groups[i] = {**g, "equivalentSites": len(members)}
+                continue
+            groups[i] = {
+                **base, "keyAtom": g["keyAtom"], "atoms": g["atoms"], "quantity": {**base["quantity"], "value": mean},
+                "symmetryOf": base["keyAtom"], "symmetryNote": SYMMETRY_NOTE, "equivalentSites": len(members), "ownValue": own,
+                "classId": g["classId"] if g["classId"] != "pkasolver.generic" else base["classId"],
+                "className": g["className"] if g["classId"] != "pkasolver.generic" else base["className"],
+            }
+            n += 1
+    return n
+
+
 def groups_auto(capped: Chem.Mol, use_pkasolver: bool = True) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """使用順序：pkasolver → Hammett／Taft → 缺值。回傳 (基團列表（依 keyAtom 排序）, 這次計算的資訊)。
-    pkasolver 的位點是它找到的全部可解離位點；Hammett／Taft 只補 pkasolver 沒有值的那些基團（以反應中心原子為準）。"""
+    """使用順序（任務 P8-15）：Hammett／Taft → pkasolver → 缺值；對稱等價的位點共用數值。回傳 (基團列表（依 keyAtom 排序）, 這次計算的資訊)。
+    Hammett／Taft 的位點是書的式子涵蓋的基團；pkasolver 找出的其他可解離位點（書的式子沒有涵蓋）另列。"""
     ht_groups = groups_for_mol(capped)
-    info: dict[str, Any] = {"adopted": pkasolver_adopted(), "used": False, "status": "off", "reason": None, "seconds": 0.0, "unmapped": []}
+    info: dict[str, Any] = {"adopted": pkasolver_adopted(), "used": False, "status": "off", "reason": None, "seconds": 0.0, "unmapped": [], "symmetryShared": 0}
+    states: list[dict[str, Any]] = []
     if not use_pkasolver:
         info["reason"] = "呼叫端指定只用 Hammett／Taft"
     elif not info["adopted"]:
@@ -535,24 +592,32 @@ def groups_auto(capped: Chem.Mol, use_pkasolver: bool = True) -> tuple[list[dict
         info.update(status=res["status"], reason=res["reason"], seconds=res["seconds"], unmapped=res["unmapped"], cached=res.get("cached", False))
         if res["status"] == "ok":
             info["used"] = True
+            states = res["states"]
+    pk_on = bool(info["adopted"] and use_pkasolver)
     out: list[dict[str, Any]] = []
-    covered: set[int] = set()
-    if info["used"]:
-        for st in res["states"]:  # type: ignore[possibly-undefined]
-            ht = next((g for g in ht_groups if g["keyAtom"] in st["atoms"]), None)
-            out.append(_pk_group(capped, st, ht))
-            covered.update(st["atoms"])
+    used_states: set[int] = set()
     for g in ht_groups:
-        if g["keyAtom"] in covered:
-            continue
-        out.append({**g, "method": HT_METHOD, "uncertainty": method_error(HT_METHOD),
-                    **({"fallbackReason": info["reason"] or "pkasolver 沒有這個位點的值"} if info["adopted"] and use_pkasolver else {})})
+        si = next((i for i, st in enumerate(states) if g["keyAtom"] in st["atoms"]), None)
+        st = None if si is None else states[si]
+        if g["quantity"]["status"] == "predicted":  # ① Hammett／Taft
+            out.append(_ht_group(g, st, pk_on, None))
+            if si is not None:
+                used_states.add(si)
+        elif st is not None:  # ② Hammett／Taft 算不出 → pkasolver
+            out.append(_pk_group(capped, st, g, f"Hammett／Taft 算不出（{g['reason']}）"))
+            used_states.add(si)  # type: ignore[arg-type]
+        else:  # ③ 缺值
+            out.append(_ht_group(g, None, pk_on, "pkasolver 也沒有這個位點的值" if info["used"] else info["reason"]))
+    for i, st in enumerate(states):
+        if i not in used_states:  # 書的式子沒有涵蓋的可解離位點
+            out.append(_pk_group(capped, st, None))
+    info["symmetryShared"] = _share_symmetric(capped, out)
     out.sort(key=lambda g: (g["keyAtom"], g["quantity"]["value"] if g["quantity"]["value"] is not None else 0.0))
     return out, info
 
 
 def compute_pka(smiles: str, method: str = "auto") -> dict[str, Any]:
-    """`POST /pka` 的計算。含連接點 `*` 的重複單元先以甲基代替。method：auto（pkasolver → Hammett／Taft）或 hammett_taft（只用書的式子）。
+    """`POST /pka` 的計算。含連接點 `*` 的重複單元先以甲基代替。method：auto（Hammett／Taft → pkasolver；對稱等價位點共用數值）或 hammett_taft（只用書的式子）。
     回傳 status：invalid／no-site／missing／predicted。"""
     try:
         mol = Chem.MolFromSmiles(smiles)

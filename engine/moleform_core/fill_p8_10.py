@@ -26,6 +26,9 @@ from . import descriptor_models_p8_10 as nm
 from . import property_methods as pm
 
 NEW_LABEL = "RDKit 3D 描述值＋書中實測表校準"
+TD_BDE_VARIANT = "p8_15"
+TD_BDE_ADOPTED = True
+"""任務 P8-15：Td 新方法加 BDE_min 的採用結果（engine/scripts/p8_15_td_bde_check.py 的檢驗組誤差 52.6 K < 原式 54.7 K → 採用；結果見 docs/verification/p8-15-td-bde-結果.json）。"""
 COPOLYMER_SIMPLE = "共聚物：各單元分別計算，依體積分率平均（簡易加權，未校正；書沒有共聚物的加成規則）"
 TG_TM_LIMIT = 0.79
 
@@ -179,10 +182,20 @@ def _unit_temperature(prop: str, smiles: str) -> dict[str, Any]:
         m = r.get("sumM") or r.get("unitMass") or r.get("formulaMass")
         return {"value": r[key], "M": m, "method": "book", "book": r}
     f = _new_feats(smiles)
-    v = nm.predict(prop, f, nm.calibration()[prop])
     miss = r.get("missing", [])
     why = f"書的 {'Ym' if prop == 'tm' else 'Yd,1/2'} 表缺基團（{len(miss)} 個原子）" if miss else "書的方法算不出"
-    return {"value": v, "M": f["M"], "method": "newMethod", "reason": why}
+    if prop == "td" and TD_BDE_ADOPTED and nm.TD_BDE in nm.calibration():
+        # 任務 P8-15：Td 新方法加最弱鍵斷鍵能 BDE_min（xtb GFN2-xTB 單點；檢驗組誤差比原式小才採用，見 D77 補註）。xtb 算不出時退回原式（P8-10）。
+        from . import xtb_bde
+
+        b = xtb_bde.compute_unit_bde_min(smiles)
+        if b["status"] == "ok":
+            v = nm.predict(nm.TD_BDE, {**f, "bde": b["bdeMin"]}, nm.calibration()[nm.TD_BDE])
+            return {"value": v, "M": f["M"], "method": "newMethod", "reason": why, "variant": TD_BDE_VARIANT, "model": nm.MODEL[nm.TD_BDE],
+                    "bde": {"bdeMin": b["bdeMin"], "weakestBond": b["weakestBond"], "nBonds": b["nBonds"], "seconds": b["seconds"], "cached": b["cached"]}}
+        why += f"；斷鍵能算不出（{b.get('reason')}），用不含斷鍵能的原式" if b["status"] != "ok" else ""
+    v = nm.predict(prop, f, nm.calibration()[prop])
+    return {"value": v, "M": f["M"], "method": "newMethod", "reason": why, "variant": nm.VARIANT, "model": nm.MODEL[prop]}
 
 
 def resolve_temperature(prop: str, spec: Mapping[str, Any]) -> dict[str, Any]:
@@ -197,7 +210,7 @@ def resolve_temperature(prop: str, spec: Mapping[str, Any]) -> dict[str, Any]:
         u = res[0][0]
         value = u["value"]
         all_book = u["method"] == "book"
-        notes = [] if all_book else [f"{u['reason']}，改用新方法補（{nm.MODEL[prop]}）"]
+        notes = [] if all_book else [f"{u['reason']}，改用新方法補（{u['model']}）"]
     else:
         num = sum(x * u["value"] * u["M"] for u, x in res)
         den = sum(x * u["M"] for u, x in res)
@@ -207,9 +220,19 @@ def resolve_temperature(prop: str, spec: Mapping[str, Any]) -> dict[str, Any]:
     if all_book:
         q = {"value": value, "unit": "K", "source": model, "status": "predicted", "method": "book", "note": "；".join(notes)}
         return with_unc(q, unc("book", prop, "book"))
-    q = {"value": value, "unit": "K", "source": NEW_LABEL + "（" + nm.MODEL[prop] + "）" if len(res) == 1 else model + "；部分單元用新方法",
+    news = [u for u, _x in res if u["method"] != "book"]
+    for u in news:
+        if u.get("bde"):
+            notes.append(f"含最弱鍵斷鍵能 BDE_min {u['bde']['bdeMin']:.0f} kcal/mol（xtb GFN2-xTB 單點，RDKit MMFF94 幾何、未做 xtb 最佳化，只當描述值）")
+    variant = TD_BDE_VARIANT if prop == "td" and all(u.get("variant") == TD_BDE_VARIANT for u in news) else nm.VARIANT
+    src_label = (NEW_LABEL + "（" + news[0]["model"] + "）") if len(res) == 1 else model + "；部分單元用新方法"
+    q = {"value": value, "unit": "K", "source": src_label,
          "status": "predicted", "method": "newMethod", "note": "；".join(notes + ["參考趨勢"])}
-    return with_unc(q, unc("polymer", prop, nm.VARIANT))
+    if prop == "td":
+        bdes = [u["bde"] for u in news if u.get("bde")]
+        if bdes:
+            q["bde"] = bdes[0] if len(res) == 1 else bdes
+    return with_unc(q, unc("polymer", prop, variant))
 
 
 # ---------------------------------------------------------------- 模數

@@ -10,6 +10,7 @@ const path = require('node:path');
 const { SCHEME, START_URL, PRIVILEGES, isAppUrl, makeHandler } = require('./protocol.cjs');
 const { startEngine, stopEngine, handshake, request: engineRequest } = require('./engine-host.cjs');
 const { callEngine } = require('./bridge.cjs');
+const { readManifest, runtimeRoot, prepareRuntime } = require('./engine-prepare.cjs');
 
 const DIST_DIR = app.isPackaged ? path.join(process.resourcesPath, 'app-dist') : path.join(__dirname, '..', 'dist');
 const ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(__dirname, '..', 'assets', 'icons', 'icon-512.png');
@@ -87,15 +88,43 @@ function createWindow({ show = true, partition, allowOrigin } = {}) {
   return win;
 }
 
+/**
+ * 任務 P8-15：打包版第一次啟動時把計算環境（python.zip）解壓到使用者的本機應用程式資料夾，畫面顯示進度；之後啟動直接使用。
+ * 狀態：preparing（解壓中，附 progress）→ starting → ready；失敗為 unavailable，prepareFailed 為 true 時畫面提供「重試」。
+ */
 async function launchEngine() {
   engineInfo = { state: 'starting' };
+  const t0 = Date.now();
+  let runtime = null;
+  let phase = 'prepare';
   try {
-    engine = await startEngine(ENGINE_DIR);
+    const manifest = app.isPackaged ? readManifest(ENGINE_DIR) : null;
+    if (manifest) {
+      engineInfo = { state: 'preparing', progress: { phase: 'verify', doneBytes: 0, totalBytes: manifest.uncompressedBytes, doneFiles: 0, totalFiles: manifest.files } };
+      const root = runtimeRoot(process.env, app.getPath('userData'));
+      runtime = await prepareRuntime({
+        engineDir: ENGINE_DIR,
+        root,
+        manifest,
+        onProgress: (progress) => {
+          engineInfo = { state: 'preparing', progress };
+        },
+      });
+      console.log(`[engine] runtime ${runtime.reused ? 'reused' : 'extracted'} in ${runtime.ms} ms (verify ${runtime.verifyMs} ms, extract ${runtime.extractMs} ms): ${runtime.pythonDir}`);
+    }
+    phase = 'start';
+    engineInfo = { state: 'starting' };
+    const tStart = Date.now();
+    engine = await startEngine(ENGINE_DIR, runtime ? { pythonDir: runtime.pythonDir } : {});
     const result = await handshake(engine);
-    engineInfo = { state: 'ready', pid: engine.pid, port: engine.port, python: engine.python, startMs: engine.startMs, ...result };
-    console.log(`[engine] ready on 127.0.0.1:${engine.port} (start ${engine.startMs} ms)`, JSON.stringify(result.hello.body));
+    engineInfo = {
+      state: 'ready', pid: engine.pid, port: engine.port, python: engine.python, startMs: engine.startMs, ...result,
+      prepare: runtime ? { reused: runtime.reused, ms: runtime.ms, verifyMs: runtime.verifyMs, extractMs: runtime.extractMs } : null,
+      totalMs: Date.now() - t0, engineStartMs: Date.now() - tStart,
+    };
+    console.log(`[engine] ready on 127.0.0.1:${engine.port} (start ${engine.startMs} ms, total ${engineInfo.totalMs} ms)`, JSON.stringify(result.hello.body));
   } catch (err) {
-    engineInfo = { state: 'unavailable', error: String(err && err.message), python: err && err.python, stderr: err && err.stderr };
+    engineInfo = { state: 'unavailable', error: String(err && err.message), python: err && err.python, stderr: err && err.stderr, prepareFailed: phase === 'prepare' && Boolean(app.isPackaged) };
     console.warn('[engine] unavailable:', engineInfo.error);
   }
   return engineInfo;
@@ -118,10 +147,32 @@ ipcMain.handle('moleform-engine:call', (event, p, body) => {
   callQueue = result.catch(() => undefined);
   return result;
 });
-ipcMain.handle('moleform-engine:status', async (event) => {
+// 狀態不等引擎啟動完成（解壓需要時間，畫面要能看到進度）：回傳目前的 engineInfo
+function publicStatus() {
+  const info = engineInfo;
+  return {
+    state: info.state,
+    ...(info.error ? { error: info.error } : {}),
+    ...(info.progress ? { progress: info.progress } : {}),
+    ...(info.state === 'unavailable' ? { canRetry: true, prepareFailed: Boolean(info.prepareFailed) } : {}),
+    ...(info.state === 'ready' && info.prepare ? { prepare: info.prepare } : {}),
+  };
+}
+ipcMain.handle('moleform-engine:status', (event) => {
   if (!isTrustedSender(event)) return { state: 'unavailable', error: '呼叫來源不受信任' };
-  const info = await enginePromise;
-  return { state: info.state, ...(info.error ? { error: info.error } : {}) };
+  return publicStatus();
+});
+// 重試：只在 unavailable 時重新準備與啟動（正在準備或已就緒時不動作）
+ipcMain.handle('moleform-engine:retry', async (event) => {
+  if (!isTrustedSender(event)) return { state: 'unavailable', error: '呼叫來源不受信任' };
+  if (engineInfo.state === 'unavailable') {
+    if (engine) {
+      await stopEngine(engine).catch(() => undefined);
+      engine = null;
+    }
+    enginePromise = launchEngine();
+  }
+  return publicStatus();
 });
 
 let quitting = false;

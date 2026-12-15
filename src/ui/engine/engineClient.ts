@@ -13,14 +13,32 @@ export interface EngineQuantity {
 
 export type EngineReply = { ok: true; status: number; body: Record<string, unknown> } | { ok: false; error: string };
 
+/** 首次啟動解壓計算環境的進度（任務 P8-15） */
+export interface EnginePrepareProgress {
+  phase: 'verify' | 'extract' | 'finish';
+  doneBytes: number;
+  totalBytes: number;
+  doneFiles: number;
+  totalFiles: number;
+}
+
 export interface EngineStatus {
-  state: 'not-started' | 'starting' | 'ready' | 'unavailable';
+  /** preparing：首次啟動，正在把計算環境解壓到本機（任務 P8-15）；之後啟動不會出現 */
+  state: 'not-started' | 'preparing' | 'starting' | 'ready' | 'unavailable';
   error?: string;
+  progress?: EnginePrepareProgress;
+  /** unavailable 時可以按「重試」 */
+  canRetry?: boolean;
+  /** true：失敗發生在準備（解壓）階段 */
+  prepareFailed?: boolean;
 }
 
 export interface MoleformEngineBridge {
   call(path: string, body: Record<string, unknown>): Promise<EngineReply>;
+  /** 立刻回傳目前狀態（不等引擎啟動完成）；畫面自己輪詢 */
   status(): Promise<EngineStatus>;
+  /** 準備或啟動失敗後重試 */
+  retry?(): Promise<EngineStatus>;
 }
 
 declare global {
@@ -55,6 +73,6 @@ async function withSlot<T>(run: () => Promise<T>): Promise<T> {
 export function getBridge(): MoleformEngineBridge | null {
   const raw = typeof window !== 'undefined' && window.moleformEngine ? window.moleformEngine : null;
   if (!raw) return null;
-  if (limited?.raw !== raw) limited = { raw, bridge: { call: (path, body) => withSlot(() => raw.call(path, body)), status: () => raw.status() } };
+  if (limited?.raw !== raw) limited = { raw, bridge: { call: (path, body) => withSlot(() => raw.call(path, body)), status: () => raw.status(), retry: raw.retry ? () => raw.retry!() : undefined } };
   return limited.bridge;
 }

@@ -106,9 +106,9 @@ def parse_fukui(text: str) -> list[tuple[int, str, float, float, float]]:
     return rows
 
 
-def _run(exe: str, args: list[str], cwd: str, deadline: float) -> str:
+def _run(exe: str, args: list[str], cwd: str, deadline: float, threads: int | None = None) -> str:
     env = dict(os.environ)
-    n = str(THREADS)
+    n = str(THREADS if threads is None else threads)
     env.update({"OMP_NUM_THREADS": n, "OPENBLAS_NUM_THREADS": n, "MKL_NUM_THREADS": n, "OMP_STACKSIZE": "500M"})
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     left = deadline - time.monotonic()

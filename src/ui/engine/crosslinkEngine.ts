@@ -27,6 +27,7 @@ async function waitForEngine(): Promise<string | null> {
     const s = await bridge.status();
     if (s.state === 'ready') return null;
     if (s.state === 'unavailable') return `計算程式無法使用：${s.error ?? '未啟動'}`;
+    if (s.state === 'preparing') i = Math.max(0, i - 1); // 任務 P8-15：首次啟動解壓計算環境，不算逾時（畫面另有進度與停用的「分析」）
     await sleep(STATUS_POLL_MS);
   }
   return '計算程式無法使用：啟動逾時';
@@ -438,14 +439,21 @@ export interface SitePka {
   classId: string | null;
   className: string | null;
   role: 'nucleophile' | 'acid' | null;
-  /** 任務 P8-14：pkasolver 優先，算不出的位點用 Hammett／Taft */
+  /** 任務 P8-15：Hammett／Taft 優先，算不出的位點用 pkasolver */
   method?: 'pkasolver' | 'hammett_taft' | null;
   uncertainty?: SitePkaUncertainty | null;
   /** pkasolver 25 個模型輸出的標準差 */
   ensembleStd?: number;
+  /** 沒有用 Hammett／Taft 的原因（改用 pkasolver，或兩者都算不出） */
   fallbackReason?: string;
-  /** pkasolver 位點上同位點的 Hammett／Taft 值（參考） */
-  alternative?: { method: string; value: number | null; status: string; reason: string | null; uncertainty?: SitePkaUncertainty | null } | null;
+  /** 任務 P8-15：對稱等價位點共用數值；symmetryOf ＝ 取值的位點（反應中心原子，0 起算） */
+  symmetryOf?: number;
+  symmetryNote?: string;
+  /** 共用前這個位點自己的值（沒有值時為 null） */
+  ownValue?: number | null;
+  equivalentSites?: number;
+  /** 同位點另一個方法的值（參考）：Hammett／Taft 位點附 pkasolver 的值，pkasolver 位點附 Hammett／Taft 的狀態 */
+  alternative?: { method: string; value: number | null; status: string; reason: string | null; uncertainty?: SitePkaUncertainty | null; ensembleStd?: number } | null;
   equation?: { text: string; reference: string; table: string; positionRule: string };
   sigmaSum?: number | null;
   sigmaDetails: SiteSigmaDetail[];
@@ -479,6 +487,8 @@ export interface SiteElectronic extends SiteRank {
   value: number | null;
   rankValue?: number;
   equivalentSites?: number;
+  /** 任務 P8-15：這個位點自己沒有值，用對稱等價位點的值 */
+  symmetryShared?: boolean;
   status: 'predicted' | 'missing';
 }
 export interface SiteRow {

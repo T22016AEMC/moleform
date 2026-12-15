@@ -297,7 +297,7 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 | 新方法：γd、γp | γd ＝ b0 ＋ b1·α′/V_W ＋ b2·芳香比例；γp ＝ b0 ＋ b1·μ²/V_W ＋ b2·100·氫鍵供體/V_W ＋ b3·TPSA/SASA（負值取 0）；γ ＝ γd ＋ γp | 參考趨勢 | descriptor_calibration_p8_10.csv | 書 Table 8.7（26 列；校準 20、檢驗 6） |
 | 新方法：K、G | K（或 G）＝ b0 ＋ b1·α′/V_W ＋ b2·μ²/V_W ＋ b3·（100·氫鍵供體/V_W 或 芳香比例）＋ b4·（芳香比例 或 可轉動鍵/重原子）；ν、E 依 Table 13.2 由 K、G 算出，誤差由 K、G 一階傳遞 | 參考趨勢 | 同上 | 書 Table 13.6（20 列）、13.5（17 列） |
 | 新方法：KΘ | J ＝ Σ b·（重原子、側基重原子、芳香原子、雜原子數），KΘ ＝ ((J ＋ 4.2Z)/M)²（式 9.42）；Z ＝ 兩連接點最短路徑的主鏈原子數 | 參考趨勢 | 同上 | 書 Table 9.4（25 列） |
-| 新方法：Tm、Td | Tm 與 P8-7 的 Tg 同形（剛性、極性、氫鍵）；Td ＝ b0 ＋ 芳香比例、（環＋稠環）/重原子、可轉動鍵/重原子、雜原子/重原子 | 參考趨勢 | 同上 | 書 Table 6.15（48 列）、21.1（31 列） |
+| 新方法：Tm、Td | Tm 與 P8-7 的 Tg 同形（剛性、極性、氫鍵）；Td ＝ b0 ＋ 芳香比例、（環＋稠環）/重原子、可轉動鍵/重原子、雜原子/重原子（P8-15 起再加最弱鍵斷鍵能 BDE_min，見文末 P8-15 段） | 參考趨勢 | 同上 | 書 Table 6.15（48 列）、21.1（31 列） |
 | 可結晶判斷 | 無規共聚物 → 判斷不出（書頁 170）；主鏈有立體構型 → 判斷不出（書頁 27）；其餘 → 可結晶（書頁 27）；Tg/Tm ＞ 0.79 → 不能結晶（書頁 719）；使用者選「是／否」覆蓋 | — | — | van Krevelen 2009 |
 | 共聚物 | Tm、Td：Y ＝ T·M 可加成；KΘ：J、Z、M 加成；熱膨脹：VW 依莫耳分率加成；模數、表面能：依體積分率平均（簡易加權，未校正） | 同各方法 | — | — |
 | 熱膨脹（書缺 VW 基團） | 只算玻璃態 α（式 4.27），VW 用 3D 凡德瓦體積、Tg 用成分 Tg；式 4.17、4.18 不算 | 理論估算 | — | 書 4.4 節 |
@@ -346,7 +346,7 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 
 | 項目 | 內容 | 可信度 | 資料表 | 出處 |
 |---|---|---|---|---|
-| pKa 使用順序 | pkasolver（每個可解離位點一個微態 pKa）→ pkasolver 沒有該位點時 Hammett／Taft（P7-5，式子不變）→ 缺值。`POST /pka` 的 `method`：auto（預設）或 hammett_taft | 理論估算（參考趨勢） | pka_test_errors.csv（`adopted` 欄決定用不用 pkasolver） | Mayr, Wieder, Wieder & Langer 2022（pkasolver-lite，MIT）；Perrin 1981 |
+| pKa 使用順序 | （P8-15 起順序改為）Hammett／Taft（P7-5，式子不變；± 0.18）→ Hammett／Taft 算不出時 pkasolver（± 0.45）→ 缺值；對稱等價位點共用數值。（P8-14 原順序：pkasolver → Hammett／Taft → 缺值。）`POST /pka` 的 `method`：auto（預設）或 hammett_taft | 理論估算（參考趨勢） | pka_test_errors.csv（`adopted` 欄決定用不用 pkasolver） | Mayr, Wieder, Wieder & Langer 2022（pkasolver-lite，MIT）；Perrin 1981 |
 | pkasolver 的包裝 | 主線 commit 96db973 的模型結構與附的 .pt 對不上：改用 PyG 2.0 的 GIN（每層 GINConv(Linear–BatchNorm–ReLU–Linear)、每層後 ReLU、最後線性層）；numpy 2 的純量轉換、Dimorphite 讀 sys.argv 在包裝層修正；cairosvg、svgutils 以空模組擋掉（不安裝）。對 pkasolver 自己測試給的 3 個分子：吡啶 4.99（5.217）、乙酸 4.19（4.619）、哌啶 10.98（11.142），差 0.15–0.4，原因不明。工作程序獨立執行，主程序不匯入 PyTorch | — | — | pkasolver_adapter.py 檔頭 |
 | pkasolver 微態對回位點 | pkasolver 的反應中心編號是 Dimorphite 重寫後分子的編號：先試同順序，否則用骨架（元素與連結）同構找對應；羧酸、磺酸、磷酸的共振等價氧視為同一位點。位點內有多個候選時，取 Hammett／Taft 認得的類別，再取模型間標準差最小者 | — | — | `map_to_input`、`equivalent_acid_atoms` |
 | pKa 的 ± | pkasolver ±0.45（54 筆算得出）、Hammett／Taft ±0.18（52 筆），都是 Perrin 1981 書中 54 筆實驗 pKa 的平均絕對誤差；採用規則與逐筆結果見 docs/verification/p8-14-pka-檢驗.md | — | pka_test_errors.csv | scripts/verification/p8-14-pka-check.py（只跑一次） |
@@ -357,3 +357,15 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 | 多極性片段的介電常數 ± | 含 2 個以上極性片段的分子，± ＝ 該群的平均絕對誤差；P8-13 檢驗組該群只有 4 筆（< 5），改用 29 筆有極性片段分子的 2.47。DGEBA 6.70 ± 2.47 | 理論估算 | descriptor_test_errors.csv（bouteloup2019@multi-fragment） | engine/scripts/p8_14_dielectric_multifragment.py（只跑一次） |
 
 驗證：`engine/tests/test_p8_14.py`（Fukui 表解析、甲醛／環氧丙烷／甲胺的方向與總和、角色導出、pKa 順序與退路、位點活性排序與對稱位點同名次、缺 xtb 時回報缺值）、`tests/engine-ui/siteActivity.test.ts`。
+
+## 安裝方式、pKa 順序、對稱等價位點、Td 斷鍵能（任務 P8-15；DECISIONS D77 補註；`desktop/engine-prepare.cjs`、`engine/moleform_core/xtb_bde.py`、`pka.py`、`site_activity.py`、`fill_p8_10.py`）
+
+| 項目 | 做法 | 可信度 | 來源 |
+|---|---|---|---|
+| 安裝與首次啟動 | Python＋site-packages 壓成單一 ZIP（`python.zip`，324 MB；`runtime-manifest.json` 記 SHA-256）；安裝程式只複製 239 個檔案；第一次啟動驗證 SHA-256、解壓到 `%LOCALAPPDATA%\MoleForm\engine-runtime\<版本>-<雜湊前 12 碼>\`、改寫 `python312._pth`、最後寫 `ready.json`；之後啟動讀 `ready.json` 直接用；版本或雜湊改變才重解壓並刪舊資料夾。畫面進度條、「分析」停用並寫原因、失敗顯示原因與「重試」 | 不是物性計算 | 本專案決定（D77 補註 P8-15） |
+| pKa 順序 | ① Hammett／Taft（± 0.18）② 算不出時 pkasolver（± 0.45）③ 缺值；pkasolver 找出書的式子沒涵蓋的位點，並在 Hammett／Taft 位點上附參考值。依據 P8-14 檢驗（共同 52 筆：0.178 對 0.464），不重跑 | 參考趨勢 | Perrin 1981；Mayr et al. 2022 |
+| 對稱等價位點 | RDKit `CanonicalRankAtoms(breakTies=False)` 同類別的位點共用數值：有一個算得出，其他用同值；多個值取使用順序最前的方法的平均；說明欄「與對稱等價位點相同」。Fukui 指數同規則（等價位點平均、同名次） | 參考趨勢 | RDKit |
+| Td 斷鍵能 BDE_min | 非環、非連到氫的單鍵逐一均裂：BDE ＝ E(A·) ＋ E(B·) − E(分子)，GFN2-xTB 單點（xtb 6.8.0），同一組 MMFF94 座標、片段二重態（`--uhf 1`）、**不做 xtb 最佳化**；取最小值。聚合物用重複單元、連接點換甲基碳 | 描述值（絕對值偏高，97–146 kcal/mol） | Bannwarth, Ehlert & Grimme 2019（GFN2-xTB） |
+| Td 新方法 | Td ＝ b0 ＋ b1·芳香比例 ＋ b2·（環＋稠環）/重原子 ＋ b3·可轉動鍵/重原子 ＋ b4·雜原子/重原子 ＋ b5·BDE_min（`td_bde`：592.4、10.77、579.2、−88.65、159.9、0.426）；書 Table 21.1 的 31 個聚合物，P8-10 同一分組（24 校準、7 檢驗）；檢驗組 MAE 52.6 K（原式 54.65 K）→ 依事先規則採用，± 52.6 K。xtb 算不出時退回原式（± 54.7 K）。書的 Yd 算得出時照樣優先 | 參考趨勢 | van Krevelen 2009 Table 21.1；`engine/scripts/p8_15_td_bde_check.py`（只跑一次）、`docs/verification/p8-15-td-bde*.json` |
+
+驗證：`engine/tests/test_p8_14.py`（pKa 新順序、DETA 兩個末端胺、雙酚 A 平均、Fukui 共用）、`test_p8_10_fill.py`（Td 含 BDE 的公式、退路、採用規則、書的值不變）、`tests/desktop/enginePrepare.test.ts`（解壓、進度、重用、雜湊值錯誤、版本改變、中斷後重來、路徑安全）。

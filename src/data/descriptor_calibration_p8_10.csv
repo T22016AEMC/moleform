@@ -31,3 +31,9 @@ td,p8_10,arom,11.8171,芳香比例,24,0.4805,任務 P8-10：以 src/data/polymer
 td,p8_10,ringH,581.567,（環＋稠環）/重原子,24,0.4805,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
 td,p8_10,rotH,-84.5124,可轉動鍵/重原子,24,0.4805,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
 td,p8_10,heteroH,154.598,雜原子/重原子,24,0.4805,任務 P8-10：以 src/data/polymer_measured_p8_10.csv 或 surface_energy.csv（van Krevelen 2009 實測表）的校準組最小平方法擬合；關係式見 docs/MODELS.md,pending
+td_bde,p8_15,b0,592.422,截距（K）,24,0.4818,任務 P8-15：Td 新方法加最弱鍵斷鍵能 BDE_min（xtb GFN2-xTB 單點）；以 src/data/polymer_measured_p8_10.csv 的 td 列（書 Table 21.1）同一分組的校準組最小平方法擬合；engine/scripts/p8_15_td_bde_check.py,pending
+td_bde,p8_15,arom,10.7686,芳香比例,24,0.4818,任務 P8-15：Td 新方法加最弱鍵斷鍵能 BDE_min（xtb GFN2-xTB 單點）；以 src/data/polymer_measured_p8_10.csv 的 td 列（書 Table 21.1）同一分組的校準組最小平方法擬合；engine/scripts/p8_15_td_bde_check.py,pending
+td_bde,p8_15,ringH,579.211,（環＋稠環）/重原子,24,0.4818,任務 P8-15：Td 新方法加最弱鍵斷鍵能 BDE_min（xtb GFN2-xTB 單點）；以 src/data/polymer_measured_p8_10.csv 的 td 列（書 Table 21.1）同一分組的校準組最小平方法擬合；engine/scripts/p8_15_td_bde_check.py,pending
+td_bde,p8_15,rotH,-88.6468,可轉動鍵/重原子,24,0.4818,任務 P8-15：Td 新方法加最弱鍵斷鍵能 BDE_min（xtb GFN2-xTB 單點）；以 src/data/polymer_measured_p8_10.csv 的 td 列（書 Table 21.1）同一分組的校準組最小平方法擬合；engine/scripts/p8_15_td_bde_check.py,pending
+td_bde,p8_15,heteroH,159.863,雜原子/重原子,24,0.4818,任務 P8-15：Td 新方法加最弱鍵斷鍵能 BDE_min（xtb GFN2-xTB 單點）；以 src/data/polymer_measured_p8_10.csv 的 td 列（書 Table 21.1）同一分組的校準組最小平方法擬合；engine/scripts/p8_15_td_bde_check.py,pending
+td_bde,p8_15,bde,0.426295,最弱鍵斷鍵能 BDE_min（kcal/mol，xtb GFN2-xTB 單點）,24,0.4818,任務 P8-15：Td 新方法加最弱鍵斷鍵能 BDE_min（xtb GFN2-xTB 單點）；以 src/data/polymer_measured_p8_10.csv 的 td 列（書 Table 21.1）同一分組的校準組最小平方法擬合；engine/scripts/p8_15_td_bde_check.py,pending

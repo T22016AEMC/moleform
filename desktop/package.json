@@ -29,6 +29,7 @@
       "main.cjs",
       "protocol.cjs",
       "engine-host.cjs",
+      "engine-prepare.cjs",
       "bridge.cjs",
       "preload.cjs",
       "selftest.cjs",

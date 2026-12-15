@@ -43,12 +43,12 @@ function fukuiItem(r: SiteRow, e: SiteElectronic, i: number, j: number, multiUni
       `電子效應排名：${rankText(e)}`,
       e.direction ?? null,
       ok ? `說明：Fukui 指數（xtb GFN2-xTB）；用 ${e.index}；位點的反應原子 ${e.atoms.map((a) => a + 1).join('、')} 的值 ${e.atomValues.map((v) => fixed(v, 3)).join('、')}，取最大者` : null,
-      ok && e.equivalentSites && e.equivalentSites > 1 ? `有 ${e.equivalentSites} 個對稱等價的位點，取平均 ${fixed(e.rankValue ?? (e.value as number), 3)} 排名（同名次）` : null,
+      ok && e.equivalentSites && e.equivalentSites > 1 ? `與對稱等價位點相同：有 ${e.equivalentSites} 個對稱等價的位點，共用平均值 ${fixed(e.rankValue ?? (e.value as number), 3)}，同名次` : null,
     ],
   };
 }
 
-/** pKa 一列（參考值，不參與電子效應排序）：pkasolver 優先，算不出用 Hammett／Taft；± ＝該方法在 Perrin 實驗值檢驗的平均絕對誤差 */
+/** pKa 一列（參考值，不參與電子效應排序）：Hammett／Taft 優先，算不出用 pkasolver（任務 P8-15）；± ＝該方法在 Perrin 實驗值檢驗的平均絕對誤差；對稱等價位點共用數值 */
 function siteItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
   const p = r.pka;
   const where = siteWhere(r, multiUnit);
@@ -56,7 +56,10 @@ function siteItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
   const sigma = p.sigmaDetails.map(
     (d) => `${d.name}${d.position ? `（${d.position}）` : ''}：${d.column.startsWith('sigma_star') ? 'σ*' : 'σ'} = ${fixed(d.value, 2)}${d.approx ? '（書標為近似值）' : ''}；${d.source}`,
   );
-  const alt = p.alternative && p.alternative.value !== null ? `Hammett／Taft 的值（參考）：${fixed(p.alternative.value, 2)}` : null;
+  const alt =
+    p.alternative && p.alternative.value !== null
+      ? `${p.alternative.method === 'pkasolver' ? 'pkasolver' : 'Hammett／Taft'} 的值（參考）：${fixed(p.alternative.value, 2)}${p.alternative.uncertainty ? `（± ${fixed(p.alternative.uncertainty.value, 2)}）` : ''}`
+      : null;
   const methodName = p.method === 'pkasolver' ? 'pkasolver' : p.method === 'hammett_taft' ? 'Hammett／Taft' : undefined;
   return {
     key: String(i),
@@ -70,10 +73,14 @@ function siteItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
     details: [
       `基團類別：${p.className ?? '—'}`,
       hasPka && p.uncertainty ? p.uncertainty.text : null,
+      hasPka ? `用的方法：${methodName ?? '—'}${p.uncertainty ? `，± ${fixed(p.uncertainty.value, 2)}` : ''}` : null,
+      hasPka && p.symmetryNote
+        ? `${p.symmetryNote}（${p.equivalentSites ?? 2} 個對稱等價位點共用 ${fixed(p.quantity.value as number, 2)}${typeof p.ownValue === 'number' ? `；該位點自己的值 ${fixed(p.ownValue, 2)}` : ''}）`
+        : null,
       hasPka && p.ensembleStd !== undefined ? `pkasolver 25 個模型的標準差：${fixed(p.ensembleStd, 2)}` : null,
-      hasPka && p.fallbackReason ? `改用 Hammett／Taft 的原因：${p.fallbackReason}` : null,
+      hasPka && p.method === 'pkasolver' && p.fallbackReason ? `改用 pkasolver 的原因：${p.fallbackReason}` : null,
       hasPka ? `${SITE_DETAIL_SUMMARY}：${p.equation?.text ?? ''}；${p.equation?.reference ?? ''}${p.equation?.table && p.equation.table !== '—' ? `；${p.equation.table}` : ''}` : null,
-      hasPka && p.method === 'pkasolver' ? alt : null,
+      hasPka ? alt : null,
       ...(hasPka && p.method === 'hammett_taft' ? (sigma.length ? sigma : ['沒有取代基（Σ = 0）']) : []),
       hasPka && p.method === 'hammett_taft' ? `Σ = ${p.sigmaSum === null || p.sigmaSum === undefined ? '—' : fixed(p.sigmaSum, 2)}` : null,
     ],

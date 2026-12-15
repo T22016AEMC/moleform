@@ -1,0 +1,102 @@
+[
+ {
+  "recipe": "①",
+  "name": "苯酚酚醛（Mn 700）",
+  "unit": "[*:1]c1cc(C[*:2])ccc1O",
+  "withoutBde": {
+   "seconds": 0.030999999959021807,
+   "valueK": 725.02335,
+   "method": "newMethod",
+   "plusMinusK": 54.7
+  },
+  "withBde": {
+   "seconds": 4.812000000150874,
+   "valueK": 727.322217008719,
+   "method": "newMethod",
+   "plusMinusK": 52.6
+  },
+  "cachedSeconds": 0.0,
+  "bde": {
+   "bdeMin": 132.77476162919797,
+   "nBonds": 4,
+   "seconds": 4.358999999938533,
+   "status": "ok",
+   "optimized": false
+  }
+ },
+ {
+  "recipe": "②",
+  "name": "PMDA–ODA 聚醯胺酸（Mw 60000）",
+  "unit": "[*:1]Nc1ccc(Oc2ccc(NC(=O)c3cc(C(=O)O)c(C([*:2])=O)cc3C(=O)O)cc2)cc1",
+  "withoutBde": {
+   "seconds": 0.0,
+   "valueK": 731.4838580645162,
+   "method": "newMethod",
+   "plusMinusK": 54.7
+  },
+  "withBde": {
+   "seconds": 9.984000000171363,
+   "valueK": 728.5290897304706,
+   "method": "newMethod",
+   "plusMinusK": 52.6
+  },
+  "cachedSeconds": 0.015999999828636646,
+  "bde": {
+   "bdeMin": 117.91466394387558,
+   "nBonds": 13,
+   "seconds": 9.139999999897555,
+   "status": "ok",
+   "optimized": false
+  }
+ },
+ {
+  "recipe": "③",
+  "name": "苊烯–MMA 共聚物（30/70 mol%，Mw 30000）",
+  "unit": "[*:1]C1C([*:2])c2cccc3cccc1c23",
+  "withoutBde": {
+   "seconds": 0.0,
+   "valueK": 938.8563833333334,
+   "method": "newMethod",
+   "plusMinusK": 54.7
+  },
+  "withBde": {
+   "seconds": 1.5940000000409782,
+   "valueK": 940.2860063791769,
+   "method": "newMethod",
+   "plusMinusK": 52.6
+  },
+  "cachedSeconds": 0.0,
+  "bde": {
+   "bdeMin": 132.94058428829058,
+   "nBonds": 2,
+   "seconds": 1.468000000109896,
+   "status": "ok",
+   "optimized": false
+  }
+ },
+ {
+  "recipe": "③",
+  "name": "苊烯–MMA 共聚物（30/70 mol%，Mw 30000）",
+  "unit": "[*:1]CC([*:2])(C)C(=O)OC",
+  "withoutBde": {
+   "seconds": 0.0,
+   "valueK": 604.2929772166567,
+   "method": "book",
+   "plusMinusK": 10.2
+  },
+  "withBde": {
+   "seconds": 0.0,
+   "valueK": 604.2929772166567,
+   "method": "book",
+   "plusMinusK": 10.2
+  },
+  "cachedSeconds": 0.0,
+  "bde": {
+   "bdeMin": 124.32928875034891,
+   "nBonds": 7,
+   "seconds": 3.280999999959022,
+   "status": "ok",
+   "optimized": false
+  }
+ }
+]

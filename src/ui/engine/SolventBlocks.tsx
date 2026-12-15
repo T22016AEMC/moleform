@@ -7,6 +7,7 @@ import { usePublishSummary } from '../results/summary';
 import { plainText } from '../results/vocabulary';
 import { bundledSolventOptions } from '../workbench/solvents';
 import { getBridge, type EngineQuantity, type EngineReply, type EngineStatus } from './engineClient';
+import { useBridgeStatus } from './useBridgeStatus';
 import { liquidVolumeRequest, solubilityPolymers, solubilityRequest, type SolventChoice } from './solventRequests';
 import { quantityItem, ResultList, type ResultItem } from '../results/ResultList';
 import { useReportProgress } from '../results/progress';
@@ -15,23 +16,14 @@ export function fmt(v: number, digits = 4): string {
   return String(Number(v.toPrecision(digits)));
 }
 
-export function useEngineStatus(): { bridge: ReturnType<typeof getBridge>; status: EngineStatus | null } {
-  const bridge = getBridge();
-  const [status, setStatus] = useState<EngineStatus | null>(null);
-  useEffect(() => {
-    if (!bridge) return;
-    let cancelled = false;
-    void bridge.status().then((s) => !cancelled && setStatus(s));
-    return () => {
-      cancelled = true;
-    };
-  }, [bridge]);
-  return { bridge, status };
+export function useEngineStatus(): { bridge: ReturnType<typeof getBridge>; status: EngineStatus | null; retry: () => void } {
+  return useBridgeStatus();
 }
 
 /** 引擎無法使用時的說明；可以使用（ready）回傳 null */
 export function unavailable(bridge: ReturnType<typeof getBridge>, status: EngineStatus | null) {
   if (!bridge) return <p role="status">需要桌面版的計算程式</p>;
+  if (status !== null && status.state === 'preparing') return <p role="status">首次啟動，正在準備計算環境…</p>;
   if (status === null || status.state === 'starting') return <p role="status">計算程式啟動中…</p>;
   if (status.state !== 'ready') return <p className="form-error" role="alert">計算程式無法使用：{status.error ?? '未啟動'}。其餘功能不受影響。</p>;
   return null;
@@ -50,7 +42,7 @@ export function replyBody(reply: EngineReply | null): { body: Record<string, unk
 /** 結果頁的進度：有橋接時，引擎啟動中或這個項目還在等回應就算「計算中」；引擎不可用或沒有請求時算完成 */
 export function engineBusy(bridge: ReturnType<typeof getBridge>, status: EngineStatus | null, waiting: boolean): boolean {
   if (!bridge) return false;
-  if (status === null || status.state === 'starting') return true;
+  if (status === null || status.state === 'starting' || status.state === 'preparing') return true;
   return status.state === 'ready' && waiting;
 }
 

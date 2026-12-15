@@ -102,14 +102,37 @@ def test_tm_endpoint_not_applicable_for_atactic_and_book_value_kept():
 # ---------------------------------------------------------------- Tm、Td 新方法與共聚物加成
 
 
-def test_td_new_method_follows_formula():
+def test_td_new_method_follows_formula(monkeypatch):
+    """任務 P8-15：Td 新方法含最弱鍵斷鍵能（td_bde）；xtb 算不出斷鍵能時退回 P8-10 的原式（td）。"""
     assert _td.compute_td(NOVOLAC)["status"] == "missing"
-    q = fill.resolve_temperature("td", {"smiles": NOVOLAC})
     f = nm.features(pm.descriptors_for(NOVOLAC), NOVOLAC)
+    # ① 含斷鍵能（需要 xtb；沒有 xtb 的環境走下面的退路）
+    from moleform_core import xtb_bde
+
+    b = xtb_bde.compute_unit_bde_min(NOVOLAC)
+    if b["status"] == "ok":
+        q = fill.resolve_temperature("td", {"smiles": NOVOLAC})
+        c = nm.calibration()["td_bde"]
+        expected = sum(c[name] * (b["bdeMin"] if name == "bde" else 1.0 if name == "b0" else f[name]) for name, _ in nm.TERMS["td_bde"])
+        assert q["method"] == "newMethod" and q["value"] == pytest.approx(expected)
+        assert q["uncertainty"]["value"] == pytest.approx(pm.uncertainty("polymer", "td", "p8_15")["value"])
+        assert "BDE_min" in q["note"] and q["bde"]["bdeMin"] == pytest.approx(b["bdeMin"])
+    # ② 斷鍵能算不出 → 原式（P8-10）與它的 ±
+    monkeypatch.setattr(xtb_bde, "compute_unit_bde_min", lambda smiles, timeout=None: {"status": "missing", "reason": "測試：沒有 xtb"})
+    q = fill.resolve_temperature("td", {"smiles": NOVOLAC})
     c = nm.calibration()["td"]
     expected = c["b0"] + c["arom"] * f["arom"] + c["ringH"] * f["ringH"] + c["rotH"] * f["rotH"] + c["heteroH"] * f["heteroH"]
     assert q["method"] == "newMethod" and q["value"] == pytest.approx(expected)
     assert q["uncertainty"]["value"] == pytest.approx(pm.uncertainty("polymer", "td", "p8_10")["value"])
+    assert "斷鍵能算不出" in q["note"]
+
+
+def test_td_bde_adoption_rule_and_book_values_unchanged():
+    """採用規則（engine/scripts/p8_15_td_bde_check.py 事先定好）：新式檢驗組誤差 < 原式的；書算得出的 Td 不變。"""
+    new, old = pm.uncertainty("polymer", "td", "p8_15")["value"], pm.uncertainty("polymer", "td", "p8_10")["value"]
+    assert new < old and fill.TD_BDE_ADOPTED is True
+    q = fill.resolve_temperature("td", {"smiles": "*CC(*)c1ccccc1"})  # 聚苯乙烯：書的 Yd 算得出
+    assert q["method"] == "book" and q["value"] == pytest.approx(633.7, abs=0.1)
 
 
 def test_copolymer_td_is_y_additive():

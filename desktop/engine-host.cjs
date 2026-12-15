@@ -9,12 +9,13 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 
-const START_TIMEOUT_MS = 20000;
+const START_TIMEOUT_MS = 60000; // 第一次啟動（剛解壓、Python 還在產生 .pyc）比較慢
 const STOP_GRACE_MS = 3000;
 
-/** Python 執行檔：MOLEFORM_PYTHON ＞ 打包版資源內的內嵌 Python（任務 I02）＞ engine/.venv（開發時）＞ PATH 上的 python */
-function findPython(engineDir) {
+/** Python 執行檔：MOLEFORM_PYTHON ＞ 首次啟動解壓出來的內嵌 Python（任務 P8-15，pythonDir）＞ 打包版資源內的內嵌 Python（任務 I02）＞ engine/.venv（開發時）＞ PATH 上的 python */
+function findPython(engineDir, pythonDir) {
   if (process.env.MOLEFORM_PYTHON) return process.env.MOLEFORM_PYTHON;
+  if (pythonDir) return path.join(pythonDir, 'python.exe');
   const embedded = path.join(engineDir, 'python', 'python.exe');
   if (fs.existsSync(embedded)) return embedded;
   const venv = path.join(engineDir, '.venv', 'Scripts', 'python.exe');
@@ -57,15 +58,15 @@ function request(engine, method, pathname, body) {
   });
 }
 
-/** 啟動引擎並等它回報埠號；失敗時 reject（桌面程式其他功能照常） */
-function startEngine(engineDir) {
-  const python = findPython(engineDir);
+/** 啟動引擎並等它回報埠號；失敗時 reject（桌面程式其他功能照常）。options.pythonDir：首次啟動解壓出來的 python 資料夾（打包版） */
+function startEngine(engineDir, options = {}) {
+  const python = findPython(engineDir, options.pythonDir);
   const script = path.join(engineDir, 'moleform_engine.py');
   const token = crypto.randomBytes(32).toString('hex');
   const t0 = Date.now();
   // 打包版：資料表用資源內的複本（打包時從 src/data 複製）；開發環境沒有 engine/data，維持讀 src/data
   const dataDir = path.join(engineDir, 'data');
-  const packaged = fs.existsSync(dataDir) && fs.existsSync(path.join(engineDir, 'python', 'python.exe'));
+  const packaged = fs.existsSync(dataDir) && (Boolean(options.pythonDir) || fs.existsSync(path.join(engineDir, 'python', 'python.exe')));
   const env = packaged ? { ...process.env, MOLEFORM_DATA_DIR: dataDir } : process.env;
   const child = spawn(python, ['-I', '-u', script], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env });
   const engine = { child, token, host: '127.0.0.1', port: 0, python, pid: child.pid, startMs: 0, stderr: '' };

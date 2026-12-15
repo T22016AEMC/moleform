@@ -211,3 +211,14 @@
 .process-field select, .process-field .amount-input { width: 100%; }
 .field-range { display: block; color: var(--color-text); font-size: var(--font-size-small); }
 @media (max-width: 900px) { .process-grid { grid-template-columns: 1fr; } }
+
+/* 首次啟動：解壓計算環境的進度（任務 P8-15） */
+.engine-prepare progress {
+  width: 100%;
+  height: 1.1rem;
+  margin: 0.25rem 0;
+}
+.engine-prepare-note {
+  color: var(--muted, #555);
+  font-size: 0.9em;
+}

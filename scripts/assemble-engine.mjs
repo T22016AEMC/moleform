@@ -1,6 +1,10 @@
 // Task I02 (D63): assemble the embedded Python engine into desktop/engine-runtime (git-ignored, rebuilt from scratch on every run).
 // Layout (becomes resources/engine in the packaged app):
-//   python/            official Windows embeddable Python (same version as engine/.venv) + Lib/site-packages (pip --target)
+//   python.zip         (task P8-15) official Windows embeddable Python (same version as engine/.venv) + Lib/site-packages (pip --target), packed into ONE archive;
+//                      the app unpacks it on first launch into the user's local app-data folder (desktop/engine-prepare.cjs). The installer copies only this one file
+//                      instead of ~12,000 small files (which made the installer look frozen at ~70% while antivirus scanned each file).
+//   runtime-manifest.json  archive name, sha256, size, file count, uncompressed size, app version
+//   xtb/               xtb 6.8.0 executable (copied by the installer as-is; the engine calls it by a relative path)
 //   moleform_core/, moleform_engine.py   copied from engine/
 //   data/              CSV tables copied from src/data (single source, never edited by hand; D18, D22)
 //   THIRD-PARTY-LICENSES-ENGINE.txt
@@ -119,4 +123,13 @@ const xtbLic = join(out, 'xtb', 'share', 'licenses');
 const walkLic = (dir) => { for (const e of readdirSync(dir).sort()) { const p = join(dir, e); statSync(p).isDirectory() ? walkLic(p) : addFile(`xtb bundle licence: ${p.slice(xtbLic.length + 1).split(String.fromCharCode(92)).join('/')}`, p); } };
 walkLic(xtbLic);
 writeFileSync(join(out, 'THIRD-PARTY-LICENSES-ENGINE.txt'), text, 'utf8');
-console.log(`engine runtime assembled: ${out}`);
+
+// 7. task P8-15: pack python/ into one archive + manifest, then remove the folder (the installer must not copy thousands of small files)
+const pkgVersion = JSON.parse(readFileSync(join(root, 'desktop', 'package.json'), 'utf8')).version;
+const infoFile = join(cache, 'archive-info.json');
+const archive = join(out, 'python.zip');
+run(venvPy, [join(root, 'scripts', 'make-runtime-archive.py'), py, archive, infoFile]);
+const info = JSON.parse(readFileSync(infoFile, 'utf8'));
+writeFileSync(join(out, 'runtime-manifest.json'), JSON.stringify({ version: pkgVersion, archive: 'python.zip', ...info }, null, 1), 'utf8');
+rmSync(py, { recursive: true, force: true });
+console.log(`engine runtime assembled: ${out} (python.zip ${(info.bytes / 1e6).toFixed(0)} MB, ${info.files} files, sha256 ${info.sha256.slice(0, 12)}...)`);

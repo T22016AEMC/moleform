@@ -2,7 +2,8 @@
 // 按「分析」時一次算完配方（混合）與每個成分，回傳各類的列；畫面由結果頁的各類顯示。TypeScript 版物性計算不在此呼叫。
 import { useEffect, useMemo, useState } from 'react';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
-import { getBridge, type EngineReply, type EngineStatus } from './engineClient';
+import { getBridge, type EngineReply } from './engineClient';
+import { useBridgeStatus } from './useBridgeStatus';
 import { networkResinIds } from './crosslinkEngine';
 import { componentDensityRequest, formulationRequests, isPolymerSmiles, thermalRequests, unitRequests, type EngineRequest } from './propertyRequests';
 import { formulationRows, unitRows, type PropertyRow } from './propertyRows';
@@ -53,22 +54,12 @@ interface Args {
 
 /** 分析快照的物性：配方（混合）與每個成分各送一次請求，結果依八類整理 */
 export function useEngineProperties({ formulation, outcome, mnById, rh, deselected = [] }: Args): EnginePropertiesState {
-  const bridge = getBridge();
-  const [status, setStatus] = useState<EngineStatus | null>(null);
+  const { bridge, status } = useBridgeStatus();
   const [data, setData] = useState<{ byComponent: Record<string, PropertyRow[]>; formulation: PropertyRow[] } | null>(null);
   const components = useMemo(() => [...formulation.solid.components, ...formulation.liquid.components], [formulation]);
 
-  useEffect(() => {
-    if (!bridge) return;
-    let cancelled = false;
-    void bridge.status().then((s) => !cancelled && setStatus(s));
-    return () => {
-      cancelled = true;
-    };
-  }, [bridge]);
-
   const ready = status?.state === 'ready';
-  useReportProgress('engine-properties', !!bridge && (status === null || status.state === 'starting' || (status.state === 'ready' && data === null)));
+  useReportProgress('engine-properties', !!bridge && (status === null || status.state === 'starting' || status.state === 'preparing' || (status.state === 'ready' && data === null)));
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;

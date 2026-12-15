@@ -75,23 +75,64 @@ def test_hammett_taft_only_matches_book_values() -> None:
     assert r["pkasolver"]["used"] is False
 
 
-def test_fallback_to_hammett_taft_when_pkasolver_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_hammett_taft_first_even_when_pkasolver_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    """任務 P8-15：Hammett／Taft 算得出時一律用它；pkasolver 失敗不影響。"""
     monkeypatch.setattr(ad, "predict_states", lambda mol: {"status": "error", "states": [], "reason": "測試：pkasolver 不可用", "seconds": 0.0, "unmapped": []})
     r = pka.compute_pka("Oc1ccccc1")
     (g,) = r["groups"]
     assert g["method"] == "hammett_taft" and g["quantity"]["value"] == pytest.approx(9.92)
-    assert g["fallbackReason"] == "測試：pkasolver 不可用"
+    assert "fallbackReason" not in g
     assert r["pkasolver"]["used"] is False and r["pkasolver"]["status"] == "error"
 
 
-def test_pkasolver_group_is_attached_to_the_hammett_taft_class(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_hammett_taft_wins_and_pkasolver_is_the_reference(monkeypatch: pytest.MonkeyPatch) -> None:
     state = {"pka": 10.0, "stddev": 0.1, "atom": 0, "atoms": [0], "protonated": "Oc1ccccc1", "deprotonated": "[O-]c1ccccc1", "centerCharges": [0, -1]}
     monkeypatch.setattr(ad, "predict_states", lambda mol: {"status": "ok", "states": [state], "reason": None, "seconds": 0.0, "unmapped": []})
     r = pka.compute_pka("Oc1ccccc1")
     (g,) = r["groups"]
-    assert g["method"] == "pkasolver" and g["quantity"]["value"] == 10.0 and g["classId"] == "phenol"
-    assert g["uncertainty"]["value"] == pytest.approx(0.454)
-    assert g["alternative"]["method"] == "hammett_taft" and g["alternative"]["value"] == pytest.approx(9.92)
+    assert g["method"] == "hammett_taft" and g["quantity"]["value"] == pytest.approx(9.92) and g["classId"] == "phenol"
+    assert g["uncertainty"]["value"] == pytest.approx(0.178)
+    assert g["alternative"]["method"] == "pkasolver" and g["alternative"]["value"] == 10.0
+    assert g["alternative"]["uncertainty"]["value"] == pytest.approx(0.454)
+
+
+def test_pkasolver_is_used_only_when_hammett_taft_cannot_and_equivalent_sites_share(monkeypatch: pytest.MonkeyPatch) -> None:
+    """DETA：兩個末端一級胺的 σ* 缺值（Hammett／Taft 算不出）；pkasolver 只給其中一個（原子 6）→ 另一個（原子 0）與它對稱等價，用同一個值；中間的二級胺用 Hammett／Taft。"""
+    state = {"pka": 10.55, "stddev": 0.2, "atom": 6, "atoms": [6], "protonated": "NCCNCC[NH3+]", "deprotonated": "NCCNCCN", "centerCharges": [1, 0]}
+    monkeypatch.setattr(ad, "predict_states", lambda mol: {"status": "ok", "states": [state], "reason": None, "seconds": 0.0, "unmapped": []})
+    r = pka.compute_pka("NCCNCCN")
+    by = {g["keyAtom"]: g for g in r["groups"]}
+    assert set(by) == {0, 3, 6}
+    assert by[3]["method"] == "hammett_taft" and by[3]["quantity"]["value"] == pytest.approx(9.298, abs=1e-3)
+    assert by[6]["method"] == "pkasolver" and by[6]["quantity"]["value"] == 10.55 and "Hammett／Taft 算不出" in by[6]["fallbackReason"]
+    assert by[0]["quantity"]["value"] == 10.55 and by[0]["method"] == "pkasolver" and by[0]["quantity"]["status"] == "predicted"
+    assert by[0]["symmetryNote"] == "與對稱等價位點相同" and by[0]["symmetryOf"] == 6 and by[0]["uncertainty"]["value"] == pytest.approx(0.454)
+    assert "symmetryNote" not in by[6] and "symmetryNote" not in by[3]
+    assert r["pkasolver"]["symmetryShared"] == 1 and r["status"] == "predicted"
+
+
+def test_symmetric_sites_with_different_pkasolver_values_share_their_mean(monkeypatch: pytest.MonkeyPatch) -> None:
+    """雙酚 A 兩個等價酚羥基：pkasolver 給 9.60 與 10.07（逐步去質子的順序造成）→ 兩者共用平均值，各自原值留在 ownValue。"""
+    mk = lambda atom, v: {"pka": v, "stddev": 0.1, "atom": atom, "atoms": [atom], "protonated": "x", "deprotonated": "y", "centerCharges": [0, -1]}  # noqa: E731
+    monkeypatch.setattr(ad, "predict_states", lambda mol: {"status": "ok", "states": [mk(7, 9.6), mk(14, 10.0)], "reason": None, "seconds": 0.0, "unmapped": []})
+    r = pka.compute_pka("CC(C)(c1ccc(O)cc1)c1ccc(O)cc1")
+    a, b = r["groups"]
+    assert a["quantity"]["value"] == b["quantity"]["value"] == pytest.approx(9.8)
+    assert {a["ownValue"], b["ownValue"]} == {9.6, 10.0} and a["symmetryNote"] == "與對稱等價位點相同" and a["equivalentSites"] == 2
+
+
+def test_symmetric_sites_share_a_hammett_taft_value_when_only_one_is_computable() -> None:
+    """只用 Hammett／Taft（沒有 pkasolver）：兩個等價末端胺都算不出、沒有任何值可共用 → 仍為缺值，不憑空補。"""
+    r = pka.compute_pka("NCCNCCN", method="hammett_taft")
+    by = {g["keyAtom"]: g for g in r["groups"]}
+    assert by[0]["quantity"]["status"] == "missing" and by[6]["quantity"]["status"] == "missing" and by[3]["quantity"]["status"] == "predicted"
+
+
+def test_three_way_order_missing_when_neither_method_has_a_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ad, "predict_states", lambda mol: {"status": "ok", "states": [], "reason": None, "seconds": 0.0, "unmapped": []})
+    r = pka.compute_pka("NCCNCCN")
+    by = {g["keyAtom"]: g for g in r["groups"]}
+    assert by[0]["quantity"]["status"] == "missing" and "pkasolver 也沒有這個位點的值" in by[0]["fallbackReason"]
 
 
 def test_map_to_input_and_equivalent_acid_atoms() -> None:
@@ -114,7 +155,8 @@ def test_pkasolver_known_values_in_worker_and_cache() -> None:
     assert ad.predict_states(mol)["cached"] is True
     r2 = pka.compute_pka("OC(=O)C", method="auto")  # 乙酸：酸根氧共振等價，落在 Hammett／Taft 的羧酸基團上
     (g,) = r2["groups"]
-    assert g["method"] == "pkasolver" and 3.5 < g["quantity"]["value"] < 5.5 and g["classId"] == "carboxylic.general"
+    assert g["method"] == "hammett_taft" and g["classId"] == "carboxylic.general"  # P8-15：Hammett／Taft 優先
+    assert 3.5 < g["quantity"]["value"] < 5.5 and 3.5 < g["alternative"]["value"] < 5.5  # pkasolver 的值當參考
 
 
 # ---------- xtb Fukui ----------
@@ -211,3 +253,26 @@ def test_site_activity_pka_for_non_ionizable_site_is_not_applicable() -> None:
     comp = _components(["CC1CO1"])
     _, body = eng.handle_crosslink_site_activity({"components": comp})
     assert body["components"][0]["sites"][0]["pka"]["applicable"] is False
+
+
+def test_fukui_equivalent_sites_share_one_value_and_fill_a_missing_one() -> None:
+    """任務 P8-15：對稱等價的位點共用 Fukui 數值（等價位點的平均）；只有一個算得出時，其他位點用同一個值。"""
+
+    def entry(value: float | None) -> dict:
+        ok = value is not None
+        return {"role": "nucleophile", "index": "f(−)", "atoms": [0], "value": value, "status": "predicted" if ok else "missing", "rank": None, "of": 0,
+                "atomValues": [value] if ok else [], "reason": None if ok else "x", "classKey": (None, (7,))}
+
+    rows = [{"groupId": "g", "electronic": [entry(0.2)], "sasa": {"status": "missing"}, "steric": None},
+            {"groupId": "g", "electronic": [entry(0.4)], "sasa": {"status": "missing"}, "steric": None},
+            {"groupId": "g", "electronic": [dict(entry(None), classKey=(None, (9,)))], "sasa": {"status": "missing"}, "steric": None}]
+    site_activity._apply_rankings(rows)
+    a, b, c = (r["electronic"][0] for r in rows)
+    assert a["value"] == pytest.approx(0.3) and b["value"] == pytest.approx(0.3)
+    assert a["equivalentSites"] == 2 and a["ownValue"] == 0.2 and b["ownValue"] == 0.4
+    assert c["status"] == "missing"  # 沒有等價位點可共用
+    rows2 = [{"groupId": "g", "electronic": [entry(0.25)], "sasa": {"status": "missing"}, "steric": None},
+             {"groupId": "g", "electronic": [entry(None)], "sasa": {"status": "missing"}, "steric": None}]
+    site_activity._apply_rankings(rows2)
+    x, y = (r["electronic"][0] for r in rows2)
+    assert y["status"] == "predicted" and y["value"] == pytest.approx(0.25) and y["symmetryShared"] is True and x["rank"] == y["rank"] == 1

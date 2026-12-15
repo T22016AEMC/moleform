@@ -41,6 +41,8 @@ import { AddComponentDialog } from './AddComponentDialog';
 import { AnalysisSettingsPanel, FieldNote, settingsFieldErrors } from './AnalysisSettingsPanel';
 import { SelectionPanel } from './SelectionPanel';
 import { ComponentDetailDialog } from './ComponentDetailDialog';
+import { EnginePreparation, analyzeBlockReason } from '../engine/EnginePreparation';
+import { useBridgeStatus } from '../engine/useBridgeStatus';
 import { drawSource, isPolymerSmiles } from './model';
 import { ComponentThumb, type ThumbUnit } from './StructureImage';
 import { previewUnits } from './LibrarySavePanel';
@@ -536,8 +538,11 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
   const currentKey = useMemo(() => analysisInputKey(formulation, settings), [formulation, settings]);
   const status = analysisStatus(snapshot, currentKey);
   const componentCount = state.solidRows.length + state.liquidRows.length;
+  // 任務 P8-15：首次啟動解壓計算環境期間（或解壓失敗），「分析」停用並寫出原因
+  const { status: engineStatus } = useBridgeStatus();
+  const engineBlock = analyzeBlockReason(engineStatus);
   const analyze = () => {
-    if (!outcome) return;
+    if (!outcome || engineBlock !== null) return;
     runCounter.current += 1;
     setSnapshot({ runId: runCounter.current, at: new Date().toISOString(), key: currentKey, formulation, outcome, mnById, settings });
     onNavigate('results');
@@ -577,6 +582,7 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
   return (
     <>
       <div className="recipe-page" hidden={page !== 'recipe'}>
+        <EnginePreparation />
         <section className="card" aria-labelledby="formulation-title">
           <h2 id="formulation-title">配方</h2>
           <div className="form-row-inline">
@@ -649,11 +655,13 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
         <SelectionPanel deselected={settings.deselected} onChange={(deselected) => setSettings((x) => ({ ...x, deselected }))} />
 
         <div className="analyze-bar">
-          <button type="button" className="analyze-button" disabled={componentCount === 0 || outcome === null || fieldErrors.length > 0} onClick={analyze}>
+          <button type="button" className="analyze-button" disabled={componentCount === 0 || outcome === null || fieldErrors.length > 0 || engineBlock !== null} onClick={analyze}>
             分析
           </button>
-          <span role="status" className={fieldErrors.length > 0 ? 'form-error' : undefined}>
-            {fieldErrors.length > 0
+          <span role="status" className={fieldErrors.length > 0 || engineBlock !== null ? 'form-error' : undefined}>
+            {engineBlock !== null
+              ? `「分析」已停用：${engineBlock}`
+              : fieldErrors.length > 0
               ? `「分析」已停用：${fieldErrors[0].where}的「${FIELD_RULES[fieldErrors[0].key].label}」——${fieldErrors[0].message}${fieldErrors.length > 1 ? `（另有 ${fieldErrors.length - 1} 欄有問題）` : ''}`
               : componentCount === 0
               ? '請先加入成分'
