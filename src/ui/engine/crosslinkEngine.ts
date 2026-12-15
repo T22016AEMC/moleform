@@ -423,13 +423,29 @@ export interface SiteSigmaDetail {
   approx?: boolean;
   attenuationSteps?: number;
 }
+/** pKa 的 ±（Perrin 1981 實驗值檢驗的平均絕對誤差，P8-14） */
+export interface SitePkaUncertainty {
+  value: number;
+  unit: string;
+  n: number;
+  nTotal: number;
+  text: string;
+}
 export interface SitePka {
-  /** false：這個官能基不是 pKa 類別涵蓋的可解離基團 */
+  /** false：這個官能基不是可解離基團 */
   applicable: boolean;
   quantity: SiteQuantity;
   classId: string | null;
   className: string | null;
   role: 'nucleophile' | 'acid' | null;
+  /** 任務 P8-14：pkasolver 優先，算不出的位點用 Hammett／Taft */
+  method?: 'pkasolver' | 'hammett_taft' | null;
+  uncertainty?: SitePkaUncertainty | null;
+  /** pkasolver 25 個模型輸出的標準差 */
+  ensembleStd?: number;
+  fallbackReason?: string;
+  /** pkasolver 位點上同位點的 Hammett／Taft 值（參考） */
+  alternative?: { method: string; value: number | null; status: string; reason: string | null; uncertainty?: SitePkaUncertainty | null } | null;
   equation?: { text: string; reference: string; table: string; positionRule: string };
   sigmaSum?: number | null;
   sigmaDetails: SiteSigmaDetail[];
@@ -451,6 +467,20 @@ export interface SiteRank {
   direction?: string;
   trend: string;
 }
+/** 電子效應（任務 P8-14）：每個主要角色一項；親電用 f(+)、親核用 f(−)（xtb GFN2-xTB 的凝聚 Fukui 指數）。role 為 null＝規則表沒有給出角色 */
+export interface SiteElectronic extends SiteRank {
+  role: 'electrophile' | 'nucleophile' | null;
+  index: 'f(+)' | 'f(−)' | null;
+  /** 用到的反應原子（0 起算） */
+  atoms: number[];
+  /** 這些原子的 Fukui 指數 */
+  atomValues: number[];
+  /** 其中最大者（排序用，對稱位點取平均後排名） */
+  value: number | null;
+  rankValue?: number;
+  equivalentSites?: number;
+  status: 'predicted' | 'missing';
+}
 export interface SiteRow {
   groupId: string;
   groupName: string;
@@ -459,7 +489,7 @@ export interface SiteRow {
   atoms: number[];
   pka: SitePka;
   sasa: SiteSasa;
-  electronic: SiteRank;
+  electronic: SiteElectronic[];
   steric: SiteRank;
 }
 export interface SiteComponent {
@@ -475,6 +505,8 @@ export interface SiteActivityData {
   electronicTrend: string;
   stericTrend: string;
   sasaParams: Record<string, unknown>;
+  fukuiModel?: string;
+  timings?: { totalSeconds: number; xtbSeconds: number; pkasolverSeconds: number; xtbVersion: string | null };
   pkaModel: string;
   pkaNote: string;
   polymerNote: string;

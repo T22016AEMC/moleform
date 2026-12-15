@@ -1,9 +1,9 @@
 // 「位點活性」（任務 P7-5，PLAN 7.3、7.3a；D38、D66；任務 P8-5 從成分詳細彈窗移到結果頁、條列顯示）。
 // 計算由 Python 引擎完成（`/crosslink/site-activity`，經桌面橋接，沿用 I05 的做法）；這裡只送請求、顯示結果，不計算任何化學量。
-// 兩個排序分開顯示、不合成單一分數：電子效應（pKa，附 σ 明細）與空間位阻（3D 相對可及表面積，幾何描述量、非文獻公式）。缺值顯示原因，不填數字。
+// 兩個排序分開顯示、不合成單一分數：電子效應（任務 P8-14 起為 xtb 的 Fukui 指數；pKa 另列為參考值）與空間位阻（3D 相對可及表面積，幾何描述量、非文獻公式）。缺值顯示原因，不填數字。
 import { useMemo } from 'react';
 import { plainText } from '../results/vocabulary';
-import { computeSiteActivityViaEngine, siteActivityBody, type SiteActivityData, type SiteRank, type SiteRow } from '../engine/crosslinkEngine';
+import { computeSiteActivityViaEngine, siteActivityBody, type SiteActivityData, type SiteElectronic, type SiteRank, type SiteRow } from '../engine/crosslinkEngine';
 import { useEngineCall } from './Layer1Cards';
 import { useLatestCrosslinkResult } from './latestCrosslink';
 import { ResultList, type ResultItem } from '../results/ResultList';
@@ -15,6 +15,7 @@ import {
   SITE_NO_PKA_TEXT,
   SITE_NO_SITES_TEXT,
   SITE_NOT_RANKED_TEXT,
+  SITE_PKA_NOTE,
   SITE_POLYMER_NOTE,
   SITE_STERIC_NOTE,
   SITE_TWO_RANKINGS_NOTE,
@@ -24,14 +25,39 @@ const fixed = (v: number, digits: number) => v.toFixed(digits);
 
 const rankText = (r: SiteRank) => (r.rank === null ? `${SITE_NOT_RANKED_TEXT}${r.reason ? `（${r.reason}）` : ''}` : `${r.rank} / ${r.of}`);
 
-/** 一個位點一列（任務 P8-5 條列）：名稱＝基團與原子、數值＝pKa 估算、狀態＝電子效應排名；σ 明細、可及表面積與位阻排名放可展開處 */
+const siteWhere = (r: SiteRow, multiUnit: boolean) => `原子 ${r.atoms.map((a) => a + 1).join('、')}${multiUnit && r.unitIndex !== null ? `（單元 ${r.unitIndex + 1}）` : ''}`;
+
+/** 電子效應一列（任務 P8-14）：數值＝Fukui 指數（親電 f(+)、親核 f(−)），狀態＝排名；角色由反應規則表導出 */
+function fukuiItem(r: SiteRow, e: SiteElectronic, i: number, j: number, multiUnit: boolean): ResultItem {
+  const ok = e.status === 'predicted' && e.value !== null;
+  const roleText = e.role === 'electrophile' ? '親電' : e.role === 'nucleophile' ? '親核' : null;
+  return {
+    key: `fukui-${i}-${j}`,
+    label: roleText ? `電子效應（Fukui 指數 ${e.index}，${roleText}位點）— ${r.groupName}（${siteWhere(r, multiUnit)}）` : `電子效應（Fukui 指數）— ${r.groupName}（${siteWhere(r, multiUnit)}）`,
+    value: ok ? fixed(e.value as number, 3) : null,
+    unit: '',
+    status: ok ? '參考趨勢' : 'missing',
+    ...(ok ? {} : { reason: e.reason ?? '算不出' }),
+    method: 'xtb GFN2-xTB',
+    details: [
+      `電子效應排名：${rankText(e)}`,
+      e.direction ?? null,
+      ok ? `說明：Fukui 指數（xtb GFN2-xTB）；用 ${e.index}；位點的反應原子 ${e.atoms.map((a) => a + 1).join('、')} 的值 ${e.atomValues.map((v) => fixed(v, 3)).join('、')}，取最大者` : null,
+      ok && e.equivalentSites && e.equivalentSites > 1 ? `有 ${e.equivalentSites} 個對稱等價的位點，取平均 ${fixed(e.rankValue ?? (e.value as number), 3)} 排名（同名次）` : null,
+    ],
+  };
+}
+
+/** pKa 一列（參考值，不參與電子效應排序）：pkasolver 優先，算不出用 Hammett／Taft；± ＝該方法在 Perrin 實驗值檢驗的平均絕對誤差 */
 function siteItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
   const p = r.pka;
-  const where = `原子 ${r.atoms.map((a) => a + 1).join('、')}${multiUnit && r.unitIndex !== null ? `（單元 ${r.unitIndex + 1}）` : ''}`;
+  const where = siteWhere(r, multiUnit);
   const hasPka = p.applicable && p.quantity.status === 'predicted' && p.quantity.value !== null;
   const sigma = p.sigmaDetails.map(
     (d) => `${d.name}${d.position ? `（${d.position}）` : ''}：${d.column.startsWith('sigma_star') ? 'σ*' : 'σ'} = ${fixed(d.value, 2)}${d.approx ? '（書標為近似值）' : ''}；${d.source}`,
   );
+  const alt = p.alternative && p.alternative.value !== null ? `Hammett／Taft 的值（參考）：${fixed(p.alternative.value, 2)}` : null;
+  const methodName = p.method === 'pkasolver' ? 'pkasolver' : p.method === 'hammett_taft' ? 'Hammett／Taft' : undefined;
   return {
     key: String(i),
     label: `pKa 估算— ${r.groupName}（${where}）`,
@@ -39,19 +65,24 @@ function siteItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
     unit: '',
     status: hasPka ? '估算值' : p.applicable ? 'missing' : '不適用',
     ...(p.applicable && !hasPka ? { reason: `pKa 缺值：${p.reason}` } : !p.applicable ? { reason: `不適用：${SITE_NO_PKA_TEXT}` } : {}),
+    ...(hasPka && methodName ? { method: methodName } : {}),
+    ...(hasPka && p.uncertainty ? { pm: fixed(p.uncertainty.value, 2) } : {}),
     details: [
-      `電子效應排名：${rankText(r.electronic)}`,
       `基團類別：${p.className ?? '—'}`,
-      hasPka ? `${SITE_DETAIL_SUMMARY}：${p.equation?.text ?? ''}；${p.equation?.reference ?? ''}；${p.equation?.table ?? ''}` : null,
-      ...(hasPka ? (sigma.length ? sigma : ['沒有取代基（Σ = 0）']) : []),
-      hasPka ? `Σ = ${p.sigmaSum === null || p.sigmaSum === undefined ? '—' : fixed(p.sigmaSum, 2)}` : null,
+      hasPka && p.uncertainty ? p.uncertainty.text : null,
+      hasPka && p.ensembleStd !== undefined ? `pkasolver 25 個模型的標準差：${fixed(p.ensembleStd, 2)}` : null,
+      hasPka && p.fallbackReason ? `改用 Hammett／Taft 的原因：${p.fallbackReason}` : null,
+      hasPka ? `${SITE_DETAIL_SUMMARY}：${p.equation?.text ?? ''}；${p.equation?.reference ?? ''}${p.equation?.table && p.equation.table !== '—' ? `；${p.equation.table}` : ''}` : null,
+      hasPka && p.method === 'pkasolver' ? alt : null,
+      ...(hasPka && p.method === 'hammett_taft' ? (sigma.length ? sigma : ['沒有取代基（Σ = 0）']) : []),
+      hasPka && p.method === 'hammett_taft' ? `Σ = ${p.sigmaSum === null || p.sigmaSum === undefined ? '—' : fixed(p.sigmaSum, 2)}` : null,
     ],
   };
 }
 
 /** 位點暴露程度（相對可及表面積）一列：數值＝0（完全被遮蔽）到 1（完全暴露），位阻排名放說明 */
 function sasaItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
-  const where = `原子 ${r.atoms.map((a) => a + 1).join('、')}${multiUnit && r.unitIndex !== null ? `（單元 ${r.unitIndex + 1}）` : ''}`;
+  const where = siteWhere(r, multiUnit);
   const ok = r.sasa.status === 'predicted' && r.sasa.relative !== null;
   return {
     key: `sasa-${i}`,
@@ -91,7 +122,7 @@ export function SiteActivityCard({ componentId, name }: { componentId: string; n
               label={`${name} 的位點活性`}
               items={component.sites.flatMap((r, i) => {
                 const multi = new Set(component.sites.map((x) => x.unitIndex)).size > 1;
-                return [siteItem(r, i, multi), sasaItem(r, i, multi)];
+                return [...r.electronic.map((e, j) => fukuiItem(r, e, i, j, multi)), siteItem(r, i, multi), sasaItem(r, i, multi)];
               })}
             />
           )}
@@ -100,6 +131,7 @@ export function SiteActivityCard({ componentId, name }: { componentId: string; n
             <ul>
               <li>{SITE_TWO_RANKINGS_NOTE}</li>
               <li>{SITE_ELECTRONIC_NOTE}</li>
+              <li>{SITE_PKA_NOTE}</li>
               <li>{SITE_STERIC_NOTE}</li>
               {component.isPolymer && <li>{SITE_POLYMER_NOTE}</li>}
               <li>

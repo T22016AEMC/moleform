@@ -1678,7 +1678,9 @@ def handle_copolymer_scan(request: object) -> tuple[int, dict]:
 
 
 def handle_pka(request: object) -> tuple[int, dict]:
-    """pKa 估算（任務 P7-5；PLAN 7.3a，D38、D66）：Hammett／Taft 線性自由能法，Perrin 1981 Table A.1–A.5。請求 {"smiles": "<小分子或含 * 的重複單元 SMILES>"}。
+    """pKa 估算（任務 P7-5；PLAN 7.3a，D38、D66；任務 P8-14 起 pkasolver 優先）。請求 {"smiles": "<小分子或含 * 的重複單元 SMILES>", "method"?: "auto"（預設）｜"hammett_taft"}。
+    使用順序：pkasolver（每個可解離位點一個 pKa，附 ± ＝ Perrin 實驗值檢驗的平均絕對誤差）→ Hammett／Taft 線性自由能法（Perrin 1981 Table A.1–A.5，pkasolver 沒有這個位點的值時）→ 缺值。
+    "hammett_taft"：只用書的式子。
 
     回應的每個可解離基團（groups）各有 quantity（值、單位、來源、狀態）、所用式子（equation）與每個 σ 的明細（sigmaDetails：取代基、位置、σ 值、出處）。
     水溶液 25 °C 值，只用於比較相對強弱（參考趨勢）。缺值（取代基不在表中、該位置書沒給值、環系不涵蓋、基團沒有式子）：該基團 quantity.status = "missing"
@@ -1687,12 +1689,15 @@ def handle_pka(request: object) -> tuple[int, dict]:
     if error is not None:
         return error
     assert smiles is not None
+    method = request.get("method", "auto") if isinstance(request, dict) else "auto"
+    if method not in ("auto", "hammett_taft"):
+        return 400, {"ok": False, "errors": ['method 必須是 "auto" 或 "hammett_taft"']}
     mods, err = _import_core("pka", "tables")
     if err is not None:
         return err
     pka, tables = mods
     try:
-        result = pka.compute_pka(smiles)
+        result = pka.compute_pka(smiles, method)
     except (tables.TableDataError, OSError) as e:
         return 500, {"ok": False, "errors": [f"pKa 資料表或 SMARTS 錯誤：{e}"]}
     if result["status"] == "invalid":
@@ -1705,8 +1710,8 @@ def handle_pka(request: object) -> tuple[int, dict]:
 def handle_crosslink_site_activity(request: object) -> tuple[int, dict]:
     """反應位點相對活性排序（任務 P7-5；PLAN 7.3）。請求 {"components": [<`/crosslink/analyze` 回應 components 的項目>]}（用到 id、name、isPolymer、source、groups、units、problem）。
 
-    每個位點兩個分開的排序，不合併：電子效應（pKa，Hammett／Taft，參考趨勢）與空間位阻（3D 構型的相對可及表面積；幾何描述量、不是文獻公式，參數固定、可重現）。
-    同一成分同一官能基類別的位點只在 pKa（或 SASA）都算得出時排序；缺值的位點列出原因。聚合物成分以重複單元片段（連接點換成甲基）計算。格式不合：400。"""
+    每個位點兩個分開的排序，不合併：電子效應（P8-14 起 xtb GFN2-xTB 的 Fukui 指數，角色由反應規則表導出；pKa 另列為參考值；參考趨勢）與空間位阻（3D 構型的相對可及表面積；幾何描述量、不是文獻公式，參數固定、可重現）。
+    同一成分同一官能基類別（同一角色）的位點只在 Fukui（或 SASA）都算得出時排序；缺值的位點列出原因。聚合物成分以重複單元片段（連接點換成甲基）計算。格式不合：400。"""
     if not isinstance(request, dict):
         return 400, {"ok": False, "errors": ["請求需要 JSON 物件"]}
     comps = request.get("components")

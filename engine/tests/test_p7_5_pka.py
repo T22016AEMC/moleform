@@ -1,6 +1,8 @@
 """任務 P7-5：pKa 估算（Hammett／Taft）與反應位點相對活性排序的最少單元測試（D64）。
 檢查程式有沒有照公式算對（D17）：手算一個 Hammett 例子、一個 Taft 例子、缺值與不涵蓋的環系回報 missing、
-有 missing 時不排序、SASA 固定種子重現同值。不做反向驗證與邊界探針。"""
+有 missing 時不排序、SASA 固定種子重現同值。不做反向驗證與邊界探針。
+任務 P8-14：`/pka` 預設改為 pkasolver 優先，這裡檢查書的式子一律指定 method = "hammett_taft"；電子效應排序改為 Fukui 指數，
+對應的測試見 test_p8_14.py（這裡只留與排序方法無關的檢查，以及「有缺值就不排序」的邏輯）。"""
 
 from __future__ import annotations
 
@@ -12,7 +14,7 @@ from moleform_core import pka, site_activity
 
 
 def _groups(smiles: str) -> list[dict]:
-    code, body = eng.handle_pka({"smiles": smiles})
+    code, body = eng.handle_pka({"smiles": smiles, "method": "hammett_taft"})
     assert code == 200, body
     return body["groups"]
 
@@ -20,7 +22,7 @@ def _groups(smiles: str) -> list[dict]:
 def test_endpoints_exist_and_follow_quantity_format() -> None:
     assert eng.POST_ROUTES["/pka"] is eng.handle_pka
     assert eng.POST_ROUTES["/crosslink/site-activity"] is eng.handle_crosslink_site_activity
-    code, body = eng.handle_pka({"smiles": "Oc1ccccc1"})
+    code, body = eng.handle_pka({"smiles": "Oc1ccccc1", "method": "hammett_taft"})
     assert code == 200 and body["status"] == "predicted"
     q = body["groups"][0]["quantity"]
     assert set(q) == {"value", "unit", "source", "status"} and q["status"] == "predicted" and q["unit"] == "pKa"
@@ -76,22 +78,23 @@ def _site_components(smiles: str) -> list[dict]:
     return cl.analyze_crosslink([comp])["components"]
 
 
-def test_ranking_follows_direction_and_is_skipped_when_any_pka_is_missing() -> None:
-    # 兩個酚都算得出：親核位點 pKa 愈高排名愈前（對氯酚 9.39 > 對硝基酚 7.16）
-    code, body = eng.handle_crosslink_site_activity({"components": _site_components("Oc1ccc(Cl)cc1.Oc1ccc([N+](=O)[O-])cc1")})
-    assert code == 200
-    rows = [r for r in body["components"][0]["sites"] if r["groupId"] == "hydroxyl.phenolic"]
-    assert len(rows) == 2
-    by_value = sorted(rows, key=lambda r: r["pka"]["quantity"]["value"], reverse=True)
-    assert [r["electronic"]["rank"] for r in by_value] == [1, 2]
-    assert all(r["steric"]["rank"] in (1, 2) for r in rows)  # 位阻排序是另一個獨立的排序
-    assert "electronic" in rows[0] and "steric" in rows[0] and "score" not in rows[0]
-    # 其中一個 pKa 是 missing：兩個酚都列出，但電子排序不排
-    code, body = eng.handle_crosslink_site_activity({"components": _site_components("Oc1ccc(Cl)cc1.Oc1ccc(C(C)(C)c2ccccc2)cc1")})
-    rows = [r for r in body["components"][0]["sites"] if r["groupId"] == "hydroxyl.phenolic"]
-    assert sorted(r["pka"]["quantity"]["status"] for r in rows) == ["missing", "predicted"]
-    assert all(r["electronic"]["rank"] is None and "missing" in r["electronic"]["reason"] for r in rows)
-    assert all(r["steric"]["rank"] is not None for r in rows)  # 位阻排序仍照常
+def test_ranking_is_skipped_when_any_value_is_missing() -> None:
+    """同類位點只要有一個電子效應缺值（missing）就整類不排序，位阻排序照常（排序邏輯，與 xtb 無關）。"""
+    def entry(status: str, value: float | None) -> dict:
+        return {"role": "nucleophile", "index": "f(−)", "atoms": [0], "value": value, "status": status, "rank": None, "of": 0, "atomValues": [], "reason": None,
+                "trend": "t", "classKey": (None, (value,)) if value is not None else None}
+
+    def row(e: dict, rel: float) -> dict:
+        return {"groupId": "g", "electronic": [e], "sasa": {"status": "predicted", "relative": rel}, "steric": None}
+
+    rows = [row(entry("predicted", 0.2), 0.5), row(entry("missing", None), 0.4)]
+    site_activity._apply_rankings(rows)
+    assert all(r["electronic"][0]["rank"] is None for r in rows)
+    assert "missing" in rows[0]["electronic"][0]["reason"]
+    assert [r["steric"]["rank"] for r in rows] == [1, 2]
+    rows = [row(entry("predicted", 0.2), 0.5), row(entry("predicted", 0.3), 0.4)]
+    site_activity._apply_rankings(rows)
+    assert [r["electronic"][0]["rank"] for r in rows] == [2, 1]  # Fukui 愈大排名愈前
 
 
 def test_polymer_unit_is_capped_with_methyl_and_sasa_is_reproducible() -> None:

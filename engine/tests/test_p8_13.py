@@ -43,7 +43,10 @@ def test_49_dielectric_rows_approved_with_audit_note():
     rows = [r for r in _rows("small_molecule_benchmark.csv") if r["物性"] == "dielectric_constant" and int(r["id"][2:]) > 542]
     assert len(rows) == 49 and all(r["review_status"] == "approved" and AUDIT in r["出處"] for r in rows)
     old = [r for r in _rows("small_molecule_benchmark.csv") if r["物性"] == "dielectric_constant" and int(r["id"][2:]) <= 542]
-    assert len(old) == 43 and all(r["review_status"] == "pending" for r in old)  # 原有的 43 筆沒有被委託，維持 pending
+    assert len(old) == 43
+    # 原有的 43 筆沒有被委託，維持 pending；任務 P8-14 只審核 MEK（SM480）與 NMP（SM528）
+    assert all((r["review_status"] == "approved") == (r["id"] in ("SM480", "SM528")) for r in old)
+    assert all("Claude 2026-12-14 審核（使用者委託）" in r["出處"] for r in old if r["id"] in ("SM480", "SM528"))
 
 
 def test_pgmea_surface_tension_approved_with_basf_url_and_dow_second_source():
@@ -252,7 +255,8 @@ def test_mixture_uncertainty_literature_zero_estimate_from_segment_check():
     out = mixing.compute_mixture_dielectric([{"name": "ketone", "phi": 0.5, "smiles": "CCC(C)=O"}, {"name": "diglycidyl", "phi": 0.5, "smiles": "CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1"}])
     comps = {c["name"]: c for c in out["components"]}
     assert comps["ketone"]["epsilonUncertainty"] == 0.0  # 文獻值成分的 ± 算 0
-    assert comps["diglycidyl"]["epsilonUncertainty"] == pytest.approx(pm.small_dielectric_uncertainty(comps["diglycidyl"]["epsilon"], "bouteloup2019")["value"])
+    # 任務 P8-14：含 2 個以上極性片段的分子用多片段那群的 ±（該群只有 4 筆，改用 29 筆有極性片段分子的 2.47）
+    assert comps["diglycidyl"]["epsilonUncertainty"] == pytest.approx(pm.uncertainty("small", "dielectric_constant", "bouteloup2019@multi-fragment")["value"]) == pytest.approx(2.47)
     assert out["uncertainty"]["value"] > 0
 
 

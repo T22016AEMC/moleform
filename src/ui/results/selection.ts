@@ -26,7 +26,7 @@ export const SELECTION_ITEMS: readonly SelectionItem[] = [
   { id: 'reaction.stoich', category: 'reaction', label: '配比（理論配比、找最佳配比）' },
   { id: 'reaction.network', category: 'reaction', label: '凝膠與網路（凝膠點、交聯密度）' },
   { id: 'reaction.cure', category: 'reaction', label: '固化（固化前後 Tg、收縮）' },
-  { id: 'reaction.pka', category: 'reaction', label: '位點活性（pKa）' },
+  { id: 'reaction.pka', category: 'reaction', label: '位點活性（Fukui 指數、pKa、位阻）' },
   { id: 'density.vw', category: 'density', label: '凡得瓦體積' },
   { id: 'density.vm', category: 'density', label: '莫耳體積' },
   { id: 'density.density', category: 'density', label: '密度（成分、配方）' },

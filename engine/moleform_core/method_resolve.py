@@ -106,6 +106,10 @@ def bouteloup_epsilon(smiles: str) -> tuple[dict[str, Any] | None, str | None]:
     except Exception as e:  # noqa: BLE001
         return None, f"Bouteloup 2019 法無法計算：{e}"
     unc = pm.small_dielectric_uncertainty(r["value"], "bouteloup2019")
+    if len(a["fragments"]) >= 2:  # 任務 P8-14 第 10 點：2 個以上極性片段的分子，± 用多片段那群（少於 5 筆時為 29 筆有極性片段分子）的平均絕對誤差
+        multi = pm.uncertainty("small", "dielectric_constant", "bouteloup2019@multi-fragment")
+        if multi is not None:
+            unc = {**multi, "basis": f"{multi['basis']}（含 {len(a['fragments'])} 個極性片段；2 個以上極性片段那群只有 4 筆，改用 29 筆有極性片段分子）", "segment": "multi-fragment"}
     if a["status"] == "nonpolar":
         frag = "沒有極性片段，εr ＝ nD²（論文式 1 的 gμ² ＝ 0 特例）"
     else:

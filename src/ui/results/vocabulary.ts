@@ -98,7 +98,7 @@ export const missingCountText = (n: number) => (n > 0 ? `${n} 項缺值` : '');
 // ---------- 反應區 ----------
 
 /** 反應區五段（順序固定） */
-export const REACTION_SEGMENTS = ['反應判定', '配比', '凝膠與網路', '固化', '位點活性（pKa）'] as const;
+export const REACTION_SEGMENTS = ['反應判定', '配比', '凝膠與網路', '固化', '位點活性（Fukui 指數、pKa、位阻）'] as const;
 
 export const GEL_NOT_COMPUTED = '此反應體系不計算凝膠點';
 export const NO_REACTION_TEXT = '配方中沒有會發生的反應';

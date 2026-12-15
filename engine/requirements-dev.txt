@@ -1,8 +1,6 @@
 # Engine tests (pytest golden comparison). Versions taken from engine/.venv (pip freeze, 2026-11-13). ASCII-only.
 # Task I02: hashes added because requirements.txt is hashed (pip then requires hashes for every package). sha256 of the wheels from pip download, 2026-11-16.
 -r requirements.txt
-colorama==0.4.6 ; sys_platform == "win32" \
-    --hash=sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6
 iniconfig==2.3.1 \
     --hash=sha256:9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7
 packaging==26.3 \

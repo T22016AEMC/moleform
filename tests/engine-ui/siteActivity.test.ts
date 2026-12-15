@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { ALLOWED_PATHS } from "../../desktop/bridge.cjs";
 import type { CrosslinkResult } from "../../src/core/crosslink/types";
-import { SITE_TWO_RANKINGS_NOTE } from "../../src/ui/crosslink/siteActivityText";
+import { SITE_ELECTRONIC_NOTE, SITE_PKA_NOTE, SITE_TWO_RANKINGS_NOTE } from "../../src/ui/crosslink/siteActivityText";
 import { siteActivityBody } from "../../src/ui/engine/crosslinkEngine";
 
 describe("橋接白名單含 pKa 與位點活性端點", () => {
@@ -42,5 +42,14 @@ describe("兩個排序分開、不合成單一分數", () => {
   it("說明文字明講不合成", () => {
     expect(SITE_TWO_RANKINGS_NOTE).toContain("兩個分開的排序");
     expect(SITE_TWO_RANKINGS_NOTE).toContain("不合成單一分數");
+  });
+});
+
+describe("電子效應說明（任務 P8-14）", () => {
+  it("寫明 Fukui 指數（xtb GFN2-xTB）、親電用 f(+)、親核用 f(−)；pKa 是另一列參考值", () => {
+    expect(SITE_ELECTRONIC_NOTE).toContain("Fukui 指數（xtb GFN2-xTB");
+    expect(SITE_ELECTRONIC_NOTE).toContain("f(+)");
+    expect(SITE_ELECTRONIC_NOTE).toContain("f(−)");
+    expect(SITE_PKA_NOTE).toContain("不參與電子效應排序");
   });
 });

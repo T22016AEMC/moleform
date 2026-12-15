@@ -58,6 +58,14 @@ run(venvPy, ['-m', 'pip', 'install', '--require-hashes', '--no-deps', '--only-bi
 rmSync(join(sp, 'bin'), { recursive: true, force: true });
 for (const d of readdirSync(sp).filter((n) => n.endsWith('.dist-info'))) rmSync(join(sp, d, 'RECORD'), { force: true });
 
+// 4b. task P8-14: pkasolver (MIT, not on PyPI; pinned commit + per-file sha256 in engine/native-lock.json) and the official xtb 6.8.0 Windows binary (LGPL-3.0),
+//     placed at <engine>/xtb/bin/xtb.exe (the engine finds it by a relative path; no settings field).
+run(venvPy, [join(root, 'engine', 'scripts', 'fetch_native.py'), '--platform', 'win', '--site-packages', sp, '--xtb-dir', join(out, 'xtb'), '--cache', join(root, 'engine', '.native-cache')]);
+// Not needed at run time: PyTorch headers and import libraries (build-time only), test folders of big packages.
+for (const rel of ['torch/include', 'torch/share', 'torch/test', 'sympy/testing', 'numpy/tests', 'scipy/_lib/tests']) rmSync(join(sp, rel), { recursive: true, force: true });
+const torchLib = join(sp, 'torch', 'lib');
+if (existsSync(torchLib)) for (const f of readdirSync(torchLib)) if (f.endsWith('.lib')) rmSync(join(torchLib, f), { force: true });
+
 // 5. engine code + data tables
 cpSync(join(root, 'engine', 'moleform_core'), join(out, 'moleform_core'), { recursive: true, filter: (s) => !s.includes('__pycache__') });
 cpSync(join(root, 'engine', 'moleform_engine.py'), join(out, 'moleform_engine.py'));
@@ -90,5 +98,25 @@ for (const d of readdirSync(sp).filter((n) => n.endsWith('.dist-info')).sort()) 
   if (!files.length) throw new Error(`no license file found for ${d}`);
   for (const f of [...new Set(files)].sort()) text += `--- ${f.slice(sp.length + 1)} ---\n${readFileSync(f, 'utf8')}\n\n`;
 }
+// task P8-14: licence texts of the programs that are not pip packages
+const addFile = (title, file) => { text += `${'='.repeat(78)}
+${title}
+  (${file.slice(out.length + 1)})
+${'='.repeat(78)}
+${readFileSync(file, 'utf8')}
+
+`; };
+addFile('pkasolver (MIT) - Mayr, Wieder, Wieder, Langer', join(sp, 'pkasolver', 'LICENSE.md'));
+addFile('Dimorphite-DL (Apache-2.0), bundled inside pkasolver', join(sp, 'pkasolver', 'dimorphite_dl', 'LICENSE.txt'));
+text += `${'='.repeat(78)}
+xtb 6.8.0 (LGPL-3.0-or-later, grimme-lab/xtb) - official Windows binary, run as a separate program (xtb/bin/xtb.exe)
+${'='.repeat(78)}
+`;
+text += `Source code: https://github.com/grimme-lab/xtb/releases/tag/v6.8.0 . The licence texts of xtb and of the libraries linked into the official binary are in xtb/share/licenses/ next to the executable.
+
+`;
+const xtbLic = join(out, 'xtb', 'share', 'licenses');
+const walkLic = (dir) => { for (const e of readdirSync(dir).sort()) { const p = join(dir, e); statSync(p).isDirectory() ? walkLic(p) : addFile(`xtb bundle licence: ${p.slice(xtbLic.length + 1).split(String.fromCharCode(92)).join('/')}`, p); } };
+walkLic(xtbLic);
 writeFileSync(join(out, 'THIRD-PARTY-LICENSES-ENGINE.txt'), text, 'utf8');
 console.log(`engine runtime assembled: ${out}`);

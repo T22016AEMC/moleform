@@ -45,7 +45,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install -r engine/requirements-dev.txt
+      - run: pip install --require-hashes -r engine/requirements-dev.txt
+      # 任務 P8-14：pkasolver（GitHub 固定 commit）與官方 Linux 版 xtb 6.8.0，版本與雜湊值在 engine/native-lock.json
+      - name: 取得 pkasolver 與 xtb
+        run: |
+          python engine/scripts/fetch_native.py --platform linux --site-packages "$(python -c 'import sysconfig;print(sysconfig.get_paths()["purelib"])')" --xtb-dir engine/.native/xtb
+          engine/.native/xtb/bin/xtb --version | head -3
       - run: python -m pytest engine/tests -q
 
   # 黃金檔過期檢查（任務 M00a）：重跑 scripts/golden/export-*.ts，與已提交的 tests/golden/*.json 比對。

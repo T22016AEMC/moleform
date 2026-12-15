@@ -32,3 +32,22 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## xtb 6.8.0（Windows 與 Linux 官方執行檔）
+
+- 用途：本機半經驗量子計算（GFN2-xTB），用來算位點的 Fukui 指數（任務 P8-14）。安裝檔內放官方 6.8.0 正式版的 Windows 執行檔（`engine/xtb/bin/xtb.exe`），以**獨立子程序**呼叫，不連結、不修改。
+- 來源：https://github.com/grimme-lab/xtb/releases/tag/v6.8.0 （原始碼同處下載；SHA-256 固定在 `engine/native-lock.json`）
+- 授權：LGPL-3.0-or-later（xtb 本身）。官方執行檔靜態連結的函式庫另有：dftd4、s-dftd3、tblite、numsa、ddx（LGPL-3.0）、mctc-lib、multicharge、toml-f、jonquil（Apache-2.0 或 MIT）、OpenBLAS（BSD-3-Clause）、MinGW-w64 與 GCC 執行階段（GPL-3.0 加 GCC Runtime Library Exception 3.1）。`COPYING` 檔是 LGPL 所引用的 GPL-3.0 條文，不代表本程式是 GPL。
+- 各授權全文：安裝目錄 `resources/engine/xtb/share/licenses/`，並併入 `THIRD-PARTY-LICENSES-ENGINE.txt`。
+- 未收：官方壓縮檔內的 `cpx.exe`。
+
+## pkasolver（commit 96db973）與 Dimorphite-DL
+
+- 用途：pKa 預測（圖神經網路，pkasolver-lite 25 模型）。`pkasolver/` 資料夾（含預訓練模型）由 `engine/scripts/fetch_native.py` 依固定 commit 與逐檔 SHA-256 取得，放進內嵌 Python 的 site-packages；程式用包裝層（`engine/moleform_core/pkasolver_adapter.py`）修正模型結構、numpy 2 與 argv 問題，不改 pkasolver 的檔案。
+- 來源：https://github.com/mayrf/pkasolver ；論文：Mayr, Wieder, Wieder & Langer, Frontiers in Chemistry 2022
+- 授權：MIT License（Copyright (c) 2021 Fritz Mayr, Marcus Wieder, Oliver Wieder, Thierry Langer）。內附的 Dimorphite-DL：Apache-2.0。授權全文見 `THIRD-PARTY-LICENSES-ENGINE.txt`。
+- 不安裝 pkasolver 宣告需要、但引擎用不到的 cairosvg（LGPL）、svgutils、matplotlib、molvs、click。
+
+## PyTorch（CPU 版）、torch_geometric 及其相依套件
+
+- PyTorch 2.15.0+cpu（BSD-style，附帶 Apache-2.0、MIT、BSL-1.0 等）、torch_geometric 2.8.1（MIT）、pandas 3.1.2（BSD-3-Clause）、networkx、sympy、mpmath、Jinja2、MarkupSafe、fsspec、filelock、aiohttp 與其相依（Apache-2.0／MIT／BSD）、requests、urllib3、idna、certifi（MPL-2.0）、tqdm（MPL-2.0 與 MIT）、psutil、xxhash、pyparsing、python-dateutil、tzdata、setuptools、typing_extensions（PSF-2.0）。版本與雜湊值見 `engine/requirements.txt`；授權全文由 `scripts/assemble-engine.mjs` 從安裝的套件取出，併入 `THIRD-PARTY-LICENSES-ENGINE.txt`。沒有 GPL 授權的套件。

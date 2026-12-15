@@ -14,10 +14,16 @@
 - 聚合物重複單元的連接點 `*` 以甲基代替（D05、任務 024）後再估算。
 
 結果是水溶液 25 °C 的估算值，可信度「參考趨勢」。
+
+任務 P8-14（D77 補註）：**使用順序** ① pkasolver（每個可解離位點一個 pKa，圖神經網路；`pkasolver_adapter.py`）→ ② pkasolver 沒有這個位點的值時用上面的
+Hammett／Taft → ③ 都算不出才回報缺值。是否使用 pkasolver 由 `pka_test_errors.csv`（Perrin 1981 實驗值的檢驗，事先定好採用規則、只跑一次）的 `adopted` 欄決定；
+結果頁的 ±＝該方法在那次檢驗的平均絕對誤差。`groups_for_mol` 仍是只用 Hammett／Taft 的函式（書的式子與驗證腳本沿用）。
 """
 
 from __future__ import annotations
 
+import csv
+import io
 import re
 from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
@@ -447,8 +453,107 @@ def groups_for_mol(mol: Chem.Mol) -> list[dict[str, Any]]:
     return [estimate_group(mol, eq, match) for eq, match in find_groups(mol)]
 
 
-def compute_pka(smiles: str) -> dict[str, Any]:
-    """`POST /pka` 的計算。含連接點 `*` 的重複單元先以甲基代替。回傳 status：invalid／no-site／missing／predicted。"""
+# ---------- 任務 P8-14：pkasolver 優先、Hammett／Taft 退路 ----------
+
+ERRORS_FILE = "pka_test_errors.csv"
+PKASOLVER_METHOD = "pkasolver"
+HT_METHOD = "hammett_taft"
+PKASOLVER_SOURCE = "pkasolver（Mayr et al. 2022，MIT；圖神經網路 25 模型 ensemble，微態 pKa）"
+
+
+@lru_cache(maxsize=1)
+def load_error_rows() -> dict[str, dict[str, str]]:
+    """pka_test_errors.csv（scripts/verification/p8-14-pka-check.py 只跑一次寫入）：method → 列。"""
+    rows = csv.DictReader(io.StringIO(read_data_file(ERRORS_FILE), newline=""))
+    return {r["method"]: r for r in rows}
+
+
+def method_error(method: str) -> dict[str, Any] | None:
+    """某方法在 Perrin 1981 實驗 pKa 檢驗上的平均絕對誤差（結果頁的 ±）。"""
+    r = load_error_rows().get(method)
+    if r is None:
+        return None
+    return {
+        "value": float(r["mae"]), "unit": PKA_UNIT, "n": int(r["n_computed"]), "nTotal": int(r["n_total"]),
+        "text": f"± {float(r['mae']):.2f}（Perrin 1981 書中 {r['n_total']} 筆實驗 pKa 中算得出的 {r['n_computed']} 筆的平均絕對誤差；P8-14 只跑一次）",
+    }
+
+
+def pkasolver_adopted() -> bool:
+    r = load_error_rows().get(PKASOLVER_METHOD)
+    return bool(r) and r["adopted"] == "yes"
+
+
+def _pk_group(capped: Chem.Mol, s: dict[str, Any], ht: dict[str, Any] | None) -> dict[str, Any]:
+    from . import pkasolver_adapter as ad
+
+    role = ht["role"] if ht else ("nucleophile" if s["centerCharges"][0] >= 1 else "acid")
+    return {
+        "classId": ht["classId"] if ht else "pkasolver.generic",
+        "className": ht["className"] if ht else "可解離位點（由 pkasolver 判定）",
+        "role": role,
+        "direction": DIRECTION_TEXT[role],
+        "keyAtom": s["atom"],
+        "atoms": s["atoms"],
+        "quantity": {"value": s["pka"], "unit": PKA_UNIT, "source": PKASOLVER_SOURCE, "status": "predicted"},
+        "equation": {
+            "text": "pkasolver 圖神經網路（25 個模型的平均值）預測質子化態與去質子態這一對的 pKa",
+            "kind": PKASOLVER_METHOD, "intercept": None, "rho": None, "sigmaSet": None,
+            "reference": "Mayr, Wieder, Wieder & Langer 2022（pkasolver-lite，MIT）", "table": "—", "positionRule": "",
+        },
+        "sigmaSum": None,
+        "sigmaDetails": [],
+        "reason": None,
+        "reviewStatus": "pending",
+        "note": PKA_NOTE,
+        "method": PKASOLVER_METHOD,
+        "uncertainty": method_error(PKASOLVER_METHOD),
+        "ensembleStd": s["stddev"],
+        "protonated": s["protonated"],
+        "deprotonated": s["deprotonated"],
+        "alternative": None if ht is None else {
+            "method": HT_METHOD, "value": ht["quantity"]["value"], "status": ht["quantity"]["status"], "reason": ht["reason"],
+            "source": PKA_MODEL, "uncertainty": method_error(HT_METHOD),
+        },
+        "pkasolverModel": ad.PKASOLVER_NAME,
+    }
+
+
+def groups_auto(capped: Chem.Mol, use_pkasolver: bool = True) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """使用順序：pkasolver → Hammett／Taft → 缺值。回傳 (基團列表（依 keyAtom 排序）, 這次計算的資訊)。
+    pkasolver 的位點是它找到的全部可解離位點；Hammett／Taft 只補 pkasolver 沒有值的那些基團（以反應中心原子為準）。"""
+    ht_groups = groups_for_mol(capped)
+    info: dict[str, Any] = {"adopted": pkasolver_adopted(), "used": False, "status": "off", "reason": None, "seconds": 0.0, "unmapped": []}
+    if not use_pkasolver:
+        info["reason"] = "呼叫端指定只用 Hammett／Taft"
+    elif not info["adopted"]:
+        info["reason"] = "pkasolver 在 Perrin 實驗值檢驗上未達採用規則（pka_test_errors.csv）"
+    else:
+        from . import pkasolver_adapter as ad
+
+        res = ad.predict_states(capped)
+        info.update(status=res["status"], reason=res["reason"], seconds=res["seconds"], unmapped=res["unmapped"], cached=res.get("cached", False))
+        if res["status"] == "ok":
+            info["used"] = True
+    out: list[dict[str, Any]] = []
+    covered: set[int] = set()
+    if info["used"]:
+        for st in res["states"]:  # type: ignore[possibly-undefined]
+            ht = next((g for g in ht_groups if g["keyAtom"] in st["atoms"]), None)
+            out.append(_pk_group(capped, st, ht))
+            covered.update(st["atoms"])
+    for g in ht_groups:
+        if g["keyAtom"] in covered:
+            continue
+        out.append({**g, "method": HT_METHOD, "uncertainty": method_error(HT_METHOD),
+                    **({"fallbackReason": info["reason"] or "pkasolver 沒有這個位點的值"} if info["adopted"] and use_pkasolver else {})})
+    out.sort(key=lambda g: (g["keyAtom"], g["quantity"]["value"] if g["quantity"]["value"] is not None else 0.0))
+    return out, info
+
+
+def compute_pka(smiles: str, method: str = "auto") -> dict[str, Any]:
+    """`POST /pka` 的計算。含連接點 `*` 的重複單元先以甲基代替。method：auto（pkasolver → Hammett／Taft）或 hammett_taft（只用書的式子）。
+    回傳 status：invalid／no-site／missing／predicted。"""
     try:
         mol = Chem.MolFromSmiles(smiles)
     except Exception:  # noqa: BLE001
@@ -461,13 +566,13 @@ def compute_pka(smiles: str) -> dict[str, Any]:
         return {"status": "invalid", "message": f"分子太大（重原子超過 {MAX_HEAVY_ATOMS}）"}
     polymer = any(a.GetAtomicNum() == 0 for a in mol.GetAtoms())
     capped = cap_attachments(mol) if polymer else mol
-    groups = groups_for_mol(capped)
-    out: dict[str, Any] = {"polymer": polymer, "groups": groups, "model": PKA_MODEL, "note": PKA_NOTE}
+    groups, info = groups_auto(capped, use_pkasolver=(method != HT_METHOD))
+    out: dict[str, Any] = {"polymer": polymer, "groups": groups, "model": PKA_MODEL, "note": PKA_NOTE, "pkasolver": info}
     if polymer:
         out["polymerNote"] = "含連接點 *：以甲基代替後估算（D05、任務 024）；端基不計入"
     if not groups:
         out["status"] = "no-site"
-        out["message"] = "沒有 pka_equations 涵蓋的可解離基團（酚、芳香胺、苯甲酸、脂肪羧酸、脂肪胺、醇、硫醇、咪唑；環狀胺、三級醇等書沒有式子的類別不收）"
+        out["message"] = "沒有可解離基團（pkasolver 沒有找到可解離位點，Hammett／Taft 也沒有對應的式子）"
         return out
     out["status"] = "predicted" if any(g["quantity"]["status"] == "predicted" for g in groups) else "missing"
     return out

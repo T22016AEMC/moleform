@@ -27,7 +27,7 @@ describe("八類順序與預設展開", () => {
     expect(categoryOpenState(null).density).toBe(false);
   });
   it("反應區五段", () => {
-    expect([...REACTION_SEGMENTS]).toEqual(["反應判定", "配比", "凝膠與網路", "固化", "位點活性（pKa）"]);
+    expect([...REACTION_SEGMENTS]).toEqual(["反應判定", "配比", "凝膠與網路", "固化", "位點活性（Fukui 指數、pKa、位阻）"]);
   });
 });
 
