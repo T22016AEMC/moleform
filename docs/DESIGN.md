@@ -50,6 +50,11 @@
 | `--color-warn-soft-border` | `#b26b16` | 淡警示邊框 |
 | `--color-error` | `#9d2525` | 錯誤文字 |
 | `--color-error-bg` | `#fff0ee` | 錯誤底色 |
+| `--status-literature` | `#2f7d32` | 結果頁狀態色點：文獻值（任務 P8-16） |
+| `--status-estimate` | `#155d70` | 狀態色點：估算值 |
+| `--status-converted` | `#6b7a80` | 狀態色點：換算值 |
+| `--status-default` | `#c2771b` | 狀態色點：預設值 |
+| `--status-user` | `#7b4bb3` | 狀態色點：使用者輸入 |
 | `--color-error-border` | `#bb3939` | 錯誤左側線 |
 
 ### 圓角

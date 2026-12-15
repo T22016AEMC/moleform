@@ -27,8 +27,10 @@ from . import property_methods as pm
 
 NEW_LABEL = "RDKit 3D 描述值＋書中實測表校準"
 TD_BDE_VARIANT = "p8_15"
-TD_BDE_ADOPTED = True
-"""任務 P8-15：Td 新方法加 BDE_min 的採用結果（engine/scripts/p8_15_td_bde_check.py 的檢驗組誤差 52.6 K < 原式 54.7 K → 採用；結果見 docs/verification/p8-15-td-bde-結果.json）。"""
+TD_BDE_ADOPTED = False
+"""任務 P8-15：Td 新方法加 BDE_min（engine/scripts/p8_15_td_bde_check.py 的檢驗組誤差 52.6 K < 原式 54.7 K；結果見 docs/verification/p8-15-td-bde-結果.json）。
+任務 P8-16（D77 補註）：一般分析不採用——只進步 2 K、檢驗組只有 7 筆（在雜訊範圍內），卻讓一次分析多花數十秒；
+改回 P8-10 的新方法（± 原式的檢驗誤差）。斷鍵能的程式（xtb_bde.py）與校準結果保留，檢驗組擴大或做「強力計算」時再評估。"""
 COPOLYMER_SIMPLE = "共聚物：各單元分別計算，依體積分率平均（簡易加權，未校正；書沒有共聚物的加成規則）"
 TG_TM_LIMIT = 0.79
 

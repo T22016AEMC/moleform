@@ -30,9 +30,12 @@ import type { CrosslinkResult } from '../../core/crosslink/types';
 import { computeFormulation } from '../../core/formulation/compute';
 import type { Formulation } from '../../core/formulation/types';
 import { confidenceLabel, type CalcResult, type Confidence } from '../../core/result';
-import { ResultList, type ResultItem } from '../results/ResultList';
+import type { ResultItem } from '../results/ResultList';
+import { usePublishResults } from '../results/ResultsLayout';
+import { componentCols, type DetailEntry, type FormulaEntry, type ResultsBundle } from '../results/layout';
+import { sig } from '../results/numberFormat';
+import { GEL_NOT_COMPUTED, NO_REACTION_TEXT, unsupportedKind } from '../results/vocabulary';
 import { useReportProgress } from '../results/progress';
-import { usePublishSummary } from '../results/summary';
 import type { CrosslinkSettings } from './CrosslinkPage';
 import { computeLayer1ViaEngine, prepareBody, prepareLayer1ViaEngine, scanLayer1ViaEngine, type Layer1Computed } from '../engine/crosslinkEngine';
 
@@ -147,58 +150,89 @@ export function layer1Problem(l: Layer1State): string | null {
 const DIRECT = '官能基計量（由用量與官能基數直接換算）';
 const MM = LAYER1_MODEL_NAME;
 
-/** 「凝膠與網路」段：成鍵數、殘留官能基、凝膠點、溶膠分率、連入網路的分子數、交聯密度、交聯點間分子量 */
-export function NetworkSegmentBody({ l }: { l: Layer1State }) {
-  const { prep, conv, convValid, convText, layer1State: state } = l;
-  const doneResult = convValid && prep !== null && state !== null && state.kind !== 'working' && state.kind !== 'error' ? state.value.result : null;
-  usePublishSummary('gel', doneResult && doneResult.gelConversion !== null ? { value: `${round(doneResult.gelConversion * 100, 4)} %`, sub: '限量官能基轉化率（Miller–Macosko）' } : null);
-  if (!convValid) return <p className="form-error" role="alert">轉化率必須是 0–100 的數字（請在配方頁的分析設定修改後重新分析）。</p>;
-  if (prep === null || state === null || state.kind === 'working') return <p role="status">計算中…</p>;
-  if (state.kind === 'error') return <p className="structure-notice" role="status">無法計算：{state.message}</p>;
-  const r = state.value.result;
-  if (!r) return <p className="structure-notice">兩類官能基必須都有，才能計算。</p>;
-  const { setup } = prep;
-  const notes = [r.usedMixtureApprox ? NOTE_NON_INTEGER : null, r.hasPolymer ? NOTE_DISTRIBUTION : null, r.usedLowMwCorrection ? NOTE_LOW_MW : null, r.hasCopolymer ? NOTE_COPOLYMER : null, NOTE_MASS_BASIS, NOTE_MC_DEFINITION, NOTE_M06].filter((n): n is string => n !== null);
-  // conv 是轉化率文字解析出的百分比（0–100）
-  const pct = round(conv, 4);
-  return (
-    <>
-      <p className="crosslink-notes">限量官能基轉化率：{convText.trim() === '' ? '—' : `${convText.trim()}%`}（在配方頁的分析設定修改；兩類官能基的轉化率依化學計量關係換算）</p>
-      <ResultList
-        label="成鍵與殘留"
-        items={[
-          calcItem('max-bonds', '最多可形成的鍵數', calc(r.maxBondsMolPerKg, 'mol/kg 固體', DIRECT, 'direct'), '限量官能基完全反應時'),
-          calcItem('bonds', `已形成的鍵數（轉化率 ${pct}%）`, calc(r.bondsFormedMolPerKg, 'mol/kg 固體', DIRECT, 'direct')),
-          calcItem('res-a', `殘留官能基— ${setup.nameA}`, calc(r.residualAPct, '%（相對初始量）', DIRECT, 'direct')),
-          calcItem('res-b', `殘留官能基— ${setup.nameB}`, calc(r.residualBPct, '%（相對初始量）', DIRECT, 'direct')),
-        ]}
-      />
-      <h4>網路結構（轉化率 {pct}%）</h4>
-      <ResultList
-        label="網路結構"
-        items={[
-          calcItem('gel', '凝膠點（轉化率）', calc(r.gelConversion === null ? null : r.gelConversion * 100, '%', MM, 'estimate', r.gelConversion === null ? MESSAGE_NEVER_GELS : undefined), '以限量官能基的轉化率表示'),
-          calcItem('sol', '未連入網路的比例（溶膠分率）', calc(r.solFraction * 100, '%', MM, 'estimate')),
-          calcItem('junctions', '連入網路的分子數', calc(r.junctionsMolPerKg, 'mol/kg 固體', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '每個多官能分子計為一個交聯點；聚合物對聚合物的體系中，此值不等於交聯鍵數'),
-          calcItem('xlink', '交聯密度', calc(r.effectiveChainsMolPerKg, 'mol/kg 固體', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '撐住網路的有效網目鏈濃度（彈性有效）'),
-          calcItem('mc', '交聯點間分子量（Mc）', calc(r.mcGPerMol, 'g/mol', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '數字越小，網越密'),
-        ]}
-      />
-      <details className="result-more">
-        <summary>方法與限制</summary>
-        <ul>
-          {notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      </details>
-    </>
-  );
+/** 不能計算時：反應體系不適用／沒有反應 → 不適用；缺資料 → 缺值並寫怎麼補 */
+function notComputedItem(key: string, label: string, reason: string, systemText: string): ResultItem {
+  const kind = unsupportedKind(reason);
+  const text = kind === 'system' ? systemText : kind === 'none' ? `${NO_REACTION_TEXT}，不計算` : reason;
+  return { key, label, value: null, status: kind === 'data' ? 'missing' : '不適用', reason: kind === 'data' ? text : `不適用：${text}`, details: [`原因：${reason}`] };
 }
 
-/** 「配比」段：官能基比、限量官能基、過量比例、理論配比、配比掃描 */
-export function StoichSegmentBody({ l, settings: s }: { l: Layer1State; settings: CrosslinkSettings }) {
-  const { prep, conv, convValid, layer1State } = l;
+/**
+ * 凝膠與網路、配比（任務 P8-16：交給結果頁版面）。配方物性：凝膠點轉化率、交聯密度、網目分子量、過量百分比、殘留官能基；
+ * 其餘（官能基比、限量官能基、成鍵數、溶膠分率、連入網路的分子數）放「其他」；理論配比的各成分用量放成分明細「其他」。
+ */
+export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwork }: { l: Layer1State; problem: string | null; formulation: Formulation | null; showStoich: boolean; showNetwork: boolean }) {
+  const { prep, conv, convValid, layer1State: state } = l;
+  const stoich = useMemo(() => {
+    const st = state !== null && state.kind === 'done' ? state.value.stoichiometric : null;
+    return st && prep ? describeAmounts(prep, st.setup) : null;
+  }, [prep, state]);
+  const bundle = useMemo<ResultsBundle | null>(() => {
+    if (problem !== null) {
+      return { formula: showNetwork ? [{ place: 'gel', item: notComputedItem('gel', '凝膠點轉化率', problem, GEL_NOT_COMPUTED) }] : [] };
+    }
+    if (!convValid) return { formula: [{ place: 'gel', item: { key: 'gel', label: '凝膠點轉化率', value: null, status: 'missing', reason: '反應完成度必須是 0–100 的數字（請在配方頁的分析設定修改後重新分析）' } }] };
+    if (prep === null || state === null || state.kind === 'working') return null;
+    if (state.kind === 'error') return { formula: [{ place: 'gel', item: { key: 'gel', label: '凝膠點轉化率', value: null, status: 'missing', reason: `無法計算：${state.message}` } }] };
+    const r = state.value.result;
+    if (!r) return { formula: [{ place: 'gel', item: { key: 'gel', label: '凝膠點轉化率', value: null, status: 'missing', reason: '兩類官能基必須都有，才能計算' } }] };
+    const { setup } = prep;
+    const notes = [r.usedMixtureApprox ? NOTE_NON_INTEGER : null, r.hasPolymer ? NOTE_DISTRIBUTION : null, r.usedLowMwCorrection ? NOTE_LOW_MW : null, r.hasCopolymer ? NOTE_COPOLYMER : null, NOTE_MASS_BASIS, NOTE_MC_DEFINITION, NOTE_M06].filter((n): n is string => n !== null);
+    const pct = round(conv, 4);
+    const convNote = `限量官能基轉化率 ${pct}%（分析設定的反應完成度；兩類官能基的轉化率依化學計量關係換算）`;
+    const name = (side: 'A' | 'B' | null) => (side === 'A' ? setup.nameA : side === 'B' ? setup.nameB : '');
+    const formula: FormulaEntry[] = [];
+    if (showNetwork) {
+      formula.push(
+        { place: 'gel', item: r.gelConversion === null ? { key: 'gel', label: '凝膠點轉化率', value: MESSAGE_NEVER_GELS, status: '估算值', method: MM, details: ['以限量官能基的轉化率表示', ...notes] } : { ...calcItem('gel', '凝膠點轉化率', calc(r.gelConversion * 100, '%', MM, 'estimate'), '以限量官能基的轉化率表示'), method: 'Miller–Macosko', details: [`模型：${MM}`, '以限量官能基的轉化率表示', ...notes] } },
+        { place: 'xlink', item: { ...calcItem('xlink', `交聯密度（轉化率 ${pct}%）`, calc(r.effectiveChainsMolPerKg, 'mol/kg 固體', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '撐住網路的有效網目鏈濃度（彈性有效）'), method: 'Miller–Macosko', details: [`模型：${MM}`, '撐住網路的有效網目鏈濃度（彈性有效）', convNote, ...notes] } },
+        { place: 'mc', item: { ...calcItem('mc', `網目分子量（Mc，轉化率 ${pct}%）`, calc(r.mcGPerMol, 'g/mol', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '數字越小，網越密'), method: 'Miller–Macosko', details: [`模型：${MM}`, '交聯點間分子量；數字越小，網越密', convNote, ...notes] } },
+        { place: 'res-a', item: calcItem('res-a', `殘留官能基— ${setup.nameA}`, calc(r.residualAPct, '%（相對初始量）', DIRECT, 'direct'), convNote) },
+        { place: 'res-b', item: calcItem('res-b', `殘留官能基— ${setup.nameB}`, calc(r.residualBPct, '%（相對初始量）', DIRECT, 'direct'), convNote) },
+        { place: 'max-bonds', item: calcItem('max-bonds', '最多可形成的鍵數', calc(r.maxBondsMolPerKg, 'mol/kg 固體', DIRECT, 'direct'), '限量官能基完全反應時') },
+        { place: 'bonds', item: calcItem('bonds', `已形成的鍵數（轉化率 ${pct}%）`, calc(r.bondsFormedMolPerKg, 'mol/kg 固體', DIRECT, 'direct'), convNote) },
+        { place: 'sol', item: calcItem('sol', '未連入網路的比例（溶膠分率）', calc(r.solFraction * 100, '%', MM, 'estimate'), convNote) },
+        { place: 'junctions', item: calcItem('junctions', '連入網路的分子數', calc(r.junctionsMolPerKg, 'mol/kg 固體', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '每個多官能分子計為一個交聯點；聚合物對聚合物的體系中，此值不等於交聯鍵數') },
+      );
+    }
+    const detail: DetailEntry[] = [];
+    if (showStoich) {
+      formula.push(
+        { place: 'excess', item: calcItem('excess', `過量百分比${r.excess ? `（${name(r.excess)} 過量）` : ''}`, calc(r.excess ? r.excessPct : 0, '%', DIRECT, 'direct')) },
+        { place: 'ratio', item: { key: 'ratio', label: '反應官能基比', value: r.ratioText, status: '換算值', details: [`方法：${DIRECT}`] } },
+        { place: 'limiting', item: { key: 'limiting', label: '限量官能基', value: r.limiting === 'equal' ? '兩者等量' : name(r.limiting), status: '換算值', details: [r.excess ? `過量官能基：${name(r.excess)}` : null, `方法：${DIRECT}`] } },
+      );
+      if (stoich) {
+        const cols = componentCols(formulation);
+        const unit = UNIT_LABEL[stoich.unit] ?? stoich.unit;
+        const how = `保持「${setup.nameA}」一側的用量不變，按比例調整「${setup.nameB}」一側所有成分（成分之間的相對比例不變），使兩類官能基等量`;
+        for (const row of stoich.rows) {
+          const col = cols.get(row.id);
+          if (!col) continue;
+          const old = prep.items.find((i) => i.id === row.id);
+          const base = { group: 'other' as const, table: 'main', col: row.id, colLabel: col.label, colOrder: col.order };
+          detail.push({ ...base, row: `理論配比用量（${unit}）`, rowOrder: 900, item: { key: `stoich-${row.id}`, label: `理論配比用量— ${col.label}`, value: row.amount === null ? null : round(row.amount, 4), unit, status: '換算值', reason: row.amount === null ? '算不出' : undefined, details: [how, row.parts !== null && row.parts !== undefined ? `調整後（重量份，以目前固體總量為 100 份計）：${round(row.parts, 4)}` : null, `方法：${DIRECT}`] } });
+          detail.push({ ...base, row: `目前用量（${unit}）`, rowOrder: 901, item: { key: `current-${row.id}`, label: `目前用量— ${col.label}`, value: old && old.amountOld !== null ? round(old.amountOld, 4) : null, unit, status: '使用者輸入', details: ['配方頁輸入的用量'] } });
+        }
+      }
+    }
+    return { formula, detail };
+  }, [problem, convValid, prep, state, conv, stoich, formulation, showStoich, showNetwork]);
+  usePublishResults('layer1', bundle);
+  return null;
+}
+
+/** 優化頁的「找最佳配比」設定（任務 P8-16：從分析設定移過來；改了直接重算，不必重新分析） */
+export interface ScanSettingsInput {
+  scanOptionIndex: number;
+  scanMinText: string;
+  scanMaxText: string;
+  scanPointsText: string;
+}
+
+/** 找最佳配比（配比掃描）：用上次分析的配方與反應完成度，依優化頁的設定計算 */
+export function ScanSection({ l, s }: { l: Layer1State; s: ScanSettingsInput }) {
+  const { prep, conv, convValid } = l;
   const optionIndex = SCAN_OPTIONS[s.scanOptionIndex] ? s.scanOptionIndex : 0;
   const totals = prep ? groupTotals(prep.setup) : null;
   const auto = defaultScanSettings(totals && totals.nA > 0 ? totals.nB / totals.nA : 1);
@@ -208,10 +242,6 @@ export function StoichSegmentBody({ l, settings: s }: { l: Layer1State; settings
   const option = SCAN_OPTIONS[optionIndex];
   const settings = { min: parseNumber(minText), max: parseNumber(maxText), points: parseNumber(pointsText) };
   const settingsError = checkScanSettings(settings);
-  const stoich = useMemo(() => {
-    const st = layer1State !== null && layer1State.kind === 'done' ? layer1State.value.stoichiometric : null;
-    return st && prep ? describeAmounts(prep, st.setup) : null;
-  }, [prep, layer1State]);
   const scanState = useEngineCall<ScanResult | null>(
     prep !== null && convValid && settingsError === null ? JSON.stringify([prep.setup, conv / 100, option.property, option.direction, minText, maxText, pointsText]) : null,
     () => scanLayer1ViaEngine((prep as Extract<PrepareOutcome, { ok: true }>).setup, conv / 100, option, settings),
@@ -221,99 +251,57 @@ export function StoichSegmentBody({ l, settings: s }: { l: Layer1State; settings
   const atBoundary = scan?.bestIndex != null && (scan.bestIndex === 0 || scan.bestIndex === scan.points.length - 1);
   useReportProgress('theory', settingsError === null && scanState !== null && scanState.kind === 'working');
   if (prep === null) return <p role="status">計算中…</p>;
-  if (!convValid) return <p className="form-error" role="alert">轉化率必須是 0–100 的數字（請在配方頁的分析設定修改後重新分析）。</p>;
-  const r = layer1State !== null && layer1State.kind === 'done' ? layer1State.value.result : null;
-  const name = (side: 'A' | 'B' | null) => (side === 'A' ? prep.setup.nameA : side === 'B' ? prep.setup.nameB : '');
+  if (!convValid) return <p className="form-error" role="alert">反應完成度必須是 0–100 的數字（請在配方頁的分析設定修改後重新分析）。</p>;
+  const unit = best ? UNIT_LABEL[best.unit] ?? best.unit : '';
   return (
     <>
-      {r && (
-        <ResultList
-          label="官能基比"
-          items={[
-            { key: 'ratio', label: '反應官能基比', value: r.ratioText, status: '換算值', details: [`方法：${DIRECT}`] },
-            { key: 'limiting', label: '限量官能基', value: r.limiting === 'equal' ? '兩者等量' : name(r.limiting), status: '換算值', details: [r.excess ? `過量官能基：${name(r.excess)}` : null] },
-            calcItem('excess', '過量比例', calc(r.excess ? r.excessPct : 0, '%', DIRECT, 'direct')),
-          ]}
-        />
-      )}
-      <h4>理論配比</h4>
-      <p className="crosslink-notes">保持「{prep.setup.nameA}」一側的用量不變，按比例調整「{prep.setup.nameB}」一側所有成分（成分之間的相對比例不變），使兩類官能基等量。狀態：換算值。</p>
-      {layer1State === null || layer1State.kind === 'working' ? (
-        <p role="status">計算中…</p>
-      ) : layer1State.kind === 'error' ? (
-        <p className="structure-notice" role="status">無法計算理論配比：{layer1State.message}</p>
-      ) : stoich ? (
-        <AmountTable data={stoich} current={prep} />
-      ) : (
-        <p className="structure-placeholder">無法計算理論配比。</p>
-      )}
-
-      <h4>配比掃描（隨當量比變化）</h4>
       <p className="crosslink-notes" id="scan-description">
-        目標物性與方向：{option.label}：{option.description}；當量比（{prep.setup.nameB}／{prep.setup.nameA}）範圍 {minText} 至 {maxText}，{pointsText} 點{s.scanMinText.trim() === '' && s.scanMaxText.trim() === '' ? '（自動，包含目前配方的當量比）' : ''}（在配方頁的分析設定修改）。轉化率使用上方的限量官能基轉化率。狀態：估算值。
+        目標：{option.label}（{option.description}）；當量比（{prep.setup.nameB}／{prep.setup.nameA}）範圍 {minText} 至 {maxText}，{pointsText} 點{s.scanMinText.trim() === '' && s.scanMaxText.trim() === '' ? '（自動，包含目前配方的當量比）' : ''}。反應完成度用分析設定的值（{round(conv, 4)}%）。狀態：估算值。
       </p>
       {settingsError && (
         <div className="error" role="alert">
-          <p>{settingsError}（請在配方頁的分析設定修改後重新分析）</p>
+          <p>{settingsError}</p>
         </div>
       )}
       {settingsError === null && scanState !== null && scanState.kind === 'working' && <p role="status">計算中…</p>}
-      {settingsError === null && scanState !== null && scanState.kind === 'error' && <p className="structure-notice" role="status">配比掃描無法計算：{scanState.message}</p>}
+      {settingsError === null && scanState !== null && scanState.kind === 'error' && <p className="structure-notice" role="status">無法計算：{scanState.message}</p>}
       {scan && (
         <>
           <ScanChart scan={scan} option={option} nameA={prep.setup.nameA} nameB={prep.setup.nameB} />
           {scan.bestIndex === null ? (
             <p className="structure-notice">掃描範圍內此物性都不適用（例如都未凝膠），沒有最佳點。</p>
           ) : (
-            <div>
-              <ResultList
-                label="配比掃描的最佳點"
-                items={[
-                  { key: 'best-ratio', label: '模型下的最佳當量比', value: round(scan.points[scan.bestIndex].ratio, 4), status: '估算值', details: [`方法：${SCAN_MODEL_NAME}（${LAYER1_MODEL_NAME}）`] },
-                  { key: 'best-value', label: `最佳點的${option.label}`, value: round(scan.points[scan.bestIndex].value as number), unit: option.unit, status: '估算值' },
-                  { key: 'current-ratio', label: '目前配方的當量比', value: round(scan.currentRatio, 4), status: '換算值' },
-                ]}
-              />
-              {atBoundary && <p className="crosslink-m06">最佳點位於掃描範圍的邊界，範圍外可能更佳；請調整範圍。</p>}
-              {best && (
-                <>
-                  <p>最佳點對應的各成分用量：</p>
-                  <AmountTable data={best} current={prep} />
-                </>
-              )}
-            </div>
+            <table className="formula-table scan-best">
+              <tbody>
+                <tr>
+                  <th scope="row">模型下的最佳當量比</th>
+                  <td>{sig(scan.points[scan.bestIndex].ratio)}</td>
+                </tr>
+                <tr>
+                  <th scope="row">最佳點的{option.label}</th>
+                  <td>
+                    {sig(scan.points[scan.bestIndex].value as number)} {option.unit}
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">目前配方的當量比</th>
+                  <td>{sig(scan.currentRatio)}</td>
+                </tr>
+                {best?.rows.map((row) => (
+                  <tr key={row.id}>
+                    <th scope="row">最佳點的用量— {row.name}</th>
+                    <td>{row.amount === null ? '缺值' : `${sig(row.amount)} ${unit}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
+          {atBoundary && <p className="crosslink-m06">最佳點位於掃描範圍的邊界，範圍外可能更佳；請調整範圍。</p>}
         </>
       )}
       <p className="crosslink-m06" role="note">
-        {SCAN_DISCLAIMER}。
+        {SCAN_DISCLAIMER}。方法：{SCAN_MODEL_NAME}（{LAYER1_MODEL_NAME}）。
       </p>
-    </>
-  );
-}
-
-function AmountTable({ data, current }: { data: ReturnType<typeof describeAmounts>; current: Extract<PrepareOutcome, { ok: true }> }) {
-  const unit = UNIT_LABEL[data.unit] ?? data.unit;
-  const showParts = data.unit === 'wt' || data.unit === 'mol' || data.unit === 'phr';
-  const fmt = (v: number | null) => (v === null ? '—' : String(round(v, 4)));
-  return (
-    <>
-      <ResultList
-        label="各成分用量"
-        items={data.rows.map((row) => {
-          const old = current.items.find((i) => i.id === row.id);
-          return {
-            key: row.id,
-            label: `理論配比— ${row.name}`,
-            value: row.amount === null ? null : round(row.amount, 4),
-            unit,
-            status: '換算值',
-            reason: `目前用量 ${fmt(old ? old.amountOld : null)} ${unit}`,
-            details: [showParts ? `調整後（重量份）：${fmt(row.parts)}` : null],
-          };
-        })}
-      />
-      {showParts && <small>重量份：以目前固體總量為 100 份計（在每列的「來源與說明」）。</small>}
     </>
   );
 }

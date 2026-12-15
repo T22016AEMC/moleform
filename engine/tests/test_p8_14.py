@@ -111,14 +111,16 @@ def test_pkasolver_is_used_only_when_hammett_taft_cannot_and_equivalent_sites_sh
     assert r["pkasolver"]["symmetryShared"] == 1 and r["status"] == "predicted"
 
 
-def test_symmetric_sites_with_different_pkasolver_values_share_their_mean(monkeypatch: pytest.MonkeyPatch) -> None:
-    """雙酚 A 兩個等價酚羥基：pkasolver 給 9.60 與 10.07（逐步去質子的順序造成）→ 兩者共用平均值，各自原值留在 ownValue。"""
+def test_symmetric_sites_with_different_pkasolver_values_share_the_lowest(monkeypatch: pytest.MonkeyPatch) -> None:
+    """雙酚 A 兩個等價酚羥基：pkasolver 給 9.60 與 10.07（逐步去質子的順序造成）→ 任務 P8-16：兩者共用第一個解離的 pKa（最低的 9.60），不取平均；各自原值留在 ownValue。"""
     mk = lambda atom, v: {"pka": v, "stddev": 0.1, "atom": atom, "atoms": [atom], "protonated": "x", "deprotonated": "y", "centerCharges": [0, -1]}  # noqa: E731
     monkeypatch.setattr(ad, "predict_states", lambda mol: {"status": "ok", "states": [mk(7, 9.6), mk(14, 10.0)], "reason": None, "seconds": 0.0, "unmapped": []})
     r = pka.compute_pka("CC(C)(c1ccc(O)cc1)c1ccc(O)cc1")
     a, b = r["groups"]
-    assert a["quantity"]["value"] == b["quantity"]["value"] == pytest.approx(9.8)
-    assert {a["ownValue"], b["ownValue"]} == {9.6, 10.0} and a["symmetryNote"] == "與對稱等價位點相同" and a["equivalentSites"] == 2
+    assert a["quantity"]["value"] == b["quantity"]["value"] == pytest.approx(9.6)
+    # 最低的那個位點保留自己的值；另一個改用它，自己的值（第二個值）留在 ownValue
+    assert a.get("ownValue") is None and a["equivalentSites"] == 2
+    assert b["ownValue"] == 10.0 and b["symmetryNote"] == "與對稱等價位點相同" and b["equivalentSites"] == 2
 
 
 def test_symmetric_sites_share_a_hammett_taft_value_when_only_one_is_computable() -> None:
@@ -256,7 +258,7 @@ def test_site_activity_pka_for_non_ionizable_site_is_not_applicable() -> None:
 
 
 def test_fukui_equivalent_sites_share_one_value_and_fill_a_missing_one() -> None:
-    """任務 P8-15：對稱等價的位點共用 Fukui 數值（等價位點的平均）；只有一個算得出時，其他位點用同一個值。"""
+    """任務 P8-15：對稱等價的位點共用 Fukui 數值；任務 P8-16 起取最大值（最先反應的位點），不取平均；只有一個算得出時，其他位點用同一個值。"""
 
     def entry(value: float | None) -> dict:
         ok = value is not None
@@ -268,7 +270,7 @@ def test_fukui_equivalent_sites_share_one_value_and_fill_a_missing_one() -> None
             {"groupId": "g", "electronic": [dict(entry(None), classKey=(None, (9,)))], "sasa": {"status": "missing"}, "steric": None}]
     site_activity._apply_rankings(rows)
     a, b, c = (r["electronic"][0] for r in rows)
-    assert a["value"] == pytest.approx(0.3) and b["value"] == pytest.approx(0.3)
+    assert a["value"] == pytest.approx(0.4) and b["value"] == pytest.approx(0.4)
     assert a["equivalentSites"] == 2 and a["ownValue"] == 0.2 and b["ownValue"] == 0.4
     assert c["status"] == "missing"  # 沒有等價位點可共用
     rows2 = [{"groupId": "g", "electronic": [entry(0.25)], "sasa": {"status": "missing"}, "steric": None},

@@ -4,7 +4,8 @@ import type { Component, Formulation, FormulationOutcome } from '../../core/form
 import { isValidDensity } from '../../core/formulation/types';
 import { isPolymerSmiles, userDensityFields, type EngineRequest } from './propertyRequests';
 
-export type SolventChoice = { kind: 'liquid' } | { kind: 'solvent'; id: string };
+/** liquid＝配方的溶劑區（混合溶劑）；component＝配方溶劑區的單一成分（任務 P8-16）；solvent＝溶劑資料表的一列 */
+export type SolventChoice = { kind: 'liquid' } | { kind: 'component'; id: string } | { kind: 'solvent'; id: string };
 
 export interface PlannedRequest {
   request: EngineRequest | null;
@@ -70,6 +71,10 @@ export function solubilityRequest(formulation: Formulation, outcome: Formulation
   let solvents: Record<string, unknown>[];
   if (choice.kind === 'solvent') {
     solvents = [{ solventId: choice.id, amount: 1 }];
+  } else if (choice.kind === 'component') {
+    const c = formulation.liquid.components.find((x) => x.id === choice.id);
+    if (!c) return { request: null, reason: '溶劑區沒有這個成分' };
+    solvents = [liquidComponentBody(c, 1)];
   } else {
     const amounts = liquidAmounts(formulation, outcome);
     if (typeof amounts === 'string') return { request: null, reason: amounts };

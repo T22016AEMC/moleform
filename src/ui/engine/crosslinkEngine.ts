@@ -284,6 +284,8 @@ export type CurePostCure =
       status: 'predicted';
       lambda: { low: number; high: number };
       table: { conversion: number; low: CureTgPoint; high: CureTgPoint }[];
+      /** 任務 P8-16：說明裡的固化曲線（轉化率 0–100%，每 5% 一點） */
+      curve?: { conversion: number; low: CureTgPoint; high: CureTgPoint }[];
       minFullCureTemp: { low: CureTgPoint; high: CureTgPoint };
       maxConversion: { cureTempC: number; cureTempK: number; low: number; high: number } | null;
     }
@@ -483,10 +485,12 @@ export interface SiteElectronic extends SiteRank {
   atoms: number[];
   /** 這些原子的 Fukui 指數 */
   atomValues: number[];
-  /** 其中最大者（排序用，對稱位點取平均後排名） */
+  /** 其中最大者（排序用；任務 P8-16：對稱等價位點共用最大值，不取平均） */
   value: number | null;
   rankValue?: number;
   equivalentSites?: number;
+  /** 任務 P8-16：對稱等價時，這個位點自己的值 */
+  ownValue?: number | null;
   /** 任務 P8-15：這個位點自己沒有值，用對稱等價位點的值 */
   symmetryShared?: boolean;
   status: 'predicted' | 'missing';

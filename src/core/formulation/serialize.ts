@@ -63,6 +63,18 @@ function parseComponent(value: unknown, where: string): Component | string {
     if (value.tgChoice !== 'simple' && value.tgChoice !== 'relative') return `${where}的 Tg 算法必須是 simple（簡易）或 relative（相對 Tg 法）`;
     if (value.tgChoice === 'relative') component.tgChoice = 'relative';
   }
+  // 任務 P8-16：溶液黏度的選填材料數值與 Andrade 參數（原文）；格式不合的欄位略過，不拒絕讀取
+  if (isRecord(value.solutionViscosity)) {
+    const v = value.solutionViscosity;
+    const t = (k: string) => (typeof v[k] === 'string' ? (v[k] as string) : '');
+    const sv = { mhK: t('mhK'), mhA: t('mhA'), mhSource: t('mhSource'), mhSolvent: t('mhSolvent'), mhTemperature: t('mhTemperature'), b: t('b'), concK: t('concK') };
+    if (Object.values(sv).some((x) => x.trim() !== '')) component.solutionViscosity = sv;
+  }
+  if (isRecord(value.andrade)) {
+    const v = value.andrade;
+    const t = (k: string) => (typeof v[k] === 'string' ? (v[k] as string) : '');
+    if (v.mode === 'be' || v.mode === 'points') component.andrade = { mode: v.mode, b: t('b'), e: t('e'), t1: t('t1'), v1: t('v1'), t2: t('t2'), v2: t('v2') };
+  }
   if (value.polymer != null) {
     const parsed = parsePolymerSpec(value.polymer);
     if (!parsed.ok) return `${where}的${parsed.reason}`;

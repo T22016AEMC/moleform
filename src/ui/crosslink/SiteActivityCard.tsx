@@ -6,12 +6,13 @@ import { plainText } from '../results/vocabulary';
 import { computeSiteActivityViaEngine, siteActivityBody, type SiteActivityData, type SiteElectronic, type SiteRank, type SiteRow } from '../engine/crosslinkEngine';
 import { useEngineCall } from './Layer1Cards';
 import { useLatestCrosslinkResult } from './latestCrosslink';
-import { ResultList, type ResultItem } from '../results/ResultList';
+import type { ResultItem } from '../results/ResultList';
+import { usePublishResults } from '../results/ResultsLayout';
+import type { DetailEntry, ResultsBundle } from '../results/layout';
 import { useReportProgress } from '../results/progress';
 import {
   SITE_DETAIL_SUMMARY,
   SITE_ELECTRONIC_NOTE,
-  SITE_NEEDS_RESULT_TEXT,
   SITE_NO_PKA_TEXT,
   SITE_NO_SITES_TEXT,
   SITE_NOT_RANKED_TEXT,
@@ -43,7 +44,7 @@ function fukuiItem(r: SiteRow, e: SiteElectronic, i: number, j: number, multiUni
       `電子效應排名：${rankText(e)}`,
       e.direction ?? null,
       ok ? `說明：Fukui 指數（xtb GFN2-xTB）；用 ${e.index}；位點的反應原子 ${e.atoms.map((a) => a + 1).join('、')} 的值 ${e.atomValues.map((v) => fixed(v, 3)).join('、')}，取最大者` : null,
-      ok && e.equivalentSites && e.equivalentSites > 1 ? `與對稱等價位點相同：有 ${e.equivalentSites} 個對稱等價的位點，共用平均值 ${fixed(e.rankValue ?? (e.value as number), 3)}，同名次` : null,
+      ok && e.equivalentSites && e.equivalentSites > 1 ? `與對稱等價位點相同：有 ${e.equivalentSites} 個對稱等價的位點，共用最大的 Fukui 指數 ${fixed(e.rankValue ?? (e.value as number), 3)}（最先反應的位點，不取平均），同名次${typeof e.ownValue === 'number' && Math.abs(e.ownValue - (e.value as number)) > 1e-9 ? `；此位點自己的值 ${fixed(e.ownValue, 3)}` : ''}` : null,
     ],
   };
 }
@@ -75,7 +76,7 @@ function siteItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
       hasPka && p.uncertainty ? p.uncertainty.text : null,
       hasPka ? `用的方法：${methodName ?? '—'}${p.uncertainty ? `，± ${fixed(p.uncertainty.value, 2)}` : ''}` : null,
       hasPka && p.symmetryNote
-        ? `${p.symmetryNote}（${p.equivalentSites ?? 2} 個對稱等價位點共用 ${fixed(p.quantity.value as number, 2)}${typeof p.ownValue === 'number' ? `；該位點自己的值 ${fixed(p.ownValue, 2)}` : ''}）`
+        ? `${p.symmetryNote}（${p.equivalentSites ?? 2} 個對稱等價位點共用第一個解離的 pKa（最低的值）${fixed(p.quantity.value as number, 2)}，代表起始反應時的酸性，不取平均${typeof p.ownValue === 'number' && Math.abs(p.ownValue - (p.quantity.value as number)) > 1e-9 ? `；第二個值（此位點自己的值）${fixed(p.ownValue, 2)}` : ''}）`
         : null,
       hasPka && p.ensembleStd !== undefined ? `pkasolver 25 個模型的標準差：${fixed(p.ensembleStd, 2)}` : null,
       hasPka && p.method === 'pkasolver' && p.fallbackReason ? `改用 pkasolver 的原因：${p.fallbackReason}` : null,
@@ -101,53 +102,44 @@ function sasaItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
   };
 }
 
-/** 結果頁的位點活性（任務 P8-5 從成分詳細視窗移到結果頁）：一個成分一段，讀分析時的交聯第 0 層結果 */
-export function SiteActivityCard({ componentId, name }: { componentId: string; name: string }) {
+/** 一個成分的位點活性（任務 P8-16：交給結果頁版面的「成分明細 → 反應位點」，一個成分一張表：列是物性、欄是位點）。讀分析時的反應判定結果 */
+export function SitePublisher({ componentId, name, order }: { componentId: string; name: string; order: number }) {
   const latest = useLatestCrosslinkResult();
   const body = useMemo(() => siteActivityBody(latest, componentId), [latest, componentId]);
   const key = useMemo(() => (body === null ? null : JSON.stringify(body)), [body]);
   const state = useEngineCall<SiteActivityData>(key, () => computeSiteActivityViaEngine(body as Record<string, unknown>));
-  const component = state?.kind === 'done' ? state.value.components[0] : null;
   useReportProgress(`site-${componentId}`, state?.kind === 'working');
-  return (
-    <div className="site-activity">
-      <h4>{name}</h4>
-      {body === null && <p role="status">{SITE_NEEDS_RESULT_TEXT}</p>}
-      {body !== null && state === null && <p role="status">正在準備…</p>}
-      {state?.kind === 'working' && <p role="status">計算中…</p>}
-      {state?.kind === 'error' && (
-        <p className="form-error" role="alert">
-          {state.message}
-        </p>
-      )}
-      {state?.kind === 'done' && component && (
-        <>
-          {component.status === 'missing' && <p className="crosslink-warn">缺值：{plainText(component.reason ?? '')}</p>}
-          {component.status === 'ok' && component.sites.length === 0 && <p role="status">{plainText(component.reason ?? SITE_NO_SITES_TEXT)}</p>}
-          {component.sites.length > 0 && (
-            <ResultList
-              label={`${name} 的位點活性`}
-              items={component.sites.flatMap((r, i) => {
-                const multi = new Set(component.sites.map((x) => x.unitIndex)).size > 1;
-                return [...r.electronic.map((e, j) => fukuiItem(r, e, i, j, multi)), siteItem(r, i, multi), sasaItem(r, i, multi)];
-              })}
-            />
-          )}
-          <details className="result-more">
-            <summary>排序方法與限制</summary>
-            <ul>
-              <li>{SITE_TWO_RANKINGS_NOTE}</li>
-              <li>{SITE_ELECTRONIC_NOTE}</li>
-              <li>{SITE_PKA_NOTE}</li>
-              <li>{SITE_STERIC_NOTE}</li>
-              {component.isPolymer && <li>{SITE_POLYMER_NOTE}</li>}
-              <li>
-                {state.value.model}：{state.value.electronicTrend}；{state.value.stericTrend}
-              </li>
-            </ul>
-          </details>
-        </>
-      )}
-    </div>
-  );
+  const bundle = useMemo<ResultsBundle | null>(() => {
+    if (state?.kind !== 'done') return null;
+    const component = state.value.components[0];
+    if (!component || component.sites.length === 0) return null;
+    const multi = new Set(component.sites.map((x) => x.unitIndex)).size > 1;
+    const limits = [SITE_TWO_RANKINGS_NOTE, SITE_ELECTRONIC_NOTE, SITE_PKA_NOTE, SITE_STERIC_NOTE, component.isPolymer ? SITE_POLYMER_NOTE : null, `${state.value.model}：${state.value.electronicTrend}；${state.value.stericTrend}`];
+    const detail: DetailEntry[] = [];
+    component.sites.forEach((r, i) => {
+      const base = { group: 'site' as const, table: `site-${componentId}`, tableTitle: name, tableOrder: order, col: String(i), colLabel: `${r.groupName}（${siteWhere(r, multi)}）`, colOrder: i };
+      r.electronic.forEach((e, j) => {
+        const it = fukuiItem(r, e, i, j, multi);
+        const role = e.role === 'electrophile' ? '親電' : e.role === 'nucleophile' ? '親核' : '';
+        detail.push({ ...base, row: `電子效應（Fukui 指數${role ? `，${role}位點` : ''}）`, rowOrder: 10 + j, item: { ...it, details: [...(it.details ?? []), ...limits] } });
+        detail.push({ ...base, row: `電子效應排名${role ? `（${role}）` : ''}`, rowOrder: 20 + j, item: { key: `erank-${i}-${j}`, label: `電子效應排名— ${r.groupName}`, value: e.rank === null ? null : `${e.rank} / ${e.of}`, status: e.rank === null ? 'missing' : '估算值', reason: e.rank === null ? `${SITE_NOT_RANKED_TEXT}${e.reason ? `（${e.reason}）` : ''}` : undefined, details: ['排名 1 ＝ 最容易反應；只在同一成分、同一官能基類別的位點之間比較', ...limits] } });
+      });
+      const pk = siteItem(r, i, multi);
+      detail.push({ ...base, row: 'pKa', rowOrder: 30, item: { ...pk, details: [...(pk.details ?? []), SITE_PKA_NOTE] } });
+      const sa = sasaItem(r, i, multi);
+      detail.push({ ...base, row: '位點暴露程度（相對可及表面積）', rowOrder: 40, item: { ...sa, details: [...(sa.details ?? []), SITE_STERIC_NOTE] } });
+      detail.push({ ...base, row: '位阻排名', rowOrder: 50, item: { key: `srank-${i}`, label: `位阻排名— ${r.groupName}`, value: r.steric.rank === null ? null : `${r.steric.rank} / ${r.steric.of}`, status: r.steric.rank === null ? 'missing' : '估算值', reason: r.steric.rank === null ? rankText(r.steric) : undefined, details: ['排名 1 ＝ 最暴露', SITE_STERIC_NOTE] } });
+    });
+    return { detail };
+  }, [state, componentId, name, order]);
+  usePublishResults(`site-${componentId}`, bundle);
+  // 算不出或沒有位點時，在「反應位點」組裡寫一行（不是數字）
+  if (body === null) return null;
+  if (state?.kind === 'working' || state === null) return <p role="status">{name}：計算中…</p>;
+  if (state.kind === 'error') return <p className="form-error" role="alert">{name}：{state.message}</p>;
+  const component = state.value.components[0];
+  if (!component) return null;
+  if (component.status === 'missing') return <p className="crosslink-warn">{name}：缺值（{plainText(component.reason ?? '')}）</p>;
+  if (component.sites.length === 0) return <p className="result-plain">{name}：{plainText(component.reason ?? SITE_NO_SITES_TEXT)}</p>;
+  return null;
 }

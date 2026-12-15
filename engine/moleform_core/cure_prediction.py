@@ -288,6 +288,11 @@ def compute_post_cure(tg0: Mapping[str, Any], tg_inf: Mapping[str, Any], convers
         "status": "predicted",
         "lambda": {key: lambda_approx(t0, tgi) for key, tgi in ends.items()},
         "table": table,
+        # 任務 P8-16：結果頁說明裡的固化曲線（轉化率 0–100%，每 5% 一點；同一個式子，只是點比較密，範圍帶＝Tg∞ 的下限至上限）
+        "curve": [
+            {"conversion": i / 20, **{key: {"tgK": tg_at_conversion(t0, tgi, i / 20), "tgC": tg_at_conversion(t0, tgi, i / 20) - 273.15} for key, tgi in ends.items()}}
+            for i in range(21)
+        ],
         "minFullCureTemp": {key: {"tgK": tgi, "tgC": tgi - 273.15} for key, tgi in ends.items()},
         "maxConversion": None,
     }

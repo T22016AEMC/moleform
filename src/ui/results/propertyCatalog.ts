@@ -5,6 +5,7 @@
 import type { PropertyRow } from '../engine/propertyRows';
 import type { ResultItem } from './ResultList';
 import type { CategoryId } from './vocabulary';
+import { rowLabelOf } from './layout';
 
 /** 與 P8-5 的物性列相同的數字格式（6 位有效數字） */
 export const fmtValue = (v: number): string => String(Number(v.toPrecision(6)));
@@ -110,7 +111,8 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   const put = (cat: CategoryId, prop: string, item: ResultItem | null) => {
     if (!item) return;
     const bucket = (out[cat] ??= {});
-    (bucket[prop] ??= []).push(item);
+    // 任務 P8-16：成分明細的列名（不含成分名）與欄（成分 id）
+    (bucket[prop] ??= []).push({ ...item, row: rowLabelOf(item.label), colId: c.id });
   };
   if (!rows) return out;
 

@@ -1,7 +1,7 @@
 // 任務 P8-9：欄位範圍、用在說明、結果列精簡的純函式。
 import { describe, expect, it } from "vitest";
 import { checkField, checkFractions, checkMn, checkScanRange, FIELD_RULES, fieldShown, usedInText } from "../../src/ui/workbench/fieldRules";
-import { settingsFieldErrors } from "../../src/ui/workbench/AnalysisSettingsPanel";
+import { scanFieldErrors, settingsFieldErrors } from "../../src/ui/workbench/AnalysisSettingsPanel";
 import { analysisInputKey, defaultAnalysisSettings, settingsFromSaved } from "../../src/ui/results/analysis";
 import { categoryShown, DEPENDS, deselectedFromSaved, neededItems, SELECTION_ITEMS } from "../../src/ui/results/selection";
 import { methodShort, METHOD_MAX_CHARS, pmText, rowVisibility } from "../../src/ui/results/vocabulary";
@@ -42,7 +42,9 @@ describe("fieldRules（卡片第 13 點的範圍）", () => {
   });
   it("分析設定超出範圍 → 回報欄位（「分析」停用）", () => {
     const s = { ...defaultAnalysisSettings(), conversionText: "120", cureTempText: "400", scanMinText: "3", scanMaxText: "1" };
-    expect(settingsFieldErrors(s).map((e) => e.key)).toEqual(["conversion", "cureTemp", "scanRange"]);
+    // 任務 P8-16：找最佳配比移到優化頁，它的錯誤只影響找最佳配比，不擋「分析」
+    expect(settingsFieldErrors(s).map((e) => e.key)).toEqual(["conversion", "cureTemp"]);
+    expect(scanFieldErrors(s).map((e) => e.key)).toEqual(["scanRange"]);
     expect(settingsFieldErrors(defaultAnalysisSettings())).toEqual([]);
   });
 });

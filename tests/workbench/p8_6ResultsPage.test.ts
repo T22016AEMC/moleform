@@ -60,7 +60,7 @@ describe("反應區：不支援凝膠計算的體系", () => {
 describe("分析設定存進配方檔", () => {
   const f: Formulation = { schemaVersion: 1, name: "測試配方", solid: { unit: "g", components: [] }, liquid: { unit: "g", components: [] } };
   it("存檔、匯出、匯入後讀回與存檔時相同", () => {
-    const settings = { ...defaultAnalysisSettings(), conversionText: "85", cureTempText: "150", rh: 0.5, scanMinText: "0.5", solubilitySolvent: { kind: "solvent" as const, id: "s1" } };
+    const settings = { ...defaultAnalysisSettings(), conversionText: "85", cureTempText: "150", rh: 0.5, scanMinText: "0.5" };
     const saved = saveFormulation([], f, undefined, new Date("2026-12-04T00:00:00Z"), settingsForSave(settings));
     expect(saved.ok).toBe(true);
     if (!saved.ok) return;

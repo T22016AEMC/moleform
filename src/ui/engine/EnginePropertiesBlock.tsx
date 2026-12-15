@@ -20,28 +20,12 @@ async function run(requests: EngineRequest[]): Promise<Record<string, EngineRepl
   return Object.fromEntries(entries);
 }
 
-/** 物性列 → 條列（P8-5 的格式；保留給既有呼叫端） */
-export function propertyItems(rows: PropertyRow[]): ResultItem[] {
-  return rows.map((r) => {
-    const missing = r.quantity.value === null;
-    return {
-      key: r.key,
-      label: r.label,
-      value: r.quantity.value === null ? null : String(Number(r.quantity.value.toPrecision(6))),
-      unit: r.quantity.unit,
-      status: r.quantity.status,
-      ...(missing && r.reason ? { reason: r.reason } : {}),
-      details: [r.quantity.source && r.quantity.source !== '—' ? `來源：${r.quantity.source}` : null, !missing ? r.reason : null],
-    };
-  });
-}
-
 export type EnginePropertiesState =
   | { kind: 'no-engine' }
   | { kind: 'starting' }
   | { kind: 'unavailable'; message: string }
   | { kind: 'working' }
-  | { kind: 'done'; items: Partial<Record<CategoryId, ResultItem[]>> };
+  | { kind: 'done'; items: Partial<Record<CategoryId, ResultItem[]>>; densities: Record<string, number | null> };
 
 interface Args {
   formulation: Formulation;
@@ -119,11 +103,20 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
     });
   }, [data, components, rh, deselected]);
 
+  // 任務 P8-16：各成分採用的密度（與混合密度同一順序；算溶液濃度 c 用）
+  const densities = useMemo(() => {
+    if (!data) return null;
+    return Object.fromEntries(components.map((c) => {
+      const row = data.byComponent[c.id]?.find((r) => r.key === 'density-used');
+      return [c.id, row && row.quantity.value !== null ? row.quantity.value : null];
+    }));
+  }, [data, components]);
+
   if (!bridge) return { kind: 'no-engine' };
   if (status === null || status.state === 'starting') return { kind: 'starting' };
   if (status.state !== 'ready') return { kind: 'unavailable', message: status.error ?? '未啟動' };
-  if (items === null) return { kind: 'working' };
-  return { kind: 'done', items };
+  if (items === null || densities === null) return { kind: 'working' };
+  return { kind: 'done', items, densities };
 }
 
 /** 引擎還不能給結果時，各類顯示的一行說明；可以顯示時為 null */

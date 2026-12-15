@@ -210,13 +210,14 @@ def _apply_rankings(rows: list[dict[str, Any]]) -> None:
         by_group.setdefault(r["groupId"], []).append(r)
     for pool in by_group.values():
         n = len(pool)
-        # 電子效應：同官能基、同角色；對稱等價的位點取平均值（同名次）
+        # 電子效應：同官能基、同角色；對稱等價的位點共用最大值（最先反應的位點；任務 P8-16 起不取平均，同名次）
         roles = sorted({e["role"] for r in pool for e in r["electronic"] if e["role"] is not None})
         for role in roles:
             members = [e for r in pool for e in r["electronic"] if e["role"] == role]
             for e in members:
                 e["of"] = len(members)
-            # 對稱等價的位點共用數值（任務 P8-15）：同一類別的位點只要有一個算得出，其餘就用同一個值（等價位點的平均）
+            # 對稱等價的位點共用數值（任務 P8-15）：同一類別的位點只要有一個算得出，其餘就用同一個值
+            # 任務 P8-16（D77 補註）：與 pKa 同一規則，不取平均，取代表起始反應的值（Fukui 指數最大者＝最容易反應）
             classes: dict[Any, list[dict[str, Any]]] = {}
             for e in members:
                 classes.setdefault(e["classKey"] if e["classKey"] is not None else id(e), []).append(e)
@@ -224,7 +225,7 @@ def _apply_rankings(rows: list[dict[str, Any]]) -> None:
                 ok = [x for x in cl if x["status"] == "predicted"]
                 if not ok:
                     continue
-                mean = sum(x["value"] for x in ok) / len(ok)
+                mean = max(x["value"] for x in ok)
                 for x in cl:
                     if x["status"] != "predicted":
                         x.update(status="predicted", reason=None, atomValues=list(ok[0]["atomValues"]), symmetryShared=True)

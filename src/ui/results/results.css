@@ -86,3 +86,66 @@
 .composition-table th, .composition-table td { padding: 4px 8px; border-bottom: 1px solid var(--color-border-row); text-align: right; }
 .composition-table th:first-child, .composition-table td:first-child { text-align: left; }
 .composition-note { color: var(--color-text-muted); font-size: var(--font-size-small); }
+
+/* ---------- 任務 P8-16：結果頁第二版 ---------- */
+.status-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; color: var(--color-text-muted); font-size: var(--font-size-small); }
+.status-legend > span { display: inline-flex; align-items: center; gap: 4px; }
+.status-dot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; margin-right: 0.35em; vertical-align: 0.1em; background: var(--color-border-strong); flex: 0 0 auto; }
+.status-dot[data-status='文獻值'] { background: var(--status-literature); }
+.status-dot[data-status='估算值'] { background: var(--status-estimate); }
+.status-dot[data-status='換算值'] { background: var(--status-converted); }
+.status-dot[data-status='預設值'] { background: var(--status-default); }
+.status-dot[data-status='使用者輸入'] { background: var(--status-user); }
+
+.formula-props h2 { margin-bottom: var(--space-gap-sm); }
+.formula-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr)); gap: var(--space-gap-sm) var(--space-gap-xl); }
+.formula-section h3 { margin: var(--space-gap) 0 4px; font-size: 1rem; color: var(--color-heading); }
+.formula-table { width: 100%; border-collapse: collapse; font-size: 1.08rem; font-variant-numeric: tabular-nums; }
+.formula-table th, .formula-table td { padding: 5px 8px; border-bottom: 1px solid var(--color-border-row); text-align: left; vertical-align: baseline; }
+.formula-table th { font-weight: 600; width: 45%; }
+.cell-button { background: none; border: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; display: inline; }
+.cell-button:hover, .cell-button[aria-pressed='true'] { text-decoration: underline; color: var(--color-accent); }
+.cell-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.cell-button.is-missing { color: var(--color-text-muted); }
+.cell-na { color: var(--color-text-muted); cursor: help; }
+
+.explain-panel { margin: var(--space-gap-sm) 0 var(--space-gap); padding: var(--space-gap) var(--space-gap-lg); border: 1px solid var(--color-border-tint); border-radius: var(--radius-panel); background: var(--color-tint-subtle); font-size: var(--font-size-small); }
+.explain-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-gap); }
+.explain-head strong { font-size: 1rem; }
+.explain-panel dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-gap); margin: var(--space-gap-sm) 0; }
+.explain-panel dt { color: var(--color-text-muted); }
+.explain-panel dd { margin: 0; }
+.explain-panel ul { margin: 4px 0; padding-left: 1.2rem; }
+.explain-panel .unified-note { margin: var(--space-gap-sm) 0 0; color: var(--color-text-muted); }
+
+.component-details > h2 { margin-bottom: 0; }
+.detail-group { margin-top: var(--space-gap); border-top: 1px solid var(--color-border-row); padding-top: var(--space-gap-sm); }
+.detail-group > summary { cursor: pointer; list-style: revert; }
+.detail-group > summary h3 { display: inline; font-size: 1rem; margin: 0; }
+.detail-table-wrap { margin: var(--space-gap) 0; }
+.detail-table-wrap h4 { margin: var(--space-gap-sm) 0 4px; font-size: 0.95rem; }
+.table-scroll { overflow-x: auto; }
+.detail-table { border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 100%; }
+.detail-table th, .detail-table td { padding: 4px 10px; border-bottom: 1px solid var(--color-border-row); text-align: left; vertical-align: baseline; }
+.detail-table thead th { color: var(--color-text-muted); font-weight: 600; font-size: var(--font-size-small); white-space: nowrap; }
+.detail-table tbody th { font-weight: 600; min-width: 12rem; }
+.detail-table .is-hidden-row th { color: var(--color-text-muted); }
+
+.cure-curve { margin: var(--space-gap-sm) 0; max-width: 560px; }
+.cure-curve svg { width: 100%; height: auto; }
+.cure-curve figcaption { color: var(--color-text-muted); }
+.cure-curve .chart-plot { fill: var(--color-surface); stroke: var(--color-border); }
+.cure-curve .chart-grid { stroke: var(--color-border-row); }
+.cure-curve .chart-text { fill: var(--color-text-muted); font-size: 12px; }
+.cure-curve .chart-line { stroke: var(--color-accent); stroke-width: 1.5; }
+.cure-curve .chart-band { fill: var(--color-accent); fill-opacity: 0.18; stroke: none; }
+.cure-curve .chart-current { stroke: var(--color-warn-border); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.verdict-figures .reaction-units { gap: var(--space-gap-sm); }
+.scan-best { margin-top: var(--space-gap-sm); }
+@media (max-width: 600px) {
+  .formula-grid { grid-template-columns: 1fr; }
+}
+.results-blocks > .card { margin-top: var(--space-gap-lg); }
+.results-blocks > .issue-summary { margin-top: var(--space-gap); }
+#panel-optimize input, #panel-optimize select { max-width: 16rem; }
+#panel-optimize .crosslink-chart { max-width: 760px; }

@@ -543,8 +543,10 @@ def _ht_group(g: dict[str, Any], state: dict[str, Any] | None, pk_on: bool, why:
 
 def _share_symmetric(capped: Chem.Mol, groups: list[dict[str, Any]]) -> int:
     """對稱等價的位點共用數值：RDKit 原子對稱等價類別（CanonicalRankAtoms，breakTies = False）相同的位點用同一個值。
-    類別裡只要有一個算得出就行（其餘缺值的位點用它）；有多個值時取使用順序最前的方法（Hammett／Taft ＞ pkasolver）的值，多個值取平均
-    （例如 pkasolver 對雙酚 A 兩個等價酚羥基給 9.60 與 10.07 → 兩者都用 9.83）。回傳「值被共用或改成共用值」的位點數。"""
+    類別裡只要有一個算得出就行（其餘缺值的位點用它）；有多個值時取使用順序最前的方法（Hammett／Taft ＞ pkasolver）的值。
+    任務 P8-16（D77 補註）：多個值時不取平均，取第一個解離的 pKa（最低的值），它代表起始反應時的酸性；
+    例如 pkasolver 對雙酚 A 兩個等價酚羥基給 9.60 與 10.07 → 兩者都用 9.60，第二個值留在 ownValue（說明裡顯示）。
+    回傳「值被共用或改成共用值」的位點數。"""
     canon = list(Chem.CanonicalRankAtoms(capped, breakTies=False))
     classes: dict[int, list[int]] = {}
     for i, g in enumerate(groups):
@@ -557,8 +559,9 @@ def _share_symmetric(capped: Chem.Mol, groups: list[dict[str, Any]]) -> int:
         if not have:
             continue
         tier = [i for i in have if groups[i]["method"] == HT_METHOD] or have
-        mean = sum(groups[i]["quantity"]["value"] for i in tier) / len(tier)
-        base = groups[min(tier, key=lambda i: groups[i]["keyAtom"])]
+        first = min(tier, key=lambda i: (groups[i]["quantity"]["value"], groups[i]["keyAtom"]))
+        mean = groups[first]["quantity"]["value"]  # 任務 P8-16：最低的 pKa（第一個解離），不取平均
+        base = groups[first]
         for i in members:
             g = groups[i]
             own = g["quantity"]["value"] if g["quantity"]["status"] == "predicted" else None

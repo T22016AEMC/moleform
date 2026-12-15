@@ -5,38 +5,25 @@ import { DEFAULT_CURE_TEMP_TEXT } from '../crosslink/cureText';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { defaultDeselected, deselectedFromSaved } from './selection';
 import { DEFAULT_RH } from '../engine/propertyRequests';
-import type { SolventChoice } from '../engine/solventRequests';
-import { emptyPolymerFields, type AndradeFields, type PolymerViscosityFields } from '../engine/viscositySurfaceRequests';
+import { emptyAndrade, emptyPolymerFields, type AndradeFields, type PolymerViscosityFields } from '../engine/viscositySurfaceRequests';
 
 /**
- * 原本放在各結果卡片裡、會改變計算結果的輸入（規則：會改變結果的輸入一律放配方頁）。
- * 成分的選擇（polymerId 等）為 null＝取第一個符合的成分（與原本卡片的預設相同）。掃描範圍的文字空白＝自動（包含目前配方的當量比）。
+ * 分析設定（任務 P8-16 第 8–11 點）：只留製程條件三欄（硬化溫度、反應完成度、使用環境濕度）與「要算哪些」；
+ * 找最佳配比的設定也存在這裡（隨配方存檔），但在優化頁編輯、改了不會讓結果過期（不在 analysisInputKey 裡）。
+ * 黏度、表面張力、潤濕不再要使用者選成分或溫度；要使用者填材料數字的欄位移到成分設定的進階區（Component.solutionViscosity、Component.andrade）。
  */
 export interface AnalysisSettings {
-  /** 限量官能基轉化率（%） */
+  /** 限量官能基轉化率（%）＝反應完成度 */
   conversionText: string;
   /** 硬化溫度（°C）；空白＝不指定 */
   cureTempText: string;
-  /** 比例掃描的目標物性與方向（SCAN_OPTIONS 的索引） */
+  /** 找最佳配比的目標物性與方向（SCAN_OPTIONS 的索引）與當量比範圍、點數；空白＝自動 */
   scanOptionIndex: number;
   scanMinText: string;
   scanMaxText: string;
   scanPointsText: string;
   /** 吸濕性的相對濕度 */
   rh: number;
-  /** 溶解性：聚合物成分與（混合）溶劑 */
-  solubilityPolymerId: string | null;
-  solubilitySolvent: SolventChoice;
-  /** 黏度：指定溫度、各溶劑的 Andrade 參數、溶液黏度的聚合物成分與使用者輸入 */
-  viscosityTemperatureText: string;
-  andrade: Record<string, AndradeFields>;
-  viscosityPolymerId: string | null;
-  viscosityFields: PolymerViscosityFields;
-  /** 表面與潤濕：聚合物成分、液體（配方的 Liquid 成分或書的液體表）、指定溫度 */
-  surfacePolymerId: string | null;
-  /** '' ＝預設（第一個 Liquid 成分，沒有時取書的液體表第一列） */
-  surfaceLiquidKey: string;
-  surfaceTemperatureText: string;
   /** 「要算哪些」沒勾的項目（任務 P8-9 第 10a 點）；舊配方沒有＝全勾（較久項目除外） */
   deselected: string[];
 }
@@ -49,21 +36,11 @@ export const defaultAnalysisSettings = (): AnalysisSettings => ({
   scanMaxText: '',
   scanPointsText: '',
   rh: DEFAULT_RH,
-  solubilityPolymerId: null,
-  solubilitySolvent: { kind: 'liquid' },
-  viscosityTemperatureText: '',
-  andrade: {},
-  viscosityPolymerId: null,
-  viscosityFields: emptyPolymerFields,
-  surfacePolymerId: null,
-  surfaceLiquidKey: '',
-  surfaceTemperatureText: '',
   deselected: defaultDeselected(),
 });
 
 const isRec = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const textOr = (v: unknown, d: string) => (typeof v === 'string' ? v : d);
-const idOr = (v: unknown, d: string | null) => (typeof v === 'string' || v === null ? v : d);
 function fieldsOf<T extends object>(v: unknown, d: T): T {
   if (!isRec(v)) return { ...d };
   const out = { ...d } as Record<string, unknown>;
@@ -71,21 +48,10 @@ function fieldsOf<T extends object>(v: unknown, d: T): T {
   return out as T;
 }
 
-/**
- * 配方檔裡存的分析設定（任務 P8-6）→ AnalysisSettings。舊配方沒有這個欄位、或某個欄位格式不合時，該欄位用預設值。
- * 成分的選擇（polymerId 等）存的是成分 id；配方檔保留成分 id，所以重開後仍指向同一個成分。
- */
+/** 配方檔裡存的分析設定（任務 P8-6）→ AnalysisSettings。舊配方沒有這個欄位、或某個欄位格式不合時，該欄位用預設值；已移走的欄位略過。 */
 export function settingsFromSaved(raw: unknown): AnalysisSettings {
   const d = defaultAnalysisSettings();
   if (!isRec(raw)) return d;
-  const solvent = raw.solubilitySolvent;
-  const andrade: Record<string, AndradeFields> = {};
-  if (isRec(raw.andrade)) {
-    for (const [k, v] of Object.entries(raw.andrade)) {
-      const f = fieldsOf<AndradeFields>(v, { mode: 'none', b: '', e: '', t1: '', v1: '', t2: '', v2: '' });
-      andrade[k] = { ...f, mode: f.mode === 'be' || f.mode === 'points' ? f.mode : 'none' };
-    }
-  }
   return {
     conversionText: textOr(raw.conversionText, d.conversionText),
     cureTempText: textOr(raw.cureTempText, d.cureTempText),
@@ -94,17 +60,26 @@ export function settingsFromSaved(raw: unknown): AnalysisSettings {
     scanMaxText: textOr(raw.scanMaxText, d.scanMaxText),
     scanPointsText: textOr(raw.scanPointsText, d.scanPointsText),
     rh: typeof raw.rh === 'number' && Number.isFinite(raw.rh) ? raw.rh : d.rh,
-    solubilityPolymerId: idOr(raw.solubilityPolymerId, d.solubilityPolymerId),
-    solubilitySolvent: isRec(solvent) && solvent.kind === 'solvent' && typeof solvent.id === 'string' ? { kind: 'solvent', id: solvent.id } : d.solubilitySolvent,
-    viscosityTemperatureText: textOr(raw.viscosityTemperatureText, d.viscosityTemperatureText),
-    andrade,
-    viscosityPolymerId: idOr(raw.viscosityPolymerId, d.viscosityPolymerId),
-    viscosityFields: fieldsOf(raw.viscosityFields, d.viscosityFields),
-    surfacePolymerId: idOr(raw.surfacePolymerId, d.surfacePolymerId),
-    surfaceLiquidKey: textOr(raw.surfaceLiquidKey, d.surfaceLiquidKey),
-    surfaceTemperatureText: textOr(raw.surfaceTemperatureText, d.surfaceTemperatureText),
     deselected: deselectedFromSaved(raw.deselected),
   };
+}
+
+/**
+ * 舊配方（P8-16 以前）存在分析設定裡的材料數值 → 成分上的欄位（讀檔時搬過去，數值不變）。
+ * viscosityFields 屬於當時選的聚合物（沒選＝第一個聚合物，由呼叫端決定）；濃度 c 不再由使用者填，略過。
+ */
+export function legacyMaterialInputs(raw: unknown): { andrade: Record<string, AndradeFields>; viscosity: { polymerId: string | null; fields: PolymerViscosityFields } | null } {
+  const out: { andrade: Record<string, AndradeFields>; viscosity: { polymerId: string | null; fields: PolymerViscosityFields } | null } = { andrade: {}, viscosity: null };
+  if (!isRec(raw)) return out;
+  if (isRec(raw.andrade)) {
+    for (const [k, v] of Object.entries(raw.andrade)) {
+      const f = fieldsOf<AndradeFields>(v, emptyAndrade);
+      if (f.mode === 'be' || f.mode === 'points') out.andrade[k] = f;
+    }
+  }
+  const f = fieldsOf<PolymerViscosityFields>(raw.viscosityFields, emptyPolymerFields);
+  if (Object.values(f).some((x) => x.trim() !== '')) out.viscosity = { polymerId: typeof raw.viscosityPolymerId === 'string' ? raw.viscosityPolymerId : null, fields: f };
+  return out;
 }
 
 /** 存進配方檔的分析設定（純資料的複本） */
@@ -127,7 +102,9 @@ export interface AnalysisSnapshot {
 /** 會影響計算的內容（配方名稱不影響計算，不算在內） */
 export function analysisInputKey(formulation: Formulation, settings: AnalysisSettings): string {
   const { name: _name, ...rest } = formulation;
-  return JSON.stringify({ formulation: rest, settings });
+  // 任務 P8-16：找最佳配比在優化頁，改了直接重算，不讓結果頁過期
+  const { scanOptionIndex: _o, scanMinText: _a, scanMaxText: _b, scanPointsText: _p, ...rest2 } = settings;
+  return JSON.stringify({ formulation: rest, settings: rest2 });
 }
 
 export type AnalysisStatus = 'never' | 'current' | 'stale';

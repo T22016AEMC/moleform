@@ -369,3 +369,16 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 | Td 新方法 | Td ＝ b0 ＋ b1·芳香比例 ＋ b2·（環＋稠環）/重原子 ＋ b3·可轉動鍵/重原子 ＋ b4·雜原子/重原子 ＋ b5·BDE_min（`td_bde`：592.4、10.77、579.2、−88.65、159.9、0.426）；書 Table 21.1 的 31 個聚合物，P8-10 同一分組（24 校準、7 檢驗）；檢驗組 MAE 52.6 K（原式 54.65 K）→ 依事先規則採用，± 52.6 K。xtb 算不出時退回原式（± 54.7 K）。書的 Yd 算得出時照樣優先 | 參考趨勢 | van Krevelen 2009 Table 21.1；`engine/scripts/p8_15_td_bde_check.py`（只跑一次）、`docs/verification/p8-15-td-bde*.json` |
 
 驗證：`engine/tests/test_p8_14.py`（pKa 新順序、DETA 兩個末端胺、雙酚 A 平均、Fukui 共用）、`test_p8_10_fill.py`（Td 含 BDE 的公式、退路、採用規則、書的值不變）、`tests/desktop/enginePrepare.test.ts`（解壓、進度、重用、雜湊值錯誤、版本改變、中斷後重來、路徑安全）。
+
+## Td、對稱等價位點、溶液物性的變動（任務 P8-16；DECISIONS D77 補註）
+
+| 項目 | 變動 | 可信度 | 依據 |
+|---|---|---|---|
+| Td 新方法 | 一般分析改回 P8-10 的原式（`td`，± 54.7 K），不計算斷鍵能（`fill_p8_10.TD_BDE_ADOPTED = False`）；上表的 `td_bde` 係數、`xtb_bde.py` 與檢驗結果保留不用 | 參考趨勢 | P8-15 檢驗只進步 2 K、檢驗組 7 筆 |
+| 對稱等價位點的 pKa | 類別裡有多個值時取最低的 pKa（第一個解離，代表起始反應時的酸性），不取平均；例：雙酚 A 9.60／10.07 → 兩個位點都用 9.60，另一個值留在 `ownValue`（說明裡顯示） | 參考趨勢 | `pka._share_symmetric` |
+| 對稱等價位點的 Fukui 指數 | 等價位點共用最大值（最容易反應的位點），不取平均，同名次；各自的值留在 `ownValue` | 參考趨勢 | `site_activity._apply_rankings` |
+| 溶液物性的溫度 | 黏度（溶劑的 Andrade 換算）、表面張力、潤濕一律 25 °C；使用者不再指定溫度 | — | — |
+| 濃溶液黏度的濃度 c | c ＝ m_聚合物 ÷ Σ(m_i ÷ ρ_i)（g/cm³；全部成分、理想混合；ρ 為成分密度的採用值）；任一成分缺質量或密度不算。式 16.21 本身不變，K 仍由使用者填（成分進階區） | 換算值 | `viscositySurfaceRequests.solutionConcentration` |
+| 固化曲線 | `postCure.curve`：轉化率 0–1、每 0.05 一點，用同一個式子（Pascault & Williams 式 4）分別以 Tg∞ 下限與上限算，供結果頁說明裡的圖 | 參考趨勢 | `cure_prediction.compute_post_cure` |
+
+驗證：`engine/tests/test_p8_14.py`（雙酚 A 取 9.60、Fukui 取最大值）、`test_p8_10_fill.py`（Td 原式、不呼叫斷鍵能、書的值不變）、`tests/engine-ui/viscositySurfaceRequests.test.ts`（25 °C、c 的換算）、`tests/workbench/p8_16Layout.test.ts`（數字格式、版面）。

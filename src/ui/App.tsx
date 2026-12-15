@@ -6,7 +6,6 @@ import { Footer } from './Footer';
 import type { Compound } from '../core/library/types';
 import { CompoundLibrary } from './library/CompoundLibrary';
 import { Workbench, type AddRequest, type Page } from './workbench/Workbench';
-import { OptimizePage } from './optimize/OptimizePage';
 import './results/results.css';
 import { useZoom, ZOOM_MAX, ZOOM_MIN } from './zoom';
 
@@ -60,11 +59,8 @@ export function App() {
         </span>
       </nav>
       {/* 各頁都保持掛載（只是隱藏），切換時不會清除內容；配方與結果兩頁共用同一份配方與分析結果 */}
-      <div id="panel-recipe" hidden={tab !== 'recipe' && tab !== 'results'}>
-        <Workbench page={tab === 'results' ? 'results' : 'recipe'} onNavigate={setTab} addRequest={addRequest} />
-      </div>
-      <div id="panel-optimize" hidden={tab !== 'optimize'}>
-        <OptimizePage />
+      <div id="panel-recipe" hidden={tab === 'library'}>
+        <Workbench page={tab === 'library' ? 'recipe' : tab} onNavigate={setTab} addRequest={addRequest} />
       </div>
       <div id="panel-library" hidden={tab !== 'library'}>
         <CompoundLibrary onAddToFormulation={addToFormulation} />

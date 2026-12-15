@@ -1,38 +1,33 @@
-// 結果頁（任務 P8-5，PLAN 8A.3；任務 P8-6 依名稱詞表重做為八類，PLAN 8A.4）：只顯示按「分析」當下的快照算出的結果。沒分析過顯示「尚未分析」；
-// 分析後配方頁的設定有任何改變 → 頁首標「已過期，請重新分析」，數字保留但標示過期，不自動重算。
-// 八類順序：配方組成 → 溶劑與溶解 → 熱性質 → 反應 → 密度與體積 → 機械與吸濕 → 電性 → 分子描述符；每個結果只屬於一類，一項一列。
-import { useCallback, type ReactNode } from 'react';
-import type { FormulationIssue, FormulationOutcome, AreaResult } from '../../core/formulation/types';
+// 結果頁（任務 P8-5，PLAN 8A.3；任務 P8-6 依名稱詞表重做；任務 P8-16 第二版：配方物性在最上方、成分明細收合在下方）。
+// 只顯示按「分析」當下的快照算出的結果。沒分析過顯示「尚未分析」；分析後配方頁的設定有任何改變 → 頁首標「已過期，請重新分析」，不自動重算。
+// 各計算區塊只負責算與整理，交給 ResultsLayout 統一排版：配方物性（熱性質、反應、溶液與塗佈、固化後膜、其他）＋成分明細（熱性質、溶劑與溶解、反應位點、其他）。
+import { useMemo, useState } from 'react';
+import type { FormulationIssue, AreaResult } from '../../core/formulation/types';
 import type { CalcResult } from '../../core/result';
 import { confidenceLabel } from '../../core/result';
 import { UnifiedNote } from '../components/UnifiedNote';
 import { ReactionCategoryContent } from '../crosslink/CrosslinkPage';
+import type { ScanSettingsInput } from '../crosslink/Layer1Cards';
+import { SitePublisher } from '../crosslink/SiteActivityCard';
 import { enginePropertiesNotice, useEngineProperties } from '../engine/EnginePropertiesBlock';
-import { LiquidVolumeBlock, SolubilityBlock } from '../engine/SolventBlocks';
-import { SurfaceWettingBlock, ViscosityBlock } from '../engine/ViscositySurfaceBlocks';
+import { LiquidVolumePublisher, SolubilityPublisher } from '../engine/SolventBlocks';
+import { SurfacePublisher, ViscosityPublisher } from '../engine/ViscositySurfaceBlocks';
 import { STATUS_TEXT, type AnalysisSnapshot, type AnalysisStatus } from './analysis';
-import { CategorySection, GoToSettingsContext, SubSection, useCategoryOpen } from './Category';
+import { componentCols, mainCell, type DetailEntry, type DetailGroup, type FormulaEntry, type ResultsBundle } from './layout';
 import { ProgressProvider, useProgressStore } from './progress';
-import { ResultList, type ResultItem } from './ResultList';
-import { CATEGORIES, type CategoryId } from './vocabulary';
-import { SummaryCard, SummaryProvider, usePublishSummary } from './summary';
-import { roundToUncertainty } from './vocabulary';
-import { categoryShown, isSelected } from './selection';
+import type { ResultItem } from './ResultList';
+import { ComponentDetails, FormulaProperties, ResultsRegistry, StatusLegend, usePublishResults } from './ResultsLayout';
+import { roundToUncertainty, type CategoryId } from './vocabulary';
+import { isSelected } from './selection';
 import './results.css';
 
-/** 數字顯示：一般取 2 位小數，很小的非零值取 3 位有效數字（與原本的組成表相同） */
-function fmt(value: number): string {
-  if (value !== 0 && Math.abs(value) < 0.01) return value.toPrecision(3);
-  return value.toFixed(2);
-}
-
-function cellItem(key: string, label: string, r: CalcResult | null | undefined, digits: (v: number) => string = fmt): ResultItem | null {
+function cellItem(key: string, label: string, r: CalcResult | null | undefined): ResultItem | null {
   if (!r) return null;
   const na = r.value === null;
   return {
     key,
     label,
-    value: na ? null : digits(r.value as number),
+    value: na ? null : (r.value as number),
     unit: na ? '' : r.unit,
     status: confidenceLabel(r.confidence),
     ...(na && r.notApplicable ? { reason: r.notApplicable } : {}),
@@ -40,112 +35,95 @@ function cellItem(key: string, label: string, r: CalcResult | null | undefined, 
   };
 }
 
-/** 一相一張表：一個成分一列（質量｜wt%｜mol%｜phr）；說明只放一次在表下（任務 P8-9） */
-function AreaTable({ title, result }: { title: string; result: AreaResult }) {
-  const hasMass = result.components.some((x) => x.massG !== null && x.massG.value !== null);
-  const hasPhr = result.components.some((x) => x.phr !== null && x.phr.value !== null);
-  const cell = (r: CalcResult | null | undefined, digits: (v: number) => string = fmt) => (r && r.value !== null ? digits(r.value as number) : '—');
-  const models = Array.from(new Set(result.components.flatMap((c) => [c.wtPct, c.molPct, c.phr, c.massG].filter((r): r is CalcResult => !!r && r.value !== null).map((r) => r.modelName))));
-  return (
-    <>
-      <table className="composition-table" aria-label={`${title}組成`}>
-        <thead>
-          <tr>
-            <th scope="col">成分</th>
-            {hasMass && <th scope="col">質量（g）</th>}
-            <th scope="col">wt%</th>
-            <th scope="col">mol%</th>
-            {hasPhr && <th scope="col">phr</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {result.components.map((c) => (
-            <tr key={c.id}>
-              <th scope="row">{c.name.trim() === '' ? '（未命名）' : c.name}</th>
-              {hasMass && <td>{cell(c.massG, (v) => v.toFixed(3))}</td>}
-              <td>{cell(c.wtPct)}</td>
-              <td>{cell(c.molPct)}</td>
-              {hasPhr && <td>{cell(c.phr)}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="composition-note">
-        換算值（由用量直接換算，沒有模型誤差）。方法：{models.join('；') || '比例換算'}。{result.polymerMolNote ?? ''}
-      </p>
-    </>
-  );
+/** 配方組成（任務 P8-16）：各成分的質量、wt%、mol%、phr 放成分明細「其他」；整體（總重、固含量、目標固含量）放配方物性 */
+function CompositionPublisher({ snapshot }: { snapshot: AnalysisSnapshot }) {
+  const { outcome, formulation, settings } = snapshot;
+  const show = isSelected(settings.deselected, 'composition.table');
+  const bundle = useMemo<ResultsBundle | null>(() => {
+    if (!show) return null;
+    const cols = componentCols(formulation);
+    const detail: DetailEntry[] = [];
+    const area = (result: AreaResult | undefined | null, where: string) => {
+      if (!result) return;
+      const note = result.polymerMolNote ?? '';
+      for (const c of result.components) {
+        const add = (row: string, order: number, r: CalcResult | null | undefined) => {
+          const it = cellItem(`${row}-${c.id}`, `${row}— ${c.name}`, r);
+          if (!it || it.value === null) return;
+          const e = mainCell('other', cols, c.id, row, order, { ...it, details: [...(it.details ?? []), `${where}內的比例`, note] });
+          if (e) detail.push(e);
+        };
+        add('質量（g）', 1, c.massG);
+        add('wt%（同一區內）', 2, c.wtPct);
+        add('mol%（同一區內）', 3, c.molPct);
+        add('phr', 4, c.phr);
+      }
+    };
+    area(outcome.results.solid, '固體區');
+    area(outcome.results.liquid, '溶劑區');
+    const o = outcome.results.overall;
+    const formula: FormulaEntry[] = [];
+    const add = (place: string, label: string, r: CalcResult | null | undefined, sub = 0) => {
+      const it = cellItem(place === 'target' ? `target-${sub}` : place, label, r);
+      if (it) formula.push({ place, sub, item: it });
+    };
+    add('solid-mass', '固體區質量', o.solidMass);
+    add('liquid-mass', '溶劑區質量', o.liquidMass);
+    add('total-mass', '總重', o.totalMass);
+    add('sc-all', '固含量', o.solidContent);
+    if (o.solidContentExcludingVolatile && o.solidContent && o.solidContentExcludingVolatile.value !== o.solidContent.value) add('sc-ex', '固含量（扣除揮發／分解成分）', o.solidContentExcludingVolatile);
+    if (o.target) {
+      add('target', '目標固含量所需的溶劑總量', o.target.liquidTotal, 0);
+      o.target.liquidComponents.forEach((c, i) => add('target', `目標固含量所需的溶劑— ${c.name}`, c.mass, i + 1));
+    }
+    return { formula, detail };
+  }, [show, outcome, formulation]);
+  usePublishResults('composition', bundle);
+  return null;
 }
 
-function CompositionContent({ snapshot }: { snapshot: AnalysisSnapshot }) {
-  const { outcome, formulation } = snapshot;
-  const showTable = isSelected(snapshot.settings.deselected, 'composition.table');
-  const showVolume = isSelected(snapshot.settings.deselected, 'composition.volume');
-  const issues: (FormulationIssue & { severity: string })[] = [
-    ...outcome.errors.map((i) => ({ ...i, severity: '錯誤' })),
-    ...outcome.warnings.map((i) => ({ ...i, severity: '警告' })),
-  ];
-  const o = outcome.results.overall;
-  const solid = outcome.results.solid;
-  const liquid = outcome.results.liquid;
-  const overall: ResultItem[] = [
-    cellItem('solid-mass', '固體區質量', o.solidMass, (v) => v.toFixed(3)),
-    cellItem('liquid-mass', '溶劑區質量', o.liquidMass, (v) => v.toFixed(3)),
-    cellItem('total-mass', '總重', o.totalMass, (v) => v.toFixed(3)),
-    cellItem('sc-all', '固含量（全部）', o.solidContent),
-    cellItem('sc-ex', '固含量（扣除揮發／分解成分）', o.solidContentExcludingVolatile),
-  ].filter((x): x is ResultItem => x !== null);
-  const target: ResultItem[] = o.target
-    ? [
-        cellItem('target-total', '目標固含量所需的溶劑總量', o.target.liquidTotal, (v) => v.toFixed(3)),
-        ...o.target.liquidComponents.map((c) => cellItem(`target-${c.id}`, `目標固含量所需的溶劑— ${c.name}`, c.mass, (v) => v.toFixed(3))),
-      ].filter((x): x is ResultItem => x !== null)
-    : [];
-  return (
-    <>
-      {issues.length > 0 && (
-        <div className="issue-summary">
-          <h3>錯誤與警告（{issues.length}）</h3>
-          <ul>
-            {issues.map((issue, i) => (
-              <li key={`${issue.code}-${issue.componentId ?? ''}-${i}`} className={issue.severity === '錯誤' ? 'form-error' : 'form-warning'}>
-                {issue.severity}：{issue.message}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {showTable && solid && solid.components.length > 0 && (
-        <SubSection title="固體區">
-          <AreaTable title="固體區" result={solid} />
-        </SubSection>
-      )}
-      {showTable && liquid && liquid.components.length > 0 && (
-        <SubSection title="溶劑區">
-          <AreaTable title="溶劑區" result={liquid} />
-        </SubSection>
-      )}
-      {showTable && <SubSection title="整體">
-        <ResultList label="整體" items={[...overall, ...target]} />
-      </SubSection>}
-      {showVolume && formulation.liquid.components.length > 0 && <LiquidVolumeBlock formulation={formulation} outcome={outcome} />}
-    </>
-  );
+/** 物性（熱性質、密度、機械、電性、描述符）：成分的值 → 成分明細；配方（混合）的值 → 配方物性 */
+const PROP_GROUP: Partial<Record<CategoryId, { group: DetailGroup; base: number }>> = {
+  thermal: { group: 'thermal', base: 0 },
+  density: { group: 'other', base: 100 },
+  mechanical: { group: 'other', base: 200 },
+  electrical: { group: 'other', base: 300 },
+  descriptor: { group: 'other', base: 400 },
+};
+const MIX_PLACE: Record<string, { place: string; label: string }> = {
+  'mix-tg': { place: 'tg0', label: '固化前 Tg' },
+  'mix-density': { place: 'mix-density', label: '混合密度' },
+  'mix-eps': { place: 'mix-eps', label: '混合介電常數' },
+};
+
+function PropertiesPublisher({ items, snapshot }: { items: Partial<Record<CategoryId, ResultItem[]>> | null; snapshot: AnalysisSnapshot }) {
+  const bundle = useMemo<ResultsBundle | null>(() => {
+    if (!items) return null;
+    const cols = componentCols(snapshot.formulation);
+    const formula: FormulaEntry[] = [];
+    const detail: DetailEntry[] = [];
+    for (const [cat, list] of Object.entries(items) as [CategoryId, ResultItem[]][]) {
+      const g = PROP_GROUP[cat];
+      if (!g) continue;
+      const order = new Map<string, number>();
+      list.forEach((it) => {
+        if (it.colId && it.row) {
+          if (!order.has(it.row)) order.set(it.row, order.size);
+          const e = mainCell(g.group, cols, it.colId, it.row, g.base + (order.get(it.row) as number), it);
+          if (e) detail.push(e);
+        } else if (MIX_PLACE[it.key]) {
+          formula.push({ place: MIX_PLACE[it.key].place, item: { ...it, label: MIX_PLACE[it.key].label } });
+        }
+      });
+    }
+    return { formula, detail };
+  }, [items, snapshot]);
+  usePublishResults('properties', bundle);
+  return null;
 }
 
-/** 物性五類（熱性質、密度與體積、機械與吸濕、電性、分子描述符）的列 */
-function PropertyContent({ items, notice, cat, before }: { items: Partial<Record<CategoryId, ResultItem[]>> | null; notice: string | null; cat: CategoryId; before?: string }) {
-  return (
-    <>
-      {before && <small>{before}</small>}
-      {notice !== null ? <p role="status">{notice}</p> : <ResultList label={CATEGORIES.find((c) => c.id === cat)?.title} items={items?.[cat] ?? []} />}
-    </>
-  );
-}
-
+/** 摘要卡的數字格（任務 P8-10；P8-16 起摘要卡由配方物性取代，函式保留給測試與其他呼叫端） */
 type SummaryItem = { value: number | string | null; unit?: string; pm?: string } | null;
-
-/** 摘要卡的數字格（任務 P8-10）：「數值 ± 誤差 單位」，小數位固定；沒有 ± 時寫明「沒有預估誤差」 */
 export function summaryNumber(it: SummaryItem, decimals: number, unit: string, method: string): { value: string; sub: string } | null {
   if (!it || it.value === null) return null;
   const v = Number(it.value);
@@ -155,7 +133,6 @@ export function summaryNumber(it: SummaryItem, decimals: number, unit: string, m
   return { value: Number.isFinite(pm) ? `${v.toFixed(decimals)} ± ${pm.toFixed(decimals)}${u}` : `${v.toFixed(decimals)}${u}`, sub: Number.isFinite(pm) ? `${method}；± 由成分誤差傳遞` : `${method}；沒有預估誤差` };
 }
 
-/** 固化前 Tg（配方 Fox 混合）：第一行「87 °C ± 21」，第二行「360 K；Fox 混合」；位數依 ± */
 export function summaryTg(it: SummaryItem): { value: string; sub: string } | null {
   if (!it || it.value === null) return null;
   const k = Number(it.value);
@@ -169,61 +146,74 @@ export function summaryTg(it: SummaryItem): { value: string; sub: string } | nul
   };
 }
 
+/** 反應位點：每個有結構的成分一個計算（表格在成分明細「反應位點」） */
+function SiteList({ snapshot }: { snapshot: AnalysisSnapshot }) {
+  const { formulation, settings } = snapshot;
+  if (!isSelected(settings.deselected, 'reaction.pka')) return null;
+  const comps = [...formulation.solid.components, ...formulation.liquid.components].filter((c) => c.canonicalSmiles.trim() !== '');
+  return (
+    <>
+      {comps.map((c, i) => (
+        <SitePublisher key={c.id} componentId={c.id} name={c.name || '（未命名）'} order={i} />
+      ))}
+    </>
+  );
+}
+
 /** 一次分析的所有結果：每次按「分析」以 runId 重新掛載，全部重新計算 */
-function AnalysisResults({ snapshot }: { snapshot: AnalysisSnapshot }) {
+function AnalysisResults({ snapshot, scanSlot, scanSettings }: { snapshot: AnalysisSnapshot; scanSlot: HTMLElement | null; scanSettings: ScanSettingsInput }) {
   const { formulation, outcome, mnById, settings } = snapshot;
   const dsel = settings.deselected;
   const props = useEngineProperties({ formulation, outcome, mnById, rh: settings.rh, deselected: dsel });
   const notice = enginePropertiesNotice(props);
   const items = props.kind === 'done' ? props.items : null;
-  const open = useCategoryOpen();
-  const pick = (cat: CategoryId, key: string) => items?.[cat]?.find((it) => it.key === key && it.value !== null) ?? null;
-  const tgMix = pick('thermal', 'mix-tg');
-  // 任務 P8-10：摘要卡先寫結論、數字放下一行；位數不超過 ± 所能支撐（密度 3 位、介電常數 2 位小數，± 由成分誤差傳遞）
-  usePublishSummary('density', summaryNumber(pick('density', 'mix-density'), 3, 'g/cm³', '體積加成（固體區）'));
-  usePublishSummary('tg0', summaryTg(tgMix));
-  usePublishSummary('eps', summaryNumber(pick('electrical', 'mix-eps'), 2, '', 'Lichtenecker 混合'));
-  const content: Record<CategoryId, ReactNode> = {
-    composition: <CompositionContent snapshot={snapshot} />,
-    solvent: (
-      <>
-        {isSelected(dsel, 'solvent.solubility') && <SolubilityBlock formulation={formulation} outcome={outcome} />}
-        {isSelected(dsel, 'solvent.viscosity') && <ViscosityBlock formulation={formulation} mnById={mnById} temperatureText={settings.viscosityTemperatureText} andrade={settings.andrade} polymerId={settings.viscosityPolymerId} fields={settings.viscosityFields} />}
-        {isSelected(dsel, 'solvent.surface') && <SurfaceWettingBlock formulation={formulation} polymerId={settings.surfacePolymerId} liquidKey={settings.surfaceLiquidKey} temperatureText={settings.surfaceTemperatureText} />}
-      </>
-    ),
-    thermal: <PropertyContent items={items} notice={notice} cat="thermal" />,
-    reaction: (
-      <>
-        <ReactionCategoryContent formulation={formulation} settings={settings} />
-      </>
-    ),
-    density: <PropertyContent items={items} notice={notice} cat="density" />,
-    mechanical: <PropertyContent items={items} notice={notice} cat="mechanical" />,
-    electrical: <PropertyContent items={items} notice={notice} cat="electrical" />,
-    descriptor: <PropertyContent items={items} notice={notice} cat="descriptor" />,
-  };
-  const expandAll = (v: boolean) => {
-    open.setAll(v);
-    setTimeout(() => document.querySelectorAll<HTMLDetailsElement>('.results-blocks details.result-more').forEach((d) => (d.open = v)), 0);
-  };
+  const densities = props.kind === 'done' ? props.densities : null;
+  const masses = useMemo(() => {
+    const list = [...(outcome.results.solid?.components ?? []), ...(outcome.results.liquid?.components ?? [])];
+    const out: Record<string, number | null> = {};
+    for (const c of list) out[c.id] = c.massG && c.massG.value !== null ? c.massG.value : null;
+    return list.length > 0 && Object.values(out).every((v) => v !== null) ? out : null;
+  }, [outcome]);
+  const [openAll, setOpenAll] = useState<{ open: boolean } | null>(null);
+  const issues: (FormulationIssue & { severity: string })[] = [...outcome.errors.map((i) => ({ ...i, severity: '錯誤' })), ...outcome.warnings.map((i) => ({ ...i, severity: '警告' }))];
+  const { done, total } = useProgressStore();
   return (
     <>
       <div className="results-head">
         <UnifiedNote />
-        <button type="button" className="secondary" onClick={() => expandAll(true)}>
-          全部展開
+        <StatusLegend />
+      </div>
+      {issues.length > 0 && (
+        <div className="issue-summary">
+          <h3>錯誤與警告（{issues.length}）</h3>
+          <ul>
+            {issues.map((issue, i) => (
+              <li key={`${issue.code}-${issue.componentId ?? ''}-${i}`} className={issue.severity === '錯誤' ? 'form-error' : 'form-warning'}>
+                {issue.severity}：{issue.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {notice !== null && <p role="status">{notice}</p>}
+      {/* 計算區塊：只算與整理，交給下方的版面 */}
+      <CompositionPublisher snapshot={snapshot} />
+      <PropertiesPublisher items={items} snapshot={snapshot} />
+      {isSelected(dsel, 'composition.volume') && formulation.liquid.components.length > 0 && <LiquidVolumePublisher formulation={formulation} outcome={outcome} />}
+      {isSelected(dsel, 'solvent.solubility') && <SolubilityPublisher formulation={formulation} outcome={outcome} />}
+      {isSelected(dsel, 'solvent.viscosity') && <ViscosityPublisher formulation={formulation} mnById={mnById} masses={masses} densities={densities} />}
+      {isSelected(dsel, 'solvent.surface') && <SurfacePublisher formulation={formulation} />}
+      <ReactionCategoryContent formulation={formulation} settings={settings} scanSlot={scanSlot} scanSettings={scanSettings} />
+      <FormulaProperties busy={done < total} />
+      <div className="results-head">
+        <button type="button" className="secondary" onClick={() => setOpenAll({ open: true })}>
+          成分明細全部展開
         </button>
-        <button type="button" className="secondary" onClick={() => expandAll(false)}>
+        <button type="button" className="secondary" onClick={() => setOpenAll({ open: false })}>
           全部收合
         </button>
       </div>
-      <SummaryCard deselected={dsel} />
-      {CATEGORIES.filter((def) => categoryShown(dsel, def.id)).map((def) => (
-        <CategorySection key={def.id} def={def} open={open.isOpen(def.id)} onToggle={() => open.toggle(def.id)}>
-          {content[def.id]}
-        </CategorySection>
-      ))}
+      <ComponentDetails openAll={openAll} extra={{ site: <SiteList snapshot={snapshot} /> }} />
     </>
   );
 }
@@ -238,18 +228,13 @@ interface Props {
   snapshot: AnalysisSnapshot | null;
   status: AnalysisStatus;
   onGoToRecipe: () => void;
+  /** 優化頁「找最佳配比」的位置與設定（任務 P8-16） */
+  scanSlot?: HTMLElement | null;
+  scanSettings: ScanSettingsInput;
 }
 
-export function ResultsPage({ snapshot, status, onGoToRecipe }: Props) {
+export function ResultsPage({ snapshot, status, onGoToRecipe, scanSlot = null, scanSettings }: Props) {
   const { progress, total, done } = useProgressStore();
-  const goToSettings = useCallback(() => {
-    onGoToRecipe();
-    setTimeout(() => {
-      const el = document.getElementById('field-analysis-settings');
-      el?.querySelectorAll('details').forEach((d) => (d.open = true));
-      el?.scrollIntoView({ block: 'start' });
-    }, 50);
-  }, [onGoToRecipe]);
   const busy = snapshot !== null && done < total;
   return (
     <div className={`results-page${status === 'stale' ? ' results-stale' : ''}`}>
@@ -281,13 +266,11 @@ export function ResultsPage({ snapshot, status, onGoToRecipe }: Props) {
       </div>
       {snapshot && (
         <ProgressProvider value={progress}>
-          <GoToSettingsContext.Provider value={goToSettings}>
-            <SummaryProvider key={snapshot.runId}>
+            <ResultsRegistry key={snapshot.runId}>
               <div className="results-blocks">
-                <AnalysisResults snapshot={snapshot} />
+                <AnalysisResults snapshot={snapshot} scanSlot={scanSlot} scanSettings={scanSettings} />
               </div>
-            </SummaryProvider>
-          </GoToSettingsContext.Provider>
+            </ResultsRegistry>
         </ProgressProvider>
       )}
     </div>

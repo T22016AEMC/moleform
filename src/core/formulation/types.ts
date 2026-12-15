@@ -69,6 +69,35 @@ export interface Component<Category extends string = string> {
    * 舊檔沒有這個欄位，視為自動；自動不寫入。
    */
   crystallizable?: Crystallizable;
+  /**
+   * 聚合物溶液黏度的選填材料數值（任務 P8-16：從分析設定移到成分設定的進階區；有文獻值才填，沒填就不算相關結果）。
+   * 存使用者打的原文，計算時才轉成數字。K、a 不內建（MODELS）。舊檔沒有，視為空。
+   */
+  solutionViscosity?: PolymerSolutionInputs;
+  /** 溶劑的 Andrade 參數（任務 P8-16：從分析設定移到成分設定的進階區，選填）。舊檔沒有，視為不輸入 */
+  andrade?: AndradeInputs;
+}
+
+/** Mark–Houwink K、a（附來源、溶劑、溫度 °C）、含 B 項的 B（書式 9.38）、濃溶液的 K（書式 16.21）；全部是原文，可空白 */
+export interface PolymerSolutionInputs {
+  mhK: string;
+  mhA: string;
+  mhSource: string;
+  mhSolvent: string;
+  mhTemperature: string;
+  b: string;
+  concK: string;
+}
+
+/** 一種溶劑的 Andrade 參數（書式 16.15a）輸入方式：無／B 與 Eη／兩個溫度的黏度；原文 */
+export interface AndradeInputs {
+  mode: 'none' | 'be' | 'points';
+  b: string;
+  e: string;
+  t1: string;
+  v1: string;
+  t2: string;
+  v2: string;
 }
 
 export type Crystallizable = 'yes' | 'no';

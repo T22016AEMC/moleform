@@ -34,11 +34,12 @@ import { referenceChoice, referenceChoices } from '../../core/data/packingCoeffi
 import { checkField, checkFractions, checkMn, FIELD_RULES, usedInText, type FieldError, type FieldKey } from './fieldRules';
 import '../formulation/formulation.css';
 import { analysisKey, polymerLabel, specFromEdit } from '../polymer/model';
-import { analysisInputKey, analysisStatus, defaultAnalysisSettings, settingsForSave, settingsFromSaved, type AnalysisSettings, type AnalysisSnapshot } from '../results/analysis';
+import { analysisInputKey, analysisStatus, defaultAnalysisSettings, legacyMaterialInputs, settingsForSave, settingsFromSaved, type AnalysisSettings, type AnalysisSnapshot } from '../results/analysis';
 import { ResultsPage } from '../results/ResultsPage';
 import { setLatestCrosslinkResult } from '../crosslink/latestCrosslink';
 import { AddComponentDialog } from './AddComponentDialog';
-import { AnalysisSettingsPanel, FieldNote, settingsFieldErrors } from './AnalysisSettingsPanel';
+import { AnalysisSettingsPanel, componentMaterialErrors, FieldNote, ScanSettingsFields, settingsFieldErrors } from './AnalysisSettingsPanel';
+import { emptyAndrade, emptyPolymerFields, type AndradeFields, type PolymerViscosityFields } from '../engine/viscositySurfaceRequests';
 import { SelectionPanel } from './SelectionPanel';
 import { ComponentDetailDialog } from './ComponentDetailDialog';
 import { EnginePreparation, analyzeBlockReason } from '../engine/EnginePreparation';
@@ -305,9 +306,16 @@ function AreaCard({ area, state, setState, issues, units, onAdd, onOpenDetail, d
                   {isSolid && row.canonicalSmiles.includes('*') && (
                     <PackingFields row={row} onPatch={(patch) => patchRow(row.id, patch)} />
                   )}
+                  {!isSolid && row.canonicalSmiles.trim() !== '' && (
+                    <details className="comp-advanced">
+                      <summary>進階（選填）</summary>
+                      <AndradeFieldsBox row={row} onPatch={(patch) => patchRow(row.id, patch)} />
+                    </details>
+                  )}
                   {isSolid && row.canonicalSmiles.includes('*') && (
                     <details className="comp-advanced">
                       <summary>進階（選填）</summary>
+                      <SolutionViscosityFields row={row} onPatch={(patch) => patchRow(row.id, patch)} />
                       <div className="comp-fields">
                         <label>
                           可結晶{' '}
@@ -416,6 +424,7 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [settings, setSettings] = useState<AnalysisSettings>(defaultAnalysisSettings);
   const [snapshot, setSnapshot] = useState<AnalysisSnapshot | null>(null);
+  const [scanSlot, setScanSlot] = useState<HTMLDivElement | null>(null);
   const runCounter = useRef(0);
 
   const setState = useCallback((update: (s: EditorState) => EditorState) => setStateRaw(update), []);
@@ -514,7 +523,16 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
 
   // 載入存檔或開新配方：換了一份配方，之前的分析結果不屬於它 → 結果頁回到「尚未分析」（任務 P8-5）
   const loadFormulation = useCallback((f: Formulation, id: string | null, savedSettings?: Record<string, unknown>) => {
-    setStateRaw(fromFormulation(f));
+    // 任務 P8-16：舊配方存在分析設定裡的材料數值（Mark–Houwink、B、濃溶液 K、Andrade）搬到成分的進階區，數值不變
+    const legacy = legacyMaterialInputs(savedSettings);
+    const polymers = f.solid.components.filter((c) => isPolymerSmiles(c.canonicalSmiles));
+    const target = legacy.viscosity ? polymers.find((c) => c.id === legacy.viscosity!.polymerId) ?? polymers[0] : undefined;
+    const migrate = <C extends Pick<Formulation['solid']['components'][number], 'id' | 'solutionViscosity' | 'andrade'>>(c: C): C => ({
+      ...c,
+      ...(target && c.id === target.id && !c.solutionViscosity && legacy.viscosity ? { solutionViscosity: legacy.viscosity.fields } : {}),
+      ...(legacy.andrade[c.id] && !c.andrade ? { andrade: legacy.andrade[c.id] } : {}),
+    });
+    setStateRaw(fromFormulation({ ...f, solid: { ...f.solid, components: f.solid.components.map(migrate) }, liquid: { ...f.liquid, components: f.liquid.components.map(migrate) } }));
     // 任務 P8-6：分析設定跟著配方檔；舊配方或新配方沒有 → 預設值
     setSettings(settingsFromSaved(savedSettings));
     setCurrentId(id);
@@ -558,6 +576,7 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
       const where = row.name.trim() === '' ? '（未命名）' : row.name;
       add('density', where, densityProblem(row.densityText));
       add('packingK', where, packingKProblem(row.packingKText));
+      out.push(...componentMaterialErrors(row, where));
       if (row.refEdit) {
         add('refTg', where, refTgProblem(row.refEdit.tgText));
         add('refK', where, packingKProblem(row.refEdit.packingKText));
@@ -635,7 +654,7 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
         <AreaCard area="solid" state={state} setState={setState} issues={issues} units={units} derived={null} onAdd={() => setDialog({ kind: 'add', area: 'solid' })} onOpenDetail={(rowId) => setDialog({ kind: 'detail', rowId })} />
         <AreaCard area="liquid" state={state} setState={setState} issues={issues} units={units} derived={outcome?.liquidFromTarget ?? null} onAdd={() => setDialog({ kind: 'add', area: 'liquid' })} onOpenDetail={(rowId) => setDialog({ kind: 'detail', rowId })} />
 
-        <AnalysisSettingsPanel settings={settings} onChange={(patch) => setSettings((s) => ({ ...s, ...patch }))} formulation={formulation} />
+        <AnalysisSettingsPanel settings={settings} onChange={(patch) => setSettings((s) => ({ ...s, ...patch }))} />
 
         {(otherFormulationIssues.length > 0 || issues.some((i) => i.severity === 'error')) && (
           <div className="issue-summary" id="field-results" tabIndex={-1}>
@@ -677,7 +696,23 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
       </div>
 
       <div hidden={page !== 'results'}>
-        <ResultsPage snapshot={snapshot} status={status} onGoToRecipe={() => onNavigate('recipe')} />
+        <ResultsPage snapshot={snapshot} status={status} onGoToRecipe={() => onNavigate('recipe')} scanSlot={scanSlot} scanSettings={settings} />
+      </div>
+
+      {/* 優化頁（任務 P8-16 第 9 點）：找最佳配比的設定與結果；結果用上次分析的配方計算（由結果頁的反應計算放進 scanSlot） */}
+      <div id="panel-optimize" className="results-page" hidden={page !== 'optimize'}>
+        <section className="card" aria-labelledby="optimize-title">
+          <h2 id="optimize-title">找最佳配比</h2>
+          <p className="settings-lead">在當量比範圍內掃描，找出目標物性最好的配比。用的是上次按「分析」時的配方與反應完成度；改這裡的設定會直接重算，不必重新分析。</p>
+          <ScanSettingsFields settings={settings} onChange={(patch) => setSettings((s) => ({ ...s, ...patch }))} />
+          {snapshot === null ? (
+            <p role="status">請先在配方頁按「分析」。</p>
+          ) : snapshot.settings.deselected.includes('reaction.stoich') ? (
+            <p role="status">「要算哪些」沒有勾「配比」，不計算。</p>
+          ) : null}
+          {status === 'stale' && <p className="form-warning" role="status">配方在上次分析之後改過：下面的結果是改之前的配方，請到配方頁重新分析。</p>}
+          <div ref={setScanSlot} className="scan-slot" />
+        </section>
       </div>
 
       {dialog?.kind === 'add' && (
@@ -791,6 +826,84 @@ function PackingFields({ row, onPatch }: { row: Row; onPatch: (patch: Partial<Ro
         {row.refEdit && <FieldNote k="refTg" error={tgProblem} />}
         {row.refEdit && <FieldNote k="refK" error={refKProblem} />}
       </div>
+      )}
+    </div>
+  );
+}
+
+/** 聚合物成分進階區：溶液黏度的材料數值（任務 P8-16 第 11 點：從分析設定移過來；選填，有文獻值才填） */
+function SolutionViscosityFields({ row, onPatch }: { row: Row; onPatch: (patch: Partial<Row>) => void }) {
+  const v: PolymerViscosityFields = row.solutionViscosity ?? emptyPolymerFields;
+  const set = (patch: Partial<PolymerViscosityFields>) => {
+    const next = { ...v, ...patch };
+    onPatch({ solutionViscosity: Object.values(next).some((x) => x.trim() !== '') ? next : undefined });
+  };
+  const errs = componentMaterialErrors(row, '');
+  const e = (k: FieldKey) => errs.find((x) => x.key === k)?.message ?? null;
+  const input = (k: keyof PolymerViscosityFields, label: string, placeholder: string, numeric = true) => (
+    <input type="text" inputMode={numeric ? 'decimal' : undefined} aria-label={`${row.name} ${label}`} placeholder={placeholder} value={v[k]} onChange={(ev) => set({ [k]: ev.target.value })} />
+  );
+  return (
+    <div className="comp-fields">
+      <strong>溶液黏度的材料數值（選填：有文獻值才填）</strong>
+      <small className="auto-note">程式不內建任何 Mark–Houwink 的 K、a；沒填就不算相關結果（本質黏度［η］、含溶劑效應、濃溶液黏度），結果頁那幾列不顯示。濃度 c 由配方用量直接算（聚合物質量 ÷ 溶液體積）。</small>
+      <div className="form-row-inline">
+        {input('mhK', 'Mark–Houwink 的 K（cm³/g）', 'K（cm³/g）')}
+        {input('mhA', 'Mark–Houwink 的 a', 'a')}
+        {input('mhSource', 'K、a 的來源', '來源（必填）', false)}
+        {input('mhSolvent', 'K、a 的溶劑', '溶劑', false)}
+        {input('mhTemperature', 'K、a 的溫度（°C）', '溫度（°C）')}
+      </div>
+      <FieldNote k="mhK" error={e('mhK')} />
+      <FieldNote k="mhA" error={e('mhA')} />
+      <div className="form-row-inline">
+        {input('b', '含溶劑效應的 B（書式 9.38）', 'B')}
+        {input('concK', '濃溶液的 K（書式 16.21）', '濃溶液 K')}
+      </div>
+      <FieldNote k="sfB" error={e('sfB')} />
+      <FieldNote k="concK" error={e('concK')} />
+    </div>
+  );
+}
+
+/** 溶劑成分進階區：Andrade 參數（任務 P8-16：從分析設定移過來；選填） */
+function AndradeFieldsBox({ row, onPatch }: { row: Row; onPatch: (patch: Partial<Row>) => void }) {
+  const f: AndradeFields = row.andrade ?? emptyAndrade;
+  const set = (patch: Partial<AndradeFields>) => {
+    const next = { ...f, ...patch };
+    onPatch({ andrade: next.mode === 'none' ? undefined : next });
+  };
+  const errs = componentMaterialErrors(row, '');
+  const e = (k: FieldKey) => errs.find((x) => x.key === k)?.message ?? null;
+  const input = (k: keyof AndradeFields, label: string) => (
+    <input type="text" inputMode="decimal" aria-label={`${row.name} ${label}`} placeholder={label} value={f[k]} onChange={(ev) => set({ [k]: ev.target.value })} />
+  );
+  return (
+    <div className="comp-fields">
+      <strong>溶劑黏度的 Andrade 參數（選填：有文獻值才填）</strong>
+      <small className="auto-note">溶液物性一律以 25 °C 計算。溶劑資料表的黏度不是 25 °C 時，填這裡才會換算到 25 °C；書只給「多數溶劑 Eη 在 7–14 kJ/mol」這個範圍，不當預設值。</small>
+      <select aria-label={`${row.name} 的 Andrade 參數輸入方式`} value={f.mode} onChange={(ev) => set({ mode: ev.target.value as AndradeFields['mode'] })}>
+        <option value="none">不輸入</option>
+        <option value="be">B（mPa·s）與 Eη（kJ/mol）</option>
+        <option value="points">兩個溫度的黏度</option>
+      </select>
+      {f.mode === 'be' && (
+        <div className="form-row-inline">
+          {input('b', 'B（mPa·s）')}
+          {input('e', 'Eη（kJ/mol）')}
+          <FieldNote k="andradeB" error={e('andradeB')} />
+          <FieldNote k="andradeE" error={e('andradeE')} />
+        </div>
+      )}
+      {f.mode === 'points' && (
+        <div className="form-row-inline">
+          {input('t1', '溫度 1（°C）')}
+          {input('v1', '黏度 1（mPa·s）')}
+          {input('t2', '溫度 2（°C）')}
+          {input('v2', '黏度 2（mPa·s）')}
+          <FieldNote k="andradeT" error={e('andradeT')} />
+          <FieldNote k="andradeEta" error={e('andradeEta')} />
+        </div>
       )}
     </div>
   );

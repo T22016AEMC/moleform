@@ -4,6 +4,13 @@
  * 注意：CSS 變數不能用在 @media 條件中，響應式斷點（600px）請見 docs/DESIGN.md。
  */
 :root {
+  /* 狀態色點（任務 P8-16；naming-vocabulary 的狀態詞） */
+  --status-literature: #2f7d32;
+  --status-estimate: #155d70;
+  --status-converted: #6b7a80;
+  --status-default: #c2771b;
+  --status-user: #7b4bb3;
+
   /* 字型 */
   --font-sans: system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;

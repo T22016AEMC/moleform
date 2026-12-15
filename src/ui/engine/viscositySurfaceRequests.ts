@@ -4,32 +4,20 @@ import type { Component, Formulation } from '../../core/formulation/types';
 import { isPolymerSmiles, type EngineRequest } from './propertyRequests';
 import type { PlannedRequest } from './solventRequests';
 
-/** 一種溶劑的 Andrade 參數（式 16.15a）輸入方式：無／B 與 Eη／兩個溫度的黏度 */
-export interface AndradeFields {
-  mode: 'none' | 'be' | 'points';
-  b: string;
-  e: string;
-  t1: string;
-  v1: string;
-  t2: string;
-  v2: string;
-}
+import type { AndradeInputs, PolymerSolutionInputs } from '../../core/formulation/types';
+
+/** 一種溶劑的 Andrade 參數（式 16.15a）輸入方式（任務 P8-16 起存在成分上） */
+export type AndradeFields = AndradeInputs;
 
 export const emptyAndrade: AndradeFields = { mode: 'none', b: '', e: '', t1: '', v1: '', t2: '', v2: '' };
 
-/** 聚合物溶液的使用者輸入（Mark–Houwink、含 B 項、濃溶液）；全部可空白 */
-export interface PolymerViscosityFields {
-  mhK: string;
-  mhA: string;
-  mhSource: string;
-  mhSolvent: string;
-  mhTemperature: string;
-  b: string;
-  concK: string;
-  concC: string;
-}
+/** 聚合物溶液的選填材料數值（任務 P8-16 起存在成分上）；濃度 c 不再讓使用者填，由配方用量算 */
+export type PolymerViscosityFields = PolymerSolutionInputs;
 
-export const emptyPolymerFields: PolymerViscosityFields = { mhK: '', mhA: '', mhSource: '', mhSolvent: '', mhTemperature: '', b: '', concK: '', concC: '' };
+export const emptyPolymerFields: PolymerViscosityFields = { mhK: '', mhA: '', mhSource: '', mhSolvent: '', mhTemperature: '', b: '', concK: '' };
+
+/** 溶液物性一律以 25 °C 計算（任務 P8-16；硬化相關的計算照舊用硬化溫度） */
+export const SOLUTION_TEMPERATURE_C = 25;
 
 /** 文字 → 數字；空白或不是有限數字回傳 null */
 export function parseNumber(text: string): number | null {
@@ -76,35 +64,35 @@ function andradeBody(f: AndradeFields): Record<string, unknown> | null {
 }
 
 export interface ViscosityInputs {
-  temperatureText: string;
-  andrade: Record<string, AndradeFields>;
   polymerId: string | null;
   mnById: Record<string, number | undefined>;
-  polymer: PolymerViscosityFields;
+  /** 配方的溶液濃度 c（g/cm³，聚合物質量 ÷ 溶液體積；換算值）；算不出為 null */
+  concentration: number | null;
 }
 
-/** 黏度（POST /viscosity）：Liquid 的溶劑（各自的 Andrade 參數）＋ 選定聚合物的溶液黏度 */
+/**
+ * 黏度（POST /viscosity，任務 P8-16）：溶劑區的每種溶劑（各自的 Andrade 參數，成分設定的進階區）＋一個聚合物的溶液黏度；
+ * 溫度一律 25 °C；Mark–Houwink K、a、B、濃溶液 K 取自該聚合物成分的進階區（選填）；濃度由配方算。
+ */
 export function viscosityRequest(formulation: Formulation, inputs: ViscosityInputs): PlannedRequest {
   const liquids = liquidComponents(formulation);
   const polymer = surfacePolymers(formulation).find((c) => c.id === inputs.polymerId) ?? null;
   if (liquids.length === 0 && polymer === null) return { request: null, reason: 'Liquid 區沒有溶劑，Solid 區也沒有聚合物成分' };
-  const body: Record<string, unknown> = {};
-  const t = parseNumber(inputs.temperatureText);
-  if (t !== null) body.temperatureC = t;
+  const body: Record<string, unknown> = { temperatureC: SOLUTION_TEMPERATURE_C };
   if (liquids.length > 0) {
     body.solvents = liquids.map((c) => {
-      const a = andradeBody(inputs.andrade[c.id] ?? emptyAndrade);
+      const a = andradeBody(c.andrade ?? emptyAndrade);
       return { smiles: c.canonicalSmiles, ...(a ? { andrade: a } : {}) };
     });
   }
   if (polymer !== null) {
-    const f = inputs.polymer;
+    const f = polymer.solutionViscosity ?? emptyPolymerFields;
     const mass = polymerMolarMass(polymer, inputs.mnById);
     const k = parseNumber(f.mhK);
     const a = parseNumber(f.mhA);
     const bTerm = parseNumber(f.b);
     const ck = parseNumber(f.concK);
-    const cc = parseNumber(f.concC);
+    const cc = inputs.concentration;
     const mhTemp = parseNumber(f.mhTemperature);
     body.polymer = {
       smiles: polymer.canonicalSmiles,
@@ -115,20 +103,39 @@ export function viscosityRequest(formulation: Formulation, inputs: ViscosityInpu
         ? { markHouwink: { K: k, a, source: f.mhSource, ...(mhTemp !== null ? { temperatureC: mhTemp } : {}), ...(f.mhSolvent.trim() !== '' ? { solvent: f.mhSolvent } : {}) } }
         : {}),
       ...(bTerm !== null ? { B: bTerm } : {}),
-      ...(ck !== null && cc !== null ? { concentrated: { K: ck, concentration: cc } } : {}),
+      ...(ck !== null ? { concentrated: { K: ck, ...(cc !== null ? { concentration: cc } : {}) } } : {}),
     };
   }
   return { request: { path: '/viscosity', body }, reason: null };
+}
+
+/**
+ * 溶液濃度 c（任務 P8-16）：聚合物質量 ÷ 溶液體積（全部成分的質量 ÷ 密度相加，理想混合）；單位 g/cm³。
+ * 任一成分缺質量或密度 → null（不猜）。masses 可以是 g 或同一基準的比例（c 只看比值）。
+ */
+export function solutionConcentration(polymerId: string, masses: Readonly<Record<string, number | null | undefined>>, densities: Readonly<Record<string, number | null | undefined>>): number | null {
+  const ids = Object.keys(masses);
+  const mp = masses[polymerId];
+  if (typeof mp !== 'number' || !Number.isFinite(mp) || mp <= 0 || ids.length === 0) return null;
+  let volume = 0;
+  for (const id of ids) {
+    const m = masses[id];
+    const d = densities[id];
+    if (typeof m !== 'number' || !Number.isFinite(m) || m < 0) return null;
+    if (m === 0) continue;
+    if (typeof d !== 'number' || !Number.isFinite(d) || d <= 0) return null;
+    volume += m / d;
+  }
+  return volume > 0 ? mp / volume : null;
 }
 
 /** 液體的選擇：配方的 Liquid 成分，或書 Table 8.6 的液體（surface_energy.csv 的 id） */
 export type LiquidChoice = { kind: 'component'; id: string } | { kind: 'table'; materialId: string; smiles: string };
 
 /** 表面張力（POST /surface-tension，Parachor）：一個結構一份請求 */
-export function surfaceTensionRequest(smiles: string, temperatureText: string): EngineRequest | null {
+export function surfaceTensionRequest(smiles: string): EngineRequest | null {
   if (smiles.trim() === '') return null;
-  const t = parseNumber(temperatureText);
-  return { path: '/surface-tension', body: { smiles, ...(t !== null ? { temperatureC: t } : {}) } };
+  return { path: '/surface-tension', body: { smiles, temperatureC: SOLUTION_TEMPERATURE_C } };
 }
 
 /** 潤濕（POST /wetting）：聚合物（固體）與液體；物質用 SMILES 或 surface_energy.csv 的 id，由引擎對應書的表 */

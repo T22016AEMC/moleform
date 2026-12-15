@@ -8,6 +8,8 @@ import {
   emptyPolymerFields,
   parseNumber,
   polymerMolarMass,
+  solutionConcentration,
+  SOLUTION_TEMPERATURE_C,
   surfaceTensionRequest,
   viscosityRequest,
   wettingRequest,
@@ -35,18 +37,20 @@ describe("橋接白名單", () => {
 });
 
 describe("黏度請求", () => {
-  const base = { temperatureText: "", andrade: {}, polymerId: "P", mnById: { P: 52000 }, polymer: emptyPolymerFields };
+  const base = { polymerId: "P", mnById: { P: 52000 }, concentration: null };
+  const withComps = (polymerFields: Partial<Component> = {}, l1: Partial<Component> = {}, l2: Partial<Component> = {}): Formulation =>
+    ({
+      ...formulation,
+      solid: { unit: "g", components: [{ ...polymer, ...polymerFields }] },
+      liquid: { unit: "g", components: [{ ...formulation.liquid.components[0], ...l1 }, { ...formulation.liquid.components[1], ...l2 }] },
+    }) as unknown as Formulation;
 
-  it("溶劑逐一帶結構；Andrade 參數只在輸入完整時才送；聚合物帶重複單元與 Mw（Mw 優先於 Mn）", () => {
-    const planned = viscosityRequest(formulation, {
-      ...base,
-      temperatureText: "30",
-      andrade: { L1: { ...emptyAndrade, mode: "be", b: "0.02", e: "10" }, L2: { ...emptyAndrade, mode: "points", t1: "20", v1: "1.2" } },
-    });
+  it("任務 P8-16：溫度一律 25 °C；Andrade 參數取自溶劑成分的進階區，只在輸入完整時才送；聚合物帶重複單元與 Mw（Mw 優先於 Mn）", () => {
+    const planned = viscosityRequest(withComps({}, { andrade: { ...emptyAndrade, mode: "be", b: "0.02", e: "10" } }, { andrade: { ...emptyAndrade, mode: "points", t1: "20", v1: "1.2" } }), base);
     expect(planned.reason).toBeNull();
     expect(planned.request?.path).toBe("/viscosity");
     const body = planned.request?.body as Record<string, unknown>;
-    expect(body.temperatureC).toBe(30);
+    expect(body.temperatureC).toBe(SOLUTION_TEMPERATURE_C);
     expect(body.solvents).toEqual([
       { smiles: "CC(C)=O", andrade: { B: 0.02, energyKjMol: 10 } },
       { smiles: "CCO" },
@@ -54,19 +58,29 @@ describe("黏度請求", () => {
     expect(body.polymer).toEqual({ smiles: "*CC(*)c1ccccc1", molarMass: 100000 });
   });
 
-  it("Mark–Houwink 的 K 與 a 只在使用者輸入時才送，並附來源；沒有輸入就不帶（引擎回資料不足）", () => {
-    const filled = viscosityRequest(formulation, {
-      ...base,
-      polymer: { ...emptyPolymerFields, mhK: "0.01", mhA: "0.7", mhSource: "測試用假設值", mhSolvent: "測試溶劑", mhTemperature: "25", b: "0.1", concK: "2", concC: "0.3" },
-    });
+  it("Mark–Houwink 的 K 與 a 取自聚合物成分的進階區，附來源；濃度 c 由配方算（呼叫端給），不由使用者填", () => {
+    const f = withComps({ solutionViscosity: { ...emptyPolymerFields, mhK: "0.01", mhA: "0.7", mhSource: "測試用假設值", mhSolvent: "測試溶劑", mhTemperature: "25", b: "0.1", concK: "2" } });
+    const filled = viscosityRequest(f, { ...base, concentration: 0.3 });
     const poly = (filled.request?.body as Record<string, any>).polymer as Record<string, unknown>;
     expect(poly.markHouwink).toEqual({ K: 0.01, a: 0.7, source: "測試用假設值", temperatureC: 25, solvent: "測試溶劑" });
     expect(poly.B).toBe(0.1);
     expect(poly.concentrated).toEqual({ K: 2, concentration: 0.3 });
+    // c 算不出 → 只送 K（引擎回「沒有濃度 c」的缺值）
+    const noC = (viscosityRequest(f, base).request?.body as Record<string, any>).polymer as Record<string, unknown>;
+    expect(noC.concentrated).toEqual({ K: 2 });
     const empty = viscosityRequest(formulation, base);
     const emptyPoly = (empty.request?.body as Record<string, any>).polymer as Record<string, unknown>;
     expect(emptyPoly.markHouwink).toBeUndefined();
     expect(emptyPoly.concentrated).toBeUndefined();
+  });
+
+  it("溶液濃度 c ＝ 聚合物質量 ÷ 各成分（質量 ÷ 密度）的和；缺質量或密度 → null", () => {
+    // 10 g 聚合物（1.05 g/cm³）＋ 30 g 丙酮（0.79）＋ 10 g 乙醇（0.789）
+    const c = solutionConcentration("P", { P: 10, L1: 30, L2: 10 }, { P: 1.05, L1: 0.79, L2: 0.789 });
+    expect(c).toBeCloseTo(10 / (10 / 1.05 + 30 / 0.79 + 10 / 0.789), 12);
+    expect(solutionConcentration("P", { P: 10, L1: 30 }, { P: 1.05, L1: null })).toBeNull();
+    expect(solutionConcentration("P", { P: 10, L1: 0 }, { P: 1.05, L1: null })).toBeCloseTo(1.05, 12);
+    expect(solutionConcentration("X", { P: 10 }, { P: 1 })).toBeNull();
   });
 
   it("沒有溶劑也沒有聚合物時不送請求並回報原因", () => {
@@ -86,9 +100,9 @@ describe("黏度請求", () => {
 });
 
 describe("表面與潤濕請求", () => {
-  it("表面張力帶 SMILES 與溫度；沒有結構不送", () => {
-    expect(surfaceTensionRequest("*CC(*)C", "20")).toEqual({ path: "/surface-tension", body: { smiles: "*CC(*)C", temperatureC: 20 } });
-    expect(surfaceTensionRequest("  ", "")).toBeNull();
+  it("表面張力帶 SMILES，溫度一律 25 °C（任務 P8-16）；沒有結構不送", () => {
+    expect(surfaceTensionRequest("*CC(*)C")).toEqual({ path: "/surface-tension", body: { smiles: "*CC(*)C", temperatureC: 25 } });
+    expect(surfaceTensionRequest("  ")).toBeNull();
   });
 
   it("潤濕：固體用聚合物重複單元；液體用 Liquid 成分的結構，或書 Table 8.6 的 id", () => {
