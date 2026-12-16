@@ -1,0 +1,1892 @@
+{
+  "version": 1,
+  "note": "方法目錄（任務 P8-20）：使用者看得到的所有算法說明只有這一份。畫面（計算方法頁）、結果頁的說明、測試都讀它。pm 欄只能指向校準結果檔（descriptor_test_errors.csv、pka_test_errors.csv）的列，不放手打的數字。engine 欄是引擎回傳的方法代號對應到這一筆（p＝物性代號，k＝引擎的 method 值，size＝small 小分子／polymer 聚合物，省略＝不分）。",
+  "categories": [
+    {
+      "id": "composition",
+      "title": "配方組成"
+    },
+    {
+      "id": "solvent",
+      "title": "溶劑與溶解"
+    },
+    {
+      "id": "thermal",
+      "title": "熱性質"
+    },
+    {
+      "id": "reaction",
+      "title": "反應"
+    },
+    {
+      "id": "density",
+      "title": "密度與體積"
+    },
+    {
+      "id": "mechanical",
+      "title": "機械與吸濕"
+    },
+    {
+      "id": "electrical",
+      "title": "電性"
+    },
+    {
+      "id": "descriptor",
+      "title": "分子描述符"
+    }
+  ],
+  "methods": [
+    {
+      "id": "composition.conversion",
+      "cat": "composition",
+      "prop": "質量、wt%、mol%、phr、固含量",
+      "name": "用量換算",
+      "formula": "wt%＝成分質量 ÷ 區內總質量；mol%＝成分莫耳數 ÷ 區內總莫耳數；phr＝成分質量 ÷ 固體區聚合物質量 × 100；固含量＝固體區質量 ÷ 總質量；目標固含量所需溶劑＝固體區質量 ÷ 目標固含量 − 固體區質量",
+      "ref": "由輸入換算",
+      "source": "單位換算與加總，沒有文獻模型；分子量用本專案的原子量表。",
+      "limit": "",
+      "scope": "固體區與溶劑區各自換算；聚合物的莫耳數用重複單元的分子量或使用者填的 Mn。",
+      "pm": {
+        "source": "none",
+        "why": "直接換算，沒有模型誤差"
+      },
+      "priority": ""
+    },
+    {
+      "id": "composition.user_input",
+      "cat": "composition",
+      "prop": "使用者填的數字",
+      "name": "使用者輸入",
+      "formula": "不計算，直接採用你填的值。",
+      "ref": "使用者輸入",
+      "source": "配方頁與成分設定裡你自己填的數字（例如用量、密度、分子量、堆積係數 k）。",
+      "limit": "",
+      "scope": "程式不檢查你填的值是否合理；有填值時優先於程式自己的估算（例如成分密度）。",
+      "pm": {
+        "source": "none",
+        "why": "你填的值，程式不附誤差"
+      },
+      "priority": ""
+    },
+    {
+      "id": "solvent.liquid_volume",
+      "cat": "solvent",
+      "prop": "Liquid 體積比（vol%）",
+      "name": "體積加成",
+      "formula": "V_i ＝ m_i ÷ ρ_i；vol%_i ＝ 100·V_i ÷ ΣV_j",
+      "ref": "標準體積加成",
+      "source": "理想體積加成；密度取成分上填的值，沒有時依結構對應溶劑資料表（最接近 25 °C 的一列）。",
+      "limit": "無過量體積；密度多為 20 °C 值，不做溫度修正",
+      "scope": "任一成分缺密度時，所有成分的體積比都缺值並指出是誰。",
+      "pm": {
+        "source": "none",
+        "why": "直接換算，沒有模型誤差"
+      },
+      "priority": "成分上填的密度 → 溶劑資料表的密度。"
+    },
+    {
+      "id": "hsp.literature",
+      "cat": "solvent",
+      "prop": "溶解度參數 HSP（δD、δP、δH）— 小分子",
+      "name": "文獻值（溶劑資料表）",
+      "formula": "不計算，取資料表的值；總 δ ＝ √(δD² ＋ δP² ＋ δH²)。",
+      "ref": "Hansen 2007",
+      "source": "Hansen, Hansen Solubility Parameters: A User's Handbook, 2nd ed. (2007) Table A.1（25 °C）；溶劑資料表。",
+      "files": [
+        "Hansen_Solubility_Parameters_2007.pdf"
+      ],
+      "limit": "只涵蓋資料表內的小分子",
+      "scope": "小分子在溶劑資料表或小分子文獻表找得到 δD、δP、δH 三個值時直接採用。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "小分子：文獻值 → SP2008 基團貢獻。",
+      "engine": [
+        {
+          "p": "hsp",
+          "k": "literature"
+        }
+      ]
+    },
+    {
+      "id": "hsp.table_7_8",
+      "cat": "solvent",
+      "prop": "溶解度參數 HSP（δD、δP、δH）— 聚合物",
+      "name": "書的聚合物表（文獻值）",
+      "formula": "不計算，取書 Table 7.8 的 δD、δP、δH 與 2R（交互作用直徑）；R0 ＝ 2R ÷ 2。",
+      "ref": "van Krevelen 2009 Table 7.8",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), Table 7.8（書頁 207）。",
+      "limit": "只有表內的 8 個聚合物",
+      "scope": "聚合物重複單元與表內某一列相同（忽略連接點編號與寫法）才採用；書註腳說該表有些值可疑（δH 的聚異丁烯與聚苯乙烯、δP 的聚丁二烯）。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "聚合物：書的聚合物表 → Hansen 2007 聚合物表 → 書的基團貢獻 → SP2008 基團貢獻。",
+      "engine": [
+        {
+          "p": "hsp",
+          "k": "table7.8"
+        }
+      ]
+    },
+    {
+      "id": "hsp.table_a2",
+      "cat": "solvent",
+      "prop": "溶解度參數 HSP（δD、δP、δH）— 聚合物",
+      "name": "Hansen 聚合物表（文獻值）",
+      "formula": "不計算，取 Hansen 2007 Table A.2 的值；總 δ ＝ √(δD² ＋ δP² ＋ δH²)。",
+      "ref": "Hansen 2007 Table A.2",
+      "source": "Hansen, Hansen Solubility Parameters: A User's Handbook, 2nd ed. (2007) Table A.2（書頁 496–504）。",
+      "files": [
+        "Hansen_Solubility_Parameters_2007.pdf"
+      ],
+      "limit": "只有表內有單一重複單元結構的聚合物",
+      "scope": "書的聚合物表沒有、而這張表有的聚合物（含氟聚合物等）。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "排在書的聚合物表之後、書的基團貢獻之前。",
+      "engine": [
+        {
+          "p": "hsp",
+          "k": "tableA.2"
+        }
+      ]
+    },
+    {
+      "id": "hsp.book_hvk",
+      "cat": "solvent",
+      "prop": "溶解度參數 HSP（δD、δP、δH）— 聚合物",
+      "name": "書：HSP 基團貢獻",
+      "formula": "δD ＝ ΣFdi ÷ V；δP ＝ √(ΣFpi²) ÷ V；δH ＝ √(ΣEhi ÷ V)；總 δ ＝ √(δD² ＋ δP² ＋ δH²)",
+      "ref": "van Krevelen 2009 式 7.22–7.24",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 7.22–7.24、Table 7.10（Hoftyzer–Van Krevelen，書頁 215）。",
+      "limit": "三個分量都要算得出，否則整組改用別的方法",
+      "scope": "V 取輸入摩爾體積或密度、聚合物莫耳體積模組。缺基團時全部分量缺值；書中印「–」的基團（–F、–Br、–NH2、–S–、HCOO–、Ring）只缺該分量；共聚物各單元依莫耳分率加成。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "polymer",
+            "p": "hsp_d",
+            "v": "book_hvk",
+            "label": "δD"
+          },
+          {
+            "t": "polymer",
+            "p": "hsp_p",
+            "v": "book_hvk",
+            "label": "δP"
+          },
+          {
+            "t": "polymer",
+            "p": "hsp_h",
+            "v": "book_hvk",
+            "label": "δH"
+          },
+          {
+            "t": "polymer",
+            "p": "hsp_total",
+            "v": "book_hvk",
+            "label": "總 δ"
+          }
+        ]
+      },
+      "priority": "書的聚合物表與 Hansen 聚合物表沒有這個聚合物、而三個分量都算得出時使用；書只算出部分分量時整組改用 SP2008，不混用。",
+      "engine": [
+        {
+          "p": "hsp",
+          "k": "book"
+        }
+      ]
+    },
+    {
+      "id": "hsp.sp2008",
+      "cat": "solvent",
+      "prop": "溶解度參數 HSP（δD、δP、δH）",
+      "name": "SP2008 基團貢獻",
+      "formula": "δD ＝ ΣNiCi ＋ W·ΣMjDj ＋ 17.3231；δP、δH 同式，常數 7.3548、7.9793；δP 或 δH 小於 3 時改用另一組式子與二階表；聚合物重複單元用「三單元 − 兩單元」的基團數；共聚物各單元以 δ²·Vm 依莫耳分率加權",
+      "ref": "Stefanis & Panayiotou 2008",
+      "source": "Stefanis & Panayiotou, Int. J. Thermophys. 29 (2008) 568–585，式 24–28、Table 3–6（頁 573–582）。",
+      "files": [
+        "Stefanis_Panayiotou_2008_Int._J._Thermophys._29_568_585.pdf"
+      ],
+      "limit": "表內沒有的基團算不出；δP 或 δH 缺時 δD 照給、其餘缺值",
+      "scope": "只缺 δD（論文表印 ***）時，δD 由折射率換算：δD² ＝ c0 ＋ c1·(n²−1)/(n²+2)，n 為描述值估算的折射率。負值取 0。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "small",
+            "p": "hsp_d",
+            "v": "sp2008",
+            "label": "小分子 δD"
+          },
+          {
+            "t": "small",
+            "p": "hsp_p",
+            "v": "sp2008",
+            "label": "小分子 δP"
+          },
+          {
+            "t": "small",
+            "p": "hsp_h",
+            "v": "sp2008",
+            "label": "小分子 δH"
+          },
+          {
+            "t": "small",
+            "p": "hsp_total",
+            "v": "sp2008",
+            "label": "小分子總 δ"
+          },
+          {
+            "t": "polymer",
+            "p": "hsp_d",
+            "v": "sp2008",
+            "label": "聚合物 δD"
+          },
+          {
+            "t": "polymer",
+            "p": "hsp_p",
+            "v": "sp2008",
+            "label": "聚合物 δP"
+          },
+          {
+            "t": "polymer",
+            "p": "hsp_h",
+            "v": "sp2008",
+            "label": "聚合物 δH"
+          },
+          {
+            "t": "polymer",
+            "p": "hsp_total",
+            "v": "sp2008",
+            "label": "聚合物總 δ"
+          },
+          {
+            "t": "small",
+            "p": "hsp_d_from_n",
+            "v": "rdkit",
+            "label": "小分子 δD 由折射率換算"
+          },
+          {
+            "t": "polymer",
+            "p": "hsp_d_from_n",
+            "v": "rdkit",
+            "label": "聚合物 δD 由折射率換算"
+          }
+        ]
+      },
+      "priority": "小分子：文獻值找不到時使用；聚合物：前面的文獻表與書的基團貢獻都不適用時使用。",
+      "engine": [
+        {
+          "p": "hsp",
+          "k": "sp2008"
+        }
+      ]
+    },
+    {
+      "id": "solubility.hansen",
+      "cat": "solvent",
+      "prop": "溶解性（聚合物 × 溶劑）",
+      "name": "Hansen 溶解球（RED）",
+      "formula": "Ra² ＝ 4(δD₂−δD₁)² ＋ (δP₂−δP₁)² ＋ (δH₂−δH₁)²；RED ＝ Ra ÷ R0；RED 小於 1 傾向溶解，1 以上不易溶解。混合溶劑的 δ 以體積分率加權。χ ≈ 0.34 ＋ (Vs ÷ RT)(δP − δS)²（只列參考，不參與判斷）",
+      "ref": "Hansen 2007 式 1.9、1.10",
+      "source": "Hansen, Hansen Solubility Parameters: A User's Handbook, 2nd ed. (2007) 式 1.9、1.10（書頁 7、8）；van Krevelen 2009 式 7.12（χ，書頁 203）。",
+      "files": [
+        "Hansen_Solubility_Parameters_2007.pdf"
+      ],
+      "limit": "參考趨勢，沒有修正分子量、結晶度與溫度",
+      "scope": "R0 的順序：書 Table 7.8 → Hansen 2007 Table A.2（同一聚合物）→ Table A.2 同類聚合物的中位數 → Table 7.8 全表中位數；後兩種標「R0 為預設值」。優化頁的溶劑篩選用同一組式子，對溶劑資料表的每個溶劑算 RED 後由小到大排序。",
+      "pm": {
+        "source": "none",
+        "why": "只判斷可溶與否，沒有檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "viscosity.solvent_literature",
+      "cat": "solvent",
+      "prop": "溶劑黏度",
+      "name": "文獻值（溶劑資料表）",
+      "formula": "不計算，取溶劑資料表的黏度。",
+      "ref": "溶劑資料表",
+      "source": "溶劑資料表，每個值標溫度與出處。",
+      "limit": "只有表內的溫度；一律 25 °C 的值",
+      "scope": "資料表只有單一溫度時不外推；要其他溫度需在成分進階區填 Andrade 參數。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "資料表的值 → 有填 Andrade 參數時換算到 25 °C。"
+    },
+    {
+      "id": "viscosity.andrade",
+      "cat": "solvent",
+      "prop": "溶劑黏度",
+      "name": "Andrade 式",
+      "formula": "η ＝ B·exp(Eη ÷ RT)；兩個溫度的黏度求 Eη ＝ R·ln(η1÷η2) ÷ (1/T1 − 1/T2)",
+      "ref": "van Krevelen 式 16.15a",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 16.15a（書頁 608）、式 15.32。",
+      "limit": "參數要你自己在成分進階區填",
+      "scope": "不內建 Eη（書只說多數溶劑在 7–14 kJ/mol，作範圍提示）；Eη 超出該範圍標「預設值」並警示。",
+      "pm": {
+        "source": "none",
+        "why": "參數由使用者提供，沒有檢驗值"
+      },
+      "priority": "有填 Andrade 參數時優先於資料表的值。"
+    },
+    {
+      "id": "viscosity.ktheta_book",
+      "cat": "solvent",
+      "prop": "聚合物黏度常數（KΘ）",
+      "name": "書：KΘ 基團貢獻",
+      "formula": "KΘ ＝ ((ΣJi ＋ 4.2·Z) ÷ M)²",
+      "ref": "van Krevelen 2009 式 9.42",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 9.34、9.41、9.42、Table 9.3、Table 9.4（書頁 252–254）。",
+      "limit": "Table 9.3 缺的基團算不出；括號值可信度較低",
+      "scope": "M 為重複單元質量，Z 為每結構單元的主鏈原子數；書的括號值（–OH、–CN、–Br 等）輸出標註可信度較低；「–COO–（acrylic）」的判定規則是本程式的解讀。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "book",
+            "p": "ktheta",
+            "v": "book"
+          }
+        ]
+      },
+      "priority": "書的基團貢獻 → 書缺基團時用描述值估算。",
+      "engine": [
+        {
+          "p": "ktheta",
+          "k": "book"
+        }
+      ]
+    },
+    {
+      "id": "viscosity.ktheta_descriptor",
+      "cat": "solvent",
+      "prop": "聚合物黏度常數（KΘ）",
+      "name": "結構計數估算",
+      "formula": "J ＝ Σ b·（重原子、側基重原子、芳香原子、雜原子數）；KΘ ＝ ((J ＋ 4.2Z) ÷ M)²",
+      "ref": "van Krevelen 2009 式 9.42（J 由結構計數校準）",
+      "source": "本專案：J 以結構計數對書 Table 9.4 的值擬合。",
+      "limit": "參考趨勢；書的基團貢獻算不出時才用",
+      "scope": "Z ＝ 兩連接點最短路徑的主鏈原子數。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "polymer",
+            "p": "ktheta",
+            "v": "p8_10"
+          }
+        ]
+      },
+      "priority": "排在書的基團貢獻之後。",
+      "engine": [
+        {
+          "p": "ktheta",
+          "k": "newMethod"
+        }
+      ]
+    },
+    {
+      "id": "viscosity.eta_theta",
+      "cat": "solvent",
+      "prop": "本質黏度（Θ 條件）",
+      "name": "書：Θ 條件黏度",
+      "formula": "[η]Θ ＝ KΘ·M^½",
+      "ref": "van Krevelen 2009 式 9.34",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 9.34（書頁 252）。",
+      "limit": "需要分子量",
+      "scope": "M 取成分的 Mn 或 Mw（公式要的是黏度平均分子量，介於兩者之間）。",
+      "pm": {
+        "source": "none",
+        "why": "由 KΘ 換算，沒有獨立檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "viscosity.mark_houwink",
+      "cat": "solvent",
+      "prop": "本質黏度［η］",
+      "name": "Mark–Houwink",
+      "formula": "[η] ＝ K·M^a",
+      "ref": "van Krevelen 2009 式 9.32",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 9.32、9.33（書頁 252）。",
+      "limit": "K 與 a 要你自己填",
+      "scope": "不內建任何 K、a；a 超出 ½–2 時警示；單位 cm³/g。",
+      "pm": {
+        "source": "none",
+        "why": "參數由使用者提供，沒有檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "viscosity.stockmayer_fixman",
+      "cat": "solvent",
+      "prop": "本質黏度［η］（含溶劑效應）",
+      "name": "含 B 項的黏度式",
+      "formula": "[η] ＝ KΘ·M^½ ＋ B·M",
+      "ref": "van Krevelen 2009 式 9.38",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 9.38（書頁 252）。",
+      "limit": "B 要你自己填",
+      "scope": "KΘ 取基團貢獻的算值。",
+      "pm": {
+        "source": "none",
+        "why": "參數由使用者提供，沒有檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "viscosity.concentrated",
+      "cat": "solvent",
+      "prop": "溶液黏度（濃溶液）",
+      "name": "書：濃溶液黏度式",
+      "formula": "η ＝ K·c^a·M^b（書的算例 a ＝ 5.4、b ＝ 3.4）；c ＝ 聚合物質量 ÷ Σ(各成分質量 ÷ 密度)",
+      "ref": "van Krevelen 2009 式 16.21",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 16.21（書頁 607–608）。",
+      "limit": "指數取自單一體系的實驗圖，不是通用公式",
+      "scope": "K 要你自己填；沒有 K 只輸出指數關係，不給黏度值；c 以理想混合換算；a、b 未填時取書的值並標「預設值」。",
+      "pm": {
+        "source": "none",
+        "why": "參數由使用者提供，沒有檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "surface.parachor",
+      "cat": "solvent",
+      "prop": "表面張力",
+      "name": "Parachor 法",
+      "formula": "γ ＝ (Ps ÷ V)⁴；Ps 為原子與結構貢獻加總。Sugden、Mumford–Phillips、Quayle 三組全部計算並寫成範圍",
+      "ref": "van Krevelen 2009 式 8.4、8.5",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 8.4、8.5、Table 8.1（書頁 231）、Example 8.1（書頁 236）；Macleod 1923。",
+      "files": [
+        "Macleod_1923_Trans._Faraday_Soc._19_38_41.pdf"
+      ],
+      "limit": "非酯基含氧基與芳香環的配對是本程式的解讀",
+      "scope": "V 取輸入的體積或密度 → 聚合物莫耳體積模組 → 溶劑資料表（M ÷ ρ）。一律 25 °C；沒有該溫度的密度時缺值。Table 8.1 沒有的元素（Si、P、B 等）、帶電荷原子、環大於 7 員算不出。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "book",
+            "p": "surface_tension_parachor",
+            "v": "book"
+          }
+        ]
+      },
+      "priority": ""
+    },
+    {
+      "id": "surface.solid_table",
+      "cat": "solvent",
+      "prop": "固體表面能（γSV）",
+      "name": "書的聚合物表（文獻值）",
+      "formula": "不計算，取書 Table 8.7 的 γs（或 γd、γp）。",
+      "ref": "van Krevelen 2009 Table 8.7",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), Table 8.6、8.7（書頁 239–240）；Table 8.2（實測值，書頁 235）。",
+      "limit": "只有表內的聚合物",
+      "scope": "書標為估計的括號值、± 與 ≈ 值照抄並在說明標示。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "書的表 → 表內沒有時用描述值估算。",
+      "engine": [
+        {
+          "p": "gamma_s",
+          "k": "table8.7"
+        }
+      ]
+    },
+    {
+      "id": "surface.solid_descriptor",
+      "cat": "solvent",
+      "prop": "固體表面能（γSV）",
+      "name": "描述值估算＋書的表校準",
+      "formula": "γd ＝ b0 ＋ b1·α′/V_W ＋ b2·芳香比例；γp ＝ b0 ＋ b1·μ²/V_W ＋ b2·100·氫鍵供體/V_W ＋ b3·TPSA/SASA（負值取 0）；γ ＝ γd ＋ γp",
+      "ref": "本專案（書 Table 8.7 校準）",
+      "source": "本專案：RDKit 3D 描述值對書 Table 8.7 的 26 列擬合。",
+      "limit": "參考趨勢；表內沒有的聚合物才用",
+      "scope": "共聚物依體積分率平均（簡易加權，未校正）。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "polymer",
+            "p": "gamma_d",
+            "v": "p8_10",
+            "label": "γd"
+          },
+          {
+            "t": "polymer",
+            "p": "gamma_p",
+            "v": "p8_10",
+            "label": "γp"
+          },
+          {
+            "t": "polymer",
+            "p": "gamma",
+            "v": "p8_10",
+            "label": "γ"
+          }
+        ]
+      },
+      "priority": "排在書的表之後。",
+      "engine": [
+        {
+          "p": "gamma_s",
+          "k": "newMethod"
+        }
+      ]
+    },
+    {
+      "id": "wetting.owens_wendt",
+      "cat": "solvent",
+      "prop": "潤濕（接觸角、界面張力）",
+      "name": "Owens–Wendt",
+      "formula": "γ12 ＝ [(γ1d)^½ − (γ2d)^½]² ＋ [(γ1p)^½ − (γ2p)^½]²；1 ＋ cosθ ＝ (2÷γLV)[(γSd·γLd)^½ ＋ (γSp·γLp)^½]；Young 式與鋪展係數 S ＝ γLV ＋ γSL − γSV",
+      "ref": "van Krevelen 2009 式 8.22、8.23",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 8.6、8.20–8.23、Table 8.6、8.7（書頁 239–240）；Owens & Wendt 1969, J. Appl. Polym. Sci. 13, 1741。",
+      "files": [
+        "Owens_Wendt_1969_J._Appl._Polym._Sci._13_1741_1747.pdf"
+      ],
+      "limit": "液體與固體都要有 γd、γp",
+      "scope": "cosθ 大於 1 為完全潤濕（θ 以 0° 表示）；S 為負或 cosθ ≥ 1 完全潤濕、0 ≤ cosθ < 1 部分潤濕、cosθ < 0 不潤濕（照書原文）。一律 25 °C。",
+      "pm": {
+        "source": "none",
+        "why": "書的式子，沒有獨立檢驗值"
+      },
+      "priority": "液體有 γd、γp 時用 Owens–Wendt；沒有時用 Girifalco–Good。",
+      "engine": [
+        {
+          "p": "wetting",
+          "k": "owensWendt"
+        }
+      ]
+    },
+    {
+      "id": "wetting.girifalco_good",
+      "cat": "solvent",
+      "prop": "潤濕（接觸角、界面張力）",
+      "name": "Girifalco–Good",
+      "formula": "γSL ＝ γS ＋ γLV − 2Φ(γS·γLV)^½；Φ ≈ 4(VS·VL)^⅓ ÷ (VS^⅓ ＋ VL^⅓)²；cosθ ＝ 2Φ(γS÷γLV)^½ − 1",
+      "ref": "van Krevelen 2009 式 8.7、8.8、8.10",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 8.7、8.8、8.10（書頁 231、233）。",
+      "limit": "書說此式只適用沒有氫鍵的物質",
+      "scope": "VS 取重複單元莫耳體積、VL 取溶劑 M ÷ ρ；γS 取書 Table 8.2 實測值，沒有時用 Parachor 的值；忽略平衡展布壓。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "interfacial",
+            "p": "gg_gamma12",
+            "v": "girifalco-good",
+            "label": "界面張力"
+          },
+          {
+            "t": "interfacial",
+            "p": "gg_theta",
+            "v": "girifalco-good",
+            "label": "接觸角"
+          },
+          {
+            "t": "interfacial",
+            "p": "gg_adhesionTension",
+            "v": "girifalco-good",
+            "label": "黏附張力"
+          },
+          {
+            "t": "interfacial",
+            "p": "gg_spreadingCoefficient",
+            "v": "girifalco-good",
+            "label": "鋪展係數"
+          }
+        ]
+      },
+      "priority": "液體沒有 γd、γp 時使用。",
+      "engine": [
+        {
+          "p": "wetting",
+          "k": "girifalcoGood"
+        }
+      ]
+    },
+    {
+      "id": "tg.book_yg",
+      "cat": "thermal",
+      "prop": "玻璃轉移溫度（Tg）— 成分",
+      "name": "書：基團加成",
+      "formula": "Tg∞ ＝ 1000·ΣYgi ÷ M；有 K 與 Mn 時 Tg ＝ Tg∞ − K／Mn（Fox–Flory）；共聚物 Tg ＝ Σx·ΣYg ÷ Σx·ΣM",
+      "ref": "van Krevelen 2009 式 6.4–6.5、6.10",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 6.4–6.5、6.10、Table 6.1（Yg）；Fox & Flory 1954, J. Polym. Sci. 14, 315。書沒有的基團（酚羥基、縮水甘油基、SBI 骨架、茀骨架）用文獻聚合物校準，結果標明含校準基團。",
+      "files": [
+        "Fox_Flory_1954_J._Polym._Sci._14_315_319.pdf"
+      ],
+      "limit": "Mn 超出 K 的資料範圍時為外插值",
+      "scope": "只算聚合物重複單元（小分子不算 Tg）。缺 K 或 Mn 時用書的 Tg∞ 並標「未做分子量修正」；Mn 超出 K 的資料範圍時，說明會註明為外插值。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "book",
+            "p": "tg",
+            "v": "book"
+          }
+        ]
+      },
+      "priority": "聚合物成分的 Tg：k／Tg 表內的材料 → 指定參考材料 A 時用相對 Tg 法 → 書的基團加成 → 書算不出時用描述值估算（參考趨勢）。多官能反應性單體或樹脂另走文獻值。",
+      "engine": [
+        {
+          "p": "tg",
+          "k": "book"
+        },
+        {
+          "p": "tg_source",
+          "k": "book"
+        }
+      ]
+    },
+    {
+      "id": "tg.descriptor",
+      "cat": "thermal",
+      "prop": "玻璃轉移溫度（Tg）— 成分",
+      "name": "RDKit 3D 描述值＋文獻資料校準",
+      "formula": "Tg ＝ b0 ＋ b1·可轉動鍵/重原子 ＋ b2·芳香比例 ＋ b3·（環＋稠環）/重原子 ＋ b4·氫鍵供體/重原子 ＋ b5·μ²/V_W（係數由實測值最小平方法擬合）",
+      "ref": "本專案（書的實測表校準）",
+      "source": "本專案：RDKit 3D 描述值對 van Krevelen 2009 實測值表擬合。",
+      "limit": "參考趨勢；誤差較大，書算不出時才用",
+      "scope": "未做分子量修正；共聚物各單元分別估算後用 Fox 式合併。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "polymer",
+            "p": "tg",
+            "v": "rdkit"
+          }
+        ]
+      },
+      "priority": "排在書的基團加成之後。",
+      "engine": [
+        {
+          "p": "tg",
+          "k": "newMethod"
+        },
+        {
+          "p": "tg_source",
+          "k": "newMethod"
+        }
+      ]
+    },
+    {
+      "id": "tg.relative",
+      "cat": "thermal",
+      "prop": "玻璃轉移溫度（Tg）— 成分",
+      "name": "相對 Tg 法",
+      "formula": "Tg_B ＝ Tg_A − Δf／Δα；Δf ＝（Vf_B − Vf_A）／V_A；Vf ＝ Vm − 1.3·VvdW",
+      "ref": "Simha–Boyer 型、Bondi 型自由體積",
+      "source": "Simha–Boyer 型相對估算，自由體積用 Bondi 型 FFV（Bondi 1964, J. Phys. Chem. 68, 441）；堆積係數 k 與 Tg 取使用者提供的 k 表與 k／Tg 表。",
+      "files": [
+        "Bondi_1964_J._Phys._Chem._68_441_451.pdf"
+      ],
+      "limit": "參考趨勢，未做分子量修正",
+      "scope": "要有參考材料 A 的結構與 Tg，以及兩者的堆積係數 k；共聚物以每 1 mol A 為基準。VvdW 取 3D 凡德瓦體積或你的 Vω 表。",
+      "pm": {
+        "source": "none",
+        "why": "沒有檢驗值"
+      },
+      "priority": "有指定參考材料 A 且材料不在 k／Tg 表時使用。",
+      "engine": [
+        {
+          "p": "tg_source",
+          "k": "relativeTg"
+        }
+      ]
+    },
+    {
+      "id": "tg.k_table",
+      "cat": "thermal",
+      "prop": "玻璃轉移溫度（Tg）— 成分",
+      "name": "k／Tg 表的值",
+      "formula": "不計算，取 k／Tg 表的 Tg；表內是範圍時混合 Tg 取範圍中點。",
+      "ref": "使用者的 k／Tg 表",
+      "source": "使用者提供的堆積係數 k 與 Tg 表（k 表與 k／Tg 表）。",
+      "limit": "只有表內的材料",
+      "scope": "成分的重複單元與表內某一列結構相同（標準化後）且組成沒改時採用；表內沒有 Tg 時缺值，不估算。結構對應待使用者審。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "聚合物成分 Tg 的第一順位。",
+      "engine": [
+        {
+          "p": "tg_source",
+          "k": "table"
+        }
+      ]
+    },
+    {
+      "id": "tg.oligomer_literature",
+      "cat": "thermal",
+      "prop": "玻璃轉移溫度（Tg）— 多官能反應性單體／樹脂",
+      "name": "文獻值（未硬化樹脂）",
+      "formula": "不計算，取文獻的 DSC Tg（°C 換成 K）。",
+      "ref": "寡聚物文獻表",
+      "source": "寡聚物文獻表 的採用值（每列附書名或論文、頁碼與測量條件）。",
+      "limit": "沒有文獻值時不計入",
+      "scope": "只用於多官能反應性單體或樹脂；沒有文獻值時不計入混合 Tg 並寫明原因；混合 Tg 把它的 ± 視為 0。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "",
+      "engine": [
+        {
+          "p": "tg_source",
+          "k": "literature"
+        }
+      ]
+    },
+    {
+      "id": "tg.fox_mix",
+      "cat": "thermal",
+      "prop": "玻璃轉移溫度（Tg）— 配方（固化前）",
+      "name": "Fox 混合",
+      "formula": "1／Tg ＝ Σ(w_i ÷ Tg_i)，w_i 為固體區各成分的質量分率",
+      "ref": "Fox 式；van Krevelen 2009 式 16.25–16.29",
+      "source": "Fox 式（van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 16.25–16.29）；Fox & Flory 1954。",
+      "files": [
+        "Fox_Flory_1954_J._Polym._Sci._14_315_319.pdf"
+      ],
+      "limit": "只混固體區；小分子的增塑效應未計入，可能偏高",
+      "scope": "催化劑／起始劑、揮發或分解的成分與小分子不混入；缺成分 Tg 時另列「去除缺 Tg 成分後的部分值」並標明。",
+      "pm": {
+        "source": "propagated",
+        "from": [
+          "tg.book_yg",
+          "tg.descriptor"
+        ],
+        "note": "各成分 ± 的一階誤差傳遞：δTg ＝ Tg²·√Σ(w_i·δTg_i÷Tg_i²)²；文獻值與使用者輸入的成分誤差視為零；有成分沒有 ± 時混合值不附 ±"
+      },
+      "priority": ""
+    },
+    {
+      "id": "tm.book_ym",
+      "cat": "thermal",
+      "prop": "熔點（Tm）— 聚合物",
+      "name": "書：基團加成",
+      "formula": "Tm ＝ 1000·ΣYmi ÷ M；主鏈 –CH2– 依與最近官能基的距離取值；長側鏈依式 6.22–6.24",
+      "ref": "van Krevelen 2009 式 6.20、6.21",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 6.20–6.24、Table 6.8、6.9、6.10、6.14（書頁 153–157）。",
+      "limit": "只在聚合物可結晶時有意義",
+      "scope": "不套用 Table 6.12 的奇偶效應；缺基團時缺值並列出原子位置。可結晶判斷：無規共聚物或主鏈有立體構型判斷不出；Tg/Tm 大於 0.79、估算 Tm 不低於 Td、或屬交聯樹脂時不能結晶；可由使用者覆蓋。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "book",
+            "p": "tm",
+            "v": "book"
+          }
+        ]
+      },
+      "priority": "書的基團加成 → 書缺基團時用描述值估算。",
+      "engine": [
+        {
+          "p": "tm",
+          "k": "book"
+        }
+      ]
+    },
+    {
+      "id": "tm.descriptor",
+      "cat": "thermal",
+      "prop": "熔點（Tm）— 聚合物",
+      "name": "描述值估算＋書的表校準",
+      "formula": "Tm 與 Tg 的描述值式同形（剛性、極性、氫鍵），係數對書 Table 6.15 擬合",
+      "ref": "本專案（書 Table 6.15 校準）",
+      "source": "本專案：RDKit 3D 描述值對書 Table 6.15 的 48 列擬合。",
+      "limit": "參考趨勢",
+      "scope": "共聚物 Y ＝ T·M 可加成。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "polymer",
+            "p": "tm",
+            "v": "p8_10"
+          }
+        ]
+      },
+      "priority": "排在書的基團加成之後。",
+      "engine": [
+        {
+          "p": "tm",
+          "k": "newMethod"
+        }
+      ]
+    },
+    {
+      "id": "tm.literature",
+      "cat": "thermal",
+      "prop": "熔點（Tm）— 小分子與樹脂",
+      "name": "文獻值",
+      "formula": "不計算，取文獻熔點。",
+      "ref": "溶劑資料表",
+      "source": "溶劑資料表（PubChem 轉引 HSDB／DrugBank）；多官能反應性單體或樹脂用寡聚物文獻表的採用熔點。",
+      "limit": "只有資料表內的化合物",
+      "scope": "多官能反應性單體或樹脂只用文獻熔點，不用 Joback。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "小分子：文獻值 → Joback 基團貢獻。",
+      "engine": [
+        {
+          "p": "tf",
+          "k": "literature"
+        }
+      ]
+    },
+    {
+      "id": "tm.joback",
+      "cat": "thermal",
+      "prop": "熔點（Tm）— 小分子",
+      "name": "Joback 基團貢獻",
+      "formula": "Tf ＝ 122.5 ＋ ΣTfi（K）",
+      "ref": "Joback & Reid 1987",
+      "source": "Joback & Reid 1987, Chem. Eng. Commun. 57, 233–243, Table III（41 個基團）、式 (3)；預估誤差見論文 Table VI（頁 240）。",
+      "files": [
+        "Joback_Reid_1987_Chem._Eng._Commun._57_233_243.pdf"
+      ],
+      "limit": "表 III 沒有的基團算不出",
+      "scope": "只用於小分子。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "joback",
+            "p": "tf",
+            "v": "joback"
+          }
+        ]
+      },
+      "priority": "小分子有文獻值時優先用文獻值。",
+      "engine": [
+        {
+          "p": "tf",
+          "k": "joback"
+        }
+      ]
+    },
+    {
+      "id": "tb.joback",
+      "cat": "thermal",
+      "prop": "沸點（Tb）— 小分子",
+      "name": "Joback 基團貢獻",
+      "formula": "Tb ＝ 198.2 ＋ ΣTbi（K）",
+      "ref": "Joback & Reid 1987",
+      "source": "Joback & Reid 1987, Chem. Eng. Commun. 57, 233–243, Table III、式 (2)；預估誤差見論文 Table VI（頁 240）。",
+      "files": [
+        "Joback_Reid_1987_Chem._Eng._Commun._57_233_243.pdf"
+      ],
+      "limit": "只算小分子；含連接點 * 的重複單元與寡聚物不給沸點",
+      "scope": "基團依原子數由大到小貪婪配對。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "joback",
+            "p": "tb",
+            "v": "joback"
+          }
+        ]
+      },
+      "priority": "小分子有文獻值時優先用文獻值。",
+      "engine": [
+        {
+          "p": "tb",
+          "k": "joback"
+        }
+      ]
+    },
+    {
+      "id": "tb.literature",
+      "cat": "thermal",
+      "prop": "沸點（Tb）— 小分子",
+      "name": "文獻值（溶劑資料表）",
+      "formula": "不計算，取溶劑資料表的沸點。",
+      "ref": "溶劑資料表",
+      "source": "溶劑資料表，每個值標出處。",
+      "limit": "只有資料表內的溶劑",
+      "scope": "有文獻值時優先於 Joback。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "文獻值 → Joback 基團貢獻。",
+      "engine": [
+        {
+          "p": "tb",
+          "k": "literature"
+        }
+      ]
+    },
+    {
+      "id": "td.book_yd",
+      "cat": "thermal",
+      "prop": "分解溫度（Td，失重一半）",
+      "name": "書：基團加成",
+      "formula": "Td,1/2 ＝ 1000·ΣYd,1/2,i ÷ M（K）",
+      "ref": "van Krevelen 2009 式 21.4",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 21.4、Table 21.2（書頁 767）。",
+      "limit": "是半分解溫度（失重一半），不是 5% 失重溫度",
+      "scope": "只算聚合物重複單元。「夾在兩個芳香環之間的 –C(CH3)2–」與 –C(=O)NH– 的取值是依書的算例所做的詮釋；其餘書沒說明條件的基團（受阻 –C(CH3)2–、–C(=O)–O–）缺基團。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "book",
+            "p": "td",
+            "v": "book"
+          }
+        ]
+      },
+      "priority": "書的基團加成 → 書缺基團時用描述值估算。",
+      "engine": [
+        {
+          "p": "td",
+          "k": "book"
+        }
+      ]
+    },
+    {
+      "id": "td.descriptor",
+      "cat": "thermal",
+      "prop": "分解溫度（Td，失重一半）",
+      "name": "描述值估算＋書的表校準",
+      "formula": "Td ＝ b0 ＋ b1·芳香比例 ＋ b2·（環＋稠環）/重原子 ＋ b3·可轉動鍵/重原子 ＋ b4·雜原子/重原子",
+      "ref": "本專案（書 Table 21.1 校準）",
+      "source": "本專案：RDKit 3D 描述值對書 Table 21.1 的 31 列擬合。",
+      "limit": "參考趨勢；誤差大",
+      "scope": "共聚物 Y ＝ T·M 可加成。加最弱鍵斷鍵能的版本檢驗只進步 2 K，目前不採用。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "polymer",
+            "p": "td",
+            "v": "p8_10"
+          }
+        ]
+      },
+      "priority": "排在書的基團加成之後。",
+      "engine": [
+        {
+          "p": "td",
+          "k": "newMethod"
+        }
+      ]
+    },
+    {
+      "id": "cte.rubbery",
+      "cat": "thermal",
+      "prop": "熱膨脹係數（Tg 以上）",
+      "name": "書：熱膨脹估算",
+      "formula": "α ＝ E_l ÷ V_r(298)；E_l ＝ 1.00×10⁻³·VW，V_r(298) ＝ 1.60·VW，所以 α ＝ 6.25×10⁻⁴ K⁻¹（與 VW 大小無關）",
+      "ref": "van Krevelen 2009 式 4.9、4.17、4.24",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 4.4 節 MTE 模型：式 4.9、4.17、4.24（書頁 89–95）。",
+      "limit": "參考趨勢",
+      "scope": "書缺 VW 基團時照算（VW 不影響 α）；± 沿用書的橡膠態誤差。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "book",
+            "p": "cte_rubbery",
+            "v": "book"
+          }
+        ]
+      },
+      "priority": ""
+    },
+    {
+      "id": "cte.glassy",
+      "cat": "thermal",
+      "prop": "熱膨脹係數（Tg 以下）",
+      "name": "書：熱膨脹估算",
+      "formula": "α_g ＝ E_g ÷ V_g(298)，E_g ＝ 0.45×10⁻³·VW。不需 Tg 的算法（式 4.8b）：V_g(298) ＝ 1.60·VW；由 Tg 估算（式 4.27）：V_g(298) ＝ [1.43 ＋ 0.55×10⁻³·Tg]·VW",
+      "ref": "van Krevelen 2009 式 4.8b、4.27",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 4.4 節 MTE 模型：式 4.8b、4.9、4.18、4.27（書頁 89–95）。",
+      "limit": "兩種算法的結果寫成範圍，不替你挑主值",
+      "scope": "式 4.27 用的 Tg 是成分 Tg（書的基團加成，算不出時用描述值估算）。書缺 VW 基團時只算式 4.27，VW 改用 3D 凡德瓦體積。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "book",
+            "p": "cte_glassy",
+            "v": "book",
+            "label": "式 4.8b"
+          },
+          {
+            "t": "book",
+            "p": "cte_glassy_tg",
+            "v": "book",
+            "label": "式 4.27"
+          },
+          {
+            "t": "polymer",
+            "p": "cte_glassy_tg_3d",
+            "v": "rdkit",
+            "label": "式 4.27（3D 體積）"
+          }
+        ]
+      },
+      "priority": ""
+    },
+    {
+      "id": "fv.empirical",
+      "cat": "thermal",
+      "prop": "自由體積（Vf）",
+      "name": "經驗自由體積法",
+      "formula": "Vf ＝ Vω × 經驗係數",
+      "ref": "使用者定義的係數表",
+      "source": "使用者定義的經驗法：自由體積係數表與修正表；Vω 取書的凡得瓦體積或 3D 凡德瓦體積。",
+      "limit": "係數是使用者定義的，不是文獻模型",
+      "scope": "共聚物按莫耳分率加權各單元。",
+      "pm": {
+        "source": "none",
+        "why": "使用者定義的經驗係數，沒有檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "cure.tg_full",
+      "cat": "thermal",
+      "prop": "完全固化 Tg",
+      "name": "書：固化 Tg 式",
+      "formula": "Tg,crl ＝ Tg(網路基準) ＋ K_crl ÷ M_crl；K_crl 取兩個值（3.9×10⁴、5.2×10⁴）各算一次，結果寫成範圍。網路基準＝各成分無限分子量 Tg 的 Fox 混合；M_crl ＝ 完全反應時的 Mc",
+      "ref": "van Krevelen 2009 式 6.13；Fox & Loshaek 1955 式 13-1",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 6.13（書頁 149；K_crl 取 Nielsen 1969, J. Macromol. Sci. C 3, 69 與書以 Bicerano 2002 資料擬合的值）；Fox & Loshaek 1955, J. Polym. Sci. 15, 371，式 13-1（期刊頁 376）。",
+      "files": [
+        "Fox_Loshaek_1955_J._Polym._Sci._15_371_390.pdf",
+        "Nielsen_1969_J._Macromol._Sci._C_3_69_103.pdf"
+      ],
+      "limit": "參考趨勢；書說高交聯度時 ΔTg 趨近定值，本模型沒有這個上限",
+      "scope": "只在限量官能基 100% 反應時第 1 層已凝膠才算。多官能反應性單體或樹脂的 Tg 用同結構系列的無限分子量 Tg 計入網路基準（DGEBA 系列取苯氧樹脂 96 °C，Corres 等 2011, J. Anal. Appl. Pyrolysis 92, 407）；不屬於任何系列的不計入。書印 K_crl 單位為 K mol g⁻¹，本程式只取數字並以 g/mol 代入 M_crl；M_crl 與書的 x_crl 可能差 2 倍（推論，未驗證）。",
+      "pm": {
+        "source": "propagated",
+        "from": [
+          "tg.fox_mix"
+        ],
+        "note": "完全固化 Tg 的 ± ＝ 網路基準各成分 ± 的傳遞（同 Fox 混合）"
+      },
+      "priority": ""
+    },
+    {
+      "id": "cure.max_conversion",
+      "cat": "thermal",
+      "prop": "在硬化溫度最多反應到多少",
+      "name": "書：玻璃化限制",
+      "formula": "Tg(x) ＝ Tg0 ＋ (Tg∞ − Tg0)·λx ÷ (1 − (1 − λ)x)，λ ≈ Tg0 ÷ Tg∞；令 Tg(x) ＝ 硬化溫度解出 x；硬化溫度不低於完全固化 Tg 時為 100 %，不高於固化前 Tg 時為 0 %",
+      "ref": "Pascault & Williams 1990 式 4、11",
+      "source": "Pascault & Williams 1990, J. Polym. Sci. B 28, 85–95，式 (4)（期刊頁 89）、式 (11)（頁 91）；式 (4) 原由 DiBenedetto 1987, J. Polym. Sci. B 25, 1949 經 Nielsen 引用。",
+      "files": [
+        "Pascault_Williams_1990_J._Polym._Sci._B_28_85_95.pdf",
+        "DiBenedetto_1987_J._Polym._Sci._B_25_1949_1969.pdf"
+      ],
+      "limit": "不含動力學、時間與後硬化",
+      "scope": "λ 近似（假設 ΔCp·Tg 近似為常數）；原文建議 λ 當可調參數，本程式不接受實驗值所以不調整。完全固化所需最低溫度 T ≥ 完全固化 Tg 是由玻璃化限制推出的推論。硬化溫度由你在分析設定填，沒有預設值。固化曲線用同一個式子。",
+      "pm": {
+        "source": "none",
+        "why": "由完全固化 Tg 的範圍帶出，沒有獨立檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "cure.td_compare",
+      "cat": "thermal",
+      "prop": "完全固化 Tg 與分解溫度比較",
+      "name": "完全固化 Tg 對分解溫度",
+      "formula": "完全固化 Tg（上限）高於「最低的成分 Td,1/2」時提示可能先分解；接近與低於另分兩段",
+      "ref": "van Krevelen 2009 式 21.4（Td）",
+      "source": "成分的 Td 用「分解溫度（Td，失重一半）」的方法；比較條件為本專案的警示規則。",
+      "limit": "Td 是失重一半的溫度，不是 5% 失重溫度",
+      "scope": "只比較有 Td 的成分；催化劑／起始劑與揮發／分解成分不比較；小分子不計算 Td，與共聚物、缺基團的成分一起列為未比較；沒有可比較成分時顯示無法判斷。",
+      "pm": {
+        "source": "none",
+        "why": "只是比較，沒有檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "reaction.rule_table",
+      "cat": "reaction",
+      "prop": "反應判定",
+      "name": "反應規則表",
+      "formula": "依結構的官能基與反應規則表的反應 SMARTS 判定哪些成分會互相反應。",
+      "ref": "反應規則表",
+      "source": "反應規則表 與官能基表，每列標出處與審核狀態。",
+      "limit": "只判定能不能配對，不判斷反應會不會實際發生",
+      "scope": "分子內的反應（例如聚醯胺酸亞胺化）不算反應配對；缺催化劑時的判定另有規則。",
+      "pm": {
+        "source": "none",
+        "why": "由輸入與規則表直接判定，沒有模型誤差"
+      },
+      "priority": ""
+    },
+    {
+      "id": "reaction.rule_temperature",
+      "cat": "reaction",
+      "prop": "文獻反應溫度",
+      "name": "反應規則表（文獻值）",
+      "formula": "不計算，列出規則表記載的反應溫度範圍與適用條件。",
+      "ref": "反應規則表",
+      "source": "反應規則表 的 temp_min_c、temp_max_c 與 notes，每列標出處與審核狀態。",
+      "limit": "文獻典型範圍，非預測",
+      "scope": "規則表沒有範圍的反應顯示「無文獻範圍」，不補值、不內插；光觸發的反應寫「光觸發」。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": ""
+    },
+    {
+      "id": "reaction.miller_macosko",
+      "cat": "reaction",
+      "prop": "凝膠點轉化率、交聯密度、網目分子量、溶膠分率",
+      "name": "Miller–Macosko",
+      "formula": "有限鏈機率 x ＝ P(F_A^out) 由式 21 求 (0,1) 內的根；凝膠點、溶膠分率、有效網目鏈濃度 Σ(m−2)/2·[X_m]、Mc ＝ 1 ÷（每克固體的有效網目鏈莫耳數）",
+      "ref": "Miller & Macosko 1976 式 17–21、51",
+      "source": "Miller & Macosko, Macromolecules 1976, 9, 206–211（DOI 10.1021/ma60050a004）式 17–21、51。",
+      "files": [
+        "Miller-Macosko-1976-Macromolecules-9-206.pdf"
+      ],
+      "limit": "理想網路假設：同類官能基等活性、各自獨立反應、無環化、無副反應",
+      "scope": "只算單一反應規則的體系；鏈增長、自反應、多步反應、多條規則的體系不計算（顯示「不適用」）。Mc 以質量基準，固體含不參與反應與過量的成分。實際反應與這些假設的落差見已知問題 M06。",
+      "pm": {
+        "source": "none",
+        "why": "理論模型，沒有檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "reaction.stoichiometry",
+      "cat": "reaction",
+      "prop": "過量百分比、殘留官能基、鍵數、理論配比",
+      "name": "官能基計量",
+      "formula": "官能基莫耳數 ＝ 成分莫耳數 × 每分子官能基數；當量比 R ＝ N_B ÷ N_A；殘留官能基與已形成鍵數由限量官能基的轉化率換算；理論配比＝A 側用量不變、B 側乘 N_A÷N_B",
+      "ref": "由輸入換算",
+      "source": "官能基計量（由用量與官能基數直接換算），沒有文獻模型。",
+      "limit": "沒有考慮副反應與反應不完全",
+      "scope": "轉化率用分析設定的反應完成度（限量官能基）；兩類官能基的轉化率依化學計量關係換算。",
+      "pm": {
+        "source": "none",
+        "why": "直接換算，沒有模型誤差"
+      },
+      "priority": ""
+    },
+    {
+      "id": "reaction.shrinkage",
+      "cat": "reaction",
+      "prop": "固化收縮",
+      "name": "反應的體積變化加成",
+      "formula": "收縮率（%）＝ Σᵢ(ΔVᵢ × nᵢ) ÷ V_total × 100；V_total ＝ 1000 g ÷ ρ_mix",
+      "ref": "Stansbury & Ge 2003；Ye 等 2011",
+      "source": "反應規則表的每鍵體積變化 bond_volume_change（Stansbury & Ge 2003；Ye 等 2011）、第 1 層的形成鍵數與混合密度。",
+      "limit": "參考趨勢；正值＝體積減少",
+      "scope": "沒有直接值的環氧開環反應沿用環氧乙烷的值（外推，標「詮釋」並與直接文獻值分開列示）；沒有體積變化值的反應不計入並列出。需要所有成分有密度。",
+      "pm": {
+        "source": "none",
+        "why": "沒有檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "site.fukui",
+      "cat": "reaction",
+      "prop": "位點電子效應（Fukui 指數）與排名",
+      "name": "xtb GFN2-xTB",
+      "formula": "RDKit ETKDGv3（seed 42）＋ MMFF94 預最佳化 → xtb --opt → xtb --vfukui；f(+) ＝ q(N) − q(N+1)、f(−) ＝ q(N−1) − q(N)",
+      "ref": "Bannwarth, Ehlert & Grimme 2019（GFN2-xTB）",
+      "source": "xtb 6.8.0 的 GFN2-xTB（Bannwarth, Ehlert & Grimme 2019）與 xtb 原始碼的 vfukui 定義。",
+      "limit": "只在同類位點間比較，絕對值意義有限",
+      "scope": "角色（親電或親核）由反應規則表的反應 SMARTS 導出；親電位點用 f(+)、親核位點用 f(−)，愈大排名愈前；對稱等價位點共用最大值、同名次。DGEBA 的環氧碳 f(+) 約為 0（電子放到芳環上），只有同類位點的比較有意義。",
+      "pm": {
+        "source": "none",
+        "why": "排序用的描述量，沒有檢驗值"
+      },
+      "priority": "電子效應排序用 Fukui 指數；pKa 另列為參考，不參與排序。"
+    },
+    {
+      "id": "pka.hammett_taft",
+      "cat": "reaction",
+      "prop": "pKa 估算",
+      "name": "Hammett／Taft",
+      "formula": "苯環基團（Hammett）：pKa ＝ 截距 − ρ·Σσ；脂肪基團（Taft）：pKa ＝ 截距 − ρ*·Σσ*",
+      "ref": "Perrin 1981 式 4.4、5.1",
+      "source": "Perrin, Dempsey & Serjeant, pKa Prediction for Organic Acids and Bases (1981), Table A.1–A.5、式 4.4–4.12、5.1–5.3（書頁 37–52、127–134）。",
+      "files": [
+        "Perrin_Dempsey_Serjeant_1981_pKa_Prediction_for_Organic_Acids_and_Bases.pdf"
+      ],
+      "limit": "稠環、雜環與表中沒有的取代基算不出",
+      "scope": "水溶液 25 °C，只用於比較相對強弱。對稱等價位點取最低的 pKa（第一個解離）。書的式 4.6 不實作；沒有式子的類別（三級醇、N-烷基苯胺等）缺值。",
+      "pm": {
+        "source": "pka_errors",
+        "methods": [
+          "hammett_taft"
+        ]
+      },
+      "priority": "pKa 的順序：Hammett／Taft → 算不出時 pkasolver → 缺值。",
+      "engine": [
+        {
+          "p": "pka",
+          "k": "hammett_taft"
+        }
+      ]
+    },
+    {
+      "id": "pka.pkasolver",
+      "cat": "reaction",
+      "prop": "pKa 估算",
+      "name": "pkasolver",
+      "formula": "圖神經網路（GIN）預測質子化／去質子化微態的 pKa；取 25 個模型的平均",
+      "ref": "Mayr 等 2022（pkasolver-lite）",
+      "source": "Mayr, Wieder, Wieder & Langer 2022（pkasolver-lite，MIT 授權）；模型結構因主線程式與附帶權重對不上，改用 PyG 2.0 的 GIN 包裝。",
+      "limit": "參考趨勢；誤差比 Hammett／Taft 大",
+      "scope": "找出書的式子沒涵蓋的位點；多胺只回一個位點時其餘位點退回 Hammett／Taft。",
+      "pm": {
+        "source": "pka_errors",
+        "methods": [
+          "pkasolver"
+        ]
+      },
+      "priority": "Hammett／Taft 算不出時使用。",
+      "engine": [
+        {
+          "p": "pka",
+          "k": "pkasolver"
+        }
+      ]
+    },
+    {
+      "id": "site.sasa",
+      "cat": "reaction",
+      "prop": "位點暴露程度與位阻排名",
+      "name": "相對可及表面積（3D）",
+      "formula": "相對 SASA ＝ Σ SASA(反應原子) ÷ Σ 4π(r ＋ 1.4)²；0＝完全被遮蔽、1＝完全暴露；排名 1＝最暴露",
+      "ref": "RDKit FreeSASA（幾何描述量）",
+      "source": "RDKit ETKDGv3（seed 42）10 個構型 → MMFF94 最佳化 → FreeSASA（Lee–Richards，探針 1.4 Å），各構型取平均。本專案的幾何描述，沒有文獻公式。",
+      "limit": "單一固定種子的構型，只是參考趨勢",
+      "scope": "重原子 150 個以下；MMFF94 缺參數或無法產生構型時缺值，不改用其他力場；相對 SASA 相差不到 0.01 視為同名次。與電子效應排序分開，不合併成單一分數。",
+      "pm": {
+        "source": "none",
+        "why": "幾何描述量，沒有檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "vw.book",
+      "cat": "density",
+      "prop": "凡得瓦體積（VW）",
+      "name": "書：基團加成",
+      "formula": "VW ＝ ΣVwi（基團的凡得瓦體積）",
+      "ref": "van Krevelen 2009 Table 4.2；Bondi 1964",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 第 4 章基團表；Bondi 1964, J. Phys. Chem. 68, 441（交叉參考）。",
+      "files": [
+        "Bondi_1964_J._Phys._Chem._68_441_451.pdf"
+      ],
+      "limit": "缺基團時改用 3D 體積",
+      "scope": "共聚物只用第一種單元。",
+      "pm": {
+        "source": "none",
+        "why": "基團加成，沒有獨立檢驗值"
+      },
+      "priority": "書的基團加成 → 缺基團時用 3D 凡德瓦體積。",
+      "engine": [
+        {
+          "p": "vw",
+          "k": "book"
+        }
+      ]
+    },
+    {
+      "id": "vw.rdkit_3d",
+      "cat": "density",
+      "prop": "凡得瓦體積（VW）",
+      "name": "3D 凡德瓦體積",
+      "formula": "RDKit ComputeMolVolume（格點 0.2 Å、邊界 2.0 Å）；重複單元為（三聚體 − 單體）÷ 2；Å³ × 0.6022 ＝ cm³/mol",
+      "ref": "RDKit 2026.09.1",
+      "source": "RDKit ComputeMolVolume（3D 構象 ETKDGv3 加 MMFF94），單一構象；與書 Table 4.12 列出的 VW 比對。",
+      "limit": "單一構象，不做構象搜尋",
+      "scope": "書的基團表缺基團時使用。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "polymer",
+            "p": "vdw_3d",
+            "v": "rdkit"
+          }
+        ]
+      },
+      "priority": "排在書的基團加成之後。",
+      "engine": [
+        {
+          "p": "vw",
+          "k": "3d"
+        }
+      ]
+    },
+    {
+      "id": "density.book_va",
+      "cat": "density",
+      "prop": "密度與莫耳體積（298 K）",
+      "name": "書：莫耳體積基團表",
+      "formula": "Vm（298 K，非晶）＝ ΣVai；密度 ρ ＝ M ÷ Vm",
+      "ref": "van Krevelen 2009 Table 4.10",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), Table 4.10。",
+      "limit": "聚合物重複單元；缺基團時用下一順位",
+      "scope": "小分子液體不算（用文獻值或描述值估算）。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "book",
+            "p": "density",
+            "v": "book"
+          }
+        ]
+      },
+      "priority": "聚合物成分密度的順序：使用者輸入的堆積係數 k → k 表（名稱對到）→ 使用者輸入的密度 → 書的莫耳體積基團表 → 描述值估算 → 類別預設。小分子：文獻值 → 使用者密度 → 描述值估算。",
+      "engine": [
+        {
+          "p": "density",
+          "k": "predicted"
+        }
+      ]
+    },
+    {
+      "id": "density.packing_k",
+      "cat": "density",
+      "prop": "密度與莫耳體積（298 K）",
+      "name": "堆積係數 k",
+      "formula": "Vm ＝ VvdW ÷ k；ρ ＝ M ÷ Vm",
+      "ref": "使用者的 k 表",
+      "source": "k 取使用者輸入，或 k 表（k 表，成分名稱與材料名稱逐字相同）；VvdW 為書的 VW。",
+      "limit": "只限含連接點 * 的聚合物",
+      "scope": "k 為成分層級，共聚物套到每個單元。",
+      "pm": {
+        "source": "none",
+        "why": "使用者的係數，沒有檢驗值"
+      },
+      "priority": "聚合物成分密度的第一順位（使用者輸入 k 優先於 k 表）。",
+      "engine": [
+        {
+          "p": "density",
+          "k": "userK"
+        },
+        {
+          "p": "density",
+          "k": "tableK"
+        }
+      ]
+    },
+    {
+      "id": "density.user",
+      "cat": "density",
+      "prop": "密度與莫耳體積（298 K）",
+      "name": "使用者輸入的密度",
+      "formula": "不計算，直接採用你填的密度（文獻或供應商資料）。",
+      "ref": "使用者輸入",
+      "source": "成分設定裡你填的密度與來源說明。",
+      "limit": "沒有對應的莫耳體積",
+      "scope": "有填來源時說明會顯示；沒填來源會寫「未填來源」。",
+      "pm": {
+        "source": "none",
+        "why": "你填的值，程式不附誤差"
+      },
+      "priority": "",
+      "engine": [
+        {
+          "p": "density",
+          "k": "user"
+        },
+        {
+          "p": "density",
+          "k": "given"
+        }
+      ]
+    },
+    {
+      "id": "density.class_default",
+      "cat": "density",
+      "prop": "密度與莫耳體積（298 K）",
+      "name": "類別預設",
+      "formula": "k ＝ 1 ÷ (c ＋ 1.3)（依結構類別的係數 c）；Vm ＝ VvdW ÷ k",
+      "ref": "結構類別係數",
+      "source": "本專案的結構類別係數換算的堆積係數。",
+      "limit": "類別預設，不是材料本身的值",
+      "scope": "只在書的莫耳體積算不出、也沒有其他來源時使用。",
+      "pm": {
+        "source": "none",
+        "why": "預設值，沒有檢驗值"
+      },
+      "priority": "密度順序的最後一順位。",
+      "engine": [
+        {
+          "p": "density",
+          "k": "class"
+        }
+      ]
+    },
+    {
+      "id": "density.literature",
+      "cat": "density",
+      "prop": "密度與莫耳體積（298 K）",
+      "name": "文獻值（溶劑資料表）",
+      "formula": "不計算，取資料表的密度；Vm ＝ M ÷ ρ。",
+      "ref": "溶劑資料表",
+      "source": "溶劑資料表、小分子文獻表。",
+      "limit": "只有資料表內的小分子",
+      "scope": "資料表的密度多為 20 °C 值，不做溫度修正。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "小分子的第一順位。",
+      "engine": [
+        {
+          "p": "density",
+          "k": "literature"
+        }
+      ]
+    },
+    {
+      "id": "density.descriptor",
+      "cat": "density",
+      "prop": "密度與莫耳體積（298 K）",
+      "name": "RDKit 3D 描述值＋文獻資料校準",
+      "formula": "ρ ＝ k·M ÷ V_W(3D)；k ＝ b0 ＋ b1·芳香比例 ＋ b2·可轉動鍵/重原子 ＋ b3·氫鍵供體/重原子 ＋ b4·TPSA/SASA",
+      "ref": "本專案（書的實測表校準）",
+      "source": "本專案：RDKit 3D 描述值對書的實測值擬合；k 的概念取自 van Krevelen 4.3 節的 V/V_W。小分子用小分子係數。",
+      "limit": "參考趨勢",
+      "scope": "共聚物 ρ ＝ Σx·M ÷ Σx·Vm。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "polymer",
+            "p": "density",
+            "v": "rdkit",
+            "label": "聚合物"
+          },
+          {
+            "t": "small",
+            "p": "density",
+            "v": "rdkit",
+            "label": "小分子"
+          }
+        ]
+      },
+      "priority": "文獻值與使用者輸入都沒有時使用。",
+      "engine": [
+        {
+          "p": "density",
+          "k": "newMethod"
+        }
+      ]
+    },
+    {
+      "id": "density.volume_mix",
+      "cat": "density",
+      "prop": "混合密度（配方）",
+      "name": "體積加成",
+      "formula": "1／ρ_mix ＝ Σ(w_i ÷ ρ_i)，w_i 為固體區各成分的質量分率",
+      "ref": "理想體積加成",
+      "source": "標準混合法則（理想體積加成），成分密度用上面的採用值。",
+      "limit": "無過量體積",
+      "scope": "只混固體區；任一成分缺密度時整體缺值並指出是誰。",
+      "pm": {
+        "source": "propagated",
+        "from": [
+          "density.book_va",
+          "density.descriptor"
+        ],
+        "note": "各成分 ± 的一階誤差傳遞：δρ ＝ ρ²·√Σ(w_i·δρ_i÷ρ_i²)²；文獻值與使用者輸入的成分誤差視為零"
+      },
+      "priority": ""
+    },
+    {
+      "id": "modulus.bulk",
+      "cat": "mechanical",
+      "prop": "體積模數（K）",
+      "name": "書：彈性模數加成",
+      "formula": "方法一：K ＝ ρ(U_R/V)⁶（式 13.30）；方法三：K ≈ 8.04(E_coh ＋ x_c·ΔH_m)/V（式 13.32）；兩個以上方法可算時取平均",
+      "ref": "van Krevelen 2009 式 13.30、13.32",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 13.30、13.32、Table 14.4、7.1、5.7（書頁 395、515）。",
+      "limit": "各方法一致性約 20%；參考趨勢",
+      "scope": "方法二（式 13.31，需要圖 5.4 的 C_p/C_v）不做；方法三只涵蓋基團定義對得上的基團；只有一個方法可算時標單一方法。V 取輸入密度或非晶莫耳體積。描述值估算的新方法校準不佳，不採用。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "book",
+            "p": "bulk_modulus",
+            "v": "book"
+          }
+        ]
+      },
+      "priority": ""
+    },
+    {
+      "id": "modulus.shear",
+      "cat": "mechanical",
+      "prop": "剪切模數（G）",
+      "name": "書：彈性模數加成",
+      "formula": "G ＝ ρ(U_H/V)⁶",
+      "ref": "van Krevelen 2009 式 14.12",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 14.12、Table 14.4（U_H，書中標為暫定）。",
+      "limit": "U_H 為書中暫定值；缺基團（–Si(CH3)2–）時缺值",
+      "scope": "G 缺值時 ν、E 也缺值，但 K 仍輸出。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "book",
+            "p": "shear_modulus",
+            "v": "book"
+          }
+        ]
+      },
+      "priority": ""
+    },
+    {
+      "id": "modulus.poisson_young",
+      "cat": "mechanical",
+      "prop": "泊松比（ν）、楊氏模數（E）",
+      "name": "書：由 K 與 G 換算",
+      "formula": "ν ＝ (1 − (2/3)G/K) ÷ (2(1 ＋ (1/3)G/K))；E ＝ 3G ÷ (1 ＋ (1/3)G/K)",
+      "ref": "van Krevelen 2009 Table 13.2",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), Table 13.2、式 13.10、13.11。",
+      "limit": "由 K 與 G 換算，誤差由兩者一階傳遞",
+      "scope": "K、G 都有值才輸出。",
+      "pm": {
+        "source": "propagated",
+        "from": [
+          "modulus.bulk",
+          "modulus.shear"
+        ],
+        "note": "由 K、G 的 ± 一階傳遞"
+      },
+      "priority": ""
+    },
+    {
+      "id": "moisture.book",
+      "cat": "mechanical",
+      "prop": "吸濕量（25 °C）",
+      "name": "書：吸濕基團加成",
+      "formula": "g 水／100 g 聚合物 ＝ 100·18·Σ(基團數 × 莫耳含水量) ÷ M；結晶度 x_c 時 S ＝ S_a(1 − x_c)",
+      "ref": "van Krevelen 2009 Table 18.14",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), Table 18.14（引 Barrie 1968，書頁 690）、式 18.15（書頁 663）、Example 18.4。",
+      "limit": "只算非晶區；相對濕度只有 0.3、0.5、0.7、0.9、1.0 五檔",
+      "scope": "表中沒有的基團視為無貢獻並列出「未涵蓋基團」；書中括號值標「不確定」；空白的格子缺值，不內插。",
+      "pm": {
+        "source": "none",
+        "why": "沒有檢驗值"
+      },
+      "priority": ""
+    },
+    {
+      "id": "ri.descriptor",
+      "cat": "electrical",
+      "prop": "折射率（n）",
+      "name": "RDKit 3D 描述值＋文獻資料校準",
+      "formula": "Lorentz–Lorenz：r ＝ (4π/3)·N_A·α′ ÷ V_m；r ← r·(s0 ＋ s1·芳香比例)；n ＝ √((1＋2r)/(1−r))",
+      "ref": "van Krevelen 2009 式 10.14 的同一關係",
+      "source": "本專案：RDKit 3D 描述值對書的實測值擬合；小分子用小分子係數。",
+      "limit": "參考趨勢",
+      "scope": "共聚物以莫耳折射 (n²−1)/(n²+2)·Vm 加成。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "polymer",
+            "p": "refractive_index",
+            "v": "rdkit",
+            "label": "聚合物"
+          },
+          {
+            "t": "small",
+            "p": "refractive_index",
+            "v": "rdkit",
+            "label": "小分子"
+          }
+        ]
+      },
+      "priority": "小分子有文獻值時優先用文獻值。",
+      "engine": [
+        {
+          "p": "refractive_index",
+          "k": "newMethod"
+        }
+      ]
+    },
+    {
+      "id": "ri.literature",
+      "cat": "electrical",
+      "prop": "折射率（n）",
+      "name": "文獻值（小分子資料表）",
+      "formula": "不計算，取資料表的折射率。",
+      "ref": "Burdick & Jackson 溶劑表",
+      "source": "小分子文獻表（Burdick & Jackson 溶劑表）、溶劑資料表。",
+      "limit": "只有資料表內的小分子",
+      "scope": "資料表沒有的小分子不適用，改用估算。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "小分子的第一順位。",
+      "engine": [
+        {
+          "p": "refractive_index",
+          "k": "literature"
+        }
+      ]
+    },
+    {
+      "id": "epsilon.book",
+      "cat": "electrical",
+      "prop": "介電常數（ε）— 聚合物",
+      "name": "書：莫耳極化加成",
+      "formula": "ε ＝ (ΣP_V ÷ M)²；共聚物 ε ＝ (Σx·ΣP_V ÷ Σx·M)²",
+      "ref": "van Krevelen 2009 式 11.8",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 11.8、11.12 與極化基團表。",
+      "limit": "只用於聚合物重複單元",
+      "scope": "V 取非晶莫耳體積。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "book",
+            "p": "dielectric_constant",
+            "v": "book"
+          }
+        ]
+      },
+      "priority": "聚合物：書的極化基團表 → 缺基團時用描述值估算。小分子：文獻值 → Bouteloup 2019 → 描述值估算。",
+      "engine": [
+        {
+          "p": "epsilon",
+          "k": "book"
+        }
+      ]
+    },
+    {
+      "id": "epsilon.literature",
+      "cat": "electrical",
+      "prop": "介電常數（ε）— 小分子",
+      "name": "文獻值（實測）",
+      "formula": "不計算，取資料表的實測值；有多個溫度時取最接近 25 °C 的一個。",
+      "ref": "溶劑資料表、小分子文獻表",
+      "source": "溶劑資料表；小分子文獻表（approved 與 pending 都可用，pending 標「待審」；用 InChIKey 比對，不用名稱）。",
+      "limit": "只有資料表內的小分子",
+      "scope": "混合時誤差視為零。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "小分子的第一順位。",
+      "engine": [
+        {
+          "p": "epsilon",
+          "k": "literature"
+        }
+      ]
+    },
+    {
+      "id": "epsilon.bouteloup",
+      "cat": "electrical",
+      "prop": "介電常數（ε）— 小分子",
+      "name": "Bouteloup 2019 片段模型",
+      "formula": "Kirkwood–Fröhlich：(εr − ε∞)(2εr ＋ ε∞) ÷ [εr(2 ＋ ε∞)²] ＝ N_A ÷ (9ε0·kB·T) × gμ² ÷ Vm；gμ² 由極性片段加成並含片段間交互作用；ε∞ ＝ nD²",
+      "ref": "Bouteloup & Mathieu 2019 式 1–7",
+      "source": "Bouteloup & Mathieu, Phys. Chem. Chem. Phys. 2019（DOI 10.1039/C9CP01704F）正文式 1–7、補充資料 Table S2–S4（片段參數，t0 ＝ 1.7，T ＝ 298.15 K）。",
+      "limit": "片段表沒有的極性片段時算不出",
+      "scope": "沒有極性片段時 εr ＝ nD²。Vm 與 nD 用文獻值（有的話），否則用描述值估算。誤差依估算值分段（小於 4、4–10、10 以上），2 個以上極性片段的分子另用多片段那群。檢驗組的常見溶劑很可能也在論文的資料集內，所以不是獨立檢驗。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "small",
+            "p": "dielectric_constant",
+            "v": "bouteloup2019@<4",
+            "label": "估算值小於 4"
+          },
+          {
+            "t": "small",
+            "p": "dielectric_constant",
+            "v": "bouteloup2019@4-10",
+            "label": "估算值 4–10"
+          },
+          {
+            "t": "small",
+            "p": "dielectric_constant",
+            "v": "bouteloup2019@>=10",
+            "label": "估算值 10 以上"
+          },
+          {
+            "t": "small",
+            "p": "dielectric_constant",
+            "v": "bouteloup2019@multi-fragment",
+            "label": "2 個以上極性片段"
+          }
+        ]
+      },
+      "priority": "文獻值找不到時使用；片段表算不出時改用描述值估算。",
+      "engine": [
+        {
+          "p": "epsilon",
+          "k": "bouteloup2019"
+        }
+      ]
+    },
+    {
+      "id": "epsilon.descriptor_small",
+      "cat": "electrical",
+      "prop": "介電常數（ε）— 小分子",
+      "name": "RDKit 3D 描述值（小分子）",
+      "formula": "(ε−1)/(ε+2) ＝ r_n ＋ g·μ²/V_m（Clausius–Mossotti 加 Debye 取向項；g 為唯一校準係數）",
+      "ref": "van Krevelen 2009 式 11.12 的形式",
+      "source": "本專案：RDKit 3D 描述值，小分子係數。",
+      "limit": "高極性溶劑誤差大，小分子盡量用文獻值",
+      "scope": "誤差依估算值分段（小於 4、4–10、10 以上）。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "small",
+            "p": "dielectric_constant",
+            "v": "rdkit@<4",
+            "label": "估算值小於 4"
+          },
+          {
+            "t": "small",
+            "p": "dielectric_constant",
+            "v": "rdkit@4-10",
+            "label": "估算值 4–10"
+          },
+          {
+            "t": "small",
+            "p": "dielectric_constant",
+            "v": "rdkit@>=10",
+            "label": "估算值 10 以上"
+          }
+        ]
+      },
+      "priority": "排在 Bouteloup 2019 之後。",
+      "engine": [
+        {
+          "p": "epsilon",
+          "k": "newMethod",
+          "size": "small"
+        }
+      ]
+    },
+    {
+      "id": "epsilon.descriptor_polymer",
+      "cat": "electrical",
+      "prop": "介電常數（ε）— 聚合物",
+      "name": "RDKit 3D 描述值（聚合物）",
+      "formula": "(ε−1)/(ε+2) ＝ r_n ＋ g·μ²/V_m（g 以書與公開文獻重新校準）",
+      "ref": "van Krevelen 2009 式 11.12 的形式",
+      "source": "本專案：RDKit 3D 描述值；係數 g 以書與 Wang 等 2023、Luo 等 2022 的公開文獻值校準。",
+      "limit": "參考趨勢；書的極化基團表算不出時才用",
+      "scope": "± 取校準組的留一交叉驗證平均絕對誤差。共聚物以莫耳極化 (ε−1)/(ε+2)·Vm 加成。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "polymer",
+            "p": "dielectric_constant",
+            "v": "rdkit"
+          }
+        ]
+      },
+      "priority": "排在書的極化基團表之後。",
+      "engine": [
+        {
+          "p": "epsilon",
+          "k": "newMethod",
+          "size": "polymer"
+        }
+      ]
+    },
+    {
+      "id": "epsilon.lichtenecker",
+      "cat": "electrical",
+      "prop": "介電常數（ε）— 配方",
+      "name": "Lichtenecker 混合",
+      "formula": "ln ε ＝ Σφ_i·ln ε_i；範圍為 Wiener 下界 1/ε ＝ Σφ_i/ε_i 至上界 ε ＝ Σφ_i·ε_i；φ_i 為體積分率",
+      "ref": "標準混合法則",
+      "source": "標準混合法則（Lichtenecker 對數混合為經驗估計；Wiener 上下界為兩相並聯／串聯的極限）。",
+      "limit": "參考趨勢，非精確值",
+      "scope": "質量分率以 φ_i ＝ (w_i/ρ_i) ÷ Σ(w_j/ρ_j) 換成體積分率；缺任一成分的 ε 或密度時缺值。",
+      "pm": {
+        "source": "propagated",
+        "from": [
+          "epsilon.book",
+          "epsilon.bouteloup",
+          "epsilon.descriptor_polymer"
+        ],
+        "note": "各成分 ± 的一階誤差傳遞：δε ＝ ε·√Σ(φ_i·δε_i÷ε_i)²；文獻值的成分誤差視為零"
+      },
+      "priority": ""
+    },
+    {
+      "id": "tpsa.ertl",
+      "cat": "descriptor",
+      "prop": "極性表面積（TPSA）",
+      "name": "TPSA（RDKit）",
+      "formula": "片段加成的拓撲極性表面積（只計 N、O 片段）",
+      "ref": "Ertl, Rohde & Selzer 2000",
+      "source": "Ertl, Rohde & Selzer, J. Med. Chem. 2000, 43, 3714–3717；RDKit 的 CalcTPSA（includeSandP 用預設值 False）。",
+      "files": [
+        "Ertl_Rohde_Selzer_2000_J._Med._Chem._43_3714_3717.pdf"
+      ],
+      "limit": "不計 S、P",
+      "scope": "含連接點 * 的重複單元把連接點換成甲基碳再計算。",
+      "pm": {
+        "source": "none",
+        "why": "由結構直接計算"
+      },
+      "priority": ""
+    },
+    {
+      "id": "logp.crippen",
+      "cat": "descriptor",
+      "prop": "油水分配係數（logP）",
+      "name": "Crippen（RDKit）",
+      "formula": "原子貢獻加成的 Crippen logP",
+      "ref": "Wildman & Crippen 1999",
+      "source": "Wildman & Crippen 1999；RDKit 的 CalcCrippenDescriptors。",
+      "limit": "",
+      "scope": "含連接點 * 的重複單元把連接點換成甲基碳再計算。",
+      "pm": {
+        "source": "none",
+        "why": "由結構直接計算"
+      },
+      "priority": ""
+    }
+  ]
+}

@@ -18,7 +18,7 @@ import type { EngineRequest } from './propertyRequests';
 type Quantity = EngineQuantity & { reason?: string; note?: string; temperatureC?: number | null };
 
 /** 引擎的量 → 一格（缺值寫原因；說明放來源、± 的來源與補充） */
-function qItem(key: string, label: string, q: Quantity | null | undefined, details: (string | null | undefined)[] = [], optional = false): ResultItem | null {
+function qItem(key: string, label: string, q: Quantity | null | undefined, details: (string | null | undefined)[] = [], optional = false, methodId?: string): ResultItem | null {
   if (!q) return null;
   const missing = q.value === null;
   return {
@@ -29,6 +29,7 @@ function qItem(key: string, label: string, q: Quantity | null | undefined, detai
     status: q.status,
     ...(missing && q.reason ? { reason: q.reason } : {}),
     ...(optional ? { optional: true } : {}),
+    ...(!missing && (methodId ?? q.methodId) ? { methodId: methodId ?? q.methodId } : {}),
     ...(!missing && q.uncertainty ? { pm: String(Number(q.uncertainty.value.toPrecision(3))) } : {}),
     details: [q.source && q.source !== '—' ? `來源：${q.source}` : null, !missing ? q.note : null, !missing && q.uncertainty?.basis ? `預估誤差 ±${Number(q.uncertainty.value.toPrecision(3))}（${q.uncertainty.basis}）` : null, ...details],
   };
@@ -144,7 +145,7 @@ export function ViscosityPublisher({ formulation, mnById, masses, densities }: V
             useAt ? `方法：Andrade 式（成分設定的進階區填的參數），${SOLUTION_TEMPERATURE_C} °C` : `資料表的值（${s.tableValue.temperatureC ?? '—'} °C）；${SOLUTION_TEMPERATURE_C} °C 的值要在成分設定的進階區填 Andrade 參數`,
             ...s.warnings.map((w) => plainText(w)),
           ]);
-          if (item) push(mainCell('solvent', cols, c.id, '溶劑黏度', 20, { ...item, method: useAt ? 'Andrade 式' : '文獻值（溶劑資料表）' }));
+          if (item) push(mainCell('solvent', cols, c.id, '溶劑黏度', 20, { ...item, ...(item.value === null ? {} : { methodId: useAt ? 'viscosity.andrade' : 'viscosity.solvent_literature' }) }));
         });
       }
       const p = polymers.find((x) => x.id === key);
@@ -158,10 +159,10 @@ export function ViscosityPublisher({ formulation, mnById, masses, densities }: V
         th.method === 'newMethod' ? '方法：新方法（書式 9.42 的 J 以結構計數校準，書 Table 9.4）' : '方法：Θ 條件，基團貢獻（書式 9.42 與 Table 9.3）',
         th.missing.length > 0 ? `缺基團：${th.missing.map((m) => m.description).join('；')}` : null,
         ...extra,
-      ]) as ResultItem));
-      push(mainCell('solvent', cols, p.id, '本質黏度（Θ 條件）', 31, qItem(`etatheta-${p.id}`, `本質黏度（Θ 條件）— ${nameOf(p)}`, th.quantities.etaTheta, ['書式 9.34', ...extra]) as ResultItem));
-      push(mainCell('solvent', cols, p.id, '本質黏度［η］', 32, qItem(`mh-${p.id}`, `本質黏度［η］— ${nameOf(p)}`, pv.markHouwink.quantity, ['方法：Mark–Houwink（書式 9.32）；K、a 取自成分設定的進階區', ...pv.markHouwink.warnings.map((w) => plainText(w))], true) as ResultItem));
-      push(mainCell('solvent', cols, p.id, '本質黏度［η］（含溶劑效應）', 33, qItem(`sf-${p.id}`, `本質黏度（含溶劑效應）— ${nameOf(p)}`, pv.stockmayerFixman.quantity, ['方法：含 B 項（書式 9.38）；B 取自成分設定的進階區'], true) as ResultItem));
+      ], false, th.method === 'newMethod' ? 'viscosity.ktheta_descriptor' : 'viscosity.ktheta_book') as ResultItem));
+      push(mainCell('solvent', cols, p.id, '本質黏度（Θ 條件）', 31, qItem(`etatheta-${p.id}`, `本質黏度（Θ 條件）— ${nameOf(p)}`, th.quantities.etaTheta, ['書式 9.34', ...extra], false, 'viscosity.eta_theta') as ResultItem));
+      push(mainCell('solvent', cols, p.id, '本質黏度［η］', 32, qItem(`mh-${p.id}`, `本質黏度［η］— ${nameOf(p)}`, pv.markHouwink.quantity, ['方法：Mark–Houwink（書式 9.32）；K、a 取自成分設定的進階區', ...pv.markHouwink.warnings.map((w) => plainText(w))], true, 'viscosity.mark_houwink') as ResultItem));
+      push(mainCell('solvent', cols, p.id, '本質黏度［η］（含溶劑效應）', 33, qItem(`sf-${p.id}`, `本質黏度（含溶劑效應）— ${nameOf(p)}`, pv.stockmayerFixman.quantity, ['方法：含 B 項（書式 9.38）；B 取自成分設定的進階區'], true, 'viscosity.stockmayer_fixman') as ResultItem));
       const c = conc[p.id];
       const concItem = qItem(`conc-${p.id}`, `溶液黏度（濃溶液）— ${nameOf(p)}`, pv.concentrated.quantity, [
         '書式 16.21；K 取自成分設定的進階區',
@@ -169,7 +170,7 @@ export function ViscosityPublisher({ formulation, mnById, masses, densities }: V
         c !== null && c !== undefined ? `濃度 c = ${sig(c)} g/cm³（換算值：聚合物質量 ÷ 溶液體積，各成分的質量 ÷ 密度相加，理想混合）` : '濃度 c：缺成分的質量或密度，算不出',
         ...pv.concentrated.warnings.map((w) => plainText(w)),
         TEMP_NOTE,
-      ], true) as ResultItem;
+      ], true, 'viscosity.concentrated') as ResultItem;
       push(mainCell('solvent', cols, p.id, '溶液黏度（濃溶液）', 34, concItem));
       if (liquids.length > 0) formula.push({ place: 'solution-viscosity', sub: polymers.indexOf(p), item: { ...concItem, key: `fvisc-${p.id}`, label: polymers.length > 1 ? `溶液黏度— ${nameOf(p)}` : '溶液黏度' } });
     }
@@ -226,7 +227,7 @@ function surfaceItem(key: string, label: string, reply: SurfaceReply): ResultIte
     value: both ? (lo.value === hi.value ? (lo.value as number) : `${lo.value}～${hi.value}`) : row.value,
     unit: row.unit,
     status: row.status,
-    method: 'Parachor 法',
+    ...(row.value === null ? {} : { methodId: 'surface.parachor' }),
     ...(row.value !== null && row.uncertainty ? { pm: String(Number(row.uncertainty.value.toPrecision(3))) } : {}),
     ...(row.value === null ? { reason: [row.reason, ...Object.values(reply.reasons)].filter((x): x is string => typeof x === 'string' && x !== '').join('；') || '算不出' } : {}),
     details: [
@@ -254,7 +255,7 @@ function wettingItem(key: string, label: string, r: WettingReply): ResultItem {
     label,
     value: th === null ? null : `${(r.verdict ?? '—').split('（')[0]}（接觸角 ${sig(th)}°）`,
     status: th === null ? 'missing' : q.theta.status,
-    method: gg ? 'Girifalco–Good' : 'Owens–Wendt',
+    ...(th === null ? {} : { methodId: gg ? 'wetting.girifalco_good' : 'wetting.owens_wendt' }),
     ...(th === null ? { reason: r.reasons.map((w) => plainText(w)).join('；') || '算不出' } : {}),
     details: [
       r.verdict ? `判斷：${r.verdict}` : null,
@@ -308,7 +309,7 @@ export function SurfacePublisher({ formulation }: { formulation: Formulation }) 
         const item: ResultItem = r ? wettingItem(`wet-${p.id}-${l.id}`, `潤濕— ${nameOf(p)}／${nameOf(l)}`, r) : { key: `wet-${p.id}-${l.id}`, label: `潤濕— ${nameOf(p)}／${nameOf(l)}`, value: null, status: 'missing', reason: error ?? '算不出' };
         detail.push({ group: 'solvent', table: 'wetting', tableTitle: '潤濕（列是聚合物、欄是溶劑；接觸角）', tableOrder: 20, row: nameOf(p), rowOrder: pi, col: l.id, colLabel: nameOf(l), colOrder: li, item });
         if (r && li === 0) {
-          const sv = qItem(`gsv-${p.id}`, `固體表面能（γSV）— ${nameOf(p)}`, r.quantities.gammaSV, [r.quantities.gammaSV.status === 'literature' ? '書 Table 8.7' : '新方法（書 Table 8.7 校準）：γSV ＝ γd ＋ γp']);
+          const sv = qItem(`gsv-${p.id}`, `固體表面能（γSV）— ${nameOf(p)}`, r.quantities.gammaSV, [r.quantities.gammaSV.status === 'literature' ? '書 Table 8.7' : '新方法（書 Table 8.7 校準）：γSV ＝ γd ＋ γp'], false, r.quantities.gammaSV.status === 'literature' ? 'surface.solid_table' : 'surface.solid_descriptor');
           if (sv) {
             const e = mainCell('solvent', cols, p.id, '固體表面能（γSV）', 45, sv);
             if (e) detail.push(e);

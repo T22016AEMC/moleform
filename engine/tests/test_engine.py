@@ -114,7 +114,7 @@ class EngineProcessTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(body["ok"])
         q = body["quantity"]
-        self.assertEqual(set(q), {"value", "unit", "source", "status"})
+        self.assertEqual(set(q), {"value", "unit", "source", "status", "methodId"})
         self.assertEqual(q["status"], "predicted")
         self.assertEqual(q["unit"], "cm³/mol")
         self.assertAlmostEqual(q["value"], 62.83, places=9)  # 10.23 + 52.6（Table 4.2）
@@ -145,7 +145,7 @@ class EngineProcessTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(body["ok"])
         q = body["quantity"]
-        self.assertEqual(set(q), {"value", "unit", "source", "status"})
+        self.assertEqual(set(q), {"value", "unit", "source", "status", "methodId"})
         self.assertEqual((q["status"], q["unit"]), ("predicted", "K"))
         self.assertAlmostEqual(q["value"], 1000 * 22.1 / 62.5, places=9)
         self.assertAlmostEqual(body["tgC"], q["value"] - 273.15, places=9)

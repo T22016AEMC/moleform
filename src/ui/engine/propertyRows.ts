@@ -11,6 +11,13 @@ export interface PropertyRow {
   origin?: 'table' | 'user' | 'class';
   /** 與密度同一來源的莫耳體積（cm³/mol；任務 P8-6，只有成分密度列才有） */
   vm?: number;
+  /** 任務 P8-20：這個值所用方法的目錄 id（引擎回傳的 methodId，或固定方法的列由這裡指定；缺值的列沒有） */
+  methodId?: string;
+}
+
+/** 固定方法的列：有值且引擎沒有帶 methodId 時，指定目錄的 id（缺值的列不指定） */
+function withId(row: PropertyRow, id: string): PropertyRow {
+  return row.quantity.value !== null && row.methodId === undefined ? { ...row, methodId: id } : row;
 }
 
 type Obj = Record<string, unknown>;
@@ -75,7 +82,7 @@ function rowFrom(key: string, label: string, q: unknown, unit: string, reply: En
   const failed = failure(reply);
   if (failed !== undefined || !isQuantity(q)) return { key, label, quantity: absent(unit), reason: failed ?? '計算程式沒有回傳此項' };
   if (q.status === 'missing' || q.value === null) return { key, label, quantity: q, reason: reasonIfMissing() ?? '計算程式沒有說明原因' };
-  return { key, label, quantity: q };
+  return { key, label, quantity: q, ...(typeof q.methodId === 'string' ? { methodId: q.methodId } : {}) };
 }
 
 export type UnitReplies = Partial<Record<string, EngineReply>>;
@@ -96,7 +103,7 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
   const of = (path: string) => bodyOf(get(path));
 
   const vw = of('/vw');
-  rows.push(rowFrom('vw', 'VW（van der Waals 體積）', vw.quantity, 'cm³/mol', get('/vw'), () => bodyReason(vw)));
+  rows.push(withId(rowFrom('vw', 'VW（van der Waals 體積）', vw.quantity, 'cm³/mol', get('/vw'), () => bodyReason(vw)), 'vw.book'));
 
   if (polymer) {
     const tg = of('/tg');
@@ -113,27 +120,30 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
   rows.push(...p6bRows(replies, polymer));
 
   const vm = of('/vm');
-  rows.push(rowFrom('vm', 'Vm（莫耳體積，298 K）', vm.quantity, 'cm³/mol', get('/vm'), () => bodyReason(vm)));
+  rows.push(withId(rowFrom('vm', 'Vm（莫耳體積，298 K）', vm.quantity, 'cm³/mol', get('/vm'), () => bodyReason(vm)), 'density.book_va'));
   // 算不出時引擎只回 quantity（缺值）；密度沿用同一個原因
   const density = vm.density ?? (isQuantity(vm.quantity) ? { ...vm.quantity, unit: 'g/cm³' } : undefined);
-  rows.push(rowFrom('density', '密度（書 Va，298 K）', density, 'g/cm³', get('/vm'), () => bodyReason(vm)));
+  rows.push(withId(rowFrom('density', '密度（書 Va，298 K）', density, 'g/cm³', get('/vm'), () => bodyReason(vm)), 'density.book_va'));
   // 任務 P8-3：與配方混合密度同一順序的「採用值」（有送 /mixture-density 單一成分請求時才有）
   if (get('/mixture-density')) rows.push(usedDensityRow(get('/mixture-density')));
 
   const cte = of('/cte');
   const cq = isObj(cte.quantities) ? cte.quantities : {};
   const cteReason = () => bodyReason(cte);
-  rows.push(rowFrom('cte-rubbery', 'CTE α（橡膠態）', cq.rubberyAlpha, 'K⁻¹', get('/cte'), cteReason));
-  rows.push(rowFrom('cte-glassy', 'CTE α（玻璃態，式 4.8b）', cq.glassyAlpha, 'K⁻¹', get('/cte'), cteReason));
+  rows.push(withId(rowFrom('cte-rubbery', 'CTE α（橡膠態）', cq.rubberyAlpha, 'K⁻¹', get('/cte'), cteReason), 'cte.rubbery'));
+  rows.push(withId(rowFrom('cte-glassy', 'CTE α（玻璃態，式 4.8b）', cq.glassyAlpha, 'K⁻¹', get('/cte'), cteReason), 'cte.glassy'));
   rows.push(
-    rowFrom('cte-glassy-tg', 'CTE α（玻璃態，由 Tg，式 4.27）', cq.glassyFromTgAlpha, 'K⁻¹', get('/cte'), () => {
-      const gt = isObj(cte.glassyFromTg) ? cte.glassyFromTg : {};
-      return cteReason() ?? (typeof gt.message === 'string' ? gt.message : '缺 Tg，無法由 Tg 估算');
-    }),
+    withId(
+      rowFrom('cte-glassy-tg', 'CTE α（玻璃態，由 Tg，式 4.27）', cq.glassyFromTgAlpha, 'K⁻¹', get('/cte'), () => {
+        const gt = isObj(cte.glassyFromTg) ? cte.glassyFromTg : {};
+        return cteReason() ?? (typeof gt.message === 'string' ? gt.message : '缺 Tg，無法由 Tg 估算');
+      }),
+      'cte.glassy',
+    ),
   );
 
   const fv = of('/free-volume');
-  rows.push(rowFrom('fv', '自由體積 Vf（使用者定義經驗法）', fv.quantity, 'cm³/mol', get('/free-volume'), () => bodyReason(fv, fv.components)));
+  rows.push(withId(rowFrom('fv', '自由體積 Vf（使用者定義經驗法）', fv.quantity, 'cm³/mol', get('/free-volume'), () => bodyReason(fv, fv.components)), 'fv.empirical'));
 
   const de = of('/dielectric');
   const dq = isObj(de.quantities) ? de.quantities : {};
@@ -160,9 +170,9 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
 
   const tl = of('/tpsa-logp');
   const tq = isObj(tl.quantities) ? tl.quantities : {};
-  rows.push(rowFrom('tpsa', 'TPSA', tq.tpsa, 'Å²', get('/tpsa-logp'), () => bodyReason(tl)));
+  rows.push(withId(rowFrom('tpsa', 'TPSA', tq.tpsa, 'Å²', get('/tpsa-logp'), () => bodyReason(tl)), 'tpsa.ertl'));
   const capped = tl.capped === true && typeof tl.note === 'string' ? tl.note : undefined;
-  const logp = rowFrom('logp', 'LogP（Crippen）', tq.logP, '', get('/tpsa-logp'), () => bodyReason(tl));
+  const logp = withId(rowFrom('logp', 'LogP（Crippen）', tq.logP, '', get('/tpsa-logp'), () => bodyReason(tl)), 'logp.crippen');
   rows.push(capped && !logp.reason ? { ...logp, reason: capped } : logp);
   return rows;
 }
@@ -221,10 +231,13 @@ function p6bRows(replies: UnitReplies, polymer: boolean): PropertyRow[] {
     return items.length ? items.join('；') : bodyReason(mo);
   };
   rows.push(
-    withNotes(rowFrom('moisture', `吸濕量（25 °C，RH ${rh ?? '—'}，非晶區）`, mo.quantity, 'g 水／100 g 聚合物', get('/moisture'), moReason), [
-      ...strings(mo.warnings),
-      typeof mo.notes === 'string' ? mo.notes : '',
-    ]),
+    withId(
+      withNotes(rowFrom('moisture', `吸濕量（25 °C，RH ${rh ?? '—'}，非晶區）`, mo.quantity, 'g 水／100 g 聚合物', get('/moisture'), moReason), [
+        ...strings(mo.warnings),
+        typeof mo.notes === 'string' ? mo.notes : '',
+      ]),
+      'moisture.book',
+    ),
   );
 
   rows.push(...modulusRows(get('/modulus')));
@@ -243,11 +256,11 @@ function modulusRows(reply: EngineReply | undefined): PropertyRow[] {
   const bulk = isObj(moduli.bulk) ? moduli.bulk : {};
   const basis = typeof bulk.basis === 'string' ? bulk.basis : '';
   const bulkNote = isObj(moduli.bulk) && moduli.bulk.value !== null ? [methodText(moduli.bulk.method), typeof moduli.bulk.note === 'string' && moduli.bulk.note !== basis ? moduli.bulk.note : ''] : [];
-  rows.push(withNotes(rowFrom('modulus', '體積模數 K', moduli.bulk, 'GPa', reply, () => reasonOf(moduli.bulk) ?? bodyReason(mod)), [basis, ...bulkNote, ...warnings, notes]));
+  rows.push(withId(withNotes(rowFrom('modulus', '體積模數 K', moduli.bulk, 'GPa', reply, () => reasonOf(moduli.bulk) ?? bodyReason(mod)), [basis, ...bulkNote, ...warnings, notes]), 'modulus.bulk'));
   const noteOf = (q: unknown): string[] => (isObj(q) && q.value !== null ? [methodText(q.method), typeof q.note === 'string' ? q.note : ''] : []);
-  rows.push(withNotes(rowFrom('modulus-g', '剪切模數 G（Hartmann，U_H 書中暫定）', moduli.shear, 'GPa', reply, () => reasonOf(moduli.shear) ?? bodyReason(mod)), noteOf(moduli.shear)));
-  rows.push(withNotes(rowFrom('modulus-nu', '泊松比 ν（Table 13.2）', moduli.poisson, '', reply, () => reasonOf(moduli.poisson) ?? bodyReason(mod)), noteOf(moduli.poisson)));
-  rows.push(withNotes(rowFrom('modulus-e', '楊氏模數 E（Table 13.2）', moduli.young, 'GPa', reply, () => reasonOf(moduli.young) ?? bodyReason(mod)), noteOf(moduli.young)));
+  rows.push(withId(withNotes(rowFrom('modulus-g', '剪切模數 G（Hartmann，U_H 書中暫定）', moduli.shear, 'GPa', reply, () => reasonOf(moduli.shear) ?? bodyReason(mod)), noteOf(moduli.shear)), 'modulus.shear'));
+  rows.push(withId(withNotes(rowFrom('modulus-nu', '泊松比 ν（Table 13.2）', moduli.poisson, '', reply, () => reasonOf(moduli.poisson) ?? bodyReason(mod)), noteOf(moduli.poisson)), 'modulus.poisson_young'));
+  rows.push(withId(withNotes(rowFrom('modulus-e', '楊氏模數 E（Table 13.2）', moduli.young, 'GPa', reply, () => reasonOf(moduli.young) ?? bodyReason(mod)), noteOf(moduli.young)), 'modulus.poisson_young'));
   const methods = Array.isArray(mod.methods) ? mod.methods.filter(isObj) : [];
   for (const m of methods) {
     const id = typeof m.id === 'string' ? m.id : 'method';
@@ -290,6 +303,7 @@ export function formulationRows(r: FormulationReplies): PropertyRow[] {
         label: `成分 Tg：${name}`,
         quantity: { value, unit: 'K', source: value === null ? '—' : typeof c.tgModel === 'string' ? c.tgModel : model, status: value === null ? 'missing' : 'predicted' },
         ...(value === null ? { reason: componentTgMissingReason(c) } : componentTgNote(c, flags)),
+        ...(value !== null && typeof c.methodId === 'string' ? { methodId: c.methodId } : {}),
       });
       // 任務 P8-4：採用表內值或相對 Tg 法時，書的基團加成算得出只列為對照，不進混合 Tg
       const book = isObj(c.bookComparison) ? c.bookComparison : null;
@@ -308,7 +322,7 @@ export function formulationRows(r: FormulationReplies): PropertyRow[] {
   const partial = isObj(tg.partial) ? tg.partial : null;
   const messages = Array.isArray(tg.messages) ? tg.messages.map(String).join('；') : undefined;
   const mixRow = rowFrom('tg-mix', '混合 Tg（Fox）', tg.quantity, 'K', r.tgMixing, () => [messages ?? '算不出', sourceNote].filter((x) => x !== '').join('；'));
-  rows.push(mixRow.reason === undefined && sourceNote !== '' ? { ...mixRow, reason: sourceNote } : mixRow);
+  rows.push(withId(mixRow.reason === undefined && sourceNote !== '' ? { ...mixRow, reason: sourceNote } : mixRow, 'tg.fox_mix'));
   if (partial && typeof partial.tgK === 'number' && isObj(tg.quantity)) {
     rows.push({
       key: 'tg-mix-partial',
@@ -324,14 +338,14 @@ export function formulationRows(r: FormulationReplies): PropertyRow[] {
   const dens = bodyOf(densReply);
   const densQ = isObj(dens.quantities) ? dens.quantities : {};
   if (failure(densReply) === undefined) rows.push(...componentDensityRows(dens));
-  rows.push(rowFrom('mix-density', '混合密度（體積加成）', densQ.density, 'g/cm³', densReply, () => withRemedy(mixingReason(dens), dens)));
+  rows.push(withId(rowFrom('mix-density', '混合密度（體積加成）', densQ.density, 'g/cm³', densReply, () => withRemedy(mixingReason(dens), dens)), 'density.volume_mix'));
 
   const diel = bodyOf(dielReply);
   const dielQ = isObj(diel.quantities) ? diel.quantities : {};
   const dielReason = () => [mixingReason(diel), DIELECTRIC_MISSING_NOTE].filter((x): x is string => typeof x === 'string' && x !== '').join('；');
-  rows.push(rowFrom('mix-eps-lich', '混合介電 ε（Lichtenecker）', dielQ.lichtenecker, '', dielReply, dielReason));
-  rows.push(rowFrom('mix-eps-upper', '混合介電 ε（Wiener 上界）', dielQ.wienerUpper, '', dielReply, dielReason));
-  rows.push(rowFrom('mix-eps-lower', '混合介電 ε（Wiener 下界）', dielQ.wienerLower, '', dielReply, dielReason));
+  rows.push(withId(rowFrom('mix-eps-lich', '混合介電 ε（Lichtenecker）', dielQ.lichtenecker, '', dielReply, dielReason), 'epsilon.lichtenecker'));
+  rows.push(withId(rowFrom('mix-eps-upper', '混合介電 ε（Wiener 上界）', dielQ.wienerUpper, '', dielReply, dielReason), 'epsilon.lichtenecker'));
+  rows.push(withId(rowFrom('mix-eps-lower', '混合介電 ε（Wiener 下界）', dielQ.wienerLower, '', dielReply, dielReason), 'epsilon.lichtenecker'));
   return rows;
 }
 
@@ -461,6 +475,7 @@ export function componentDensityRows(body: Obj, keyPrefix = 'density-'): Propert
       ...(notes.length ? { reason: notes.join('；') } : {}),
       ...(origin ? { origin } : {}),
       ...(typeof c.vm === 'number' ? { vm: c.vm } : {}),
+      ...(typeof c.methodId === 'string' ? { methodId: c.methodId } : {}),
     };
   });
 }

@@ -15,8 +15,8 @@ export interface ResultItem {
   reason?: string;
   /** 來源、模型、說明（可展開）；空字串與 null 略過 */
   details?: (string | null | undefined | false)[];
-  /** 一行方法名稱（20 字以內）；省略時由來源與說明推得 */
-  method?: string;
+  /** 方法目錄的 id（src/data/method_catalog.json）；方法名稱、± 來源、算式、限制都從目錄取，不在結果列重寫 */
+  methodId?: string;
   /** 「±預估誤差」的數字（不含單位）；省略時由說明的「預估誤差 ±X」推得 */
   pm?: string;
   /** 需要使用者另外填數字才算的選用項目（沒填時不顯示） */

@@ -302,6 +302,20 @@ def _sp_partial(res: list[tuple[dict[str, Any], float, str]], small: bool) -> di
 
 
 def resolve_hsp(smiles: str, spec: Mapping[str, Any], volume: float | None = None, density: float | None = None) -> dict[str, Any]:
+    """HSP（任務 P8-20：結果帶 methodId，對應方法目錄）。使用順序見 `_resolve_hsp`。"""
+    from . import method_catalog as mc
+
+    out = _resolve_hsp(smiles, spec, volume, density)
+    if isinstance(out, dict) and out.get("method") and out.get("status") in ("ok", "partial"):
+        size = "small" if (pm.unit_parts(spec) is None and "*" not in smiles) else "polymer"
+        try:
+            out = {**out, "methodId": mc.method_id("hsp", out["method"], size)}
+        except KeyError:
+            pass
+    return out
+
+
+def _resolve_hsp(smiles: str, spec: Mapping[str, Any], volume: float | None = None, density: float | None = None) -> dict[str, Any]:
     """HSP 的使用順序（任務 P8-9，D77）：
     小分子：Hansen 文獻值（溶劑資料表 ＞ small_molecule_benchmark.csv）＞ SP2008；
     聚合物：書 Table 7.8 的值 ＞ Hansen 2007 Table A.2 的值（任務 P8-10）＞ 書的 Hoftyzer–Van Krevelen（三個分量都算得出）＞ SP2008；

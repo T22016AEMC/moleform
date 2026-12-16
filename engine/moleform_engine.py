@@ -132,7 +132,7 @@ def handle_vw(request: object) -> tuple[int, dict]:
 
         v3, why = vdw_source.vdw_3d(smiles)
         if v3 is not None:
-            quantity = {"value": v3, "unit": VW_UNIT, "source": f"{vdw_source.LABEL_3D}；書的 Table 4.2 缺基團（{vw.VW_MODEL}）", "status": "predicted"}
+            quantity = {"value": v3, "unit": VW_UNIT, "source": f"{vdw_source.LABEL_3D}；書的 Table 4.2 缺基團（{vw.VW_MODEL}）", "status": "predicted", **_mid("vw", "3d")}
             # 任務 P8-10：3D 凡德瓦體積的預估誤差＝書 Table 4.12 表列 VW 上的平均絕對誤差
             from moleform_core import fill_p8_10 as fill
 
@@ -140,7 +140,7 @@ def handle_vw(request: object) -> tuple[int, dict]:
             return 200, {"ok": True, "quantity": quantity, **body, "vwSource": "3d", "disclaimer": vw.VW_DISCLAIMER}
         quantity = {"value": None, "unit": VW_UNIT, "source": vw.VW_MODEL, "status": "missing"}
         return 200, {"ok": True, "quantity": quantity, **body, "vwSourceReason": why, "disclaimer": vw.VW_DISCLAIMER}
-    quantity = {"value": result["vw"], "unit": VW_UNIT, "source": vw.VW_MODEL, "status": "predicted"}
+    quantity = {"value": result["vw"], "unit": VW_UNIT, "source": vw.VW_MODEL, "status": "predicted", **_mid("vw", "book")}
     keys = ("polymer", "groups", "corrections", "sources", "bondiSupplement", "bondiNotes", "sumMi", "formulaMass", "massDelta", "massWithinTolerance")
     return 200, {"ok": True, "quantity": quantity, **{k: result[k] for k in keys}, "disclaimer": vw.VW_DISCLAIMER}
 
@@ -188,13 +188,13 @@ def handle_tg(request: object) -> tuple[int, dict]:
             except Exception:  # noqa: BLE001
                 nq = None
             if nq is not None and nq["value"] is not None:
-                quantity = {"value": nq["value"], "unit": TG_UNIT, "source": nq["source"], "status": "predicted"}
+                quantity = {"value": nq["value"], "unit": TG_UNIT, "source": nq["source"], "status": "predicted", **_mid("tg", nq["method"])}
                 return 200, {"ok": True, "quantity": quantity, "method": nq["method"], "methodNote": nq["note"], "confidence": "參考趨勢",
                              "bookMissing": result["missing"], **body, "disclaimer": tg.TG_DISCLAIMER}
         return 200, {"ok": True, "quantity": quantity, **body, "disclaimer": tg.TG_DISCLAIMER}
     if not math.isfinite(result["tgK"]):
         return 400, {"ok": False, "errors": ["沒有可計算的基團（沒有重原子）"]}
-    quantity = {"value": result["tgK"], "unit": TG_UNIT, "source": tg.TG_MODEL, "status": "predicted"}
+    quantity = {"value": result["tgK"], "unit": TG_UNIT, "source": tg.TG_MODEL, "status": "predicted", **_mid("tg", "book")}
     keys = ("polymer", "tgC", "sumYg", "sumM", "containsCalibrated", "formulaMass", "massDelta", "massWithinTolerance", "groups", "sources")
     extra = {"bookWriting": result["bookWriting"]} if "bookWriting" in result else {}
     return 200, {"ok": True, "quantity": quantity, "method": "book", **extra, **{k: result[k] for k in keys}, "disclaimer": tg.TG_DISCLAIMER}
@@ -291,7 +291,7 @@ def handle_tm(request: object) -> tuple[int, dict]:
     warnings: list[str] = []
     if book is not None and book.get("containsTentative"):
         warnings.append("含書中括號值（暫定，不確定）的基團")
-    quantity = {k: q[k] for k in ("value", "unit", "source", "status", "uncertainty") if k in q}
+    quantity = {**{k: q[k] for k in ("value", "unit", "source", "status", "uncertainty") if k in q}, **(_mid("tm", q["method"]) if q.get("value") is not None else {})}
     body = {k: book[k] for k in ("polymer", "tmC", "sumYm", "sumM", "containsTentative", "groups", "sources", "sideChain", "formulaMass") if book and book.get("status") == "ok" and k in book}
     return 200, {"ok": True, "quantity": quantity, "method": q["method"], "methodNote": q.get("note", ""), "crystallizable": judge, **body,
                  "warnings": warnings, "notes": tm.TM_NOTES, "disclaimer": tm.TM_DISCLAIMER}
@@ -331,7 +331,7 @@ def handle_td(request: object) -> tuple[int, dict]:
     warnings: list[str] = []
     if result["status"] == "ok" and result["containsTentative"]:
         warnings.append("含書中括號值（暫定，不確定）的基團")
-    quantity = {k: q[k] for k in ("value", "unit", "source", "status", "uncertainty") if k in q}
+    quantity = {**{k: q[k] for k in ("value", "unit", "source", "status", "uncertainty") if k in q}, **(_mid("td", q["method"]) if q.get("value") is not None else {})}
     single_book = result["status"] == "ok" and ("units" not in spec or len(spec["units"]) < 2)
     keys = ("polymer", "tdC", "sumYd", "unitMass", "containsTentative", "groups", "sources")
     body = {k: result[k] for k in keys} if single_book else ({"missing": result.get("missing", [])} if result["status"] == "missing" else {})
@@ -1082,7 +1082,7 @@ def handle_joback(request: object) -> tuple[int, dict]:
             return _computation_error(e)
         if kind["kind"] == "oligomer":
             mp = ck.literature(smiles, "melting_point")
-            tf = _q(None, TEMPERATURE_UNIT, ck.OLIGOMER_LABEL) if mp is None else {**_q(mp["value"] + 273.15, TEMPERATURE_UNIT, f"文獻值：{mp['出處']}"), "status": "literature"}
+            tf = _q(None, TEMPERATURE_UNIT, ck.OLIGOMER_LABEL) if mp is None else {**_q(mp["value"] + 273.15, TEMPERATURE_UNIT, f"文獻值：{mp['出處']}"), "status": "literature", **_mid("tf", "literature")}
             return 200, {"ok": True, "quantities": {"tb": _q(None, TEMPERATURE_UNIT, ck.OLIGOMER_LABEL), "tf": tf}, "componentKind": "oligomer", "kindReason": kind["reason"],
                          "tbReason": ck.NO_TB, "tfReason": None if mp is not None else ck.NO_TM, "disclaimer": jb.JOBACK_DISCLAIMER}
     kind_fields = {} if kind is None else {"componentKind": "small", "kindReason": kind["reason"]}
@@ -1101,7 +1101,7 @@ def handle_joback(request: object) -> tuple[int, dict]:
         quantities = {k: literature.get(k, v) for k, v in absent.items()}
         return 200, {"ok": True, "quantities": quantities, "groups": result["groups"], "missing": result["missing"], "disclaimer": jb.JOBACK_DISCLAIMER, **kind_fields,
                      **({"literature": sorted(literature)} if literature else {})}
-    quantities = {"tb": _q(result["tbK"], TEMPERATURE_UNIT, jb.JOBACK_MODEL), "tf": _q(result["tfK"], TEMPERATURE_UNIT, jb.JOBACK_MODEL)}
+    quantities = {"tb": {**_q(result["tbK"], TEMPERATURE_UNIT, jb.JOBACK_MODEL), **_mid("tb", "joback")}, "tf": {**_q(result["tfK"], TEMPERATURE_UNIT, jb.JOBACK_MODEL), **(_mid("tf", "joback") if result["tfK"] is not None else {})}}
     joback_values = dict(quantities)
     quantities.update(literature)
     keys = ("tbC", "tfC", "sumTb", "sumTf", "tfUnavailable", "groups", "sources")
@@ -1125,8 +1125,20 @@ def _solvent_literature_temperatures(smiles: str) -> dict:
         if v is None or v.unit != "°C":
             continue
         out[key] = {"value": v.value + 273.15, "unit": TEMPERATURE_UNIT, "source": f"文獻值：溶劑資料表（{sid}）：{v.source}；{v.source_detail}",
-                    "status": "literature", "method": "literature"}
+                    "status": "literature", "method": "literature", **_mid(key, "literature")}
     return out
+
+
+def _mid(prop: str, key: str | None, size: str | None = None) -> dict:
+    """任務 P8-20：引擎回傳的結果帶上所用方法的目錄 id（method_catalog；對不上時不帶，不猜）。回傳可直接併入 quantity 的小字典。"""
+    if key is None:
+        return {}
+    from moleform_core import method_catalog as mc
+
+    try:
+        return {"methodId": mc.method_id(prop, key, size)}
+    except KeyError:
+        return {}
 
 
 def handle_dielectric(request: object) -> tuple[int, dict]:
@@ -1165,11 +1177,12 @@ def handle_dielectric(request: object) -> tuple[int, dict]:
     if not _json_safe(both):
         return 400, {"ok": False, "errors": ["結果不是有限數字"]}
     dm, rm = de.DIELECTRIC_MODEL, de.REFRACTION_MODEL
+    size = "polymer" if ("*" in smiles or request.get("units")) else "small"
     book_ok = d["status"] == "ok"
     copolymer = request.get("units") is not None and len(request["units"]) > 1
     quantities = {
-        "epsilon": {k: eps[k] for k in ("value", "unit", "source", "status")},
-        "refractiveIndex": {k: ri[k] for k in ("value", "unit", "source", "status")},
+        "epsilon": {**{k: eps[k] for k in ("value", "unit", "source", "status")}, **(_mid("epsilon", eps["method"], size) if eps["value"] is not None else {})},
+        "refractiveIndex": {**{k: ri[k] for k in ("value", "unit", "source", "status")}, **(_mid("refractive_index", ri["method"], size) if ri["value"] is not None else {})},
         "epsilonSecondary": _q(d["epsSecondary"] if book_ok and not copolymer else None, "", dm),
         "molarRefraction": _q(r["sumR"] if r["status"] == "ok" and not copolymer else None, "cm³/mol", rm),
         "alphaPrime": _q(r["alphaPrimeA3"] if r["status"] == "ok" and not copolymer else None, POLARIZABILITY_VOLUME_UNIT, rm),

@@ -77,6 +77,7 @@ function temperatureEntries(data: CureTemperatureRanges): FormulaEntry[] {
       label: `文獻反應溫度— ${r.label}`,
       value: r.text,
       status: '文獻值',
+      methodId: 'reaction.rule_temperature',
       details: [
         r.conditions !== '' ? r.conditions : r.status === 'photo' ? `光觸發（${r.catalyst}），溫度不是觸發條件` : `${TEMP_NO_RANGE_TEXT}（反應規則表沒有這一項）`,
         plainText(data.note),
@@ -104,7 +105,7 @@ function shrinkageEntries(data: CureShrinkage): FormulaEntry[] {
         value: full.totalPct,
         unit: '%',
         status: '估算值',
-        method: '反應的體積變化加成',
+        methodId: 'reaction.shrinkage',
         details: [
           SHRINKAGE_SIGN_TEXT,
           ...data.table.map((r) => `轉化率 ${sig(r.conversion * 100)}%：${sig(r.totalPct)} %`),
@@ -156,7 +157,7 @@ function cureEntries(data: CureData): FormulaEntry[] {
         unit: '°C',
         status: est,
         ...(tgInf.uncertainty ? { pm: String(Number(tgInf.uncertainty.value.toPrecision(3))) } : {}),
-        method: '書：固化 Tg 式（範圍）',
+        methodId: 'cure.tg_full',
         ...(curve && tg0.status === 'predicted' ? { chart: <CureCurve curve={curve} tg0C={tg0.tgC} cureTempC={postCure.status === 'predicted' ? postCure.maxConversion?.cureTempC ?? null : null} pm={tgInf.uncertainty?.value} /> } : {}),
         details: [
           tg0.status === 'predicted' ? `固化前 Tg ${sig(tg0.tgC)} °C → 完全固化 Tg ${sig(tgInf.low.tgC)}–${sig(tgInf.high.tgC)} °C` : null,
@@ -191,7 +192,7 @@ function cureEntries(data: CureData): FormulaEntry[] {
               value: `${postCure.maxConversion.high * 100}～${postCure.maxConversion.low * 100}`,
               unit: '%',
               status: est,
-              method: '書：玻璃化限制',
+              methodId: 'cure.max_conversion',
               details: ['範圍對應完全固化 Tg 的上限至下限', notes.maxConversion],
             },
     });
@@ -205,6 +206,7 @@ function cureEntries(data: CureData): FormulaEntry[] {
     label: '完全固化 Tg 與分解溫度比較',
     value: td.warning.status === 'triggered' ? `⚠ 完全固化 Tg 高於「${td.lowest?.name ?? ''}」的分解溫度，可能先分解` : td.warning.status === 'near' ? '接近分解溫度' : td.warning.status === 'clear' ? '低於分解溫度' : null,
     status: td.warning.status === 'cannot-judge' ? '缺值' : est,
+    ...(td.warning.status === 'cannot-judge' ? {} : { methodId: 'cure.td_compare' }),
     ...(td.warning.status === 'cannot-judge' ? { reason: td.warning.text } : {}),
     details: [td.warning.text, ...tdRows, td.model, notes.td],
   };

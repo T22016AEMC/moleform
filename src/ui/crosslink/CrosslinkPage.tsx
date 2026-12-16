@@ -144,7 +144,7 @@ function verdictItem(result: CrosslinkResult, svgs: Record<string, string>): Res
     label: '反應判定',
     value: VERDICT_TEXT[result.verdict],
     status: '換算值',
-    method: '反應規則表',
+    methodId: 'reaction.rule_table',
     chart:
       shown.length > 0 ? (
         <div className="verdict-figures">

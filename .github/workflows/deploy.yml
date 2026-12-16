@@ -39,14 +39,12 @@ jobs:
 
   # Python 引擎測試（任務 M00a）：含黃金比對。與 build 並行，不影響 build 與 deploy。
   engine:
-    # 任務 P8-20 項目 13：ubuntu-latest（26.04）沒有 Python 3.12.7，改用 24.04 才能與桌面版內嵌的 Python 同版
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          # 任務 P8-20 項目 13：與桌面版內嵌的 Python 同一版（scripts/embed-python.lock.json）
-          python-version: '3.12.7'
+          python-version: '3.12'
       - run: pip install --require-hashes -r engine/requirements-dev.txt
       # 任務 P8-14：pkasolver（GitHub 固定 commit）與官方 Linux 版 xtb 6.8.0，版本與雜湊值在 engine/native-lock.json
       - name: 取得 pkasolver 與 xtb
@@ -54,9 +52,6 @@ jobs:
           python engine/scripts/fetch_native.py --platform linux --site-packages "$(python -c 'import sysconfig;print(sysconfig.get_paths()["purelib"])')" --xtb-dir engine/.native/xtb
           engine/.native/xtb/bin/xtb --version | head -3
       - run: python -m pytest engine/tests -q
-        env:
-          # 任務 P8-20 項目 13 實驗：Linux 也照 1 % 判定係數一致性（Python 與套件版本已與桌面版相同）
-          MOLEFORM_COEF_ALL_PLATFORMS: '1'
 
   # 黃金檔過期檢查（任務 M00a）：重跑 scripts/golden/export-*.ts，與已提交的 tests/golden/*.json 比對。
   # 只比對實質內容，排除 commit 欄位（記錄產生時的 HEAD，每次提交都會變）。

@@ -2,6 +2,7 @@
 // 最上方「配方物性」五小段；下方「成分明細」四組（預設收合，列是物性、欄是成分）。說明一律點了數字才顯示。
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cellText, explainItem } from './explain';
+import { useOpenMethod } from '../methods/MethodNav';
 import { COLLAPSED_SECTIONS, DETAIL_GROUPS, detailTables, formulaModel, type DetailGroup, type DetailTableModel, type FormulaRowModel, type ResultsBundle } from './layout';
 import type { ResultItem } from './ResultList';
 import type { StatusWord } from './vocabulary';
@@ -81,6 +82,7 @@ function Cell({ item, selected, onSelect }: { item: ResultItem | undefined; sele
 
 export function ExplainPanel({ item, onClose }: { item: ResultItem; onClose: () => void }) {
   const e = explainItem(item);
+  const openMethod = useOpenMethod();
   return (
     <div className="explain-panel" role="region" aria-label={`${e.title} 的說明`}>
       <div className="explain-head">
@@ -94,7 +96,29 @@ export function ExplainPanel({ item, onClose }: { item: ResultItem; onClose: () 
         <dt>狀態</dt>
         <dd>{e.status}</dd>
         <dt>方法（模型名稱）</dt>
-        <dd>{e.method}</dd>
+        <dd>
+          {e.method || '—'}
+          {e.methodId && (
+            <>
+              {' '}
+              <button type="button" className="link-button explain-method-link" onClick={() => e.methodId && openMethod(e.methodId)}>
+                看算法
+              </button>
+            </>
+          )}
+        </dd>
+        {e.pm && (
+          <>
+            <dt>預估誤差</dt>
+            <dd>{e.pm}</dd>
+          </>
+        )}
+        {e.limit && (
+          <>
+            <dt>限制</dt>
+            <dd>{e.limit}</dd>
+          </>
+        )}
       </dl>
       {e.lines.length > 0 && (
         <ul>

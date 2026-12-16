@@ -9,6 +9,8 @@ export interface EngineQuantity {
   status: 'measured' | 'literature' | 'fitted' | 'predicted' | 'assumed' | 'missing';
   /** 任務 P8-9：預估誤差（檢驗組平均絕對誤差）；沒有檢驗值時省略或為 null */
   uncertainty?: { value: number; unit?: string; n?: number; basis?: string } | null;
+  /** 任務 P8-20：所用方法的目錄 id（引擎回傳；固定方法的物性沒有） */
+  methodId?: string;
 }
 
 export type EngineReply = { ok: true; status: number; body: Record<string, unknown> } | { ok: false; error: string };

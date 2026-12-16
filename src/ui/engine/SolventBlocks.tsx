@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Component, Formulation, FormulationOutcome } from '../../core/formulation/types';
+import { idFor } from '../../core/methods/catalog';
 import { plainText } from '../results/vocabulary';
 import { getBridge, type EngineQuantity, type EngineReply, type EngineStatus } from './engineClient';
 import { useBridgeStatus } from './useBridgeStatus';
@@ -106,6 +107,7 @@ export function LiquidVolumePublisher({ formulation, outcome }: Props) {
         value: r.volPct.value,
         unit: '%',
         status: r.volPct.value === null ? 'missing' : '換算值',
+        ...(r.volPct.value === null ? {} : { methodId: 'solvent.liquid_volume' }),
         ...(r.volPct.value === null && r.volPct.reason ? { reason: r.volPct.reason } : {}),
         details: [how, r.density ? `密度 ${sig(r.density.value, 4)} g/cm³（${r.density.basis === 'user' ? '使用者輸入' : '溶劑資料表'}${r.density.temperatureC === null ? '' : `，${r.density.temperatureC} °C`}；${r.density.source}）` : `密度：${r.densityReason ?? '—'}`, r.volPct.value !== null ? r.volPct.reason : null],
       };
@@ -121,6 +123,7 @@ export function LiquidVolumePublisher({ formulation, outcome }: Props) {
           label: 'Liquid 體積比',
           value: allOk ? items.map((x) => `${x.r.name} ${sig(x.r.volPct.value as number, 3, true)} %`).join('；') : null,
           status: allOk ? '換算值' : 'missing',
+          ...(allOk ? { methodId: 'solvent.liquid_volume' } : {}),
           ...(allOk ? {} : { reason: items.find((x) => x.r.volPct.value === null)?.r.volPct.reason ?? '缺密度' }),
           details: [how, ...items.map((x) => x.item.details?.[1] ?? null)],
         },
@@ -144,9 +147,9 @@ interface HspSet {
 type Quantity = EngineQuantity;
 
 interface SolubilityReply {
-  polymer: { status: string; quantities: Record<'deltaD' | 'deltaP' | 'deltaH' | 'delta', Quantity>; reasons: Record<string, string>; warnings?: string[]; groups?: { name: string }[]; missing?: { description: string }[]; volume?: { value: number; basis: string } | null; method?: string; methodNotes?: Record<string, string>; bookReasons?: string };
+  polymer: { status: string; quantities: Record<'deltaD' | 'deltaP' | 'deltaH' | 'delta', Quantity>; reasons: Record<string, string>; warnings?: string[]; groups?: { name: string }[]; missing?: { description: string }[]; volume?: { value: number; basis: string } | null; method?: string; methodId?: string; methodNotes?: Record<string, string>; bookReasons?: string };
   r0Default?: boolean;
-  solvent: { status: string; components: { label: string; volumeFraction?: number; density?: { value: number; source: string; temperatureC: number | null; basis: string }; hsp?: { method?: string; source?: string } }[]; hsp?: { deltaD: number; deltaP: number; deltaH: number; delta: number }; molarVolume?: number; reason?: string };
+  solvent: { status: string; components: { label: string; volumeFraction?: number; density?: { value: number; source: string; temperatureC: number | null; basis: string }; hsp?: { method?: string; methodId?: string; source?: string } }[]; hsp?: { deltaD: number; deltaP: number; deltaH: number; delta: number }; molarVolume?: number; reason?: string };
   ra: Quantity;
   r0: Quantity;
   red: Quantity;
@@ -210,7 +213,7 @@ function judgementItem(key: string, label: string, r: SolubilityReply): ResultIt
     label,
     value: ok ? s.value : null,
     status: ok ? (r.r0Default ? '預設值' : '估算值') : 'missing',
-    method: 'Hansen 溶解球（RED）',
+    ...(ok ? { methodId: 'solubility.hansen' } : {}),
     ...(ok ? {} : { reason: r.reasons.red ?? r.judgement.overall }),
     details: [
       `判斷：${r.judgement.overall}（${plainText(r.judgement.rule ?? '只看相對距離 RED：小於 1 可溶，1 以上不易溶解')}）`,
@@ -241,7 +244,7 @@ function polymerHspItem(key: string, name: string, r: Pick<SolubilityReply, 'pol
     unit: 'MPa^0.5',
     status: text === null ? 'missing' : r.polymer.quantities.deltaD.status,
     ...(text === null ? { reason: reasons.join('；') || '書與 SP2008 的基團表都缺此結構的部分基團' } : {}),
-    method: r.polymer.method === 'sp2008' ? 'SP2008 基團貢獻' : r.polymer.method === 'table7.8' ? '書的聚合物表（文獻值）' : r.polymer.method === 'tableA.2' ? 'Hansen 2007 聚合物表（文獻值）' : r.polymer.method === 'literature' ? '文獻值' : '書：HSP 基團貢獻',
+    ...(text === null ? {} : { methodId: r.polymer.methodId ?? idFor('hsp', r.polymer.method ?? '', 'polymer') }),
     details: [
       hspMethodText(r.polymer.method),
       ...(['deltaD', 'deltaP', 'deltaH', 'delta'] as const).map((k) => {
@@ -266,7 +269,7 @@ function solventHspItem(key: string, name: string, r: SolubilityReply): ResultIt
     unit: 'MPa^0.5',
     status: sol ? (c?.hsp?.method === 'sp2008' ? '估算值' : '文獻值') : 'missing',
     ...(sol ? {} : { reason: r.solvent.reason ?? '溶劑的溶解度參數算不出' }),
-    method: c?.hsp?.method === 'sp2008' ? 'SP2008 基團貢獻' : '文獻值（溶劑資料表）',
+    ...(sol ? { methodId: c?.hsp?.methodId ?? idFor('hsp', c?.hsp?.method ?? 'literature', 'small') } : {}),
     details: [
       c?.hsp?.source ? `來源：${c.hsp.source}` : '出處：Hansen 溶解度參數手冊（2007），25 °C',
       c?.hsp?.method === 'sp2008' ? `${c.label}：不在溶劑資料表，HSP 用 Stefanis–Panayiotou（2008）基團貢獻估算` : null,

@@ -65,3 +65,5 @@ small,dielectric_constant,bouteloup2019@4-10,dielectric_fragments_bouteloup2019.
 small,dielectric_constant,bouteloup2019@>=10,dielectric_fragments_bouteloup2019.csv（Bouteloup 2019 補充資料 Table S2–S4）,17,3.67,11.9,,採用（P8-13）,任務 P8-13 報告（docs/reports/P8-13-結果.md）；engine/scripts/p8_13_bouteloup_check.py：P8-12 的 59 筆檢驗組中 Bouteloup 方法算得出的 43 筆，依 Bouteloup 估算值分段（>=10）
 small,dielectric_constant,bouteloup2019@multi-fragment,dielectric_fragments_bouteloup2019.csv（Bouteloup 2019 補充資料 Table S2–S4）,29,2.47,11.9,,採用（P8-14）,任務 P8-14 報告（docs/reports/P8-14-結果.md）；engine/scripts/p8_14_dielectric_multifragment.py 只跑一次：2 個以上極性片段那群只有 4 筆（< 5），改用 29 筆有極性片段分子的平均絕對誤差 2.47（P8-13 報告）；用於含 2 個以上極性片段的分子（例如 DGEBA），取代依估算值分段的 ±
 polymer,td,p8_15,descriptor_calibration_p8_10.csv,7,52.6,102,K,,任務 P8-15 報告（docs/reports/P8-15-結果.md）；engine/scripts/p8_15_td_bde_check.py 檢驗組（同 P8-10 的分組）；van Krevelen 2009 Table 21.1
+joback,tb,joback,Joback & Reid 1987 論文,438,12.9,,K,,Joback & Reid 1987 Table VI（頁 240）：Tb 預估誤差 12.9 K，依 438 個化合物
+joback,tf,joback,Joback & Reid 1987 論文,388,22.6,,K,,Joback & Reid 1987 Table VI（頁 240）：Tf 預估誤差 22.6 K，依 388 個化合物

@@ -56,8 +56,7 @@ def test_coefficients_reproducible(group: str, pytestconfig: pytest.Config) -> N
     校準與安裝檔都在 Windows。RDKit 3D 構象的浮點結果依作業系統不同（P8-10 第 10 點：CI 的 Linux 與 Windows 的 3D 凡德瓦體積不同），
     所以 1 % 的判定只在 Windows 執行；其他作業系統照樣重新擬合，把差異交給 conftest 在測試摘要印出（CI 上為 GitHub Actions 警告註記）後略過。"""
     problems = cc.compare(group)
-    # 任務 P8-20 項目 13 的實驗：環境變數 MOLEFORM_COEF_ALL_PLATFORMS=1 時，非 Windows 也照 1 % 判定
-    if problems and sys.platform != "win32" and os.environ.get("MOLEFORM_COEF_ALL_PLATFORMS") != "1":
+    if problems and sys.platform != "win32":
         notes = getattr(pytestconfig, "_p8_19_coef", [])
         notes.extend(f"{group}：{line}" for line in problems)
         pytestconfig._p8_19_coef = notes  # conftest.pytest_terminal_summary 印出（CI 上為 warning 註記）

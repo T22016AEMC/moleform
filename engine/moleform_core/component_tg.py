@@ -456,4 +456,15 @@ def compute_panel_tg(solid: Any, wt_pct_by_id: Any, mn_by_id: Any, *, error_mess
         if FLAG_MIDPOINT in (comp.get("flags") or []):
             label = f"{label}（取範圍中點）"
         sources.append({"id": comp["id"], "name": comp["name"], "source": src, "label": label, "status": comp["status"]})
-    return {**out, "componentSources": sources}
+    # 任務 P8-20：每個成分 Tg 帶上所用方法的目錄 id（method_catalog；沒有值或對不上的不帶）
+    from . import method_catalog as mc
+
+    def with_id(comp: dict[str, Any]) -> dict[str, Any]:
+        if comp.get("status") != "ok" or comp.get("tgSource") is None:
+            return comp
+        try:
+            return {**comp, "methodId": mc.method_id("tg_source", comp["tgSource"])}
+        except KeyError:
+            return comp
+
+    return {**out, "components": [with_id(c) for c in out.get("components", [])], "componentSources": sources}

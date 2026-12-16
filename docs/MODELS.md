@@ -1,5 +1,7 @@
 # MODELS — 計算模型與公式出處
 
+> 使用者看得到的方法說明（算式、出處、適用範圍、± 的來源、優先順序）以方法目錄為準（`src/data/method_catalog.json`，畫面的「計算方法」頁讀它）；本檔是開發紀錄，保留推導與校準過程。
+
 每個公式都標出處與式號（AGENTS.md）。公式**只取自** `docs/references/` 的兩份論文（該資料夾因版權不提交到 repo，見 `.gitignore`）：
 
 - **[M76]** D. R. Miller, C. W. Macosko, "A New Derivation of Post Gel Properties of Network Polymers", *Macromolecules* **1976**, 9, 206–211（DOI 10.1021/ma60050a004）。主要來源。

@@ -148,52 +148,6 @@ export function plainText(text: string): string {
 
 // ---------- 結果列精簡（任務 P8-9，D77） ----------
 
-/** 「一行方法名稱」的上限字數 */
-export const METHOD_MAX_CHARS = 20;
-
-/** 來源與說明的關鍵字 → 方法名稱（先比對到的優先；只改顯示） */
-const METHOD_KEYS: readonly [RegExp, string][] = [
-  [/δD 由(新方法)?折射率換算/, 'SP2008（δD 由折射率換算）'],
-  [/Stefanis/, 'SP2008 基團貢獻'],
-  [/Hoftyzer/, '書：HSP 基團貢獻'],
-  [/Table 7\.8/, '書的聚合物表（文獻值）'],
-  [/溶劑資料表|small_molecule_benchmark|Hansen 2007|Burdick/, '文獻值（溶劑資料表）'],
-  [/相對 Tg 法|Simha–Boyer/, '相對 Tg 法'],
-  [/k／Tg 表/, 'k／Tg 表'],
-  [/新方法|本機計算描述值|RDKit 3D 描述值/, 'RDKit 3D 描述值＋文獻資料校準'],
-  [/Fox 混合|Fox 式/, 'Fox 混合'],
-  [/Yg|書的基團加成/, '書：基團加成'],
-  [/熱膨脹|式 4\.(8|17|18|27)|CTE/, '書：熱膨脹估算'],
-  [/Lichtenecker/, 'Lichtenecker 混合'],
-  [/DiBenedetto|式 \(?6\.13/, '書：固化 Tg 式'],
-  [/Joback/, 'Joback 基團貢獻'],
-  [/經驗自由體積法|Vf ＝ 凡德瓦體積/, '經驗自由體積法'],
-  [/Parachor|Sugden|Macleod/, 'Parachor 法'],
-  [/Owens|Wendt|接觸角|Young/, '書：表面能與潤濕'],
-  [/Andrade/, 'Andrade 式'],
-  [/Mark–Houwink/, 'Mark–Houwink'],
-  [/Crippen/, 'Crippen（RDKit）'],
-  [/TPSA|Ertl/, 'TPSA（RDKit）'],
-  [/堆積係數/, '堆積係數 k'],
-  [/體積加成/, '體積加成'],
-  [/極化|式 11\.8/, '書：莫耳極化'],
-  [/Miller|Macosko|Flory|凝膠/, 'Miller–Macosko'],
-  [/Hammett|pKa|Perrin/, 'Hammett 式（pKa）'],
-];
-
-/** 一行方法名稱（20 字以內）：明確給的優先；否則依來源與說明的關鍵字；再不然取來源第一段 */
-export function methodShort(explicit: string | undefined, details: readonly string[], status: string): string {
-  const cut = (s: string) => (s.length > METHOD_MAX_CHARS ? `${s.slice(0, METHOD_MAX_CHARS - 1)}…` : s);
-  if (explicit && explicit.trim() !== '') return cut(explicit.trim());
-  if (status === '換算值') return /反應規則|規則表/.test(details.join('；')) ? '反應規則表' : '由輸入換算';
-  const text = details.join('；');
-  for (const [re, name] of METHOD_KEYS) if (re.test(text)) return name;
-  if (status === '使用者輸入') return '使用者輸入';
-  const src = details.find((d) => d.startsWith('來源：') || d.startsWith('方法：'));
-  if (!src) return '';
-  return cut(src.replace(/^(來源|方法)：/, '').split(/[（(；，]/)[0].trim());
-}
-
 /** 「±預估誤差」：明確給的優先；否則從說明裡的「預估誤差 ±X 單位」取出（不含單位）。沒有時回傳 null */
 /**
  * 任務 P8-10：數值的顯示位數不超過 ± 所能支撐的位數。± 取 2 位有效數字，數值四捨五入到同一個小數位；

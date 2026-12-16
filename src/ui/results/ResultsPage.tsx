@@ -31,6 +31,7 @@ function cellItem(key: string, label: string, r: CalcResult | null | undefined):
     unit: na ? '' : r.unit,
     status: confidenceLabel(r.confidence),
     ...(na && r.notApplicable ? { reason: r.notApplicable } : {}),
+    ...(na ? {} : { methodId: 'composition.conversion' }),
     details: [`方法：${r.modelName}`, ...r.sources],
   };
 }

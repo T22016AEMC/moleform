@@ -76,7 +76,7 @@ cpSync(join(root, 'engine', 'moleform_engine.py'), join(out, 'moleform_engine.py
 const needed = new Set();
 for (const f of readdirSync(join(root, 'engine', 'moleform_core'))) {
   if (!f.endsWith('.py')) continue;
-  for (const m of readFileSync(join(root, 'engine', 'moleform_core', f), 'utf8').matchAll(/"([A-Za-z0-9_]+\.csv)"/g)) needed.add(m[1]);
+  for (const m of readFileSync(join(root, 'engine', 'moleform_core', f), 'utf8').matchAll(/"([A-Za-z0-9_]+\.(?:csv|json))"/g)) needed.add(m[1]);
 }
 mkdirSync(join(out, 'data'));
 for (const name of [...needed].sort()) {

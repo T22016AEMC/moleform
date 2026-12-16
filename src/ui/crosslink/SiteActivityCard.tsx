@@ -39,7 +39,7 @@ function fukuiItem(r: SiteRow, e: SiteElectronic, i: number, j: number, multiUni
     unit: '',
     status: ok ? '參考趨勢' : 'missing',
     ...(ok ? {} : { reason: e.reason ?? '算不出' }),
-    method: 'xtb GFN2-xTB',
+    ...(ok ? { methodId: 'site.fukui' } : {}),
     details: [
       `電子效應排名：${rankText(e)}`,
       e.direction ?? null,
@@ -69,7 +69,7 @@ function siteItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
     unit: '',
     status: hasPka ? '估算值' : p.applicable ? 'missing' : '不適用',
     ...(p.applicable && !hasPka ? { reason: `pKa 缺值：${p.reason}` } : !p.applicable ? { reason: `不適用：${SITE_NO_PKA_TEXT}` } : {}),
-    ...(hasPka && methodName ? { method: methodName } : {}),
+    ...(hasPka && p.method === 'pkasolver' ? { methodId: 'pka.pkasolver' } : hasPka && p.method === 'hammett_taft' ? { methodId: 'pka.hammett_taft' } : {}),
     ...(hasPka && p.uncertainty ? { pm: fixed(p.uncertainty.value, 2) } : {}),
     details: [
       `基團類別：${p.className ?? '—'}`,
@@ -97,7 +97,7 @@ function sasaItem(r: SiteRow, i: number, multiUnit: boolean): ResultItem {
     label: `位點暴露程度（相對可及表面積）— ${r.groupName}（${where}）`,
     value: ok ? fixed(r.sasa.relative as number, 2) : null,
     status: ok ? '估算值' : 'missing',
-    ...(ok ? {} : { reason: r.sasa.reason ?? '算不出' }),
+    ...(ok ? { methodId: 'site.sasa' } : { reason: r.sasa.reason ?? '算不出' }),
     details: [`位阻排名：${rankText(r.steric)}（1 ＝ 最暴露）`, '0 ＝ 完全被遮蔽、1 ＝ 完全暴露；3D 構型的幾何描述量'],
   };
 }
@@ -122,13 +122,13 @@ export function SitePublisher({ componentId, name, order }: { componentId: strin
         const it = fukuiItem(r, e, i, j, multi);
         const role = e.role === 'electrophile' ? '親電' : e.role === 'nucleophile' ? '親核' : '';
         detail.push({ ...base, row: `電子效應（Fukui 指數${role ? `，${role}位點` : ''}）`, rowOrder: 10 + j, item: { ...it, details: [...(it.details ?? []), ...limits] } });
-        detail.push({ ...base, row: `電子效應排名${role ? `（${role}）` : ''}`, rowOrder: 20 + j, item: { key: `erank-${i}-${j}`, label: `電子效應排名— ${r.groupName}`, value: e.rank === null ? null : `${e.rank} / ${e.of}`, status: e.rank === null ? 'missing' : '估算值', reason: e.rank === null ? `${SITE_NOT_RANKED_TEXT}${e.reason ? `（${e.reason}）` : ''}` : undefined, details: ['排名 1 ＝ 最容易反應；只在同一成分、同一官能基類別的位點之間比較', ...limits] } });
+        detail.push({ ...base, row: `電子效應排名${role ? `（${role}）` : ''}`, rowOrder: 20 + j, item: { key: `erank-${i}-${j}`, label: `電子效應排名— ${r.groupName}`, value: e.rank === null ? null : `${e.rank} / ${e.of}`, status: e.rank === null ? 'missing' : '估算值', ...(e.rank === null ? {} : { methodId: 'site.fukui' }), reason: e.rank === null ? `${SITE_NOT_RANKED_TEXT}${e.reason ? `（${e.reason}）` : ''}` : undefined, details: ['排名 1 ＝ 最容易反應；只在同一成分、同一官能基類別的位點之間比較', ...limits] } });
       });
       const pk = siteItem(r, i, multi);
       detail.push({ ...base, row: 'pKa', rowOrder: 30, item: { ...pk, details: [...(pk.details ?? []), SITE_PKA_NOTE] } });
       const sa = sasaItem(r, i, multi);
       detail.push({ ...base, row: '位點暴露程度（相對可及表面積）', rowOrder: 40, item: { ...sa, details: [...(sa.details ?? []), SITE_STERIC_NOTE] } });
-      detail.push({ ...base, row: '位阻排名', rowOrder: 50, item: { key: `srank-${i}`, label: `位阻排名— ${r.groupName}`, value: r.steric.rank === null ? null : `${r.steric.rank} / ${r.steric.of}`, status: r.steric.rank === null ? 'missing' : '估算值', reason: r.steric.rank === null ? rankText(r.steric) : undefined, details: ['排名 1 ＝ 最暴露', SITE_STERIC_NOTE] } });
+      detail.push({ ...base, row: '位阻排名', rowOrder: 50, item: { key: `srank-${i}`, label: `位阻排名— ${r.groupName}`, value: r.steric.rank === null ? null : `${r.steric.rank} / ${r.steric.of}`, status: r.steric.rank === null ? 'missing' : '估算值', ...(r.steric.rank === null ? {} : { methodId: 'site.sasa' }), reason: r.steric.rank === null ? rankText(r.steric) : undefined, details: ['排名 1 ＝ 最暴露', SITE_STERIC_NOTE] } });
     });
     return { detail };
   }, [state, componentId, name, order]);

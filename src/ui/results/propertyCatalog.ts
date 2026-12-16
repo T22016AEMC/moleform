@@ -3,6 +3,7 @@
 // 合併只改顯示：密度三合一（採用值為主值，書 Va 放說明）、莫耳體積與密度同一來源、熱膨脹（Tg 以下）兩種算法為範圍、
 // 介電（配方）Lichtenecker 為主值、Wiener 上下界為範圍；極化率、各方法的體積模數、混合 Tg 的「部分」收進說明。數值一律沿用引擎回傳的值。
 import type { PropertyRow } from '../engine/propertyRows';
+import { singlePm } from '../../core/methods/catalog';
 import type { ResultItem } from './ResultList';
 import type { CategoryId } from './vocabulary';
 import { rowLabelOf } from './layout';
@@ -35,10 +36,6 @@ export interface CatalogInput {
 
 const ORIGIN_STATUS = { table: '文獻值', user: '使用者輸入', class: '預設值' } as const;
 
-/** Joback 法的預估誤差：Joback & Reid (1987) Chem. Eng. Commun. 57, 233–243，Table VI（書頁 240，看圖確認，任務 P8-9） */
-export const JOBACK_TB_ERROR = '預估誤差 ±12.9 K（依 438 個化合物檢驗；Joback & Reid 1987 Table VI，頁 240）';
-export const JOBACK_TF_ERROR = '預估誤差 ±22.6 K（依 388 個化合物檢驗；Joback & Reid 1987 Table VI，頁 240）';
-
 const nameOf = (c: CatalogComponent) => (c.name.trim() === '' ? '（未命名）' : c.name);
 
 function unitNote(c: CatalogComponent): string | null {
@@ -48,19 +45,13 @@ function unitNote(c: CatalogComponent): string | null {
 }
 
 /** 一個引擎列 → 一列。extra.details 放在原本的來源與說明之後 */
-/** 成分 Tg 的一行方法名稱（任務 P8-9）：依採用的來源（列的說明），不用混合 Tg 的模型名稱 */
-export function tgMethod(row: PropertyRow): string {
-  const r = row.reason ?? '';
-  if (r.includes('相對 Tg 法')) return '相對 Tg 法';
-  if (r.includes('k／Tg 表')) return 'k／Tg 表';
-  if (r.includes('新方法')) return 'RDKit 3D 描述值＋文獻資料校準';
-  return '書：基團加成';
-}
-
-export function rowItem(key: string, label: string, row: PropertyRow | undefined, extra: { details?: (string | null | undefined)[]; range?: string; status?: string; method?: string } = {}): ResultItem | null {
+export function rowItem(key: string, label: string, row: PropertyRow | undefined, extra: { details?: (string | null | undefined)[]; range?: string; status?: string; methodId?: string } = {}): ResultItem | null {
   if (!row) return null;
   const q = row.quantity;
   const missing = q.value === null;
+  const id = extra.methodId ?? row.methodId;
+  // Joback 法的 ± 來自校準結果檔（descriptor_test_errors.csv），不在這裡手打
+  const joback = id === 'tb.joback' || id === 'tm.joback';
   return {
     key,
     label,
@@ -70,7 +61,8 @@ export function rowItem(key: string, label: string, row: PropertyRow | undefined
     ...(missing && row.reason ? { reason: row.reason } : {}),
     ...(extra.range ? { range: extra.range } : {}),
     ...(!missing && q.uncertainty ? { pm: String(Number(q.uncertainty.value.toPrecision(3))) } : {}),
-    ...(extra.method ? { method: extra.method } : {}),
+    ...(!missing && !q.uncertainty && joback && singlePm(id) !== null ? { pm: String(Number((singlePm(id) as number).toPrecision(3))) } : {}),
+    ...(!missing && id ? { methodId: id } : {}),
     details: [q.source && q.source !== '—' ? `來源：${q.source}` : null, !missing ? row.reason : null, ...(extra.details ?? [])],
   };
 }
@@ -93,7 +85,7 @@ function glassyCteItem(key: string, label: string, a: PropertyRow | undefined, b
   const each = [a ? `不需 Tg 的算法：${va === null ? `缺值（${a.reason ?? '—'}）` : `${fmtValue(va)} ${a.quantity.unit}`}${a.quantity.source && a.quantity.source !== '—' ? `；來源：${a.quantity.source}` : ''}` : null,
     b ? `由 Tg 估算的算法：${vb === null ? `缺值（${b.reason ?? '—'}）` : `${fmtValue(vb)} ${b.quantity.unit}`}${b.quantity.source && b.quantity.source !== '—' ? `；來源：${b.quantity.source}` : ''}；此算法用的 Tg 是成分 Tg（書的基團加成，算不出時用新方法）` : null];
   if (va !== null && vb !== null) {
-    return { key, label, value: rangeText(va, vb), unit: (a as PropertyRow).quantity.unit, status: (a as PropertyRow).quantity.status, details: ['兩種算法的結果寫成範圍，不替你挑主值', ...each, ...common] };
+    return { key, label, value: rangeText(va, vb), unit: (a as PropertyRow).quantity.unit, status: (a as PropertyRow).quantity.status, methodId: 'cte.glassy', details: ['兩種算法的結果寫成範圍，不替你挑主值', ...each, ...common] };
   }
   const base = va !== null ? a : vb !== null ? b : a ?? b;
   const item = rowItem(key, label, base, { details: [...each, ...common] });
@@ -120,9 +112,9 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
 
   // ---- 熱性質 ----
   if (c.polymer) {
-    put('thermal', 'tg', tgRow ? rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, tgRow, { details: units ? [units] : [], method: tgMethod(tgRow) }) : rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, { key: 'tg', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '成分 Tg 只計算配方固體區的成分：此成分不在固體區' }));
+    put('thermal', 'tg', tgRow ? rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, tgRow, { details: units ? [units] : [] }) : rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, { key: 'tg', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '成分 Tg 只計算配方固體區的成分：此成分不在固體區' }));
   } else if (c.oligomer) {
-    put('thermal', 'tg', tgRow ? rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, tgRow, { method: tgRow.quantity.status === 'missing' ? undefined : '文獻值（未硬化樹脂）' }) : rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, { key: 'tg', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '成分 Tg 只計算配方固體區的成分：此成分不在固體區' }));
+    put('thermal', 'tg', tgRow ? rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, tgRow, {}) : rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, { key: 'tg', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '成分 Tg 只計算配方固體區的成分：此成分不在固體區' }));
   } else {
     put('thermal', 'tg', rowItem(k('tg'), `玻璃轉移溫度（Tg）— ${n}`, find(rows, 'tg')));
   }
@@ -130,12 +122,12 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   const tf = find(rows, 'tf');
   const lit = (r: PropertyRow | undefined) => r?.quantity.status === 'literature';
   if (c.polymer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tm, { details: [...perUnit, tf && val(tf) !== null ? `小分子方法（Joback）的熔點：${fmtValue(val(tf) as number)} K（只供參考）` : null] }));
-  else if (c.oligomer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, lit(tf) ? { method: '文獻值', details: ['多官能反應性單體／樹脂：只用文獻熔點，不用 Joback（任務 P8-17）'] } : {}));
-  else put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, lit(tf) ? { method: '文獻值（溶劑資料表）', details: ['任務 P8-10：溶劑資料表有文獻值時優先於 Joback（D72、D76）'] } : { details: ['方法：Joback 基團貢獻（小分子）', JOBACK_TF_ERROR] }));
+  else if (c.oligomer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, lit(tf) ? { details: ['多官能反應性單體／樹脂：只用文獻熔點，不用 Joback（任務 P8-17）'] } : {}));
+  else put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, lit(tf) ? { details: ['任務 P8-10：溶劑資料表有文獻值時優先於 Joback（D72、D76）'] } : {}));
   const tb = find(rows, 'tb');
   if (c.oligomer) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb));
   else if (c.polymer && val(tb) === null) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, { key: 'tb', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '不適用：沸點只算小分子（含連接點 * 的重複單元不計算）' }, { details: [tb?.reason ? `原因：${tb.reason}` : null] }));
-  else put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb, lit(tb) ? { method: '文獻值（溶劑資料表）', details: firstOnly } : { details: [...firstOnly, JOBACK_TB_ERROR] }));
+  else put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb, { details: firstOnly }));
   put('thermal', 'td', rowItem(k('td'), `分解溫度（Td，失重一半）— ${n}`, find(rows, 'td'), { details: perUnit }));
   put('thermal', 'cte-rubbery', rowItem(k('cte-r'), `熱膨脹係數（Tg 以上）— ${n}`, find(rows, 'cte-rubbery'), { details: perUnit }));
   put('thermal', 'cte-glassy', glassyCteItem(k('cte-g'), `熱膨脹係數（Tg 以下）— ${n}`, find(rows, 'cte-glassy'), find(rows, 'cte-glassy-tg'), perUnit));
@@ -207,15 +199,13 @@ function formulationItems(rows: PropertyRow[]): Partial<Record<CategoryId, Recor
   };
   const partial = find(rows, 'tg-mix-partial');
   put('thermal', 'tg', rowItem('mix-tg', '玻璃轉移溫度（Tg）— 配方', find(rows, 'tg-mix'), {
-    method: 'Fox 混合（固體區）',
-    details: ['方法：Fox 混合（只混固體區，催化劑／起始劑與揮發／分解成分不混入）', partial && val(partial) !== null ? `去除缺 Tg 的成分後的部分值：${fmtValue(val(partial) as number)} K（${partial.reason ?? ''}）` : null],
+    details: ['只混固體區（催化劑／起始劑與揮發／分解成分不混入）', partial && val(partial) !== null ? `去除缺 Tg 的成分後的部分值：${fmtValue(val(partial) as number)} K（${partial.reason ?? ''}）` : null],
   }));
-  put('density', 'density', rowItem('mix-density', '密度— 配方', find(rows, 'mix-density'), { method: '體積加成（固體區）', details: ['方法：體積加成（只混固體區）'] }));
+  put('density', 'density', rowItem('mix-density', '密度— 配方', find(rows, 'mix-density'), { details: ['只混固體區'] }));
   const lich = find(rows, 'mix-eps-lich');
   const up = val(find(rows, 'mix-eps-upper'));
   const lo = val(find(rows, 'mix-eps-lower'));
   put('electrical', 'epsilon', rowItem('mix-eps', '介電常數（ε）— 配方', lich, {
-    method: 'Lichtenecker 混合',
     ...(up !== null && lo !== null && val(lich) !== null && lo !== up ? { range: rangeText(lo, up) } : {}),
     details: ['主值：Lichtenecker 對數混合；範圍：Wiener 下界～上界', up !== null ? `Wiener 上界：${fmtValue(up)}` : null, lo !== null ? `Wiener 下界：${fmtValue(lo)}` : null],
   }));

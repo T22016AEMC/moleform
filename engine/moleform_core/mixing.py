@@ -13,6 +13,7 @@ from typing import Any
 from . import component_density as _cd
 from . import dielectric as _de
 from . import free_volume as _fv
+from . import method_catalog as _mc
 from . import vm as _vm
 from .repeat_unit import analyze_repeat_unit
 from .tg import compute_tg
@@ -150,6 +151,12 @@ def compute_mixture_density(items: object) -> dict[str, Any]:
             row["densitySource"] = src
             if src == "predicted" and full.get("units") is not None:
                 row["units"] = full["units"]
+        if row.get("densitySource") is not None:
+            # 任務 P8-20：成分密度所用方法的目錄 id（對不上的不帶）
+            try:
+                row["methodId"] = _mc.method_id("density", row["densitySource"])
+            except KeyError:
+                pass
         if full.get("notes"):
             row["densityNotes"] = full["notes"]
         row["densityUncertainty"], row["densityUncertaintyWhy"] = _density_uncertainty(c, full)

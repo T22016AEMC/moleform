@@ -4,7 +4,7 @@ import { checkField, checkFractions, checkMn, checkScanRange, FIELD_RULES, field
 import { scanFieldErrors, settingsFieldErrors } from "../../src/ui/workbench/AnalysisSettingsPanel";
 import { analysisInputKey, defaultAnalysisSettings, settingsFromSaved } from "../../src/ui/results/analysis";
 import { categoryShown, DEPENDS, deselectedFromSaved, neededItems, SELECTION_ITEMS } from "../../src/ui/results/selection";
-import { methodShort, METHOD_MAX_CHARS, pmText, rowVisibility } from "../../src/ui/results/vocabulary";
+import { pmText, rowVisibility } from "../../src/ui/results/vocabulary";
 
 describe("fieldRules（卡片第 13 點的範圍）", () => {
   it("轉化率 0–100、硬化溫度 20–350、密度 0.5–3.0", () => {
@@ -50,11 +50,7 @@ describe("fieldRules（卡片第 13 點的範圍）", () => {
 });
 
 describe("結果列精簡（卡片第 10 點）", () => {
-  it("方法名稱 20 字以內；±取自預估誤差", () => {
-    expect(methodShort(undefined, ["來源：Stefanis–Panayiotou 基團貢獻（2008）"], "估算值")).toBe("SP2008 基團貢獻");
-    expect(methodShort(undefined, ["方法：Fox 混合（只混固體區）"], "估算值")).toBe("Fox 混合");
-    expect(methodShort(undefined, ["來源：某個很長很長很長很長很長很長很長很長的模型名稱"], "估算值").length).toBeLessThanOrEqual(METHOD_MAX_CHARS);
-    expect(methodShort(undefined, [], "換算值")).toBe("由輸入換算");
+  it("±取自預估誤差", () => {
     expect(pmText(undefined, ["新方法；預估誤差 ±0.075 g/cm³（依 22 個已知小分子檢驗）"])).toBe("0.075");
     expect(pmText(undefined, ["沒有誤差"])).toBeNull();
   });

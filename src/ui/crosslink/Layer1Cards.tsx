@@ -57,6 +57,7 @@ export function calcItem(key: string, label: string, r: CalcResult, note?: strin
     unit: na ? '' : r.unit,
     status: confidenceLabel(r.confidence),
     ...(r.notApplicable !== undefined ? { reason: `不適用：${r.notApplicable}` } : {}),
+    ...(!na ? { methodId: r.modelName === LAYER1_MODEL_NAME ? 'reaction.miller_macosko' : 'reaction.stoichiometry' } : {}),
     details: [`模型：${r.modelName}`, note, ...r.sources],
   };
 }
@@ -184,9 +185,9 @@ export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwo
     const formula: FormulaEntry[] = [];
     if (showNetwork) {
       formula.push(
-        { place: 'gel', item: r.gelConversion === null ? { key: 'gel', label: '凝膠點轉化率', value: MESSAGE_NEVER_GELS, status: '估算值', method: MM, details: ['以限量官能基的轉化率表示', ...notes] } : { ...calcItem('gel', '凝膠點轉化率', calc(r.gelConversion * 100, '%', MM, 'estimate'), '以限量官能基的轉化率表示'), method: 'Miller–Macosko', details: [`模型：${MM}`, '以限量官能基的轉化率表示', ...notes] } },
-        { place: 'xlink', item: { ...calcItem('xlink', `交聯密度（轉化率 ${pct}%）`, calc(r.effectiveChainsMolPerKg, 'mol/kg 固體', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '撐住網路的有效網目鏈濃度（彈性有效）'), method: 'Miller–Macosko', details: [`模型：${MM}`, '撐住網路的有效網目鏈濃度（彈性有效）', convNote, ...notes] } },
-        { place: 'mc', item: { ...calcItem('mc', `網目分子量（Mc，轉化率 ${pct}%）`, calc(r.mcGPerMol, 'g/mol', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '數字越小，網越密'), method: 'Miller–Macosko', details: [`模型：${MM}`, '交聯點間分子量；數字越小，網越密', convNote, ...notes] } },
+        { place: 'gel', item: r.gelConversion === null ? { key: 'gel', label: '凝膠點轉化率', value: MESSAGE_NEVER_GELS, status: '估算值', methodId: 'reaction.miller_macosko', details: ['以限量官能基的轉化率表示', ...notes] } : { ...calcItem('gel', '凝膠點轉化率', calc(r.gelConversion * 100, '%', MM, 'estimate'), '以限量官能基的轉化率表示'), details: [`模型：${MM}`, '以限量官能基的轉化率表示', ...notes] } },
+        { place: 'xlink', item: { ...calcItem('xlink', `交聯密度（轉化率 ${pct}%）`, calc(r.effectiveChainsMolPerKg, 'mol/kg 固體', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '撐住網路的有效網目鏈濃度（彈性有效）'), details: [`模型：${MM}`, '撐住網路的有效網目鏈濃度（彈性有效）', convNote, ...notes] } },
+        { place: 'mc', item: { ...calcItem('mc', `網目分子量（Mc，轉化率 ${pct}%）`, calc(r.mcGPerMol, 'g/mol', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '數字越小，網越密'), details: [`模型：${MM}`, '交聯點間分子量；數字越小，網越密', convNote, ...notes] } },
         { place: 'res-a', item: calcItem('res-a', `殘留官能基— ${setup.nameA}`, calc(r.residualAPct, '%（相對初始量）', DIRECT, 'direct'), convNote) },
         { place: 'res-b', item: calcItem('res-b', `殘留官能基— ${setup.nameB}`, calc(r.residualBPct, '%（相對初始量）', DIRECT, 'direct'), convNote) },
         { place: 'max-bonds', item: calcItem('max-bonds', '最多可形成的鍵數', calc(r.maxBondsMolPerKg, 'mol/kg 固體', DIRECT, 'direct'), '限量官能基完全反應時') },
@@ -199,8 +200,8 @@ export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwo
     if (showStoich) {
       formula.push(
         { place: 'excess', item: calcItem('excess', `過量百分比${r.excess ? `（${name(r.excess)} 過量）` : ''}`, calc(r.excess ? r.excessPct : 0, '%', DIRECT, 'direct')) },
-        { place: 'ratio', item: { key: 'ratio', label: '反應官能基比', value: r.ratioText, status: '換算值', details: [`方法：${DIRECT}`] } },
-        { place: 'limiting', item: { key: 'limiting', label: '限量官能基', value: r.limiting === 'equal' ? '兩者等量' : name(r.limiting), status: '換算值', details: [r.excess ? `過量官能基：${name(r.excess)}` : null, `方法：${DIRECT}`] } },
+        { place: 'ratio', item: { key: 'ratio', label: '反應官能基比', value: r.ratioText, status: '換算值', methodId: 'reaction.stoichiometry', details: [`方法：${DIRECT}`] } },
+        { place: 'limiting', item: { key: 'limiting', label: '限量官能基', value: r.limiting === 'equal' ? '兩者等量' : name(r.limiting), status: '換算值', methodId: 'reaction.stoichiometry', details: [r.excess ? `過量官能基：${name(r.excess)}` : null, `方法：${DIRECT}`] } },
       );
       if (stoich) {
         const cols = componentCols(formulation);
@@ -211,8 +212,8 @@ export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwo
           if (!col) continue;
           const old = prep.items.find((i) => i.id === row.id);
           const base = { group: 'other' as const, table: 'main', col: row.id, colLabel: col.label, colOrder: col.order };
-          detail.push({ ...base, row: `理論配比用量（${unit}）`, rowOrder: 900, item: { key: `stoich-${row.id}`, label: `理論配比用量— ${col.label}`, value: row.amount === null ? null : round(row.amount, 4), unit, status: '換算值', reason: row.amount === null ? '算不出' : undefined, details: [how, row.parts !== null && row.parts !== undefined ? `調整後（重量份，以目前固體總量為 100 份計）：${round(row.parts, 4)}` : null, `方法：${DIRECT}`] } });
-          detail.push({ ...base, row: `目前用量（${unit}）`, rowOrder: 901, item: { key: `current-${row.id}`, label: `目前用量— ${col.label}`, value: old && old.amountOld !== null ? round(old.amountOld, 4) : null, unit, status: '使用者輸入', details: ['配方頁輸入的用量'] } });
+          detail.push({ ...base, row: `理論配比用量（${unit}）`, rowOrder: 900, item: { key: `stoich-${row.id}`, label: `理論配比用量— ${col.label}`, value: row.amount === null ? null : round(row.amount, 4), unit, status: '換算值', reason: row.amount === null ? '算不出' : undefined, methodId: 'reaction.stoichiometry', details: [how, row.parts !== null && row.parts !== undefined ? `調整後（重量份，以目前固體總量為 100 份計）：${round(row.parts, 4)}` : null, `方法：${DIRECT}`] } });
+          detail.push({ ...base, row: `目前用量（${unit}）`, rowOrder: 901, item: { key: `current-${row.id}`, label: `目前用量— ${col.label}`, value: old && old.amountOld !== null ? round(old.amountOld, 4) : null, unit, status: '使用者輸入', methodId: 'composition.user_input', details: ['配方頁輸入的用量'] } });
         }
       }
     }

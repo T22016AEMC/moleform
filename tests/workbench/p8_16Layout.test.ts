@@ -52,11 +52,15 @@ describe("格子與說明（第 3、4 點）", () => {
     const t = cellText(item({ key: "c", label: "x", value: "416.123", unit: "K", pm: "21" }));
     expect(t).toEqual({ text: "143 ± 21 °C", word: "估算值" });
   });
-  it("說明：狀態詞、方法、出處、原單位與統一備註（鐵則 2）", () => {
-    const e = explainItem(item({ key: "c", label: "Tg", value: 416.15, unit: "K", pm: "21", method: "Fox 混合", details: ["來源：書 Table 1"] }));
+  it("說明：狀態詞、方法名稱（取自方法目錄）、數字自己的資訊、原單位與統一備註（鐵則 2）", () => {
+    const e = explainItem(item({ key: "c", label: "Tg", value: 416.15, unit: "K", pm: "21", methodId: "tg.fox_mix", details: ["來源：書 Table 1", "已代入：成分 A 的 Tg 300 K"] }));
     expect(e.status.startsWith("估算值")).toBe(true);
     expect(e.method).toBe("Fox 混合");
-    expect(e.lines).toContain("來源：書 Table 1");
+    expect(e.methodId).toBe("tg.fox_mix");
+    expect(e.limit).not.toBe("");
+    // 通用的來源文字搬到「計算方法」頁；這個數字自己的資訊留下
+    expect(e.lines).not.toContain("來源：書 Table 1");
+    expect(e.lines).toContain("已代入：成分 A 的 Tg 300 K");
     expect(e.lines.some((l) => /原單位：416\.\d ± 21 K/.test(l))).toBe(true);
     expect(e.note).toBe(UNIFIED_NOTE);
   });
