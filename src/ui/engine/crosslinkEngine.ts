@@ -55,7 +55,7 @@ async function post(path: string, body: Record<string, unknown>): Promise<{ ok: 
  * 第 0 層請求。小分子的每分子質量由呼叫端傳入（D04；來自 averageWeightOf，與配方換算同一來源）；
  * 引擎只接 SMILES（D03），所以不送 molfile。
  */
-export function analyzeBody(components: readonly CrosslinkComponent[], molarMass: Readonly<Record<string, number | null | undefined>>): Record<string, unknown> {
+export function analyzeBody(components: readonly CrosslinkComponent[], molarMass: Readonly<Record<string, number | null | undefined>>, cureTempC: number | null = null): Record<string, unknown> {
   return {
     components: components.map((c) => {
       const m = molarMass[c.id];
@@ -69,6 +69,8 @@ export function analyzeBody(components: readonly CrosslinkComponent[], molarMass
         ...(!polymer && typeof m === 'number' && Number.isFinite(m) ? { molarMass: m } : {}),
       };
     }),
+    // 任務 P8-21：硬化溫度（°C）；沒設定不送（引擎判定時不比較溫度）
+    ...(cureTempC !== null && Number.isFinite(cureTempC) ? { cureTempC } : {}),
   };
 }
 
@@ -150,7 +152,7 @@ export interface CrosslinkAnalysis {
 }
 
 /** 交聯第 0 層：小分子每分子質量 → 引擎分析 → Worker 繪反應原子標記圖 */
-export async function analyzeCrosslinkViaEngine(components: readonly CrosslinkComponent[], color: string): Promise<EngineOutcome<CrosslinkAnalysis>> {
+export async function analyzeCrosslinkViaEngine(components: readonly CrosslinkComponent[], color: string, cureTempC: number | null = null): Promise<EngineOutcome<CrosslinkAnalysis>> {
   const molarMass: Record<string, number | null> = {};
   await Promise.all(
     components
@@ -159,7 +161,7 @@ export async function analyzeCrosslinkViaEngine(components: readonly CrosslinkCo
         molarMass[c.id] = await averageWeightOf(c.canonicalSmiles);
       }),
   );
-  const reply = await post('/crosslink/analyze', analyzeBody(components, molarMass));
+  const reply = await post('/crosslink/analyze', analyzeBody(components, molarMass, cureTempC));
   if (!reply.ok) return { ok: false, error: reply.error };
   const { ok: _ok, ...rest } = reply.body;
   const result = rest as unknown as CrosslinkResult;

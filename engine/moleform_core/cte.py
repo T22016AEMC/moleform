@@ -65,8 +65,10 @@ def glass_alpha_from_tg(vw: float, tg_k: float) -> dict[str, float]:
     return {"vg298": vg298, "alpha": alpha, "beta": _js_div(alpha, 3)}
 
 
-def compute_cte(smiles: str) -> dict[str, Any]:
-    """對應 computeCte。回傳與 TS 的 CteResult 同樣欄位名稱的 dict（status 為 ok／notApplicable／missing／invalid）。"""
+def compute_cte(smiles: str, tg_k: float | None = None) -> dict[str, Any]:
+    """對應 computeCte。回傳與 TS 的 CteResult 同樣欄位名稱的 dict（status 為 ok／notApplicable／missing／invalid）。
+
+    任務 P8-21：tg_k（K）是呼叫端給的成分採用 Tg（結果頁成分明細顯示的值），式 4.27 用它；沒給（None）時照舊用書的基團加成（tg.compute_tg，黃金比對的行為）。"""
     vwr = compute_vdw_volume(smiles)
     if vwr["status"] == "invalid":
         return vwr
@@ -82,7 +84,10 @@ def compute_cte(smiles: str) -> dict[str, Any]:
         }
     mass = vwr["formulaMass"]
     vals = cte_from_vw(vwr["vw"], mass)
-    tg = _tg.compute_tg(smiles)  # 預設選項（含校準基團），與 TS `computeTg(RDKit, smiles)` 相同
+    if tg_k is not None:
+        tg = {"status": "ok", "tgK": tg_k, "containsCalibrated": False, "adopted": True}
+    else:
+        tg = _tg.compute_tg(smiles)  # 預設選項（含校準基團），與 TS `computeTg(RDKit, smiles)` 相同
     if tg["status"] == "ok":
         g = glass_alpha_from_tg(vwr["vw"], tg["tgK"])
         glassy_from_tg: dict[str, Any] = {

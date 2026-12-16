@@ -63,6 +63,7 @@ export const FORMULA_PLACEMENT: Readonly<Record<string, { section: FormulaSectio
   'bonds': { section: 'other', order: 31, label: '已形成的鍵數' },
   'sol': { section: 'other', order: 32, label: '未連入網路的比例（溶膠分率）' },
   'junctions': { section: 'other', order: 33, label: '連入網路的分子數' },
+  'rxn-pair': { section: 'other', order: 10, label: '反應配對' },
   'rule-temp': { section: 'other', order: 40, label: '文獻反應溫度' },
   'target': { section: 'other', order: 60, label: '目標固含量所需的溶劑' },
 };

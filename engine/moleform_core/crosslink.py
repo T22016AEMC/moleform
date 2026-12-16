@@ -19,6 +19,7 @@ from typing import Any, Mapping, Sequence
 
 from rdkit import Chem
 
+from . import catalyst_check as cc
 from .convert import resolve_polymer
 from .copolymer import analyze_polymer_units
 from .csv_reader import ColumnDef, TableDef, read_table
@@ -332,13 +333,32 @@ def analyze_crosslink(
     components: Sequence[Mapping[str, Any]],
     functional_groups: Sequence[Mapping[str, Any]] | None = None,
     reaction_rules: Sequence[Mapping[str, Any]] | None = None,
+    cure_temp_c: float | None = None,
+    temperature_table: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """對應 analyzeCrosslink：官能基辨識、配對、網路判定。省略資料表時用專案的 functional_groups.csv、reaction_rules.csv。"""
+    """對應 analyzeCrosslink：官能基辨識、配對、網路判定。省略資料表時用專案的 functional_groups.csv、reaction_rules.csv。
+
+    任務 P8-21（D26 補註）：催化劑依結構判斷（`catalyst_check`：reaction_temperature.csv 的 catalyst_class 與 catalyst_classes.csv），
+    不再看成分分類；每個配對再依硬化溫度 cure_temp_c（°C；None＝沒設定）判定會不會反應，寫在配對的 `judgement`。
+    規則不在 reaction_temperature.csv（測試用的自訂規則表；或 temperature_table={}，與 TypeScript 黃金基準比對用）時，
+    沿用舊做法：看配方有沒有 Catalyst/Initiator 分類的成分，不做溫度判定。"""
     fgroups = load_functional_groups() if functional_groups is None else functional_groups
     rules = load_reaction_rules() if reaction_rules is None else reaction_rules
     analyses = [analyze_component(c, fgroups) for c in components]
     group_name = {g["id"]: g for g in fgroups}
-    has_catalyst = any(c["category"] == CATALYST_CATEGORY for c in components)
+    has_catalyst_category = any(c["category"] == CATALYST_CATEGORY for c in components)
+    temperature_table = cc.load_reaction_temperature() if temperature_table is None else temperature_table
+    # 催化劑類別的辨識：每個成分的結構與已辨識的官能基；每個類別只比對一次
+    mols = [parse_structure(c["canonicalSmiles"]) for c in components]
+    group_ids = [frozenset(g["groupId"] for g in a["groups"]) for a in analyses]
+    class_hits: dict[str, list[dict[str, str]]] = {}
+
+    def hits_of(class_name: str) -> list[dict[str, str]]:
+        if class_name not in class_hits:
+            class_hits[class_name] = [
+                {"id": a["id"], "name": a["name"]} for a, m, gids in zip(analyses, mols, group_ids) if cc.mol_in_class(class_name, m, gids)
+            ]
+        return class_hits[class_name]
 
     warnings: list[str] = []
     pairs: list[dict[str, Any]] = []
@@ -405,12 +425,31 @@ def analyze_crosslink(
         self_rule = rule["group_b"] == ""
         same_group = rule["group_a"] == rule["group_b"]
 
-        if rule["catalyst_required"] == "none":
-            catalyst = {"status": "none", "message": MESSAGE_NO_CATALYST}
-        elif has_catalyst:
-            catalyst = {"status": "present", "message": f"需要催化劑（{rule['catalyst_required']}）；配方含 {CATALYST_CATEGORY} 類成分"}
+        trow = temperature_table.get(rule["id"])
+        role = None if trow is None else trow["catalyst_role"]
+        class_name = "" if trow is None else trow["catalyst_class"]
+        hits: list[dict[str, str]] = []
+        if trow is None:
+            # 沒有溫度資料的規則（測試用自訂規則表）：舊做法
+            if rule["catalyst_required"] == "none":
+                catalyst = {"status": "none", "message": MESSAGE_NO_CATALYST}
+            elif has_catalyst_category:
+                catalyst = {"status": "present", "message": f"需要催化劑（{rule['catalyst_required']}）；配方含 {CATALYST_CATEGORY} 類成分"}
+            else:
+                catalyst = {"status": "missing", "message": f"需要催化劑（{rule['catalyst_required']}），但配方沒有 {CATALYST_CATEGORY} 類成分"}
+        elif role == "不需":
+            catalyst = {"status": "none", "message": MESSAGE_NO_CATALYST, "role": role, "className": "", "hits": []}
         else:
-            catalyst = {"status": "missing", "message": f"需要催化劑（{rule['catalyst_required']}），但配方沒有 {CATALYST_CATEGORY} 類成分"}
+            hits = hits_of(class_name)
+            names = "、".join(h["name"] for h in hits)
+            verb = "需要" if role == "必需" else "可用"
+            suffix = "" if role == "必需" else "加速"
+            if hits:
+                catalyst = {"status": "present", "message": f"{verb}{class_name}{suffix}；配方含：{names}", "role": role, "className": class_name, "hits": hits}
+            else:
+                catalyst = {"status": "missing", "message": f"{verb}{class_name}{suffix}，但配方沒有這一類成分", "role": role, "className": class_name, "hits": []}
+                if has_catalyst_category:
+                    catalyst["categoryNote"] = f"配方有催化劑類成分，但結構不屬於{class_name}"
 
         for i in range(len(analyses)):
             for j in range(i if (self_rule or same_group) else 0, len(analyses)):
@@ -452,6 +491,25 @@ def analyze_crosslink(
                         "kind": kind,
                         "catalyst": catalyst,
                         "temperature": _temperature_text(rule),
+                        **(
+                            {}
+                            if trow is None
+                            else {
+                                "judgement": {
+                                    **cc.judge_reaction(role, class_name, trow["onset_uncatalyzed_c"], trow["onset_catalyzed_c"], catalyst["status"] == "present", cure_temp_c),
+                                    "reactionName": f"{name_a}（自反應）" if name_b is None else f"{name_a}＋{name_b}",
+                                    "catalystRole": role,
+                                    "catalystClass": class_name,
+                                    "catalystAdded": catalyst["status"] == "present",
+                                    "catalystHits": hits,
+                                    "basis": trow["basis"],
+                                    "source": trow["source"],
+                                    "notes": trow["notes"],
+                                    "reviewStatus": trow["review_status"],
+                                    "cureTempC": cure_temp_c,
+                                }
+                            }
+                        ),
                     }
                 )
                 used_rules.add(rule["id"])
@@ -460,7 +518,7 @@ def analyze_crosslink(
                 if not self_rule:
                     used_groups.add(rule["group_b"])
                     mark(B, rule["group_b"])
-                if catalyst["status"] == "missing" and rule["id"] not in catalyst_warned:
+                if catalyst["status"] == "missing" and role != "加速" and rule["id"] not in catalyst_warned:
                     catalyst_warned.add(rule["id"])
                     warnings.append(f"規則「{rule['id']}」{catalyst['message']}（D26）")
 
@@ -482,10 +540,14 @@ def analyze_crosslink(
             continue  # 端基上沒有反應原子：不需要畫
         marked_end_atoms[id_] = [sorted(s) if (analysis is not None and analysis["ends"] is not None and k < len(analysis["ends"]) and analysis["ends"][k] is not None) else None for k, s in enumerate(sets)]
 
+    judged = [(p["judgement"]["reactionName"], p["judgement"]) for p in pairs if "judgement" in p]
+    # 任一配對「可能不反應」或「請確認」：凝膠點等數值照算，說明加「假設反應會進行」。沒有配對（或舊做法）時沒有這一項
+    reaction_judgement = {"text": cc.summarize(judged), "cureTempC": cure_temp_c, "assumed": any(j["level"] != cc.OK for _n, j in judged)} if judged else None
     return {
         "modelName": CROSSLINK_MODEL_NAME,
         "confidence": "direct",
         "verdict": judge_formulation([p["kind"] for p in pairs]),
+        **({} if reaction_judgement is None else {"reactionJudgement": reaction_judgement}),
         "pairs": pairs,
         "nonParticipants": [{"id": a["id"], "name": a["name"]} for a in analyses if a["id"] not in participating],
         "components": analyses,

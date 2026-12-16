@@ -607,20 +607,14 @@ def handle_cte(request: object) -> tuple[int, dict]:
         "glassyFromTgAlpha": q(gt["alpha"] if from_tg else None),
         "glassyFromTgBeta": q(gt["beta"] if from_tg else None),
     }
-    # 任務 P8-8：式 4.27 的 Tg 改用「書（固定寫法）＞ 新方法」的 Tg（D74 補註；下游自動用新的值）
-    try:
-        from moleform_core import method_resolve as mr
-
-        tr = mr.resolve_tg({"smiles": smiles})
-    except Exception:  # noqa: BLE001
-        tr = None
+    # 任務 P8-8：式 4.27 的 Tg 用「書（固定寫法）＞ 新方法」的 Tg（D74 補註）；任務 P8-21：請求帶成分採用的 Tg（tgK）時改用它（見 _cte_tg）
+    tr, how = _cte_tg(req, {"smiles": smiles})
     if tr is not None and tr["value"] is not None:
         g = cte.glass_alpha_from_tg(result["vw"], tr["value"])
-        how = "書的基團加成" if tr["method"] == "book" else "新方法補（書的基團加成算不出；參考趨勢）"
         gt = {"status": "ok", "tgK": tr["value"], "tgMethod": tr["method"], "tgSource": tr["source"], **g,
               "note": "；".join(x for x in (f"此算法用的 Tg：{how}", tr.get("note") or "", "Tg 低於 298 K：298 K 時已是橡膠態，V_g(298) 是外推值" if tr["value"] < 298 else "") if x)}
         result["glassyFromTg"] = gt
-        cte_src = cte.CTE_MODEL if tr["method"] == "book" else f"{cte.CTE_MODEL}；Tg 用新方法"
+        cte_src = cte.CTE_MODEL if tr["method"] == "book" else f"{cte.CTE_MODEL}；Tg 用成分明細採用的 Tg" if tr["method"] == "adopted" else f"{cte.CTE_MODEL}；Tg 用新方法"
         quantities["glassyFromTgAlpha"] = {"value": gt["alpha"], "unit": CTE_UNIT, "source": cte_src, "status": "predicted"}
         quantities["glassyFromTgBeta"] = {"value": gt["beta"], "unit": CTE_UNIT, "source": cte_src, "status": "predicted"}
     from moleform_core import fill_p8_10 as fill
@@ -634,11 +628,30 @@ def handle_cte(request: object) -> tuple[int, dict]:
     return 200, {"ok": True, "quantities": quantities, **{k: result[k] for k in keys}, "disclaimer": cte.CTE_DISCLAIMER}
 
 
+def _cte_tg(req: dict, spec: dict) -> tuple[dict | None, str]:
+    """任務 P8-21：熱膨脹式 4.27 用的 Tg。請求帶 tgK（K，結果頁成分明細顯示的採用值，由 /tg/mixing 回覆取得）與 tgSourceLabel 時用它；
+    沒有時（成分不在固體區、或成分 Tg 缺值）退回「書的基團加成，算不出時用新方法」（method_resolve.resolve_tg，D74 補註）。
+    回傳 (Tg 結果, 說明文字)；Tg 結果的 method：adopted（採用值）、book、newMethod。"""
+    adopted = req.get("tgK")
+    if _is_number(adopted) and adopted > 0:
+        label = req.get("tgSourceLabel")
+        label = label if isinstance(label, str) and label.strip() != "" else None
+        return {"value": float(adopted), "method": "adopted", "source": label or "成分明細採用的 Tg", "note": ""}, f"成分明細採用的 Tg{f'（{label}）' if label else ''}"
+    from moleform_core import method_resolve as mr
+
+    try:
+        tr = mr.resolve_tg(spec)
+    except Exception:  # noqa: BLE001
+        return None, ""
+    if tr["method"] == "book":
+        return tr, "Tg 用書的基團加成（成分沒有採用的 Tg）"
+    return tr, "Tg 用新方法（書的基團加成算不出；參考趨勢；成分沒有採用的 Tg）"
+
+
 def _cte_fill(req: dict, smiles: str, cte) -> dict | None:
     """任務 P8-10（卡片第 7 點）：書的熱膨脹基團表（Table 4.2 的 VW）缺基團時，改用式 4.27（成分 Tg 與 3D 凡德瓦體積）算玻璃態 α；
-    共聚物：書的 VW 每個單元都算得出時用 Σx·VW 走書的三條式子，否則 Σx·VW(3D) 只走式 4.27。Tg 用成分 Tg（書 ＞ 新方法，D74）。"""
+    共聚物：書的 VW 每個單元都算得出時用 Σx·VW 走書的三條式子，否則 Σx·VW(3D) 只走式 4.27。Tg 用成分採用的 Tg（請求帶 tgK 時），沒有時書 ＞ 新方法（D74；任務 P8-21）。"""
     from moleform_core import fill_p8_10 as fill
-    from moleform_core import method_resolve as mr
     from moleform_core import property_methods as pm
     from moleform_core import vw as _vw
     from moleform_core import descriptor_models as dm
@@ -646,13 +659,14 @@ def _cte_fill(req: dict, smiles: str, cte) -> dict | None:
     spec = _unit_spec(req, smiles)
     parts = pm.unit_parts(spec) or [(smiles, 1.0)]
     books = [_vw.compute_vdw_volume(s) for s, _x in parts]
-    tg = mr.resolve_tg(spec)
+    tg, tg_how = _cte_tg(req, spec)
+    tg = tg or {"value": None, "method": "none"}
     has_tg = tg.get("value") is not None
     if not has_tg and all(b["status"] == "ok" for b in books):
         return None
     absent = lambda: {"value": None, "unit": CTE_UNIT, "source": cte.CTE_MODEL, "status": "missing"}  # noqa: E731
     q = {n: absent() for n in ("rubberyAlpha", "rubberyBeta", "glassyAlpha", "glassyBeta", "glassyFromTgAlpha", "glassyFromTgBeta")}
-    tg_how = "" if not has_tg else ("書的基團加成" if tg["method"] == "book" else "新方法（書的基團加成算不出；參考趨勢）")
+    tg_how = tg_how if has_tg else ""
     if all(b["status"] == "ok" for b in books):
         vw = sum(x * b["vw"] for (_s, x), b in zip(parts, books))
         mass = sum(x * b["formulaMass"] for (_s, x), b in zip(parts, books))
@@ -1395,19 +1409,23 @@ def _check_crosslink_components(comps: object) -> str | None:
 
 def handle_crosslink_analyze(request: object) -> tuple[int, dict]:
     """交聯第 0 層（任務 M05）：官能基辨識、配對、網路判定、催化劑與溫度、審核狀態（可信度「直接計算」）。
-    請求 {"components": [{id, name, category, canonicalSmiles, polymer?, molarMass?}]}（molarMass＝小分子的每分子質量，由呼叫端傳入；只接 SMILES，D03）。
+    請求 {"components": [{id, name, category, canonicalSmiles, polymer?, molarMass?}], "cureTempC"?: 硬化溫度（°C）}（molarMass＝小分子的每分子質量，由呼叫端傳入；只接 SMILES，D03）。
+    任務 P8-21：催化劑依結構判斷，每個配對依 cureTempC（沒給＝未設定）判定會不會反應，寫在 pairs[].judgement 與 reactionJudgement。
     200：verdict、pairs、components、markedAtoms、warnings、pendingReview 等（成分的結構問題記在 warnings，不是錯誤）。成分格式不合：400。"""
     if not isinstance(request, dict):
         return 400, {"ok": False, "errors": ["請求需要 JSON 物件"]}
     problem = _check_crosslink_components(request.get("components"))
     if problem is not None:
         return 400, {"ok": False, "errors": [problem]}
+    temp = request.get("cureTempC")
+    if temp is not None and not (_is_number(temp) and temp > -273.15):
+        return 400, {"ok": False, "errors": ["cureTempC（硬化溫度，°C）必須是高於 −273.15 的有限數字"]}
     mods, err = _import_core("crosslink")
     if err is not None:
         return err
     (cl,) = mods
     try:
-        result = cl.analyze_crosslink(request["components"])
+        result = cl.analyze_crosslink(request["components"], cure_temp_c=None if temp is None else float(temp))
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
     if not _json_safe(result):

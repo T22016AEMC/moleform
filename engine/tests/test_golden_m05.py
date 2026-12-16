@@ -160,7 +160,8 @@ def _crosslink_call(inp: dict) -> Any:
     kind = inp["kind"]
     p = gc.plain
     if kind == "analyze":
-        return crosslink.analyze_crosslink(p(inp["components"]))
+        # 任務 P8-21：黃金基準（TypeScript）是舊的催化劑做法；temperature_table={} 讓引擎走同一條舊路徑，其餘邏輯不變
+        return crosslink.analyze_crosslink(p(inp["components"]), temperature_table={})
     if kind == "analyzeComponent":
         return crosslink.analyze_component(p(inp["components"][0]), crosslink.load_functional_groups())
     if kind == "judgePair":

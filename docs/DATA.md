@@ -375,3 +375,30 @@ SMILES 欄（重複單元與液體結構）是依書的名稱撰寫的結構，�
 
 程式：`engine/moleform_core/dielectric_bouteloup.py`（載入與格式檢查、切片段、式 1–7）；測試 `engine/tests/test_p8_13.py`。
 
+## 反應溫度表 reaction_temperature.csv 與催化劑類別表 catalyst_classes.csv（任務 P8-21，D26 補註）
+
+兩張表由 Claude 依公開文獻整理（D75：只用公開的代表結構），**全部 `review_status = pending`**，待使用者核對；檔案不含 BOM，由 `docs/tasks/P8-21-附件/` 原樣複製。`engine/scripts/assemble-engine.mjs` 掃描 `moleform_core/*.py` 內的 `"xxx.csv"` 字串，打包時自動複製進內嵌引擎（`catalyst_check.py` 內有兩個檔名）。
+
+**reaction_temperature.csv**（55 列，與 `reaction_rules.csv` 的 `id` 一對一，測試檢查）
+
+| 欄位 | 說明 |
+|---|---|
+| `rule_id` | 對應 `reaction_rules.csv` 的規則 id |
+| `catalyst_role` | 必需（沒有催化劑幾乎不反應）／加速（不加也會反應，只是慢）／不需 |
+| `catalyst_class` | 催化劑類別名稱，須在 `catalyst_classes.csv` 的 `class` 有定義；角色為「不需」時留空 |
+| `onset_uncatalyzed_c`、`onset_catalyzed_c` | 無催化、有催化時的反應起始溫度（°C）；沒有可用數值就留空，程式改說「缺起始溫度資料」，不推算 |
+| `basis`、`source` | 起始溫度的依據（例如 DSC 起始溫度）與文獻出處 |
+| `review_status`、`notes` | 全部 pending；備註 |
+
+**catalyst_classes.csv**（17 類）
+
+| 欄位 | 說明 |
+|---|---|
+| `class` | 類別名稱（顯示在判定句中，例如「三級胺、咪唑或膦」） |
+| `detect` | 判定方式：`smarts`（成分結構命中 SMARTS）、`element`（含指定元素）、`group`（命中 `functional_groups.csv` 的官能基 id）、`union`（列出的類別任一成立）、`smarts_or_element` |
+| `pattern` | 對應的 SMARTS、元素符號、官能基 id 或類別名稱清單 |
+| `notes` | 說明 |
+
+判定一律看**所有成分的結構**，不看成分的分類（Catalyst／Initiator）；SMARTS 命中若碰到聚合物的 `*` 虛擬原子則不算。不修改 `reaction_rules.csv`、`functional_groups.csv`。
+
+程式：`engine/moleform_core/catalyst_check.py`（載入與格式檢查、`mol_in_class`、`judge_reaction`）、`crosslink.py`；測試 `engine/tests/test_p8_21.py`、`tests/crosslink/p8-21.test.ts`。

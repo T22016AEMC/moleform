@@ -12,6 +12,7 @@ import { sig, withPm } from '../results/numberFormat';
 import { computeCureViaEngine, cureBody, type CureData, type CureOutcome, type CureShrinkage, type CureTemperatureRanges } from '../engine/crosslinkEngine';
 import { plainText, unsupportedKind } from '../results/vocabulary';
 import { CURE_TEMP_REQUIRED_TEXT, SHRINKAGE_EXCLUDED_TEXT, SHRINKAGE_KIND_DIRECT, SHRINKAGE_SIGN_TEXT, TEMP_NO_RANGE_TEXT } from './cureText';
+import { ASSUMED_CURE_PLACES, withAssumption } from './assumption';
 import { parseNumber, round, useEngineCall } from './Layer1Cards';
 
 interface Props {
@@ -19,10 +20,12 @@ interface Props {
   formulation: Formulation | null;
   /** 硬化溫度（配方頁的分析設定；任務 P8-5） */
   tempText: string;
+  /** 任務 P8-21：有配對判為「可能不反應」或「請確認」時，說明多一行「假設反應會進行」 */
+  assumed?: boolean;
 }
 
 /** 固化的引擎請求與結果；交給結果頁版面 */
-export function CurePublisher({ result, formulation, tempText }: Props) {
+export function CurePublisher({ result, formulation, tempText, assumed = false }: Props) {
   const temp = parseNumber(tempText);
   const tempBlank = tempText.trim() === '';
   const tempValid = tempBlank || (Number.isFinite(temp) && temp > -273.15 && temp <= 2000);
@@ -64,7 +67,8 @@ export function CurePublisher({ result, formulation, tempText }: Props) {
     }
     return { formula: [...cureEntries(v), ...temperatureEntries(v.temperatureRanges), ...shrinkageEntries(v.shrinkage)] };
   }, [state]);
-  usePublishResults('cure', bundle);
+  const shown = useMemo(() => withAssumption(bundle, assumed, ASSUMED_CURE_PLACES), [bundle, assumed]);
+  usePublishResults('cure', shown);
   return null;
 }
 

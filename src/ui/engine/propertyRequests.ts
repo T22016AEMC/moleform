@@ -78,11 +78,30 @@ function compositionSpec(c: Pick<Component, 'polymer'>): Record<string, unknown>
   };
 }
 
+/** 成分明細顯示的成分 Tg（採用值，K）與它的來源說明（任務 P8-21） */
+export interface AdoptedTg {
+  tgK: number;
+  label?: string;
+}
+
+/** 從 /tg/mixing 的回覆取出各成分採用的 Tg（只取算得出的；缺值的成分沒有）。回覆不是成功的就回傳空物件 */
+export function adoptedTgFromReply(reply: { ok: boolean; body?: Record<string, unknown> } | undefined): Record<string, AdoptedTg> {
+  const comps = reply && reply.ok && reply.body && Array.isArray(reply.body.components) ? reply.body.components : [];
+  const out: Record<string, AdoptedTg> = {};
+  for (const c of comps) {
+    if (c === null || typeof c !== 'object') continue;
+    const r = c as Record<string, unknown>;
+    if (typeof r.id !== 'string' || r.status !== 'ok' || typeof r.tgK !== 'number' || !Number.isFinite(r.tgK) || !(r.tgK > 0)) continue;
+    out[r.id] = { tgK: r.tgK, ...(typeof r.tgSourceLabel === 'string' && r.tgSourceLabel !== '' ? { label: r.tgSourceLabel } : {}) };
+  }
+  return out;
+}
+
 /**
  * 單一對象（聚合物單元或小分子）的引擎請求。
  * 小分子不呼叫 /tg（D56：小分子不計算 Tg，只給 Tm），面板會直接顯示 missing 與原因。
  */
-export function unitRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 'componentKind'>): EngineRequest[] {
+export function unitRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 'componentKind'>, adoptedTg: AdoptedTg | null = null): EngineRequest[] {
   const smiles = c.canonicalSmiles;
   const polymer = isPolymerSmiles(smiles);
   const list: EngineRequest[] = [{ path: '/vw', body: { smiles } }];
@@ -90,7 +109,8 @@ export function unitRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 
   list.push(
     { path: '/vm', body: { smiles } },
     // 任務 P8-10：共聚物送各單元（熱膨脹依單元加成）
-    { path: '/cte', body: { smiles, ...compositionSpec(c) } },
+    // 任務 P8-21：熱膨脹（Tg 以下，式 4.27）用成分明細採用的 Tg（/tg/mixing 的回覆）；沒有時引擎退回書的基團加成（算不出時用新方法）
+    { path: '/cte', body: { smiles, ...compositionSpec(c), ...(adoptedTg ? { tgK: adoptedTg.tgK, ...(adoptedTg.label ? { tgSourceLabel: adoptedTg.label } : {}) } : {}) } },
     { path: '/free-volume', body: { smiles, ...compositionSpec(c) } },
     // 任務 P8-8：共聚物送各單元，介電常數與折射率依單元加權（不再只用第一種單元）
     { path: '/dielectric', body: { smiles, ...compositionSpec(c) } },

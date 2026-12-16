@@ -5,7 +5,7 @@ import type { Formulation, FormulationOutcome } from '../../core/formulation/typ
 import { getBridge, type EngineReply } from './engineClient';
 import { useBridgeStatus } from './useBridgeStatus';
 import { networkResinIds } from './crosslinkEngine';
-import { componentDensityRequest, formulationRequests, isPolymerSmiles, thermalRequests, unitRequests, type EngineRequest } from './propertyRequests';
+import { adoptedTgFromReply, componentDensityRequest, formulationRequests, isPolymerSmiles, thermalRequests, unitRequests, type AdoptedTg, type EngineRequest } from './propertyRequests';
 import { formulationRows, isOligomerReply, unitRows, type PropertyRow } from './propertyRows';
 import { catalogItems } from '../results/propertyCatalog';
 import type { ResultItem } from '../results/ResultList';
@@ -60,22 +60,25 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
           .map((c) => ({ id: c.id, name: c.name.trim() || c.canonicalSmiles, canonicalSmiles: c.canonicalSmiles, category: c.category, ...(c.polymer ? { polymer: c.polymer } : {}) })),
       );
       const { tgMixing, density, dielectric, mixReason } = req;
-      await Promise.all([
-        run([tgMixing, density, dielectric].filter((r): r is EngineRequest => r !== null)).then((replies) => {
-          mix = formulationRows({
-            tgMixing: replies['/tg/mixing'] ?? { ok: false, error: mixReason ?? '沒有成分' },
-            ...(replies['/mixture-density'] ? { density: replies['/mixture-density'] } : {}),
-            ...(replies['/mixture-dielectric'] ? { dielectric: replies['/mixture-dielectric'] } : {}),
-            mixReason,
-          });
-        }),
-        ...components.map((c) =>
-          run([...unitRequests(c), ...thermalRequests(c, rh, resins.has(c.id)), componentDensityRequest(c)]).then((replies) => {
+      // 任務 P8-21：熱膨脹（Tg 以下）要用成分明細採用的 Tg，所以先算配方（含成分 Tg），再算各成分
+      let adopted: Record<string, AdoptedTg> = {};
+      await run([tgMixing, density, dielectric].filter((r): r is EngineRequest => r !== null)).then((replies) => {
+        adopted = adoptedTgFromReply(replies['/tg/mixing']);
+        mix = formulationRows({
+          tgMixing: replies['/tg/mixing'] ?? { ok: false, error: mixReason ?? '沒有成分' },
+          ...(replies['/mixture-density'] ? { density: replies['/mixture-density'] } : {}),
+          ...(replies['/mixture-dielectric'] ? { dielectric: replies['/mixture-dielectric'] } : {}),
+          mixReason,
+        });
+      });
+      await Promise.all(
+        components.map((c) =>
+          run([...unitRequests(c, isPolymerSmiles(c.canonicalSmiles) ? adopted[c.id] ?? null : null), ...thermalRequests(c, rh, resins.has(c.id)), componentDensityRequest(c)]).then((replies) => {
             byComponent[c.id] = unitRows(replies, isPolymerSmiles(c.canonicalSmiles));
             if (isOligomerReply(replies)) oligomers.add(c.id);
           }),
         ),
-      ]);
+      );
       if (!cancelled) setData({ byComponent, formulation: mix, oligomers });
     })();
     return () => {

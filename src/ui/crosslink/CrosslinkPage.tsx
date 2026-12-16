@@ -4,18 +4,18 @@
 import { REACTION_SEGMENT_ITEMS } from '../results/selection';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MESSAGE_PENDING_REVIEW, PAIR_KIND_LABEL, type CrosslinkComponent, type CrosslinkResult, type Verdict } from '../../core/crosslink/types';
+import { MESSAGE_PENDING_REVIEW, PAIR_KIND_LABEL, type CrosslinkComponent, type CrosslinkResult, type PairResult, type Verdict } from '../../core/crosslink/types';
 import { DEFAULT_MARK_COLOR } from '../../core/crosslink/draw';
 import { pairedGroupIds } from '../../core/crosslink/pairedGroups';
 import type { Formulation } from '../../core/formulation/types';
 import { analyzeCrosslinkViaEngine } from '../engine/crosslinkEngine';
 import type { ResultItem } from '../results/ResultList';
 import { usePublishResults } from '../results/ResultsLayout';
-import type { ResultsBundle } from '../results/layout';
+import type { FormulaEntry, ResultsBundle } from '../results/layout';
 import { useReportProgress } from '../results/progress';
 import { NO_REACTION_TEXT, plainText, unsupportedKind } from '../results/vocabulary';
 import { CurePublisher } from './CureCard';
-import { layer1Problem, Layer1Publisher, ScanSection, useLayer1, type ScanSettingsInput } from './Layer1Cards';
+import { layer1Problem, Layer1Publisher, parseNumber, ScanSection, useLayer1, type ScanSettingsInput } from './Layer1Cards';
 import { setLatestCrosslinkResult } from './latestCrosslink';
 import './crosslink.css';
 
@@ -44,6 +44,13 @@ function componentsOf(f: Formulation | null): CrosslinkComponent[] {
       category: c.category,
       ...(c.polymer ? { polymer: c.polymer } : {}),
     }));
+}
+
+/** 分析設定的硬化溫度（°C）：留空或不合規定（設定面板另有提示）為 null＝沒設定，反應判定不比較溫度（任務 P8-21） */
+export function cureTempOf(text: string): number | null {
+  if (text.trim() === '') return null;
+  const v = parseNumber(text);
+  return Number.isFinite(v) && v > -273.15 && v <= 2000 ? v : null;
 }
 
 /** theme.css 的強調色（反應原子標記用） */
@@ -79,7 +86,8 @@ export interface CrosslinkSettings {
  */
 export function ReactionCategoryContent({ formulation, settings, scanSlot = null, scanSettings }: { formulation: Formulation | null; settings: CrosslinkSettings; scanSlot?: HTMLElement | null; scanSettings: ScanSettingsInput }) {
   const components = useMemo(() => componentsOf(formulation), [formulation]);
-  const key = useMemo(() => JSON.stringify(components), [components]);
+  const cureTempC = useMemo(() => cureTempOf(settings.cureTempText), [settings.cureTempText]);
+  const key = useMemo(() => JSON.stringify({ components, cureTempC }), [components, cureTempC]);
   const [state, setState] = useState<State>({ kind: 'empty' });
 
   useEffect(() => {
@@ -90,7 +98,7 @@ export function ReactionCategoryContent({ formulation, settings, scanSlot = null
     let cancelled = false;
     setState((s) => (s.kind === 'done' ? s : { kind: 'working' }));
     const timer = setTimeout(() => {
-      void analyzeCrosslinkViaEngine(components, accentColor()).then((outcome) => {
+      void analyzeCrosslinkViaEngine(components, accentColor(), cureTempC).then((outcome) => {
         if (cancelled) return;
         setState(outcome.ok ? { kind: 'done', result: outcome.value.result, svgs: outcome.value.svgs } : { kind: 'error', message: outcome.error });
       });
@@ -99,7 +107,7 @@ export function ReactionCategoryContent({ formulation, settings, scanSlot = null
       cancelled = true;
       clearTimeout(timer);
     };
-    // components 由 key 決定內容；key 不變時不重算
+    // components 與硬化溫度由 key 決定內容；key 不變時不重算
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -121,30 +129,32 @@ function ReactionParts({ result, svgs, formulation, settings, scanSlot, scanSett
   const l = useLayer1(result, formulation, settings);
   const problem = layer1Problem(l);
   const waiting = l.prepState !== null && l.prepState.kind === 'working';
+  const assumed = result.reactionJudgement?.assumed === true;
   const show = (i: number) => !(settings.deselected ?? []).includes(REACTION_SEGMENT_ITEMS[i]);
-  const verdict = useMemo<ResultsBundle | null>(() => (show(0) ? { formula: [{ place: 'verdict', item: verdictItem(result, svgs) }] } : null),
+  const verdict = useMemo<ResultsBundle | null>(() => (show(0) ? { formula: [{ place: 'verdict', item: verdictItem(result, svgs) }, ...pairDetailEntries(result)] } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [result, svgs, settings.deselected]);
   usePublishResults('verdict', verdict);
   return (
     <>
-      {!waiting && (show(1) || show(2)) && <Layer1Publisher l={l} problem={problem} formulation={formulation} showStoich={show(1)} showNetwork={show(2)} />}
-      {show(3) && <CurePublisher result={result} formulation={formulation} tempText={settings.cureTempText} />}
+      {!waiting && (show(1) || show(2)) && <Layer1Publisher l={l} problem={problem} formulation={formulation} showStoich={show(1)} showNetwork={show(2)} assumed={assumed} />}
+      {show(3) && <CurePublisher result={result} formulation={formulation} tempText={settings.cureTempText} assumed={assumed} />}
       {scanSlot && show(1) && createPortal(waiting ? <p role="status">計算中…</p> : problem !== null ? <p className="structure-notice">{unsupportedKind(problem) === 'data' ? `無法計算：${problem}` : '此反應體系不計算配比，沒有最佳配比可找。'}</p> : <ScanSection l={l} s={scanSettings} />, scanSlot)}
     </>
   );
 }
 
 /** 反應判定一列：值是白話結論；會發生的反應、不參與的成分、反應位置圖放在點開的說明 */
-function verdictItem(result: CrosslinkResult, svgs: Record<string, string>): ResultItem {
+export function verdictItem(result: CrosslinkResult, svgs: Record<string, string>): ResultItem {
   const pending = result.pendingReview.rules.length > 0 || result.pendingReview.groups.length > 0;
   const shown = result.components.filter((c) => svgs[c.id]);
   return {
     key: 'verdict',
     label: '反應判定',
-    value: VERDICT_TEXT[result.verdict],
+    // 任務 P8-21：有溫度與催化劑判定時，一句話寫判定（每個配對的細節在「反應細節」）；沒有配對時維持「不會反應」
+    value: result.reactionJudgement?.text ?? VERDICT_TEXT[result.verdict],
     status: '換算值',
-    methodId: 'reaction.rule_table',
+    methodId: result.reactionJudgement ? 'reaction.temperature_check' : 'reaction.rule_table',
     chart:
       shown.length > 0 ? (
         <div className="verdict-figures">
@@ -155,6 +165,8 @@ function verdictItem(result: CrosslinkResult, svgs: Record<string, string>): Res
         </div>
       ) : undefined,
     details: [
+      result.reactionJudgement ? `結構判定：${VERDICT_TEXT[result.verdict]}` : null,
+      result.reactionJudgement ? `硬化溫度：${result.reactionJudgement.cureTempC === null ? '未設定（只判斷催化劑，不比較溫度）' : `${result.reactionJudgement.cureTempC} °C`}` : null,
       ...(result.pairs.length === 0
         ? [`${NO_REACTION_TEXT}（沒有可配對的反應官能基）`]
         : result.pairs.map((p) => `會發生的反應：${p.b && !p.self ? `${p.a.name} × ${p.b.name}` : `${p.a.name}（自反應）`}—${p.reactionLabel}：${PAIR_KIND_LABEL[p.kind]}；催化劑：${p.catalyst.message}；溫度：${p.temperature}；反應規則：${p.ruleId}`)),
@@ -163,6 +175,45 @@ function verdictItem(result: CrosslinkResult, svgs: Record<string, string>): Res
       pending ? MESSAGE_PENDING_REVIEW : null,
       `方法：${plainText(result.modelName)}`,
       '依結構與反應規則表的官能基計數判定，不判斷反應會不會實際發生',
+    ],
+  };
+}
+
+/** 反應細節（任務 P8-21）：每個配對一列，列出判定、所用起始溫度與它代表什麼、出處、備註、催化劑是否已加入與命中的成分 */
+export function pairDetailEntries(result: CrosslinkResult): FormulaEntry[] {
+  return result.pairs.flatMap((p, i) => (p.judgement ? [{ place: 'rxn-pair', sub: i, item: pairDetailItem(p, i) }] : []));
+}
+
+function pairDetailItem(p: PairResult, i: number): ResultItem {
+  const j = p.judgement!;
+  const c = p.catalyst;
+  const who = p.b && !p.self ? `${p.a.name} × ${p.b.name}` : `${p.a.name}（自反應）`;
+  const onset =
+    j.onsetC === null
+      ? '沒有起始溫度資料'
+      : `${j.onsetKind === 'catalyzed' ? '有催化' : '無催化'}時的起始溫度 ${j.onsetC} °C${j.basis !== '' ? `：${j.basis}` : ''}`;
+  const catalyst =
+    j.catalystRole === '不需'
+      ? '催化劑：這個反應不需要催化劑'
+      : `催化劑：${j.catalystRole === '必需' ? '必需' : '可加速'}「${j.catalystClass}」；${j.catalystAdded ? `已加入（${j.catalystHits.map((h) => h.name).join('、')}）` : '配方沒有這一類成分'}`;
+  return {
+    key: `rxn-pair-${p.ruleId}-${i}`,
+    label: `反應配對— ${j.reactionName}`,
+    value: j.text,
+    status: '換算值',
+    methodId: 'reaction.temperature_check',
+    details: [
+      `成分：${who}`,
+      `判定：${j.text}`,
+      `硬化溫度：${j.cureTempC === null ? '未設定' : `${j.cureTempC} °C`}`,
+      `起始溫度：${onset}`,
+      catalyst,
+      c.categoryNote ?? null,
+      // 不用「出處：」開頭：結果頁的說明會把這種通用開頭的行收進「計算方法」頁，而這裡的出處是每條規則各自的
+      j.source !== '' ? `起始溫度的出處：${j.source}` : '起始溫度的出處：資料表沒有填',
+      j.notes !== '' ? `備註：${j.notes}` : null,
+      `審核狀態：${j.reviewStatus}`,
+      `反應規則：${p.ruleId}`,
     ],
   };
 }

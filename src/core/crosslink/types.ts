@@ -85,6 +85,34 @@ export interface PairEnd {
 export interface PairCatalyst {
   status: 'none' | 'present' | 'missing';
   message: string;
+  /** 任務 P8-21：催化劑角色（必需、加速、不需）與該規則需要的類別；舊做法（沒有溫度資料的自訂規則）沒有這幾項 */
+  role?: string;
+  className?: string;
+  /** 配方中命中該類別的成分（依結構判斷） */
+  hits?: { id: string; name: string }[];
+  /** 配方有 Catalyst/Initiator 分類的成分、但結構不屬於需要的類別時的一行說明 */
+  categoryNote?: string;
+}
+
+/** 任務 P8-21：一個配對依硬化溫度與催化劑的判定。level：ok＝會反應（含速度較慢、照光後）、warn＝可能不反應、confirm＝請確認 */
+export interface PairJudgement {
+  text: string;
+  level: 'ok' | 'warn' | 'confirm';
+  /** 判定用的起始溫度（°C）；沒有用到為 null */
+  onsetC: number | null;
+  onsetKind: 'catalyzed' | 'uncatalyzed' | null;
+  reactionName: string;
+  catalystRole: string;
+  catalystClass: string;
+  catalystAdded: boolean;
+  catalystHits: { id: string; name: string }[];
+  /** 起始溫度代表什麼、出處、備註、審核狀態（原樣取自反應溫度資料表） */
+  basis: string;
+  source: string;
+  notes: string;
+  reviewStatus: string;
+  /** 判定時用的硬化溫度（°C）；沒設定為 null */
+  cureTempC: number | null;
 }
 
 export interface PairResult {
@@ -102,6 +130,15 @@ export interface PairResult {
   kind: PairKind;
   catalyst: PairCatalyst;
   temperature: string;
+  /** 任務 P8-21：只由 Python 引擎產生；沒有溫度資料的規則沒有這一項 */
+  judgement?: PairJudgement;
+}
+
+/** 任務 P8-21：整個配方的反應判定一句話與是否有配對判為可能不反應／請確認（此時凝膠點等數值照算，說明寫「假設反應會進行」） */
+export interface ReactionJudgement {
+  text: string;
+  cureTempC: number | null;
+  assumed: boolean;
 }
 
 export type Verdict = 'network' | 'chain' | 'capping' | 'undetermined' | 'catalyst' | 'none';
@@ -110,6 +147,8 @@ export interface CrosslinkResult {
   modelName: string;
   confidence: 'direct';
   verdict: Verdict;
+  /** 任務 P8-21：沒有配對時沒有這一項 */
+  reactionJudgement?: ReactionJudgement;
   pairs: PairResult[];
   /** 不參與任何反應配對的成分 */
   nonParticipants: { id: string; name: string }[];

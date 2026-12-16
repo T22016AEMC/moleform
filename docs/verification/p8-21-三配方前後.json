@@ -1,0 +1,105 @@
+{
+ "cureTempC": 150,
+ "recipes": {
+  "①": {
+   "name": "配方①環氧酚醛 MEK",
+   "reactionJudgement": {
+    "text": "可能不反應：未加三級胺、咪唑或膦，無催化時約需 230 °C 以上",
+    "cureTempC": 150,
+    "assumed": true
+   },
+   "reactionJudgementTempBlank": {
+    "text": "請確認：未加三級胺、咪唑或膦；未設定硬化溫度（無催化時約需 230 °C 以上）",
+    "cureTempC": null,
+    "assumed": true
+   },
+   "pairs": [
+    {
+     "reaction": "環氧基＋酚羥基",
+     "text": "可能不反應：未加三級胺、咪唑或膦，無催化時約需 230 °C 以上",
+     "catalyst": "missing"
+    }
+   ],
+   "polymers": {
+    "苯酚酚醛（Mn 700）": {
+     "adoptedTgK": 306.1855123199138,
+     "adoptedTgLabel": "書的基團加成（簡易）",
+     "before": {
+      "glassyAlpha_ppm": 281.25,
+      "glassyFromTgAlpha_ppm": 271.2868868061218,
+      "tgK": 415.92836946277095,
+      "note": "此算法用的 Tg：Tg 用書的基團加成（成分沒有採用的 Tg）；預估誤差 ±21 K（依 6 個已知聚合物檢驗）"
+     },
+     "after": {
+      "glassyAlpha_ppm": 281.25,
+      "glassyFromTgAlpha_ppm": 281.5311736685006,
+      "tgK": 306.1855123199138,
+      "note": "此算法用的 Tg：成分明細採用的 Tg（書的基團加成（簡易））"
+     }
+    }
+   }
+  },
+  "②": {
+   "name": "配方②聚醯胺酸 NMP",
+   "reactionJudgement": {
+    "text": "會反應",
+    "cureTempC": 150,
+    "assumed": false
+   },
+   "reactionJudgementTempBlank": {
+    "text": "會反應（未設定硬化溫度，未檢查溫度）",
+    "cureTempC": null,
+    "assumed": false
+   },
+   "pairs": [
+    {
+     "reaction": "聚醯胺酸單元（芳香環鄰位的醯胺與羧酸）（自反應）",
+     "text": "會反應",
+     "catalyst": "none"
+    }
+   ],
+   "polymers": {
+    "PMDA–ODA 聚醯胺酸（Mw 60000）": {
+     "adoptedTgK": 442.24652386059455,
+     "adoptedTgLabel": "新方法補（書的基團加成算不出；參考趨勢）",
+     "before": {
+      "glassyAlpha_ppm": null,
+      "glassyFromTgAlpha_ppm": 268.940012508766,
+      "tgK": 442.24652386059455,
+      "note": "VW ＝ 205.3 cm³/mol（3D 凡德瓦體積）；此算法用的 Tg：Tg 用新方法（書的基團加成算不出；參考趨勢；成分沒有採用的 Tg）"
+     },
+     "after": {
+      "glassyAlpha_ppm": null,
+      "glassyFromTgAlpha_ppm": 268.940012508766,
+      "tgK": 442.24652386059455,
+      "note": "VW ＝ 205.3 cm³/mol（3D 凡德瓦體積）；此算法用的 Tg：成分明細採用的 Tg（新方法補（書的基團加成算不出；參考趨勢））"
+     }
+    }
+   }
+  },
+  "③": {
+   "name": "配方③苊烯 MMA 共聚物",
+   "reactionJudgement": null,
+   "reactionJudgementTempBlank": null,
+   "pairs": [],
+   "polymers": {
+    "苊烯–MMA 共聚物（30/70 mol%，Mw 30000）": {
+     "adoptedTgK": 360.49928591157067,
+     "adoptedTgLabel": "新方法補（書的基團加成算不出；參考趨勢）",
+     "before": {
+      "glassyAlpha_ppm": null,
+      "glassyFromTgAlpha_ppm": 276.3661596121247,
+      "tgK": 360.49928591157067,
+      "note": "VW ＝ 65.42 cm³/mol（3D 凡德瓦體積，共聚物依莫耳分率加成）；此算法用的 Tg：Tg 用新方法（書的基團加成算不出；參考趨勢；成分沒有採用的 Tg）"
+     },
+     "after": {
+      "glassyAlpha_ppm": null,
+      "glassyFromTgAlpha_ppm": 276.3661596121247,
+      "tgK": 360.49928591157067,
+      "note": "VW ＝ 65.42 cm³/mol（3D 凡德瓦體積，共聚物依莫耳分率加成）；此算法用的 Tg：成分明細採用的 Tg（新方法補（書的基團加成算不出；參考趨勢））"
+     }
+    }
+   }
+  }
+ }
+}

@@ -83,7 +83,7 @@ function glassyCteItem(key: string, label: string, a: PropertyRow | undefined, b
   const va = val(a);
   const vb = val(b);
   const each = [a ? `不需 Tg 的算法：${va === null ? `缺值（${a.reason ?? '—'}）` : `${fmtValue(va)} ${a.quantity.unit}`}${a.quantity.source && a.quantity.source !== '—' ? `；來源：${a.quantity.source}` : ''}` : null,
-    b ? `由 Tg 估算的算法：${vb === null ? `缺值（${b.reason ?? '—'}）` : `${fmtValue(vb)} ${b.quantity.unit}`}${b.quantity.source && b.quantity.source !== '—' ? `；來源：${b.quantity.source}` : ''}；此算法用的 Tg 是成分 Tg（書的基團加成，算不出時用新方法）` : null];
+    b ? `由 Tg 估算的算法：${vb === null ? `缺值（${b.reason ?? '—'}）` : `${fmtValue(vb)} ${b.quantity.unit}`}${b.quantity.source && b.quantity.source !== '—' ? `；來源：${b.quantity.source}` : ''}；此算法用的 Tg 是成分明細顯示的成分 Tg（沒有時用書的基團加成，算不出時用新方法）` : null];
   if (va !== null && vb !== null) {
     return { key, label, value: rangeText(va, vb), unit: (a as PropertyRow).quantity.unit, status: (a as PropertyRow).quantity.status, methodId: 'cte.glassy', details: ['兩種算法的結果寫成範圍，不替你挑主值', ...each, ...common] };
   }

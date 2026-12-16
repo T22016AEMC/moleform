@@ -270,7 +270,7 @@ export function validateTgTables(points: TableResult<TgPointRow>, kTable: TableR
     // ---- 收錄的 K：欄位齊全、擬合與檢驗資料可核對 ----
     if (k.k === null || !(k.k > 0)) addK(no, 'K', '收錄的 K 必須是大於 0 的數字');
     if (k.kUncertainty === null || !(k.kUncertainty >= 0)) addK(no, 'K不確定度', '收錄的 K 必須附不確定度');
-    if (k.tgInfFixedK === null || !(k.tgInfFixedK > 0)) addK(no, 'Tg∞固定值_K', '收錄的 K 必須註明搭配的 Tg∞（K 只能與此 Tg∞ 搭配）');
+    if (k.tgInfFixedK === null || !(k.tgInfFixedK > 0)) addK(no, 'Tg∞固定值_K', '收錄的 K 必須註明搭配的無限分子量 Tg（K 只能與此無限分子量 Tg 搭配）');
     if (k.mnMin === null || k.mnMax === null || !(k.mnMin > 0) || !(k.mnMax > k.mnMin)) addK(no, 'Mn下限', '收錄的 K 必須有適用的 Mn 範圍（下限 < 上限）');
     if (k.confidence === '') addK(no, '可信度', '必填欄位是空的');
     if (k.fitMethod === '') addK(no, '擬合方式', '必填欄位是空的');
@@ -278,8 +278,8 @@ export function validateTgTables(points: TableResult<TgPointRow>, kTable: TableR
     if (!(TG_INF_SOURCES as readonly string[]).includes(k.tgInfSource)) addK(no, 'Tg∞來源', `只能是 ${TG_INF_SOURCES.join('、')}`);
     if (!(TG_CHECK_MODES as readonly string[]).includes(k.checkMode)) addK(no, '檢驗方式', `只能是 ${TG_CHECK_MODES.join('、')}`);
     const fitted = k.tgInfSource === '擬合';
-    if (fitted && (k.tgInfUncertaintyK === null || !(k.tgInfUncertaintyK >= 0))) addK(no, 'Tg∞不確定度_K', 'Tg∞ 由擬合得出時必須附不確定度');
-    if (fitted && k.fitPoints.length < 3) addK(no, '擬合點', 'Tg∞ 與 K 同時擬合時至少要有 3 個擬合點（2 參數）');
+    if (fitted && (k.tgInfUncertaintyK === null || !(k.tgInfUncertaintyK >= 0))) addK(no, 'Tg∞不確定度_K', '無限分子量 Tg 由擬合得出時必須附不確定度');
+    if (fitted && k.fitPoints.length < 3) addK(no, '擬合點', '無限分子量 Tg 與 K 同時擬合時至少要有 3 個擬合點（2 參數）');
     if (k.fitPoints.length < 2) addK(no, '擬合點', '收錄的 K 至少要有 2 個擬合點');
     if (k.checkPoints.length < 1) addK(no, '檢驗點', '收錄的 K 必須有獨立檢驗點（D54）');
     const fitMethods = new Set(k.fitPoints.map((id) => byId.get(id)?.mnMethod).filter((m) => m !== undefined));
