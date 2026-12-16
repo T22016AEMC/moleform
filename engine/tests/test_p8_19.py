@@ -50,16 +50,16 @@ def test_cache_entry_of_other_spelling_is_rejected(monkeypatch: pytest.MonkeyPat
 
 
 @pytest.mark.parametrize("group", sorted(cc.GROUPS))
-def test_coefficients_reproducible(group: str) -> None:
+def test_coefficients_reproducible(group: str, pytestconfig: pytest.Config) -> None:
     """用引擎描述值擬合的係數，用現在的描述值照原腳本重新擬合，相差都要在 1 % 以內；每一組都檢查，不留例外。
 
     校準與安裝檔都在 Windows。RDKit 3D 構象的浮點結果依作業系統不同（P8-10 第 10 點：CI 的 Linux 與 Windows 的 3D 凡德瓦體積不同），
-    所以 1 % 的判定只在 Windows 執行；其他作業系統照樣重新擬合，把差異印成 CI 的警告（GitHub Actions 註記）後略過。"""
+    所以 1 % 的判定只在 Windows 執行；其他作業系統照樣重新擬合，把差異交給 conftest 在測試摘要印出（CI 上為 GitHub Actions 警告註記）後略過。"""
     problems = cc.compare(group)
     if problems and sys.platform != "win32":
-        for line in problems:
-            sys.__stdout__.write(f"::warning title=P8-19 係數一致性（{sys.platform}，非判定平台）::{line}\n")
-        sys.__stdout__.flush()
+        notes = getattr(pytestconfig, "_p8_19_coef", [])
+        notes.extend(f"{group}：{line}" for line in problems)
+        pytestconfig._p8_19_coef = notes  # conftest.pytest_terminal_summary 印出（CI 上為 warning 註記）
         pytest.skip(f"非 Windows（{sys.platform}）：3D 描述值的浮點結果與校準平台不同，只記錄差異（{len(problems)} 項）")
     assert not problems, cc.report_text(problems)
 

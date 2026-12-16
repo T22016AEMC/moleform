@@ -48,3 +48,11 @@ def pytest_terminal_summary(terminalreporter, exitstatus: int, config: pytest.Co
         terminalreporter.write_line(f"P8-10 3D 凡德瓦體積（Å³）：{line}")
         if os.environ.get("GITHUB_ACTIONS") == "true":
             terminalreporter.write_line(f"::notice title=P8-10 3D VdW volume::{line}")
+    # 任務 P8-19：係數一致性在非 Windows 平台只記錄差異（test_p8_19.test_coefficients_reproducible），CI 上以 warning 註記印出
+    diffs = getattr(config, "_p8_19_coef", None)
+    if diffs:
+        terminalreporter.section("P8-19 係數一致性（非判定平台，只記錄）")
+        for line in diffs:
+            terminalreporter.write_line(line)
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                terminalreporter.write_line(f"::warning title=P8-19 coefficient check (non-Windows)::{line}")
