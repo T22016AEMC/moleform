@@ -410,6 +410,6 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 - **描述值快取**（`descriptors._cache_path`）：鍵 ＝ sha256（版本｜模式｜標準 SMILES｜原輸入寫法）。3D 構象（ETKDGv3、固定種子、MMFF）依輸入的原子順序產生，同一結構的不同寫法描述值不同，所以各寫法各存一份；舊鍵（只有標準 SMILES）的快取不再被讀到。
 - **P8-10 重新校準**（`engine/scripts/p8_19_recalibrate_p8_10.py`）：γd、γp、體積模數、剪切模數、Tm 用正確描述值照 P8-10 同一做法重新擬合（資料、式子、分組不變），只改 `descriptor_calibration_p8_10.csv` 這五組的列；P8-10 的 ±、書的方法中用到描述值的 ±、P8-11 Girifalco–Good 的 ± 用正確描述值重算。結果 `docs/verification/p8-19-p8-10-重新校準.json`。
 - **聚合物介電常數的 ±**：留一交叉驗證重跑 1.53（最大 8.75）；依留一預測分 < 4（19 筆，1.38）與 ≥ 4（1 筆），少於 6 筆維持單一 ±（`engine/scripts/p8_18_dielectric_loocv.py`）。
-- **係數一致性測試**（`calibration_check.compare`）：P8-7（descriptor_calibration.csv 的 rdkit）、P8-8（small-rdkit，介電只用校準當時的列 id ≤ SM542；聚合物介電 g；hsp_components）、P8-10（p8_10 七組）、P8-15（td_bde，斷鍵能用存下的 xtb 結果）各照原腳本重新擬合，任一係數相差 > 1 % 失敗。
+- **係數一致性測試**（`calibration_check.compare`）：P8-7（descriptor_calibration.csv 的 rdkit）、P8-8（small-rdkit，介電只用校準當時的列 id ≤ SM542；聚合物介電 g；hsp_components）、P8-10（p8_10 七組）、P8-15（td_bde，斷鍵能用存下的 xtb 結果）各照原腳本重新擬合，任一係數相差 > 1 % 失敗。判定只在 Windows（校準平台）執行；CI 的 Linux 3D 描述值浮點結果不同（P8-10 第 10 點），只把差異印成 GitHub Actions 警告後略過。
 
 驗證：`engine/tests/test_p8_19.py`。
