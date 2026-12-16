@@ -39,7 +39,8 @@ jobs:
 
   # Python 引擎測試（任務 M00a）：含黃金比對。與 build 並行，不影響 build 與 deploy。
   engine:
-    runs-on: ubuntu-latest
+    # 任務 P8-20 項目 13：ubuntu-latest（26.04）沒有 Python 3.12.7，改用 24.04 才能與桌面版內嵌的 Python 同版
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
