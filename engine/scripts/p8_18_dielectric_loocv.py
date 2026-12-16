@@ -11,6 +11,9 @@
 用法（專案根目錄）：
     engine/.venv/Scripts/python.exe engine/scripts/p8_18_dielectric_loocv.py 輸出.json [--write]
 --write 才把結果寫進 src/data/descriptor_test_errors.csv 的 polymer,dielectric_constant,rdkit 列。
+
+任務 P8-19：描述值快取錯誤修正後重跑（P8-18 當時用到快取裡別的寫法算的描述值，重算 g 才會是 3.227）。
+另依估算值（留一預測）分成低介電（< 4）與高介電（≥ 4）兩組各算平均絕對誤差；任一組少於 6 筆時維持單一 ±（事先定的規則）。
 """
 
 from __future__ import annotations
@@ -34,10 +37,13 @@ from moleform_core.tables import read_data_file  # noqa: E402
 
 DATA = os.path.join(ENGINE_DIR, "..", "src", "data")
 VARIANT = "rdkit"
+SPLIT_AT = 4.0
+MIN_GROUP = 6
 P88_G = 3.05804  # descriptor_calibration_p8_8.csv 的 dielectric_constant,rdkit,g（6 位有效數字）
 SOURCE = (
     "任務 P8-18 報告（docs/reports/P8-18-結果.md）；engine/scripts/p8_18_dielectric_loocv.py：P8-8 校準組的留一交叉驗證"
     "（每次留一筆、其餘照 P8-8 同一式子擬合 g 再預測它，取平均絕對誤差；只跑一次）；取代 P8-8 檢驗組 6 筆的 0.167"
+    "；任務 P8-19：描述值快取錯誤修正後重跑（docs/reports/P8-19-結果.md）"
 )
 
 
@@ -70,9 +76,8 @@ def main() -> int:
         rows.append({"名稱": r["名稱"], "smiles": r["重複單元 SMILES"], "y": float(r["採用值"]), "f": dm.base_features(desc, VARIANT)})
 
     full, _ = dm.fit("dielectric_constant", [x["f"] for x in rows], [x["y"] for x in rows], base[VARIANT])
-    # 只記錄、不停止：資料檔與式子自 P8-8 起沒改，但現在的 RDKit 3D 描述值與 P8-8 當時不同（第一次執行時發現，重算 g = 3.227）。
-    # 介面用的是現在的描述值，所以留一交叉驗證也用現在的描述值；g 不改（本卡只改 ±）。
-    g_note = None if abs(full["g"] - P88_G) <= 5e-5 else f"全部校準組用現在的描述值重算 g = {full['g']:.6g}，與 P8-8 表內 {P88_G} 不同（描述值與 P8-8 當時不同）；g 不改"
+    # 只記錄、不停止。P8-18 第一次執行時重算 g = 3.227，原因是描述值快取錯誤（任務 P8-19 已修正，修正後重算 g ＝ P8-8 的值）。
+    g_note = None if abs(full["g"] - P88_G) <= 5e-5 else f"全部校準組重算 g = {full['g']:.6g}，與 P8-8 表內 {P88_G} 不同；g 不改"
 
     details = []
     for i, x in enumerate(rows):
@@ -82,10 +87,19 @@ def main() -> int:
         details.append({"名稱": x["名稱"], "smiles": x["smiles"], "實測": x["y"], "留一預測": p, "g": c["g"], "誤差": abs(p - x["y"])})
     mae = sum(d["誤差"] for d in details) / len(details)
     mx = max(d["誤差"] for d in details)
-    out = {"variant": VARIANT, "n": len(details), "mae": mae, "max": mx, "gFull": full["g"], "gP88": P88_G, "gNote": g_note, "details": details}
+    groups = {}
+    for name, sel in (("<4", lambda v: v < SPLIT_AT), (">=4", lambda v: v >= SPLIT_AT)):
+        errs = [d["誤差"] for d in details if sel(d["留一預測"])]
+        groups[name] = {"n": len(errs), "mae": sum(errs) / len(errs) if errs else None, "max": max(errs) if errs else None}
+    split = all(g["n"] >= MIN_GROUP for g in groups.values())
+    out = {"variant": VARIANT, "n": len(details), "mae": mae, "max": mx, "gFull": full["g"], "gP88": P88_G, "gNote": g_note,
+           "groups": groups, "split": split, "splitRule": f"依留一預測分 < {SPLIT_AT:g} 與 ≥ {SPLIT_AT:g}；任一組少於 {MIN_GROUP} 筆維持單一 ±", "details": details}
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=1)
     print(f"留一交叉驗證（{VARIANT}）：n = {len(details)}，平均絕對誤差 {mae:.4f}，最大 {mx:.4f}；全部校準組 g = {full['g']:.6g}")
+    print("分組", groups, "分開" if split else "維持單一 ±")
+    if split:
+        raise SystemExit("兩組都有 6 筆以上：需在 descriptor_test_errors.csv 加分組列並接到結果頁（本腳本尚未實作），停止")
 
     if a.write:
         path = os.path.join(DATA, "descriptor_test_errors.csv")

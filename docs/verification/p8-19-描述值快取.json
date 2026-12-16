@@ -1,0 +1,171 @@
+{
+ "note": "任務 P8-19：P8-8 介電校準組 20 個聚合物，舊程式（e25cad7）讀快取得到的描述值（cached）與依輸入寫法重新計算的值（correct，＝ P8-8 a81628b 當時的值）；不同的只列出。快取裡是同一結構另一種寫法算的值（測試與 surface_energy.csv 等的寫法，2026-12-11、12-14 寫入）。",
+ "gCached": 3.2269982099051675,
+ "gCorrect": 3.0580394467649143,
+ "rows": [
+  {
+   "name": "Poly(hexamethylene adipamide)",
+   "smiles": "*NCCCCCCNC(=O)CCCCC(*)=O",
+   "features": {
+    "Vw": {
+     "cached": 231.06400000000008,
+     "correct": 230.59600000000006
+    },
+    "VwM": {
+     "cached": 139.14999325686404,
+     "correct": 138.86815706929605
+    },
+    "mu2": {
+     "cached": 11.010322677719858,
+     "correct": 12.122920779101143
+    },
+    "polar": {
+     "cached": 0.16954044496386508,
+     "correct": 0.1733977751846109
+    },
+    "hbdV": {
+     "cached": 0.8655610566769377,
+     "correct": 0.8673177331783724
+    }
+   }
+  },
+  {
+   "name": "Poly(tetrafluoroethylene) (amorphous)",
+   "smiles": "*C(F)(F)C(*)(F)F",
+   "features": {
+    "Vw": {
+     "cached": 53.100000000000016,
+     "correct": 53.60400000000001
+    },
+    "VwM": {
+     "cached": 31.977567435600008,
+     "correct": 32.28108332990401
+    },
+    "mu2": {
+     "cached": 2.7544681964718136,
+     "correct": 2.3539687004505905
+    }
+   }
+  },
+  {
+   "name": "Poly(vinyl acetate)",
+   "smiles": "*CC(*)OC(C)=O",
+   "features": {
+    "Vw": {
+     "cached": 79.04400000000001,
+     "correct": 79.18800000000002
+    },
+    "VwM": {
+     "cached": 47.60140942334401,
+     "correct": 47.68812825028801
+    },
+    "mu2": {
+     "cached": 0.05780585417560318,
+     "correct": 0.05841965946461012
+    },
+    "polar": {
+     "cached": 0.23490460488617015,
+     "correct": 0.23480316125591685
+    }
+   }
+  },
+  {
+   "name": "Poly(vinylidene chloride)",
+   "smiles": "*CC(*)(Cl)Cl",
+   "features": {
+    "Vw": {
+     "cached": 64.56000000000002,
+     "correct": 64.44800000000001
+    },
+    "VwM": {
+     "cached": 38.87894074656001,
+     "correct": 38.811492770048005
+    },
+    "mu2": {
+     "cached": 2.054535313525981,
+     "correct": 3.5331815862976814
+    }
+   }
+  },
+  {
+   "name": "Polydimethyl siloxane (PDMS)",
+   "smiles": "*O[Si](*)(C)C",
+   "features": {
+    "Vw": {
+     "cached": 71.656,
+     "correct": 71.84800000000001
+    },
+    "VwM": {
+     "cached": 43.152251829856006,
+     "correct": 43.267876932448004
+    },
+    "mu2": {
+     "cached": 1.024691784041084,
+     "correct": 1.04631480321178
+    },
+    "polar": {
+     "cached": 0.07998386965589793,
+     "correct": 0.08002128345333631
+    }
+   }
+  },
+  {
+   "name": "Polyethylene naphthalate (PEN)",
+   "smiles": "*OCCOC(=O)c1ccc2cc(C(*)=O)ccc2c1",
+   "features": {
+    "Vw": {
+     "cached": 205.58400000000006,
+     "correct": 205.34800000000007
+    },
+    "VwM": {
+     "cached": 123.80557860038404,
+     "correct": 123.66345607844804
+    },
+    "mu2": {
+     "cached": 2.675332573989221,
+     "correct": 0.2362813293708427
+    },
+    "polar": {
+     "cached": 0.19879972714251692,
+     "correct": 0.20459172331320696
+    }
+   }
+  },
+  {
+   "name": "Polypropylene (amorph. part)",
+   "smiles": "*CC(*)C",
+   "features": {
+    "Vw": {
+     "cached": 50.26400000000001,
+     "correct": 50.460000000000015
+    },
+    "VwM": {
+     "cached": 30.269688316064006,
+     "correct": 30.38772227496001
+    },
+    "mu2": {
+     "cached": 0.00012317017948877882,
+     "correct": 0.00030204586297863026
+    }
+   }
+  },
+  {
+   "name": "Polyvinylidene difluoride (PVDF)",
+   "smiles": "*CC(*)(F)F",
+   "features": {
+    "Vw": {
+     "cached": 43.38000000000001,
+     "correct": 43.35600000000001
+    },
+    "VwM": {
+     "cached": 26.124046616880005,
+     "correct": 26.109593479056006
+    },
+    "mu2": {
+     "cached": 1.025601465996282,
+     "correct": 1.0255628739693323
+    }
+   }
+  }
+ ]
+}

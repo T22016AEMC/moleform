@@ -1351,7 +1351,7 @@ def handle_tg_flory_fit(request: object) -> tuple[int, dict]:
         fit = tf.fit_flory([{"mn": p["mn"], "tgK": p["tgK"]} for p in pts])
     except ValueError as e:
         return 400, {"ok": False, "errors": [str(e)]}
-    source = "Fox–Flory：Tg = Tg∞ − K/Mn（van Krevelen 式 6.10）；普通最小二乘（x = 1/Mn）"
+    source = "Fox–Flory：Tg = 無限分子量 Tg − K/Mn（van Krevelen 式 6.10）；普通最小二乘（x = 1/Mn）"
     quantities = {
         "tgInf": _q(fit["tgInfK"], TEMPERATURE_UNIT, source, "fitted"),
         "k": _q(fit["k"], "K·g/mol", source, "fitted"),

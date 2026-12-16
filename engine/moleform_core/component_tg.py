@@ -294,7 +294,7 @@ def _spec_of(c: Mapping[str, Any]) -> dict[str, Any]:
 
 FLAG_NO_MN = "未做分子量修正"
 FLAG_NEW = "新方法補（書的基團加成算不出）"
-BOOK_INF_LABEL = "書的基團加成 Tg∞（簡易；缺 K 或 Mn，未做分子量修正）"
+BOOK_INF_LABEL = "書的基團加成無限分子量 Tg（簡易；缺 K 或 Mn，未做分子量修正）"
 NEW_LABEL = "新方法補（書的基團加成算不出；參考趨勢）"
 
 

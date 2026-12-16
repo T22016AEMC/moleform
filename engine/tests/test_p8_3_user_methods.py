@@ -100,7 +100,7 @@ def test_tg_missing_states_what_is_needed() -> None:
     # 任務 P8-4（使用者 2026-11-30 同意修改）：沒有參考材料 A → 書的結果不變，另附提示；不再要求本成分的堆積係數 k
     c = _tg({})
     assert c["status"] == "missing" and c["tgK"] is None
-    assert c["missingReason"] == "缺基團，算不出 Tg∞"
+    assert c["missingReason"] == "缺基團，算不出無限分子量 Tg"
     assert c["hint"] == "指定參考材料 A 可改用你的相對 Tg 法"
     c2 = _tg({"packingK": 0.6, "referencePolymer": {"smiles": PS, "packingK": 0.62}})
     assert c2["status"] == "missing"

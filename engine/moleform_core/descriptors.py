@@ -371,27 +371,35 @@ def cache_dir() -> str:
     return os.path.join(os.path.expanduser("~"), ".cache", "moleform", "descriptor-cache")
 
 
-def _cache_path(canonical: str, mode: str) -> str:
-    key = hashlib.sha256(f"{DESCRIPTOR_VERSION}|{mode}|{canonical}".encode("utf-8")).hexdigest()
+def _cache_path(canonical: str, mode: str, smiles: str | None = None) -> str:
+    """任務 P8-19：鍵加上原輸入的寫法。3D 構象（ETKDG 固定種子）依輸入的原子順序產生，同一結構的不同寫法（例如 `*CC(*)C` 與
+    `*CC(C)*`）描述值不同；只用標準 SMILES 當鍵時，先算的寫法會被另一種寫法讀到（P8-18 介電 g 對不上、P8-10 係數擬合到錯值的原因）。
+    舊版本（只用標準 SMILES 的鍵）的快取檔不會再被讀到。"""
+    tail = "" if smiles is None else f"|{smiles}"
+    key = hashlib.sha256(f"{DESCRIPTOR_VERSION}|{mode}|{canonical}{tail}".encode("utf-8")).hexdigest()
     return os.path.join(cache_dir(), f"{key}.json")
 
 
-def cache_get(canonical: str, mode: str) -> dict | None:
+def cache_get(canonical: str, mode: str, smiles: str | None = None) -> dict | None:
+    """smiles：原輸入的寫法（compute_descriptors 一律傳入）；快取內容的寫法不同就不算命中。"""
     try:
-        with open(_cache_path(canonical, mode), encoding="utf-8") as f:
+        with open(_cache_path(canonical, mode, smiles), encoding="utf-8") as f:
             data = json.load(f)
-        return data if data.get("canonical") == canonical else None
+        if data.get("canonical") != canonical or (smiles is not None and data.get("smiles") != smiles):
+            return None
+        return data
     except (OSError, ValueError):
         return None
 
 
-def cache_put(canonical: str, mode: str, result: dict) -> None:
+def cache_put(canonical: str, mode: str, result: dict, smiles: str | None = None) -> None:
     try:
         os.makedirs(cache_dir(), exist_ok=True)
-        tmp = _cache_path(canonical, mode) + f".{uuid.uuid4().hex}.tmp"
+        path = _cache_path(canonical, mode, smiles)
+        tmp = path + f".{uuid.uuid4().hex}.tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(result, f, ensure_ascii=False)
-        os.replace(tmp, _cache_path(canonical, mode))
+        os.replace(tmp, path)
     except OSError:
         pass  # 快取失敗不影響計算
 
@@ -436,7 +444,7 @@ def compute_descriptors(
     exe = find_xtb() if use_xtb else None
     want_mode = "xtb" if exe else "rdkit"
     if use_cache:
-        hit = cache_get(canonical, want_mode)
+        hit = cache_get(canonical, want_mode, smiles)
         if hit is not None:
             hit["cached"] = True
             hit["timings"] = {**hit.get("timings", {}), "thisCallSeconds": round(time.monotonic() - t0, 3)}
@@ -568,7 +576,7 @@ def compute_descriptors(
     mode = "xtb" if xtb_info["used"] else "rdkit"
     # 退路結果只在「本來就不用 xtb」時寫入快取；取消、逾時、失敗的退路不快取，下次仍會嘗試 xtb
     if use_cache and (mode == "xtb" or exe is None):
-        cache_put(canonical, mode, result)
+        cache_put(canonical, mode, result, smiles)
     report("完成", 1.0)
     return result
 

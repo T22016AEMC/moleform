@@ -48,17 +48,20 @@ def test_formula_1_network_base_uses_tg_inf_not_mn_corrected() -> None:
     out = _cure_formula_1()
     tg0, tg_inf, m_crl = out["tg0"], out["tgInf"], out["mCrl"]["value"]
     # 固化前 Tg：DGEBA 文獻 Tg（−17.05 °C）與酚醛 Tg∞ − K/Mn 的 Fox 混合（60：40）
-    nov0 = tg0["networkBase"]["components"][0]["tg0K"]
+    nov0 = next(c for c in tg0["networkBase"]["components"] if c["id"] != "dgeba")["tg0K"]
     assert nov0 == pytest.approx(TG_INF_NOVOLAC - K_NOVOLAC / 700, abs=0.01)
     dg = -17.05 + 273.15
     assert tg0["tgK"] == pytest.approx(1 / (0.6 / dg + 0.4 / nov0))
-    # 網路基準：酚醛的 Tg∞（加回 K/Mn），DGEBA 不計入
+    # 網路基準：酚醛的無限分子量 Tg（加回 K/Mn）；任務 P8-19 起 DGEBA 依結構用 DGEBA 系列的無限分子量 Tg（苯氧樹脂 96 °C）
     nb = tg0["networkBase"]
-    assert nb["skipped"] == ["DGEBA"] and "Fox & Loshaek" in nb["model"] and "13-1" in nb["model"]
-    (nov,) = nb["components"]
+    assert nb["skipped"] == [] and "Fox & Loshaek" in nb["model"] and "13-1" in nb["model"]
+    nov = next(c for c in nb["components"] if c["id"] != "dgeba")
+    dgb = next(c for c in nb["components"] if c["id"] == "dgeba")
+    assert dgb["tg0K"] == pytest.approx(dg) and dgb["tgInfK"] == pytest.approx(96 + 273.15)
     # 加回的 K/Mn 與固化前扣掉的相同；Tg∞ 是 P8-17 實際用的 Tg∞（表的 415.93 K 再經書的固定寫法微調，差 < 0.01 K）
     assert nov["addedBackK"] == pytest.approx(K_NOVOLAC / 700) and nov["tgInfK"] == pytest.approx(nov["tg0K"] + K_NOVOLAC / 700)
-    assert nov["tgInfK"] == pytest.approx(TG_INF_NOVOLAC, abs=0.01) and nb["tgK"] == pytest.approx(nov["tgInfK"])
+    assert nov["tgInfK"] == pytest.approx(TG_INF_NOVOLAC, abs=0.01)
+    assert nb["tgK"] == pytest.approx(1 / (0.6 / dgb["tgInfK"] + 0.4 / nov["tgInfK"]))
     # 式 (6.13)：完全固化 Tg ＝ 網路基準 ＋ K_crl / M_crl
     assert tg_inf["low"]["tgK"] == pytest.approx(nb["tgK"] + cp.K_CRL_NIELSEN / m_crl)
     assert tg_inf["high"]["tgK"] == pytest.approx(nb["tgK"] + cp.K_CRL_BOOK_FIT / m_crl)
@@ -110,7 +113,8 @@ def test_dgeba_pure_resin_tg_literature_row() -> None:
 
 def test_polymer_dielectric_uncertainty_is_loocv() -> None:
     u = pm.uncertainty("polymer", "dielectric_constant", "rdkit")
-    assert u is not None and u["value"] == pytest.approx(1.56) and u["n"] == 20 and "留一交叉驗證" in u["source"]
+    # 任務 P8-19：描述值快取錯誤修正後重跑，1.56 → 1.53
+    assert u is not None and u["value"] == pytest.approx(1.53) and u["n"] == 20 and "留一交叉驗證" in u["source"]
     # 估算值不變：g 照 P8-8
     assert pm.calibration()["rdkit"]["dielectric_constant"]["g"] == pytest.approx(3.05804)
 

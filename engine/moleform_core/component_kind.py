@@ -10,6 +10,10 @@
 寡聚物路徑：Tg 用文獻值（oligomer_literature.csv，採用＝是），沒有文獻值時不計 Tg（不能做重複單元的 Tg∞－K/Mn，結構沒有 `*`），
 不計入混合 Tg 並寫明原因；Tm 只有文獻熔點才給；沸點不給（這類樹脂會先分解）；都不用 Joback。
 只依結構圖論與資料表，不為任何特定化合物寫分支（D53）。
+
+任務 P8-19：寡聚物系列的無限分子量 Tg（oligomer_series.csv）。一個系列由「重複單元＋兩個端基」定義：第 n 個成員 ＝
+端基 A －（重複單元）× n － 端基 B（n ＝ 0 為最小的成員）。成分的結構與某系列的第 n 個成員相同（標準 SMILES，不看立體）就屬於該系列，
+用該系列的無限分子量 Tg 當完全固化 Tg 的網路基準（cure_prediction.network_base）；固化前 Tg 仍用 oligomer_literature.csv 的文獻 Tg。
 """
 
 from __future__ import annotations
@@ -32,9 +36,14 @@ LITERATURE_COLUMNS = ["id", "名稱", "SMILES", "物性", "採用值", "單位",
 
 RULE_TEXT = "成分類型（本程式規則，D77 補註）：不含連接點 *、同一種反應性官能基 ≥ 2 個、分子量 ≥ 250 g/mol → 多官能反應性單體／樹脂（寡聚物路徑）"
 OLIGOMER_LABEL = "多官能反應性單體／樹脂（寡聚物路徑）"
-NO_LIT_TG = "多官能反應性單體／樹脂（寡聚物路徑）：沒有文獻的未硬化 Tg；結構沒有連接點 *，無法做重複單元的 Tg∞ − K/Mn，不計 Tg、不計入混合 Tg"
+NO_LIT_TG = "多官能反應性單體／樹脂（寡聚物路徑）：沒有文獻的未硬化 Tg；結構沒有連接點 *，無法做重複單元的「無限分子量 Tg − K/Mn」，不計 Tg、不計入混合 Tg"
 NO_TB = "不適用：多官能反應性單體／樹脂會先分解，不給沸點（不用 Joback）"
 NO_TM = "不適用：多官能反應性單體／樹脂沒有採用的文獻熔點，不顯示（不用 Joback）"
+
+SERIES_FILE = "oligomer_series.csv"
+SERIES_COLUMNS = ["id", "名稱", "重複單元 SMILES", "端基 A SMILES", "端基 B SMILES", "物性", "採用值", "單位", "原文", "方法", "升溫速率", "出處",
+                  "採用", "不採用原因", "review_status", "備註"]
+SERIES_MAX_N = 500
 
 
 def _canon(smiles: str) -> str | None:
@@ -105,6 +114,11 @@ def literature(smiles: str, prop: str) -> dict[str, Any] | None:
 def oligomer_component_tg(c: dict[str, Any], base: dict[str, Any]) -> dict[str, Any]:
     """寡聚物路徑的成分 Tg。base 為 tg_mixing 的小分子結果（kind small、status not-applicable）；回傳換成寡聚物的結果。"""
     out = {**base, "kind": "oligomer", "componentKind": "oligomer", "tmK": None, "kindReason": c.get("_kindReason")}
+    series = series_tg_inf(c["canonicalSmiles"])
+    if series is not None:
+        out["tgInfMw"] = {"tgK": series["value"] + 273.15, "seriesId": series["id"], "seriesName": series["名稱"], "n": series["n"],
+                          "source": "；".join(x for x in (series["出處"], f"方法：{series['方法']}" if series["方法"] else "",
+                                                          f"升溫速率：{series['升溫速率']}" if series["升溫速率"] else "") if x)}
     lit = literature(c["canonicalSmiles"], "tg")
     mp = literature(c["canonicalSmiles"], "melting_point")
     if mp is not None:
@@ -124,3 +138,75 @@ def oligomer_component_tg(c: dict[str, Any], base: dict[str, Any]) -> dict[str, 
         "tgNote": "文獻值，不計估算誤差（混合 Tg 的 ± 只由其他成分傳遞）",
         "tgUncertainty": {"value": 0.0, "unit": "K", "n": None, "basis": "文獻值，不計估算誤差"},
     }
+
+
+# ---------------------------------------------------------------- 任務 P8-19：寡聚物系列的無限分子量 Tg
+
+
+def _flat(mol: Chem.Mol) -> str:
+    return Chem.MolToSmiles(mol, isomericSmiles=False)
+
+
+def _join(a: Chem.Mol, map_a: int, b: Chem.Mol, map_b: int) -> Chem.Mol:
+    """a 的連接點（原子對應編號 map_a）接到 b 的連接點（map_b）：兩個連接點的鄰原子以單鍵相連，連接點本身移除。"""
+    combo = Chem.RWMol(Chem.CombineMols(a, b))
+    na = a.GetNumAtoms()
+    da = next(x.GetIdx() for x in combo.GetAtoms() if x.GetIdx() < na and x.GetAtomicNum() == 0 and x.GetAtomMapNum() == map_a)
+    db = next(x.GetIdx() for x in combo.GetAtoms() if x.GetIdx() >= na and x.GetAtomicNum() == 0 and x.GetAtomMapNum() == map_b)
+    (ra,) = [n.GetIdx() for n in combo.GetAtomWithIdx(da).GetNeighbors()]
+    (rb,) = [n.GetIdx() for n in combo.GetAtomWithIdx(db).GetNeighbors()]
+    combo.AddBond(ra, rb, Chem.BondType.SINGLE)
+    for idx in sorted((da, db), reverse=True):
+        combo.RemoveAtom(idx)
+    out = combo.GetMol()
+    Chem.SanitizeMol(out)
+    return out
+
+
+def series_member(repeat: str, end_a: str, end_b: str, n: int) -> str:
+    """第 n 個成員的標準 SMILES（不看立體）。重複單元用 [*:1]、[*:2]；端基 A 的 [*:1] 接重複單元的 [*:1]，端基 B 的 [*:2] 接重複單元的 [*:2]。"""
+    chain = Chem.MolFromSmiles(end_a)
+    unit = Chem.MolFromSmiles(repeat)
+    tail = Chem.MolFromSmiles(end_b)
+    open_map = 1
+    for _ in range(n):
+        chain = _join(chain, open_map, unit, 1)
+        open_map = 2
+    return _flat(_join(chain, open_map, tail, 2))
+
+
+@lru_cache(maxsize=1)
+def _series() -> tuple[dict[str, Any], ...]:
+    recs = parse_csv(read_data_file(SERIES_FILE))
+    if not recs or recs[0] != SERIES_COLUMNS:
+        raise ValueError(f"{SERIES_FILE}：標題列與定義不一致")
+    out = []
+    for no, rec in enumerate(recs[1:], start=2):
+        if len(rec) != len(SERIES_COLUMNS):
+            raise ValueError(f"{SERIES_FILE} 第 {no} 列：欄位數不對")
+        row = dict(zip(SERIES_COLUMNS, rec))
+        if row["review_status"] not in ("pending", "approved"):
+            raise ValueError(f"{SERIES_FILE} 第 {no} 列：review_status 只能是 pending 或 approved")
+        if row["採用"] != "是" or row["採用值"].strip() == "":
+            continue
+        try:
+            n0 = Chem.MolFromSmiles(series_member(row["重複單元 SMILES"], row["端基 A SMILES"], row["端基 B SMILES"], 0))
+            unit = Chem.MolFromSmiles(row["重複單元 SMILES"])
+        except Exception as err:  # noqa: BLE001
+            raise ValueError(f"{SERIES_FILE} 第 {no} 列：重複單元或端基接不起來（{err}）") from err
+        # 連接點（原子序 0）不計質量，MolWt 即重複單元的質量
+        out.append({**row, "value": float(row["採用值"]), "mw0": float(Descriptors.MolWt(n0)), "mwUnit": float(Descriptors.MolWt(unit))})
+    return tuple(out)
+
+
+def series_tg_inf(smiles: str) -> dict[str, Any] | None:
+    """成分屬於 oligomer_series.csv 的哪個系列（結構與第 n 個成員相同）；回傳該列與 n（無限分子量 Tg，°C），不屬於任何系列回傳 None。"""
+    mol = Chem.MolFromSmiles(smiles) if smiles and "*" not in smiles else None
+    if mol is None:
+        return None
+    key, mw = _flat(mol), float(Descriptors.MolWt(mol))
+    for row in _series():
+        n = round((mw - row["mw0"]) / row["mwUnit"])
+        if 0 <= n <= SERIES_MAX_N and series_member(row["重複單元 SMILES"], row["端基 A SMILES"], row["端基 B SMILES"], n) == key:
+            return {**row, "n": n}
+    return None

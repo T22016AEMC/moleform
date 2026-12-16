@@ -123,7 +123,7 @@ function shrinkageEntries(data: CureShrinkage): FormulaEntry[] {
 const uncText = (x: { uncertainty?: { value: number; basis?: string }; uncertaintyReason?: string }) =>
   x.uncertainty ? `預估誤差 ±${Number(x.uncertainty.value.toPrecision(3))} K（${x.uncertainty.basis ?? '由成分誤差傳遞'}）` : x.uncertaintyReason ?? null;
 
-/** 任務 P8-18：完全固化 Tg 的網路基準（成分 Tg∞，不套用 −K/Mn）；固化前 Tg 仍用分子量修正後的成分 Tg */
+/** 任務 P8-18：完全固化 Tg 的網路基準（成分的無限分子量 Tg，不套用 −K/Mn）；固化前 Tg 仍用分子量修正後的成分 Tg。任務 P8-19：寡聚物系列用系列的無限分子量 Tg */
 function networkBaseLines(tg0: CureData['tg0']): string[] {
   const nb = tg0.status === 'predicted' ? tg0.networkBase : undefined;
   if (!nb) return [];
@@ -131,9 +131,11 @@ function networkBaseLines(tg0: CureData['tg0']): string[] {
   return [
     `網路基準 ${sig(nb.tgC)} °C：${nb.model}`,
     ...nb.components.map((c) =>
-      c.kUsed !== null && c.mn !== null
-        ? `${c.name}：固化前用 Tg∞ − K/Mn = ${round(c.tg0K, 4)} K；網路基準用 Tg∞ = ${round(c.tgInfK, 4)} K（加回 K/Mn = ${round(c.kUsed, 5)} ÷ ${round(c.mn, 4)} = ${round(c.addedBackK, 4)} K）`
-        : `${c.name}：Tg ${round(c.tgInfK, 4)} K（沒有做分子量修正，固化前與網路基準相同）`,
+      c.series
+        ? `${c.name}：固化前用未硬化樹脂的文獻 Tg ${round(c.tg0K, 4)} K；網路基準用「${c.series.seriesName}」的無限分子量 Tg ${round(c.tgInfK, 4)} K（依結構屬於該系列，n = ${c.series.n}；${c.series.source}）`
+        : c.kUsed !== null && c.mn !== null
+          ? `${c.name}：固化前用「無限分子量 Tg − K/Mn」= ${round(c.tg0K, 4)} K；網路基準用無限分子量 Tg = ${round(c.tgInfK, 4)} K（加回 K/Mn = ${round(c.kUsed, 5)} ÷ ${round(c.mn, 4)} = ${round(c.addedBackK, 4)} K）`
+          : `${c.name}：Tg ${round(c.tgInfK, 4)} K（沒有做分子量修正，固化前與網路基準相同）`,
     ),
     ...(nb.skipped.length > 0 && nb.skippedNote ? [`未計入網路基準：${nb.skipped.join('、')}（${nb.skippedNote}）`] : []),
   ];

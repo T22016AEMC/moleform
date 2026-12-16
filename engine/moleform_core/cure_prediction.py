@@ -38,9 +38,9 @@ K_CRL_SOURCES = {
 DEFAULT_CONVERSIONS = (0.5, 0.8, 0.9, 1.0)
 FULL_CONVERSION = 1.0
 
-TG_INF_MODEL = "交聯對 Tg：Tg,crl = Tg,0 + K_crl / M_crl（van Krevelen 式 6.13，書頁 149）；Tg,0 取網路基準（成分 Tg∞ 的 Fox 混合，不套用 −K/Mn；Fox & Loshaek 1955 式 13-1，期刊頁 376）"
+TG_INF_MODEL = "交聯對 Tg：Tg,crl = Tg,0 + K_crl / M_crl（van Krevelen 式 6.13，書頁 149）；Tg,0 取網路基準（各成分無限分子量 Tg 的 Fox 混合，不套用 −K/Mn；Fox & Loshaek 1955 式 13-1，期刊頁 376）"
 EQ614_MODEL = "交聯對 Tg：Tg,crl = Tg,0 + 1.2·Tg,0·x_crl/(1 − x_crl)（DiBenedetto 式，van Krevelen 式 6.14，書頁 149）"
-POST_CURE_MODEL = "固化後 Tg：(Tg − Tg0)/(Tg∞ − Tg0) = λx/(1 − (1 − λ)x)（Pascault & Williams 1990 式 4）；λ ≈ Tg0/Tg∞（同文式 11，S02，近似）"
+POST_CURE_MODEL = "固化後 Tg：(Tg − Tg0)/(完全固化 Tg − Tg0) = λx/(1 − (1 − λ)x)（Pascault & Williams 1990 式 4）；λ ≈ Tg0/完全固化 Tg（同文式 11，S02，近似）"
 TD_MODEL_NOTE = "Td,1/2：1000·ΣYd,1/2,i ÷ M（van Krevelen 式 21.4，書頁 767）"
 
 NOTE_TG_INF = "參考趨勢；K_crl 依體系而異；環氧體系高交聯度時 ΔTg 趨近定值（書頁 149：環氧以二胺或酸酐硬化的資料，ΔTg 約 80 K）。以下範圍是兩個書中 K 值各算一次，不是誤差範圍，也不選其中一個。"
@@ -50,10 +50,10 @@ NOTE_MCRL = (
     "書的 x_crl 是「交聯數／主鏈原子數」，4 官能交聯點計為 3 官能的兩倍（書頁 148），書沒有給與 M_crl 的換算式；"
     "本專案的有效網目鏈對每個 m 官能交聯點計 (m−2)/2 條，兩種計數的比例關係未驗證，因此不換算、直接代入。"
 )
-NOTE_LAMBDA = "λ = Tg0/Tg∞ 為近似（Pascault & Williams 式 11 假設 ΔCp·Tg 為常數；原文建議 λ 當作可調參數，本程式不接受實驗值、不調整）。"
-NOTE_FULL_CURE = "完全固化最低溫度：T ≥ Tg∞ 才可能 100% 轉化（由玻璃化限制推論，非文獻原句）。"
+NOTE_LAMBDA = "λ = Tg0/完全固化 Tg 為近似（Pascault & Williams 式 11 假設 ΔCp·Tg 為常數；原文建議 λ 當作可調參數，本程式不接受實驗值、不調整）。"
+NOTE_FULL_CURE = "完全固化最低溫度：T ≥ 完全固化 Tg 才可能 100% 轉化（由玻璃化限制推論，非文獻原句）。"
 NOTE_MAX_CONVERSION = "最大轉化率：硬化溫度 T 下 Tg(x) 到達 T 時轉化率不再上升（玻璃化限制），解式 (4) 的 Tg(x) = T；未考慮動力學、時間與後硬化。"
-WARNING_TEXT = "估算 Tg∞ 高於成分 Td,1/2，完全固化前可能分解"
+WARNING_TEXT = "估算完全固化 Tg 高於成分 Td,1/2，完全固化前可能分解"
 NOTE_TD = (
     "Td,1/2 是書定義的半分解溫度（失重達一半的特徵溫度），不是 5% 失重溫度。以配方 Solid 區中最低的成分 Td,1/2 比較：固化未完成時材料仍由未反應成分構成，"
     "最弱成分的分解溫度才是限制。Catalyst/Initiator 與標記揮發／分解的成分不比較；小分子成分的 Td,1/2 方法針對聚合物重複單元，不計算並列出。"
@@ -77,7 +77,7 @@ def tg_crosslinked(tg0_k: float, k_crl: float, m_crl: float) -> float:
 def lambda_approx(tg0_k: float, tg_inf_k: float) -> float:
     """Pascault & Williams 式 (11)：λ ≈ Tg0 / Tg∞（近似，S02）。"""
     if not (tg_inf_k > 0):
-        raise ValueError("Tg∞ 必須大於 0")
+        raise ValueError("完全固化 Tg 必須大於 0")
     return tg0_k / tg_inf_k
 
 
@@ -108,7 +108,7 @@ def _missing(reason: str, **extra: Any) -> dict[str, Any]:
 
 
 COPOLYMER_TG_MODEL = (
-    "各單元均聚物的 Tg∞（基團貢獻，`tg.compute_tg`）以 Fox 混合，質量分率 wᵢ ∝ xᵢ·Mᵢ（xᵢ 為單元莫耳分率、Mᵢ 為單元質量，"
+    "各單元均聚物的無限分子量 Tg（基團貢獻，`tg.compute_tg`）以 Fox 混合，質量分率 wᵢ ∝ xᵢ·Mᵢ（xᵢ 為單元莫耳分率、Mᵢ 為單元質量，"
     "與共聚比例掃描 `/copolymer-scan`〔任務 P6A〕同一做法；組合用法，非書中公式，待使用者審）；單元比例與質量取自 `analyze_polymer_units`（任務 M04）；"
     "不含分子量修正（沒有共聚物的 K）"
 )
@@ -165,7 +165,7 @@ def _mix_with_copolymers(solid: Sequence[Mapping[str, Any]], mix: Mapping[str, A
         if comp["id"] in cop_ids and comp["status"] == "missing":
             r = copolymer_component_tg(by_id[comp["id"]])
             if r["status"] == "ok":
-                comp = {**comp, "status": "ok", "tgK": r["tgK"], "missingReason": None, "flags": [*comp["flags"], "共聚物（各單元 Tg∞ 的 Fox 混合）"],
+                comp = {**comp, "status": "ok", "tgK": r["tgK"], "missingReason": None, "flags": [*comp["flags"], "共聚物（各單元無限分子量 Tg 的 Fox 混合）"],
                         **({"tgUncertainty": r["uncertainty"]} if r.get("uncertainty") else {})}
                 notes.append(f"共聚物成分 {comp['name']} 的 Tg：{COPOLYMER_TG_MODEL}")
             else:
@@ -246,18 +246,21 @@ def compute_tg0(solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float |
 
 
 NETWORK_BASE_MODEL = (
-    "完全固化 Tg 的網路基準：各成分的無限分子量 Tg∞（不套用 −K/Mn）以 Fox 混合。依據 Fox & Loshaek 1955（J. Polym. Sci. 15, 371）式 (13-1)（期刊頁 376）："
-    "Tg ≅ Tg(∞) − K/M + Kx·ρ，Tg(∞) 是對應的未交聯、無限鏈長聚合物的 Tg；完全硬化時鏈端已反應掉（M → ∞），−K/M 項消失，只剩交聯項"
+    "完全固化 Tg 的網路基準：各成分的無限分子量 Tg（不套用 −K/Mn）以 Fox 混合。依據 Fox & Loshaek 1955（J. Polym. Sci. 15, 371）式 (13-1)（期刊頁 376）："
+    "Tg ≅ 無限分子量 Tg − K/M + Kx·ρ（無限分子量 Tg 是對應的未交聯、無限鏈長聚合物的 Tg）；完全硬化時鏈端已反應掉（M → ∞），−K/M 項消失，只剩交聯項。"
+    "寡聚物（多官能反應性單體／樹脂）依結構屬於某個寡聚物系列時（oligomer_series.csv，例如 DGEBA 系列的無限分子量為苯氧樹脂），用該系列的無限分子量 Tg（任務 P8-19）"
 )
 NETWORK_BASE_OLIGOMER_NOTE = (
-    "寡聚物路徑的成分只有未硬化樹脂本身的文獻 Tg，這是有限分子量的值，沒有無限分子量 Tg∞；"
-    "硬化後它連進網路，不另計入網路基準（網路基準只混有 Tg∞ 的成分）"
+    "寡聚物路徑的成分不屬於任何已收錄的寡聚物系列（oligomer_series.csv）：只有未硬化樹脂本身的文獻 Tg，這是有限分子量的值，沒有無限分子量 Tg；"
+    "硬化後它連進網路，不另計入網路基準（網路基準只混有無限分子量 Tg 的成分）"
 )
 
 
 def network_base(components: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """任務 P8-18（D77 補註）：完全固化 Tg 的網路基準。固化前 Tg 用的成分 Tg 若做過 Fox–Flory 修正（Tg∞ − K/Mn），把 K/Mn 加回去得 Tg∞；
-    沒做分子量修正的成分（書 Tg∞、相對 Tg 法、表內值、共聚物、新方法）照用；寡聚物路徑（文獻 Tg）不計入。"""
+    沒做分子量修正的成分（書 Tg∞、相對 Tg 法、表內值、共聚物、新方法）照用；寡聚物路徑（文獻 Tg）不計入。
+    任務 P8-19：寡聚物依結構屬於 oligomer_series.csv 的某個系列時（component_kind.series_tg_inf，結果在成分的 tgInfMw），
+    改用該系列的無限分子量 Tg 計入；固化前 Tg 不變（仍是文獻的未硬化 Tg）。"""
     from .component_tg import FLAG_NO_MN
     from .tg_mixing import fox_uncertainty
 
@@ -268,7 +271,13 @@ def network_base(components: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         if c.get("status") != "ok" or not (c.get("solidFraction") or 0) > 0:
             continue
         if c.get("kind") == "oligomer":
-            skipped.append(str(c["name"]))
+            series = c.get("tgInfMw")
+            if not series:
+                skipped.append(str(c["name"]))
+                continue
+            used.append({**c, "tgK": series["tgK"]})
+            rows.append({"id": c["id"], "name": c["name"], "tg0K": c["tgK"], "tgInfK": series["tgK"], "kUsed": None, "mn": None, "addedBackK": 0.0,
+                         "series": {k: series[k] for k in ("seriesId", "seriesName", "n", "source")}})
             continue
         k, mn = c.get("kUsed"), c.get("mn")
         corrected = c.get("tgSource", "book") == "book" and k is not None and mn is not None and mn > 0 and FLAG_NO_MN not in (c.get("flags") or [])
@@ -277,7 +286,7 @@ def network_base(components: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         rows.append({"id": c["id"], "name": c["name"], "tg0K": c["tgK"], "tgInfK": tg_inf, "kUsed": k if corrected else None, "mn": mn if corrected else None,
                      "addedBackK": k / mn if corrected else 0.0})
     if not used:
-        return _missing("沒有可當網路基準的成分（寡聚物路徑的文獻 Tg 沒有 Tg∞）", model=NETWORK_BASE_MODEL, skipped=skipped)
+        return _missing("沒有可當網路基準的成分（寡聚物路徑的文獻 Tg 沒有無限分子量 Tg）", model=NETWORK_BASE_MODEL, skipped=skipped)
     tg_k = fox_mix([{"w": c["solidFraction"], "tgK": c["tgK"]} for c in used])
     return {"status": "predicted", "tgK": tg_k, "tgC": tg_k - 273.15, "model": NETWORK_BASE_MODEL, "components": rows, "skipped": skipped,
             **({"skippedNote": NETWORK_BASE_OLIGOMER_NOTE} if skipped else {}), **fox_uncertainty(used, tg_k)}
@@ -320,7 +329,7 @@ def compute_tg_inf(tg0: Mapping[str, Any], m_crl: Mapping[str, Any]) -> dict[str
 def compute_post_cure(tg0: Mapping[str, Any], tg_inf: Mapping[str, Any], conversions: Sequence[float], cure_temp_c: float | None) -> dict[str, Any]:
     """固化後 Tg 表（指定轉化率）、完全固化最低溫度、指定硬化溫度下的最大轉化率；Tg∞ 取式 (6.13) 的下限與上限各算一次（範圍）。"""
     if tg_inf["status"] != "predicted":
-        return _missing(f"Tg∞ 缺值：{tg_inf['reason']}")
+        return _missing(f"完全固化 Tg 缺值：{tg_inf['reason']}")
     t0 = tg0["tgK"]
     ends = {"low": tg_inf["low"]["tgK"], "high": tg_inf["high"]["tgK"]}
     table = []
@@ -396,7 +405,7 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
         "excluded": excluded,
     }
     if tg_inf["status"] != "predicted":
-        out["warning"] = {"status": "cannot-judge", "text": f"無法判斷：Tg∞ 缺值（{tg_inf['reason']}）"}
+        out["warning"] = {"status": "cannot-judge", "text": f"無法判斷：完全固化 Tg 缺值（{tg_inf['reason']}）"}
         return out
     if lowest is None:
         out["warning"] = {"status": "cannot-judge", "text": "無法判斷：沒有可比較的成分 Td,1/2"}
@@ -407,9 +416,9 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
     if high > lowest["tdK"]:
         out["warning"] = {"status": "triggered", "text": WARNING_TEXT, **common}
     elif margin > 0 and high >= lowest["tdK"] - margin:
-        out["warning"] = {"status": "near", "text": f"{NEAR_TEXT}：估算 Tg∞（上限）落在最低成分 Td,1/2 減其預估誤差（{margin:.0f} K）以內", **common}
+        out["warning"] = {"status": "near", "text": f"{NEAR_TEXT}：估算完全固化 Tg（上限）落在最低成分 Td,1/2 減其預估誤差（{margin:.0f} K）以內", **common}
     else:
-        out["warning"] = {"status": "clear", "text": "估算 Tg∞（上限）未高於已比較成分的最低 Td,1/2", **common}
+        out["warning"] = {"status": "clear", "text": "估算完全固化 Tg（上限）未高於已比較成分的最低 Td,1/2", **common}
     return out
 
 

@@ -18,7 +18,7 @@ import { computeJoback } from './jobackTbTf';
 import { identifyCresolNovolac } from './novolacUnits';
 import { computeTg } from './tgGroupContribution';
 
-export const FOX_FLORY_MODEL = 'Fox–Flory：Tg = Tg∞ − K/Mn（van Krevelen 式 6.10，書頁 146；原出處 Fox and Flory 1950）。K 按樹脂類別由文獻資料擬合（tg_flory_k.csv），不跨類別';
+export const FOX_FLORY_MODEL = 'Fox–Flory：Tg = 無限分子量 Tg − K/Mn（van Krevelen 式 6.10，書頁 146；原出處 Fox and Flory 1950）。K 按樹脂類別由文獻資料擬合（tg_flory_k.csv），不跨類別';
 export const FOX_MIX_MODEL =
   'Fox 混合式：1/Tg = Σ wᵢ/Tgᵢ（wᵢ 為質量分率）。書中沒有此式、Fox 1956 原文未核對；由 Gordon–Taylor 1952 式 (1)（原文頁 493）取 k = Tg₁/Tg₂ 導出；屬近似（假設成分互溶、混合體積加成）';
 export const SMALL_MOLECULE_TG_MODEL = '小分子不計算 Tg，只給 Tm（Joback，D52；有文獻熔點時另標文獻值）（D56）';
@@ -154,16 +154,16 @@ export function polymerComponentTg(RDKit: RDKitModule, c: Component, mn: number 
     out.tgInfGroupK = tg.tgK;
     if (tg.containsCalibrated) out.flags.push(FLAG_CALIBRATED);
   } else if (fittedInf === null) {
-    out.missingReason = tg.status === 'missing' ? '缺基團，算不出 Tg∞' : '結構無法計算 Tg∞';
+    out.missingReason = tg.status === 'missing' ? '缺基團，算不出無限分子量 Tg' : '結構無法計算無限分子量 Tg';
     return out;
   }
   if (!cls) {
-    out.missingReason = '缺 K：此重複單元不屬於任何已有 K 的樹脂類別，未做分子量修正（只輸出 Tg∞）';
+    out.missingReason = '缺 K：此重複單元不屬於任何已有 K 的樹脂類別，未做分子量修正（只輸出無限分子量 Tg）';
     return out;
   }
   out.resinClass = cls.resinClass;
   if (cls.state !== '收錄' || cls.k === null) {
-    out.missingReason = `缺 K：類別「${cls.className}」資料不足，未做分子量修正（只輸出 Tg∞）`;
+    out.missingReason = `缺 K：類別「${cls.className}」資料不足，未做分子量修正（只輸出無限分子量 Tg）`;
     return out;
   }
   if (mn === null || !(mn > 0)) {
@@ -174,7 +174,7 @@ export function polymerComponentTg(RDKit: RDKitModule, c: Component, mn: number 
   out.kUsed = cls.k;
   const tgInf = fittedInf ?? (tg.status === 'ok' ? tg.tgK : null);
   if (tgInf === null) {
-    out.missingReason = '缺基團，算不出 Tg∞';
+    out.missingReason = '缺基團，算不出無限分子量 Tg';
     return out;
   }
   const tgK = foxFlory(tgInf, cls.k, mn);

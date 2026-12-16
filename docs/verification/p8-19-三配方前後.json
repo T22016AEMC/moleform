@@ -1,0 +1,129 @@
+{
+ "note": "任務 P8-19：三個公開配方（docs/reports/P8-18 的配方①②③）各成分的引擎估算值，改版前（e25cad7 程式＋當時的描述值快取）與改版後的差異；其餘數值相同",
+ "diff": {
+  "DGEBA|/vw.quantity.uncertainty.value": {
+   "before": 1.51,
+   "after": 1.52
+  },
+  "NMP|/vw.quantity.uncertainty.value": {
+   "before": 1.51,
+   "after": 1.52
+  },
+  "PMDA–ODA 聚醯胺酸（Mw 60000）|/tm.quantity.uncertainty.value": {
+   "before": 35.7,
+   "after": 35.8
+  },
+  "PMDA–ODA 聚醯胺酸（Mw 60000）|/tm.quantity.value": {
+   "before": 650.0633436860542,
+   "after": 654.3229660989001
+  },
+  "PMDA–ODA 聚醯胺酸（Mw 60000）|/vw.quantity.uncertainty.value": {
+   "before": 1.51,
+   "after": 1.52
+  },
+  "PMDA–ODA 聚醯胺酸（Mw 60000）|/wetting.quantities.adhesionTension.uncertainty.value": {
+   "before": 7.12,
+   "after": 7.13
+  },
+  "PMDA–ODA 聚醯胺酸（Mw 60000）|/wetting.quantities.spreadingCoefficient.uncertainty.value": {
+   "before": 7.12,
+   "after": 7.13
+  },
+  "PMDA–ODA 聚醯胺酸（Mw 60000）|/wetting.quantities.theta.uncertainty.value": {
+   "before": 10.6,
+   "after": 10.7
+  },
+  "PMDA–ODA 聚醯胺酸（Mw 60000）|/wetting.solid.gamma.uncertainty.value": {
+   "before": 5.42,
+   "after": 5.43
+  },
+  "PMDA–ODA 聚醯胺酸（Mw 60000）|/wetting.solid.gamma.value": {
+   "before": 57.09028519500343,
+   "after": 57.13582358404483
+  },
+  "PMDA–ODA 聚醯胺酸（Mw 60000）|/wetting.solid.gammaD.value": {
+   "before": 37.069709614469616,
+   "after": 37.03987037517031
+  },
+  "PMDA–ODA 聚醯胺酸（Mw 60000）|/wetting.solid.gammaP.value": {
+   "before": 20.02057558053382,
+   "after": 20.095953208874516
+  },
+  "環己酮|/vw.quantity.uncertainty.value": {
+   "before": 1.51,
+   "after": 1.52
+  },
+  "苊烯–MMA 共聚物（30/70 mol%，Mw 30000）|/vw.quantity.uncertainty.value": {
+   "before": 1.51,
+   "after": 1.52
+  },
+  "苊烯–MMA 共聚物（30/70 mol%，Mw 30000）|/wetting.quantities.adhesionTension.uncertainty.value": {
+   "before": 7.12,
+   "after": 7.13
+  },
+  "苊烯–MMA 共聚物（30/70 mol%，Mw 30000）|/wetting.quantities.spreadingCoefficient.uncertainty.value": {
+   "before": 7.12,
+   "after": 7.13
+  },
+  "苊烯–MMA 共聚物（30/70 mol%，Mw 30000）|/wetting.quantities.theta.uncertainty.value": {
+   "before": 10.6,
+   "after": 10.7
+  },
+  "苊烯–MMA 共聚物（30/70 mol%，Mw 30000）|/wetting.solid.gamma.uncertainty.value": {
+   "before": 5.42,
+   "after": 5.43
+  },
+  "苊烯–MMA 共聚物（30/70 mol%，Mw 30000）|/wetting.solid.gamma.value": {
+   "before": 40.68602746764276,
+   "after": 40.66436340745161
+  },
+  "苊烯–MMA 共聚物（30/70 mol%，Mw 30000）|/wetting.solid.gammaD.value": {
+   "before": 34.19209021758925,
+   "after": 34.17766959130382
+  },
+  "苊烯–MMA 共聚物（30/70 mol%，Mw 30000）|/wetting.solid.gammaP.value": {
+   "before": 6.493937250053509,
+   "after": 6.486693816147791
+  },
+  "苯酚酚醛（Mn 700）|/modulus.moduli.poisson.uncertainty.value": {
+   "before": 0.029264456560036692,
+   "after": 0.02918032356707115
+  },
+  "苯酚酚醛（Mn 700）|/modulus.moduli.shear.uncertainty.value": {
+   "before": 0.283,
+   "after": 0.281
+  },
+  "苯酚酚醛（Mn 700）|/modulus.moduli.young.uncertainty.value": {
+   "before": 0.7359658932732974,
+   "after": 0.7308085220461061
+  },
+  "苯酚酚醛（Mn 700）|/wetting.quantities.adhesionTension.uncertainty.value": {
+   "before": 7.12,
+   "after": 7.13
+  },
+  "苯酚酚醛（Mn 700）|/wetting.quantities.spreadingCoefficient.uncertainty.value": {
+   "before": 7.12,
+   "after": 7.13
+  },
+  "苯酚酚醛（Mn 700）|/wetting.quantities.theta.uncertainty.value": {
+   "before": 10.6,
+   "after": 10.7
+  },
+  "苯酚酚醛（Mn 700）|/wetting.solid.gamma.uncertainty.value": {
+   "before": 5.42,
+   "after": 5.43
+  },
+  "苯酚酚醛（Mn 700）|/wetting.solid.gamma.value": {
+   "before": 51.24942269551871,
+   "after": 51.165465307219065
+  },
+  "苯酚酚醛（Mn 700）|/wetting.solid.gammaD.value": {
+   "before": 35.57150624668437,
+   "after": 35.531494219057734
+  },
+  "苯酚酚醛（Mn 700）|/wetting.solid.gammaP.value": {
+   "before": 15.677916448834337,
+   "after": 15.633971088161335
+  }
+ }
+}

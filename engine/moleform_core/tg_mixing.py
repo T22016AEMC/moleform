@@ -20,7 +20,7 @@ from .novolac_units import identify_cresol_novolac
 from .tg import compute_tg
 from .tg_mn_data import TgKRow, load_tg_k_rows
 
-FOX_FLORY_MODEL = "Fox–Flory：Tg = Tg∞ − K/Mn（van Krevelen 式 6.10，書頁 146；原出處 Fox and Flory 1950）。K 按樹脂類別由文獻資料擬合（tg_flory_k.csv），不跨類別"
+FOX_FLORY_MODEL = "Fox–Flory：Tg = 無限分子量 Tg − K/Mn（van Krevelen 式 6.10，書頁 146；原出處 Fox and Flory 1950）。K 按樹脂類別由文獻資料擬合（tg_flory_k.csv），不跨類別"
 FOX_MIX_MODEL = (
     "Fox 混合式：1/Tg = Σ wᵢ/Tgᵢ（wᵢ 為質量分率）。書中沒有此式、Fox 1956 原文未核對；由 Gordon–Taylor 1952 式 (1)（原文頁 493）取 k = Tg₁/Tg₂ 導出；"
     "屬近似（假設成分互溶、混合體積加成）"
@@ -150,14 +150,14 @@ def polymer_component_tg(
         if tg["containsCalibrated"]:
             out["flags"].append(FLAG_CALIBRATED)
     elif fitted_inf is None:
-        out["missingReason"] = "缺基團，算不出 Tg∞" if tg["status"] == "missing" else "結構無法計算 Tg∞"
+        out["missingReason"] = "缺基團，算不出無限分子量 Tg" if tg["status"] == "missing" else "結構無法計算無限分子量 Tg"
         return out
     if cls is None:
-        out["missingReason"] = "缺 K：此重複單元不屬於任何已有 K 的樹脂類別，未做分子量修正（只輸出 Tg∞）"
+        out["missingReason"] = "缺 K：此重複單元不屬於任何已有 K 的樹脂類別，未做分子量修正（只輸出無限分子量 Tg）"
         return out
     out["resinClass"] = cls.resin_class
     if cls.state != "收錄" or cls.k is None:
-        out["missingReason"] = f"缺 K：類別「{cls.class_name}」資料不足，未做分子量修正（只輸出 Tg∞）"
+        out["missingReason"] = f"缺 K：類別「{cls.class_name}」資料不足，未做分子量修正（只輸出無限分子量 Tg）"
         return out
     if mn is None or not (mn > 0):
         out["missingReason"] = "缺 Mn，無法做分子量修正"
@@ -166,7 +166,7 @@ def polymer_component_tg(
     out["kUsed"] = cls.k
     tg_inf = fitted_inf if fitted_inf is not None else (tg["tgK"] if tg["status"] == "ok" else None)
     if tg_inf is None:
-        out["missingReason"] = "缺基團，算不出 Tg∞"
+        out["missingReason"] = "缺基團，算不出無限分子量 Tg"
         return out
     tg_k = fox_flory(tg_inf, cls.k, mn)
     out["status"] = "ok"

@@ -132,7 +132,7 @@ def main() -> int:
                 if v == "rdkit":
                     d = ds.compute_descriptors(smi, use_xtb=False, use_cache=True)
                 else:
-                    d = ds.cache_get(Chem.MolToSmiles(Chem.MolFromSmiles(smi)), "xtb")
+                    d = ds.cache_get(Chem.MolToSmiles(Chem.MolFromSmiles(smi)), "xtb", smi)
                     if d is None:
                         continue
                 f = dm.base_features(d, v)

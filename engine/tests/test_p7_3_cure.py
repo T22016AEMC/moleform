@@ -88,11 +88,13 @@ def test_endpoint_returns_range_with_sources() -> None:
     tg0, m_crl, tg_inf = out["tg0"], out["mCrl"], out["tgInf"]
     assert (tg0["status"], m_crl["status"], tg_inf["status"]) == ("predicted", "predicted", "predicted")
     # 範圍：兩個書中 K 值各算一次，各標來源；數值照式 (6.13)。任務 P8-18：式中的基準是網路基準（酚醛的 Tg∞，不套用 −K/Mn；
-    # BADGE 是寡聚物路徑的文獻 Tg，計入固化前 Tg、不計入網路基準）
+    # BADGE 是寡聚物路徑的文獻 Tg，計入固化前 Tg；任務 P8-19 起依結構屬於 DGEBA 系列，網路基準用系列的無限分子量 Tg〔苯氧樹脂 96 °C〕）
     base = tg0["networkBase"]
-    assert base["status"] == "predicted" and base["skipped"] == ["BADGE"]
-    (nov,) = base["components"]
-    assert nov["tgInfK"] == pytest.approx(nov["tg0K"] + nov["kUsed"] / 1000) and base["tgK"] == pytest.approx(nov["tgInfK"])
+    assert base["status"] == "predicted" and base["skipped"] == []
+    nov, badge = sorted(base["components"], key=lambda c: c["id"] != "N")
+    assert nov["tgInfK"] == pytest.approx(nov["tg0K"] + nov["kUsed"] / 1000)
+    assert badge["tgInfK"] == pytest.approx(369.15) and badge["series"]["seriesId"] == "OS001"
+    assert base["tgK"] == pytest.approx(1 / (0.8 / nov["tgInfK"] + 0.2 / 369.15))
     assert tg_inf["baseK"] == pytest.approx(base["tgK"])
     assert tg_inf["low"]["tgK"] == pytest.approx(base["tgK"] + 3.9e4 / m_crl["value"])
     assert tg_inf["high"]["tgK"] == pytest.approx(base["tgK"] + 5.2e4 / m_crl["value"])
@@ -177,7 +179,7 @@ def test_td_warning_triggers_when_tg_inf_exceeds_lowest_td() -> None:
     solid = _solid(("pmma", PMMA, ""), ("ps", PS, ""), ("small", BADGE, ""))
     out = cp.compute_td_comparison(solid, _tg_inf(700.0))
     assert out["lowest"]["name"] == "pmma" and out["lowest"]["tdK"] == pytest.approx(604.29, abs=0.01)
-    assert out["warning"]["status"] == "triggered" and out["warning"]["text"] == "估算 Tg∞ 高於成分 Td,1/2，完全固化前可能分解"
+    assert out["warning"]["status"] == "triggered" and out["warning"]["text"] == "估算完全固化 Tg 高於成分 Td,1/2，完全固化前可能分解"
     assert [r["name"] for r in out["notCompared"]] == ["small"]  # 小分子不比較，列出
 
 

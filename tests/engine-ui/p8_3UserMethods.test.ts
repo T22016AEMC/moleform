@@ -94,7 +94,7 @@ describe("堆積係數 k 與參考聚合物 A（P8-3）", () => {
         body: {
           ok: true,
           quantity: { value: null, unit: "K", source: "Fox", status: "missing" },
-          components: [{ id: "p", name: "樹脂", tgK: null, missingReason: "缺基團，算不出 Tg∞；Bondi FFV 相對 Tg（D61）條件不齊：需要參考聚合物 A 的 Tg（錨點）", fallback: { needs: ["參考聚合物 A 的 Tg（錨點）"] } }],
+          components: [{ id: "p", name: "樹脂", tgK: null, missingReason: "缺基團，算不出無限分子量 Tg；Bondi FFV 相對 Tg（D61）條件不齊：需要參考聚合物 A 的 Tg（錨點）", fallback: { needs: ["參考聚合物 A 的 Tg（錨點）"] } }],
         },
       },
       mixReason: "x",

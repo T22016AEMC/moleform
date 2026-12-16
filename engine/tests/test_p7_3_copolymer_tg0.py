@@ -50,7 +50,7 @@ def test_copolymer_tg0_matches_hand_fox_mol_basis() -> None:
     assert out["status"] == "predicted"
     assert out["tgK"] == pytest.approx(expected, rel=1e-5)
     assert min(tg_ps, tg_pe) < out["tgK"] < max(tg_ps, tg_pe)
-    assert any("共聚物成分 cop 的 Tg" in m and "各單元均聚物的 Tg∞" in m for m in out["messages"])
+    assert any("共聚物成分 cop 的 Tg" in m and "各單元均聚物的無限分子量 Tg" in m for m in out["messages"])
 
 
 def test_copolymer_tg0_equals_copolymer_scan_at_same_point() -> None:

@@ -275,14 +275,24 @@ export interface CureTgSource {
   label: string;
   status: string;
 }
-/** 任務 P8-18：完全固化 Tg 的網路基準（成分 Tg∞ 的 Fox 混合；寡聚物路徑的文獻 Tg 不計入） */
+/** 任務 P8-18：完全固化 Tg 的網路基準（成分無限分子量 Tg 的 Fox 混合；寡聚物路徑的文獻 Tg 不計入，P8-19 起屬於寡聚物系列的用系列的無限分子量 Tg） */
 export type CureNetworkBase =
   | {
       status: 'predicted';
       tgK: number;
       tgC: number;
       model: string;
-      components: { id: string; name: string; tg0K: number; tgInfK: number; kUsed: number | null; mn: number | null; addedBackK: number }[];
+      components: {
+        id: string;
+        name: string;
+        tg0K: number;
+        tgInfK: number;
+        kUsed: number | null;
+        mn: number | null;
+        addedBackK: number;
+        /** 任務 P8-19：依結構屬於 oligomer_series.csv 的系列（寡聚物） */
+        series?: { seriesId: string; seriesName: string; n: number; source: string };
+      }[];
       skipped: string[];
       skippedNote?: string;
     }
@@ -294,7 +304,7 @@ export type CureTgInf =
       status: 'predicted';
       low: CureTgInfEnd;
       high: CureTgInfEnd;
-      /** 任務 P8-18：式 (6.13) 的基準（網路基準：成分 Tg∞ 的 Fox 混合，不套用 −K/Mn） */
+      /** 任務 P8-18：式 (6.13) 的基準（網路基準：成分無限分子量 Tg 的 Fox 混合，不套用 −K/Mn） */
       baseK?: number;
       baseC?: number;
       deltaLowK: number;

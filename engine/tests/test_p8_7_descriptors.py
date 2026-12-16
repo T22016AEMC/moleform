@@ -97,10 +97,13 @@ def test_cancel_falls_back_to_rdkit_estimates(monkeypatch, tmp_path) -> None:
 
 def test_cache_hit_and_clear() -> None:
     first = ds.compute_descriptors("*CC(*)Cl")
-    second = ds.compute_descriptors("ClC(*)C*")  # 同一結構、不同寫法 → 標準化 SMILES 相同
-    assert first["cached"] is False and second["cached"] is True
-    assert second["descriptors"] == first["descriptors"]
-    assert eng.handle_descriptors_cache_clear({})[1]["removed"] >= 1
+    again = ds.compute_descriptors("*CC(*)Cl")
+    assert first["cached"] is False and again["cached"] is True and again["descriptors"] == first["descriptors"]
+    # 任務 P8-19：同一結構的另一種寫法不共用快取（3D 構象依輸入的原子順序產生，描述值可能不同；共用會讀到別的寫法算的值）
+    other = ds.compute_descriptors("ClC(*)C*")
+    assert other["cached"] is False and other["canonical"] == first["canonical"]
+    assert ds.compute_descriptors("ClC(*)C*")["cached"] is True
+    assert eng.handle_descriptors_cache_clear({})[1]["removed"] >= 2
     assert ds.compute_descriptors("*CC(*)Cl")["cached"] is False
 
 

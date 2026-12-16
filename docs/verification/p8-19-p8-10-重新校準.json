@@ -1,0 +1,1015 @@
+{
+ "compare": {
+  "gamma_d": {
+   "storedMae": 2.62,
+   "storedMax": 4.04,
+   "oldCoefCorrect": {
+    "n": 6,
+    "mae": 2.6186936249638033,
+    "maxAbs": 4.038149942361336,
+    "bias": 1.134441120453679
+   },
+   "newCoefCorrect": {
+    "n": 6,
+    "mae": 2.6186888812296556,
+    "maxAbs": 4.043280360107982,
+    "bias": 1.1395705027918417
+   },
+   "coefOld": {
+    "b0": -18.5064,
+    "aV": 465.04,
+    "arom": -6.03141
+   },
+   "coefNew": {
+    "b0": -18.501057451911844,
+    "aV": 465.0379030707247,
+    "arom": -6.091487240307913
+   },
+   "calibN": 20,
+   "r2Calib": 0.6650749758492136
+  },
+  "gamma_p": {
+   "storedMae": 3.9,
+   "storedMax": 8.84,
+   "oldCoefCorrect": {
+    "n": 6,
+    "mae": 3.9013963330171104,
+    "maxAbs": 8.839918951104185,
+    "bias": 2.6191396865526433
+   },
+   "newCoefCorrect": {
+    "n": 6,
+    "mae": 3.9021692782224107,
+    "maxAbs": 8.840952829757903,
+    "bias": 2.606599946091423
+   },
+   "coefOld": {
+    "b0": 2.64895,
+    "mu2V": 21.3296,
+    "hbdV": 5.78997,
+    "polar": 31.3973
+   },
+   "coefNew": {
+    "b0": 2.6325507687456717,
+    "mu2V": 20.333975193792874,
+    "hbdV": 5.848581702165118,
+    "polar": 31.474613182700043
+   },
+   "calibN": 20,
+   "r2Calib": 0.6084543346324796
+  },
+  "bulk_modulus": {
+   "storedMae": 0.973,
+   "storedMax": 2.29,
+   "oldCoefCorrect": {
+    "n": 5,
+    "mae": 0.9678164580659294,
+    "maxAbs": 2.2856643326135706,
+    "bias": 0.5546529303575982
+   },
+   "newCoefCorrect": {
+    "n": 5,
+    "mae": 0.9260719528737592,
+    "maxAbs": 2.197368974198904,
+    "bias": 0.4857643711080225
+   },
+   "coefOld": {
+    "b0": 8.05397,
+    "aV": -35.5151,
+    "mu2V": -5.12028,
+    "hbdV": 2.91613,
+    "arom": 1.49406
+   },
+   "coefNew": {
+    "b0": 7.468364113885395,
+    "aV": -30.949272426199624,
+    "mu2V": 0.6386625674856368,
+    "hbdV": 2.8395821898998435,
+    "arom": 1.4036721519483013
+   },
+   "calibN": 15,
+   "r2Calib": 0.26707481868638683
+  },
+  "shear_modulus": {
+   "storedMae": 0.309,
+   "storedMax": 0.833,
+   "oldCoefCorrect": {
+    "n": 4,
+    "mae": 0.3860697625612988,
+    "maxAbs": 1.0662624461796162,
+    "bias": -0.14706146052850927
+   },
+   "newCoefCorrect": {
+    "n": 4,
+    "mae": 0.35720830302720374,
+    "maxAbs": 1.0423834089278516,
+    "bias": -0.16398340143672208
+   },
+   "coefOld": {
+    "b0": 4.38649,
+    "aV": -30.0255,
+    "mu2V": -9.88865,
+    "arom": 1.07699,
+    "rotH": -0.383137
+   },
+   "coefNew": {
+    "b0": 4.1493721348626496,
+    "aV": -28.14506269393595,
+    "mu2V": -9.550282949396042,
+    "arom": 1.0090266617859616,
+    "rotH": -0.3390274928508177
+   },
+   "calibN": 13,
+   "r2Calib": 0.37151479038993196
+  },
+  "tm": {
+   "storedMae": 35.7,
+   "storedMax": 69.9,
+   "oldCoefCorrect": {
+    "n": 12,
+    "mae": 35.69846959267659,
+    "maxAbs": 69.89013529996726,
+    "bias": 8.570295222767337
+   },
+   "newCoefCorrect": {
+    "n": 12,
+    "mae": 35.80797764208987,
+    "maxAbs": 66.75776895143645,
+    "bias": 8.560301964789668
+   },
+   "coefOld": {
+    "b0": 478.336,
+    "rotH": -179.255,
+    "arom": 146.8,
+    "ringH": 24.4666,
+    "hbdH": 978.284,
+    "mu2V": 1428.14
+   },
+   "coefNew": {
+    "b0": 473.0460853704804,
+    "rotH": -172.51807001280838,
+    "arom": 160.8444649831607,
+    "ringH": 26.80741083052926,
+    "hbdH": 975.1075252956825,
+    "mu2V": 1372.990738986476
+   },
+   "calibN": 36,
+   "r2Calib": 0.7470777603459879
+  }
+ },
+ "worse": [],
+ "errorRows": {
+  "polymer|gamma_d|p8_10": {
+   "before": [
+    "6",
+    "2.62",
+    "4.04"
+   ],
+   "after": [
+    "6",
+    "2.62",
+    "4.04"
+   ]
+  },
+  "polymer|gamma_p|p8_10": {
+   "before": [
+    "6",
+    "3.9",
+    "8.84"
+   ],
+   "after": [
+    "6",
+    "3.9",
+    "8.84"
+   ]
+  },
+  "polymer|gamma|p8_10": {
+   "before": [
+    "6",
+    "5.42",
+    "12.9"
+   ],
+   "after": [
+    "6",
+    "5.43",
+    "12.9"
+   ]
+  },
+  "polymer|bulk_modulus|p8_10": {
+   "before": [
+    "5",
+    "0.973",
+    "2.29"
+   ],
+   "after": [
+    "5",
+    "0.926",
+    "2.2"
+   ]
+  },
+  "polymer|shear_modulus|p8_10": {
+   "before": [
+    "4",
+    "0.309",
+    "0.833"
+   ],
+   "after": [
+    "4",
+    "0.357",
+    "1.04"
+   ]
+  },
+  "polymer|ktheta|p8_10": {
+   "before": [
+    "6",
+    "0.0418",
+    "0.0889"
+   ],
+   "after": [
+    "6",
+    "0.0418",
+    "0.0889"
+   ]
+  },
+  "polymer|tm|p8_10": {
+   "before": [
+    "12",
+    "35.7",
+    "69.9"
+   ],
+   "after": [
+    "12",
+    "35.8",
+    "66.8"
+   ]
+  },
+  "polymer|td|p8_10": {
+   "before": [
+    "7",
+    "54.7",
+    "105"
+   ],
+   "after": [
+    "7",
+    "54.7",
+    "105"
+   ]
+  },
+  "book|surface_tension_parachor|book": {
+   "before": [
+    "8",
+    "3.74",
+    "16.6"
+   ],
+   "after": [
+    "8",
+    "3.74",
+    "16.6"
+   ]
+  },
+  "book|cte_glassy|book": {
+   "before": [
+    "35",
+    "19.4",
+    "82.4"
+   ],
+   "after": [
+    "35",
+    "19.4",
+    "82.4"
+   ]
+  },
+  "book|cte_rubbery|book": {
+   "before": [
+    "40",
+    "6.89",
+    "20.7"
+   ],
+   "after": [
+    "40",
+    "6.89",
+    "20.7"
+   ]
+  },
+  "book|cte_glassy_tg|book": {
+   "before": [
+    "25",
+    "19.8",
+    "86.6"
+   ],
+   "after": [
+    "25",
+    "19.8",
+    "86.6"
+   ]
+  },
+  "polymer|cte_glassy_tg_3d|rdkit": {
+   "before": [
+    "27",
+    "20.2",
+    "86.6"
+   ],
+   "after": [
+    "27",
+    "20.2",
+    "86.6"
+   ]
+  },
+  "polymer|vdw_3d|rdkit": {
+   "before": [
+    "59",
+    "1.51",
+    "4.18"
+   ],
+   "after": [
+    "59",
+    "1.52",
+    "4.18"
+   ]
+  },
+  "book|tm|book": {
+   "before": [
+    "30",
+    "18.2",
+    "68.9"
+   ],
+   "after": [
+    "30",
+    "18.2",
+    "68.9"
+   ]
+  },
+  "book|td|book": {
+   "before": [
+    "25",
+    "10.2",
+    "65.7"
+   ],
+   "after": [
+    "25",
+    "10.2",
+    "65.7"
+   ]
+  },
+  "book|bulk_modulus|book": {
+   "before": [
+    "19",
+    "1.49",
+    "3.69"
+   ],
+   "after": [
+    "19",
+    "1.49",
+    "3.69"
+   ]
+  },
+  "book|shear_modulus|book": {
+   "before": [
+    "15",
+    "0.283",
+    "0.948"
+   ],
+   "after": [
+    "15",
+    "0.281",
+    "0.948"
+   ]
+  },
+  "book|ktheta|book": {
+   "before": [
+    "21",
+    "0.0257",
+    "0.125"
+   ],
+   "after": [
+    "21",
+    "0.0257",
+    "0.125"
+   ]
+  },
+  "interfacial|gg_gamma12|girifalco-good": {
+   "before": [
+    "275",
+    "5.59",
+    "45.2"
+   ],
+   "after": [
+    "275",
+    "5.59",
+    "45.2"
+   ]
+  },
+  "interfacial|gg_theta|girifalco-good": {
+   "before": [
+    "275",
+    "10.6",
+    "47.1"
+   ],
+   "after": [
+    "275",
+    "10.7",
+    "47.1"
+   ]
+  },
+  "interfacial|gg_adhesionTension|girifalco-good": {
+   "before": [
+    "275",
+    "7.12",
+    "45.2"
+   ],
+   "after": [
+    "275",
+    "7.13",
+    "45.2"
+   ]
+  },
+  "interfacial|gg_spreadingCoefficient|girifalco-good": {
+   "before": [
+    "275",
+    "7.12",
+    "45.2"
+   ],
+   "after": [
+    "275",
+    "7.13",
+    "45.2"
+   ]
+  }
+ },
+ "newMethods": {
+  "gamma_d": {
+   "calibN": 20,
+   "test": {
+    "n": 6,
+    "mae": 2.6186888812296556,
+    "maxAbs": 4.043280360107982,
+    "bias": 1.1395705027918417
+   },
+   "calibFit": {
+    "n": 20,
+    "mae": 2.894538107981041,
+    "maxAbs": 10.267047917986662,
+    "bias": -1.0302869668521452e-14
+   },
+   "testRows": [
+    {
+     "id": "SE-P16",
+     "name": "Poly(ethyl acrylate)",
+     "exp": 30.7,
+     "pred": 29.063589210316312
+    },
+    {
+     "id": "SE-P22",
+     "name": "Poly(hexyl methacrylate)",
+     "exp": 27.0,
+     "pred": 30.610228088254626
+    },
+    {
+     "id": "SE-P21",
+     "name": "Poly(tert. butyl methacrylate)",
+     "exp": 26.7,
+     "pred": 30.321269703701883
+    },
+    {
+     "id": "SE-P14",
+     "name": "Poly(vinyl acetate)",
+     "exp": 24.5,
+     "pred": 28.543280360107982
+    },
+    {
+     "id": "SE-P08",
+     "name": "Poly(vinylidene fluoride)",
+     "exp": 23.3,
+     "pred": 22.143168750113293
+    },
+    {
+     "id": "SE-P04",
+     "name": "Polyisobutylene",
+     "exp": 33.6,
+     "pred": 31.955886904256953
+    }
+   ],
+   "r2Calib": 0.6650749758492136
+  },
+  "gamma_p": {
+   "calibN": 20,
+   "test": {
+    "n": 6,
+    "mae": 3.9021692782224107,
+    "maxAbs": 8.840952829757903,
+    "bias": 2.606599946091423
+   },
+   "calibFit": {
+    "n": 20,
+    "mae": 2.0428864138379668,
+    "maxAbs": 5.594067355949238,
+    "bias": 4.4408920985006264e-17
+   },
+   "testRows": [
+    {
+     "id": "SE-P16",
+     "name": "Poly(ethyl acrylate)",
+     "exp": 6.3,
+     "pred": 8.510930401230812
+    },
+    {
+     "id": "SE-P22",
+     "name": "Poly(hexyl methacrylate)",
+     "exp": 3.0,
+     "pred": 5.805368961278022
+    },
+    {
+     "id": "SE-P21",
+     "name": "Poly(tert. butyl methacrylate)",
+     "exp": 3.7,
+     "pred": 6.736227550302327
+    },
+    {
+     "id": "SE-P14",
+     "name": "Poly(vinyl acetate)",
+     "exp": 1.2,
+     "pred": 10.040952829757902
+    },
+    {
+     "id": "SE-P08",
+     "name": "Poly(vinylidene fluoride)",
+     "exp": 7.0,
+     "pred": 3.1132920036070364
+    },
+    {
+     "id": "SE-P04",
+     "name": "Polyisobutylene",
+     "exp": 0.0,
+     "pred": 2.632827930372437
+    }
+   ],
+   "r2Calib": 0.6084543346324796
+  },
+  "bulk_modulus": {
+   "calibN": 15,
+   "test": {
+    "n": 5,
+    "mae": 0.9260719528737592,
+    "maxAbs": 2.197368974198904,
+    "bias": 0.4857643711080225
+   },
+   "calibFit": {
+    "n": 15,
+    "mae": 1.1988141130914216,
+    "maxAbs": 2.7318409471374503,
+    "bias": 2.042810365310288e-15
+   },
+   "testRows": [
+    {
+     "id": "PM301",
+     "name": "Poly(bisphenol carbonate)",
+     "exp": 5.0,
+     "pred": 4.565273275561442
+    },
+    {
+     "id": "PM293",
+     "name": "Poly(isobutyl methacrylate)",
+     "exp": 2.9,
+     "pred": 4.23222183575555
+    },
+    {
+     "id": "PM291",
+     "name": "Poly(vinyl butyral)",
+     "exp": 4.2,
+     "pred": 4.196715957488622
+    },
+    {
+     "id": "PM283",
+     "name": "Polyethylene (am) (extrapol.)",
+     "exp": 1.9,
+     "pred": 4.097368974198904
+    },
+    {
+     "id": "PM302",
+     "name": "Polysulphone",
+     "exp": 5.3,
+     "pred": 4.637241812535595
+    }
+   ],
+   "r2Calib": 0.26707481868638683
+  },
+  "shear_modulus": {
+   "calibN": 13,
+   "test": {
+    "n": 4,
+    "mae": 0.35720830302720374,
+    "maxAbs": 1.0423834089278516,
+    "bias": -0.16398340143672208
+   },
+   "calibFit": {
+    "n": 13,
+    "mae": 0.2947243106110766,
+    "maxAbs": 0.7377356555833661,
+    "bias": 4.7120427218225395e-15
+   },
+   "testRows": [
+    {
+     "id": "PM317",
+     "name": "Poly(ethylene terephthalate) (xc≈0.3)",
+     "exp": 1.0,
+     "pred": 1.1957511026981231
+    },
+    {
+     "id": "PM305",
+     "name": "Poly(vinyl acetate)",
+     "exp": 1.0,
+     "pred": 1.1307690425042292
+    },
+    {
+     "id": "PM313",
+     "name": "Poly(vinylidene chloride) (xc≈0.75)",
+     "exp": 1.2,
+     "pred": 0.15761659107214832
+    },
+    {
+     "id": "PM303",
+     "name": "Polystyrene",
+     "exp": 1.15,
+     "pred": 1.209929657978611
+    }
+   ],
+   "r2Calib": 0.37151479038993196
+  },
+  "ktheta": {
+   "calibN": 19,
+   "test": {
+    "n": 6,
+    "mae": 0.04181788766388083,
+    "maxAbs": 0.08894837381837553,
+    "bias": -0.019822102713922995
+   },
+   "calibFit": {
+    "n": 19,
+    "mae": 0.03886176494195753,
+    "maxAbs": 0.14492179993828264,
+    "bias": -0.011888841119646706
+   },
+   "testRows": [
+    {
+     "id": "PM279",
+     "name": "Poly(hexamethylene sebacate)",
+     "exp": 0.215,
+     "pred": 0.19444871044073936
+    },
+    {
+     "id": "PM274",
+     "name": "Poly(methylene oxide)",
+     "exp": 0.256,
+     "pred": 0.22348584731776633
+    },
+    {
+     "id": "PM265",
+     "name": "Poly(vinyl alcohol)",
+     "exp": 0.23,
+     "pred": 0.14105162618162448
+    },
+    {
+     "id": "PM271",
+     "name": "Polybutadiene",
+     "exp": 0.1575,
+     "pred": 0.2234873548498735
+    },
+    {
+     "id": "PM258",
+     "name": "Polyethylene",
+     "exp": 0.23,
+     "pred": 0.20771576403652212
+    },
+    {
+     "id": "PM259",
+     "name": "Polypropylene",
+     "exp": 0.15,
+     "pred": 0.12937808088993627
+    }
+   ],
+   "r2Calib": 0.18113287874229533
+  },
+  "tm": {
+   "calibN": 36,
+   "test": {
+    "n": 12,
+    "mae": 35.80797764208987,
+    "maxAbs": 66.75776895143645,
+    "bias": 8.560301964789668
+   },
+   "calibFit": {
+    "n": 36,
+    "mae": 36.96132894931955,
+    "maxAbs": 112.37126210305246,
+    "bias": -5.684341886080802e-14
+   },
+   "testRows": [
+    {
+     "id": "PM234",
+     "name": "Poly(decamethylene adipate)",
+     "exp": 349.0,
+     "pred": 340.1497695221554
+    },
+    {
+     "id": "PM244",
+     "name": "Poly(decamethylene sebacamide)",
+     "exp": 478.0,
+     "pred": 443.7793452352488
+    },
+    {
+     "id": "PM217",
+     "name": "Poly(docosyl acrylate)",
+     "exp": 337.0,
+     "pred": 320.0142123654986
+    },
+    {
+     "id": "PM248",
+     "name": "Poly(ethylene terephthalamide)",
+     "exp": 728.0,
+     "pred": 695.4581387507515
+    },
+    {
+     "id": "PM256",
+     "name": "Poly(hexamethylene octamethylene diurea)",
+     "exp": 512.0,
+     "pred": 578.7577689514364
+    },
+    {
+     "id": "PM247",
+     "name": "Poly(nonamethylene azelamide)",
+     "exp": 450.0,
+     "pred": 510.73487271500494
+    },
+    {
+     "id": "PM257",
+     "name": "Poly(paraphenylene dimethylene hexamethylene diurea)",
+     "exp": 579.0,
+     "pred": 627.2565226568422
+    },
+    {
+     "id": "PM241",
+     "name": "Poly(tetramethylene carbonate)",
+     "exp": 332.0,
+     "pred": 382.86622732310286
+    },
+    {
+     "id": "PM228",
+     "name": "Poly(trimethylene oxide)",
+     "exp": 308.0,
+     "pred": 325.6762932759869
+    },
+    {
+     "id": "PM214",
+     "name": "Poly(vinyl heptadecyl ether)",
+     "exp": 333.0,
+     "pred": 328.4548225814477
+    },
+    {
+     "id": "PM204",
+     "name": "Polyethylene",
+     "exp": 410.0,
+     "pred": 343.65765748109686
+    },
+    {
+     "id": "PM208",
+     "name": "Polystyrene",
+     "exp": 510.5,
+     "pred": 532.4179927189039
+    }
+   ],
+   "r2Calib": 0.7470777603459879
+  },
+  "td": {
+   "calibN": 24,
+   "test": {
+    "n": 7,
+    "mae": 54.65417603189925,
+    "maxAbs": 105.11621913982049,
+    "bias": -0.5826197938422898
+   },
+   "calibFit": {
+    "n": 24,
+    "mae": 52.05240234128869,
+    "maxAbs": 130.5939219840468,
+    "bias": 2.936909974475081e-13
+   },
+   "testRows": [
+    {
+     "id": "PM329",
+     "name": "Poly(chloro-trifluoro ethylene)",
+     "exp": 653.0,
+     "pred": 720.1626906648894
+    },
+    {
+     "id": "PM343",
+     "name": "Poly(ethylene terephthalate)",
+     "exp": 723.0,
+     "pred": 705.8609569959335
+    },
+    {
+     "id": "PM324",
+     "name": "Poly(m-methyl styrene)",
+     "exp": 631.0,
+     "pred": 689.5939219840468
+    },
+    {
+     "id": "PM320",
+     "name": "Poly(methylene)",
+     "exp": 687.0,
+     "pred": 581.8837808601795
+    },
+    {
+     "id": "PM321",
+     "name": "Poly(propylene)",
+     "exp": 660.0,
+     "pred": 588.9264767537916
+    },
+    {
+     "id": "PM328",
+     "name": "Poly(trifluoro ethylene)",
+     "exp": 685.0,
+     "pred": 704.2219909163348
+    },
+    {
+     "id": "PM331",
+     "name": "Poly(vinyl cyclohexane)",
+     "exp": 642.0,
+     "pred": 686.2718432679284
+    }
+   ],
+   "r2Calib": 0.48054514554273986
+  },
+  "gamma": {
+   "test": {
+    "n": 6,
+    "mae": 5.427350197643155,
+    "maxAbs": 12.884233189865885,
+    "bias": 3.7461704488832654
+   },
+   "note": "γ ＝ γd ＋ γp；實測值為 Table 8.7 的 γd ＋ γp"
+  }
+ },
+ "book": {
+  "surface_tension_parachor": {
+   "stats": {
+    "n": 8,
+    "mae": 3.7350820663016036,
+    "maxAbs": 16.565845355382883,
+    "bias": 1.717141993280225
+   },
+   "rows": [
+    {
+     "name": "Polyethylene",
+     "exp": 35.7,
+     "min": 32.215413527144975,
+     "max": 35.648827279144406
+    },
+    {
+     "name": "Polypropylene",
+     "exp": 29.6,
+     "min": 32.26794578452816,
+     "max": 35.70695825326522
+    },
+    {
+     "name": "Polyisobutylene",
+     "exp": 33.6,
+     "min": 32.43280071672001,
+     "max": 35.88938288670566
+    },
+    {
+     "name": "Polystyrene",
+     "exp": 40.7,
+     "min": 35.68107215470238,
+     "max": 41.138728736008936
+    },
+    {
+     "name": "Poly(vinyl chloride)",
+     "exp": 41.5,
+     "min": 38.094434655679414,
+     "max": 44.40462615284873
+    },
+    {
+     "name": "Poly(vinyl acetate)",
+     "exp": 36.5,
+     "min": 48.840423171326165,
+     "max": 57.2912675394396
+    },
+    {
+     "name": "Poly(methyl acrylate)",
+     "exp": 41.0,
+     "min": 38.00638972335093,
+     "max": 44.58262440131889
+    },
+    {
+     "name": "Poly(methyl methacrylate)",
+     "exp": 41.1,
+     "min": 34.55372956556847,
+     "max": 40.11964734473166
+    }
+   ],
+   "compare": "三組 Parachor 最小值與最大值的中點"
+  },
+  "vdw_3d": {
+   "stats": {
+    "n": 59,
+    "mae": 1.5244651387907835,
+    "maxAbs": 4.18405537448001,
+    "bias": 0.8385339232100484
+   },
+   "statsRel": {
+    "n": 59,
+    "mae": 2.2756884298178264,
+    "maxAbs": 11.727355205628173,
+    "bias": 1.5499179059492445
+   }
+  },
+  "vdw_book": {
+   "stats": {
+    "n": 49,
+    "mae": 1.6528571428571395,
+    "maxAbs": 13.620000000000033,
+    "bias": -1.4985714285714216
+   }
+  },
+  "cte_glassy": {
+   "stats": {
+    "n": 35,
+    "mae": 19.423769942015724,
+    "maxAbs": 82.36138613861385,
+    "bias": 3.7038867150267833
+   },
+   "unit": "%",
+   "compare": "E_g ＝ 0.45×10⁻³·VW（式 4.18）對 Eg exp."
+  },
+  "cte_rubbery": {
+   "stats": {
+    "n": 40,
+    "mae": 6.886780822862112,
+    "maxAbs": 20.682170542635657,
+    "bias": -3.0590088581499435
+   },
+   "unit": "%",
+   "compare": "E_l ＝ 1.00×10⁻³·VW（式 4.17）對 El exp."
+  },
+  "cte_glassy_tg": {
+   "stats": {
+    "n": 25,
+    "mae": 19.82414441073882,
+    "maxAbs": 86.60842798647752,
+    "bias": 10.170156353608267
+   },
+   "unit": "%",
+   "compare": "式 4.27（書的 VW、成分 Tg）對 Eg exp.·ρ/M"
+  },
+  "cte_glassy_tg_3d": {
+   "stats": {
+    "n": 27,
+    "mae": 20.159442135219273,
+    "maxAbs": 86.6084279864775,
+    "bias": 11.220564304542833
+   },
+   "unit": "%",
+   "compare": "式 4.27（3D 凡德瓦體積、成分 Tg）對 Eg exp.·ρ/M"
+  },
+  "tm": {
+   "stats": {
+    "n": 30,
+    "mae": 18.246807447930518,
+    "maxAbs": 68.86206896551727,
+    "bias": 9.740146659094448
+   }
+  },
+  "td": {
+   "stats": {
+    "n": 25,
+    "mae": 10.167512755873867,
+    "maxAbs": 65.74520024324556,
+    "bias": -7.101122650457919
+   }
+  },
+  "bulk_modulus": {
+   "stats": {
+    "n": 19,
+    "mae": 1.493029258106785,
+    "maxAbs": 3.6861381936127873,
+    "bias": -1.0053088997330883
+   }
+  },
+  "shear_modulus": {
+   "stats": {
+    "n": 15,
+    "mae": 0.2810319270413845,
+    "maxAbs": 0.9482935505206688,
+    "bias": 0.06832314607833166
+   }
+  },
+  "ktheta": {
+   "stats": {
+    "n": 21,
+    "mae": 0.025706934814796467,
+    "maxAbs": 0.12542365263500022,
+    "bias": -0.018832553167063285
+   }
+  }
+ }
+}
