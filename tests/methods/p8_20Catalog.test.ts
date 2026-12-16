@@ -137,8 +137,9 @@ describe("測試 10：結果頁每個「物性×方法」都有目錄 id", () =>
 
 describe("測試 11：目錄指到的 docs/references/ 檔案存在", () => {
   const dir = path.join(ROOT, "docs/references");
-  // docs/references/ 因著作權不進版本庫：資料夾不存在（例如 CI）就略過
-  it.skipIf(!fs.existsSync(dir))("files 內的檔名都找得到", () => {
+  // docs/references/ 的論文與書因著作權不進版本庫（資料夾裡只有說明檔）：沒有任何 PDF（例如 CI）就略過
+  const hasPdfs = fs.existsSync(dir) && fs.readdirSync(dir).some((f: string) => f.toLowerCase().endsWith(".pdf"));
+  it.skipIf(!hasPdfs)("files 內的檔名都找得到", () => {
     for (const m of METHODS) for (const f of m.files ?? []) expect(fs.existsSync(path.join(dir, f)), `${m.id}：${f}`).toBe(true);
   });
   it("files 只寫檔名（不含路徑），且畫面上不會顯示", () => {
