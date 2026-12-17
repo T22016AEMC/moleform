@@ -148,7 +148,11 @@ describe('拒絕：反應式與查詢結構（D31）', () => {
 
   it('聚合物重複單元記號（SRU）', () => {
     const mol = v2000({ atoms: ['C', 'C', 'C'], bonds: [[1, 2, 1], [2, 3, 1]], extra: ['M  STY  1   1 SRU', 'M  SAL   1  1   2'] });
-    expect(validateStructure(RDKit, mol).problems[0].code).toBe('POLYMER');
+    const problem = validateStructure(RDKit, mol).problems[0];
+    expect(problem.code).toBe('POLYMER');
+    // 任務 P8-29：訊息只描述目前的做法，不出現階段名稱
+    expect(problem.message).toBe('MoleForm 只接受分子結構，不接受 Molfile 的聚合物／重複單元記號（SRU 等）。聚合物的重複單元請改用連接點 *，在單元的兩端各標一個（例如 *CC*）。');
+    expect(problem.message).not.toContain('Phase');
   });
 });
 

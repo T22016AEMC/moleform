@@ -196,7 +196,8 @@ def _mix_with_copolymers(solid: Sequence[Mapping[str, Any]], mix: Mapping[str, A
 def compute_tg0(solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float | None], mn_by_id: Mapping[str, float | None]) -> dict[str, Any]:
     """Tg,0（未交聯 Tg 估計）：沿用既有的混合 Tg（Fox，`compute_formulation_tg`），不新增模型。完整才給值；缺成分 Tg 時 missing 並列出原因。
 
-    既有混合 Tg 不處理共聚物成分（回報缺值）；這裡改以 `copolymer_component_tg` 取得共聚物成分的 Tg 再混合，
+    任務 P8-29（使用者 2026-12-17 決定）：共聚物成分讀成分 Tg（`component_tg._copolymer_by_units`：各單元分別算 Tg 再以 Fox 式合併；
+    沒選相對 Tg 法時照簡易）。原本的 `copolymer_component_tg`／`_mix_with_copolymers`（各單元無限分子量 Tg 的 Fox）程式保留，這裡不再用。
     其餘成分（均聚物、小分子、排除的成分）的處理與既有混合 Tg 完全相同。"""
     # 任務 P8-5：成分帶 tgChoice（使用者逐成分選的 Tg 算法）時，選「相對 Tg 法」的成分用 component_tg 的相對 Tg 法；
     # 選「簡易」或沒有 tgChoice 的成分照既有做法（書的基團加成；共聚物照下方的共聚物處理）。請求都沒有 tgChoice 時與既有結果完全相同。
@@ -209,14 +210,13 @@ def compute_tg0(solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float |
         if c.get("tgChoice") == "relative":
             return resolve_component_tg(c, r)
         if _is_copolymer(c):
-            return r
+            # 任務 P8-29（使用者 2026-12-17 決定）：共聚物讀成分 Tg（各單元分別算 Tg 再以 Fox 式合併），沒選算法時照「簡易」
+            return resolve_component_tg({**c, "tgChoice": "simple"}, r)
         return _simple(c, r)
 
     # 任務 P8-17（D77 補註）：多官能反應性單體／樹脂走寡聚物路徑（文獻 Tg 計入混合 Tg，D56）
     mix = compute_formulation_tg(solid, wt_pct, mn_by_id, polymer_resolver=resolver, small_resolver=resolve_small_component)
-    cop_ids = {c["id"] for c in solid if _is_copolymer(c) and c.get("tgChoice") != "relative"}
-    if mix["status"] in ("complete", "incomplete") and any(m["id"] in cop_ids for m in mix["components"] if m["status"] == "missing"):
-        mix = _mix_with_copolymers(solid, mix, cop_ids)
+    # 任務 P8-29：共聚物的成分 Tg 已由上面的 resolver 以各單元 Fox 合併算出（缺值就是缺值），不再用 `_mix_with_copolymers` 另補（程式保留）
     base: dict[str, Any] = {"model": mix["model"], "messages": mix["messages"]}
     if chosen:
         by_id = {c["id"]: c for c in solid}

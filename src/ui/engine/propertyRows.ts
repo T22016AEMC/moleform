@@ -460,6 +460,11 @@ function componentTgNote(c: Obj, flags: string): { reason?: string; origin?: 'ta
     ];
     return { reason: parts.filter((x) => x !== '').join('；') };
   }
+  if (c.tgSource === 'copolymerFox') {
+    // 任務 P8-29：共聚物各單元分別算 Tg 再以 Fox 式合併；tgNote 已列出各單元的質量分率、Tg 與方法
+    const parts = [typeof c.tgNote === 'string' ? c.tgNote : '', typeof c.tgUncertaintyReason === 'string' ? c.tgUncertaintyReason : '', flags ? `可信度標記${flags}` : ''].filter((x) => x !== '');
+    return { reason: parts.join('；') };
+  }
   if (c.tgSource === 'newMethod') {
     const parts = [
       '方法：新方法（書的基團加成算不出；參考趨勢）',

@@ -17,7 +17,7 @@ export const rejectionMessages = {
   reaction: 'MoleForm 只接受分子結構，不接受反應式（含反應箭頭）。請只輸入單一分子或分子的組合。',
   query: 'MoleForm 只接受分子結構，不接受查詢結構（例如 SMARTS、任意原子 A／Q、原子清單、查詢鍵）。請改用明確的原子與鍵。',
   rgroup: 'MoleForm 只接受分子結構，不接受 R 基團標示（R1、R2…）。聚合物連接點請使用 *（例如 *CC*）。',
-  polymer: 'MoleForm 只接受分子結構，不接受 Molfile 的聚合物／重複單元記號（SRU 等）。聚合物重複單元請使用連接點 *（Phase 5 提供）。',
+  polymer: 'MoleForm 只接受分子結構，不接受 Molfile 的聚合物／重複單元記號（SRU 等）。聚合物的重複單元請改用連接點 *，在單元的兩端各標一個（例如 *CC*）。',
 } as const;
 
 export const connectionPointNotice = '含連接點 *；可在「聚合物設定」填入 Mw 與 PDI（或改填 Mn、DP），也可新增單元成為共聚物';

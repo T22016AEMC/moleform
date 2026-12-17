@@ -104,42 +104,46 @@ def test_reference_with_missing_vw_explains() -> None:
     assert "SMILES 留空" in blank["missingReason"] and blank["fallback"]["remedy"].startswith("可以：")
 
 
-def test_acceptance_example_via_panel_equals_existing_function() -> None:
-    # 驗收範例的組成（Cardo 單元＋萘單元 1:1、Tg_A 350 °C、k 0.628）由結構輸入：與直接呼叫既有 relative_tg 逐位相同
-    comp = _comp(
-        "p",
-        CARDO,
-        polymer={"units": [{"smiles": CARDO, "fraction": 50}, {"smiles": NAPH_CH, "fraction": 50}], "fractionBasis": "mol"},
-        packingK=0.628,
-        referencePolymer={"smiles": CARDO, "tgC": 350, "packingK": 0.628},
-    )
-    c = _panel(comp)["components"][0]
-  # 任務 P8-9（D77）：相對 Tg 法的 VvdW 改為 3D 凡德瓦體積優先、Vω 表退路（原本綁書的 VW）
+def _unit_tg_by_relative(unit: str, a: dict, k: float | None, tg_a_c: float) -> float:
+    """單一單元當均聚物 B（A 同一個）的相對 Tg 法結果（K）：直接呼叫既有 relative_tg，供下面的共聚物測試手算用。"""
+    b = {"smiles": unit, **({"packingK": k} if k is not None else {})}
     with relative_tg_volumes():
-      direct = relative_tg(
-        {
-            "a": {"monomers": [{"smiles": CARDO, "packingK": 0.628}]},
-            "b": {"monomers": [{"smiles": CARDO, "packingK": 0.628, "amount": 1}, {"smiles": NAPH_CH, "packingK": 0.628, "amount": 1}]},
-            "tgA": {"value": 350, "unit": "C"},
-        }
-    )
-    assert c["relativeTg"]["deltaF"] == direct["deltaF"]
-    assert c["tgK"] == direct["tgB"]["tgK"]
-    v_cardo = vdw_volume(CARDO)["value"]
-    v_naph = vdw_volume(NAPH_CH)["value"]
-    assert direct["deltaF"] == pytest.approx((1 - 1.3 * 0.628) * v_naph / v_cardo, rel=1e-12)
+        return relative_tg({"a": {"monomers": [a]}, "b": {"monomers": [b]}, "tgA": {"value": tg_a_c, "unit": "C"}})["tgB"]["tgK"]
+
+
+def _fox_by_units(units: list[dict], tgs: list[float]) -> float:
+    from moleform_core.copolymer import analyze_polymer_units
+
+    info = analyze_polymer_units(units[0]["smiles"], {"units": units, "fractionBasis": "mol"})["units"]
+    w = [u["molFraction"] * u["mUnit"] for u in info]
+    return 1 / sum(wi / sum(w) / t for wi, t in zip(w, tgs))
+
+
+def test_acceptance_example_via_panel_equals_existing_function() -> None:
+    # 任務 P8-29：共聚物 Tg ＝ 各單元（各自當均聚物、同一個參考材料 A）的相對 Tg 以 Fox 式合併；單元的值與直接呼叫既有 relative_tg 逐位相同
+    units = [{"smiles": CARDO, "fraction": 50}, {"smiles": NAPH_CH, "fraction": 50}]
+    comp = _comp("p", CARDO, polymer={"units": units, "fractionBasis": "mol"}, packingK=0.628, referencePolymer={"smiles": CARDO, "tgC": 350, "packingK": 0.628})
+    c = _panel(comp)["components"][0]
+    a = {"smiles": CARDO, "packingK": 0.628}
+    tgs = [_unit_tg_by_relative(CARDO, a, 0.628, 350), _unit_tg_by_relative(NAPH_CH, a, 0.628, 350)]
+    assert c["status"] == "ok" and c["tgSource"] == "copolymerFox"
+    assert tgs[0] == pytest.approx(350 + 273.15)  # 單元 1 與 A 同結構
+    assert c["tgK"] == pytest.approx(_fox_by_units(units, tgs), rel=1e-12)
+    assert [u["tgK"] for u in c["copolymerUnits"]] == pytest.approx(tgs, rel=1e-12)
 
 
 def test_copolymer_hand_calc() -> None:
     # B = PMMA 單元 : PS 單元 = 2 : 1（mol）、A = k 表的 PMMA（k 0.660、Tg 115–120 → 117.5 °C）、PS 單元 k 0.62（使用者輸入）
-    # 每 1 mol A：PMMA 1 mol ＋ PS 0.5 mol；Δf = 0.5 × VW_PS × (1/0.62 − 1.3) ÷ (VW_PMMA / 0.66)；Δα = 0.55×10⁻³ × 0.66
-    comp = _comp(
-        "p", PMMA, polymer={"units": [{"smiles": PMMA, "fraction": 200 / 3}, {"smiles": PS, "fraction": 100 / 3}], "fractionBasis": "mol"}, packingK=0.62, referencePolymer={"tableId": "PK02"}
-    )
+    # 任務 P8-29：PMMA 單元 ＝ A ＝ 表內 Tg 117.5 °C；PS 單元當均聚物 B：Δf = (Vf_PS − Vf_PMMA) ÷ (VW_PMMA / 0.66)、Vf = VW × (1/k − 1.3)、Δα = 0.55×10⁻³ × 0.66；再以 Fox 式合併
+    units = [{"smiles": PMMA, "fraction": 200 / 3}, {"smiles": PS, "fraction": 100 / 3}]
+    comp = _comp("p", PMMA, polymer={"units": units, "fractionBasis": "mol"}, packingK=0.62, referencePolymer={"tableId": "PK02"})
     c = _panel(comp)["components"][0]
-  # 任務 P8-9（D77）：相對 Tg 法的 VvdW 改為 3D 凡德瓦體積優先、Vω 表退路（原本綁書的 VW）
     v_pmma = vdw_volume(PMMA)["value"]
     v_ps = vdw_volume(PS)["value"]
-    d_f = 0.5 * v_ps * (1 / 0.62 - 1.3) / (v_pmma / 0.66)
-    assert c["relativeTg"]["deltaF"] == pytest.approx(d_f, rel=1e-9)
-    assert c["tgK"] - 273.15 == pytest.approx(117.5 - d_f / (0.55e-3 * 0.66), rel=1e-9)
+    d_f = (v_ps * (1 / 0.62 - 1.3) - v_pmma * (1 / 0.66 - 1.3)) / (v_pmma / 0.66)
+    tg_ps = 117.5 + 273.15 - d_f / (0.55e-3 * 0.66)
+    tgs = [117.5 + 273.15, tg_ps]
+    assert c["status"] == "ok"
+    assert [u["tgSource"] for u in c["copolymerUnits"]] == ["table", "relativeTg"]
+    assert c["copolymerUnits"][1]["tgK"] == pytest.approx(tg_ps, rel=1e-9)
+    assert c["tgK"] == pytest.approx(_fox_by_units(units, tgs), rel=1e-9)

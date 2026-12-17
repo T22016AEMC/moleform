@@ -22,7 +22,7 @@ from .copolymer import analyze_polymer_units
 from .packing_k import TG_LABEL_MIDPOINT, PackingKRow, find_packing_k_row, table_tg_of
 from .packing_k_smiles import PackingKSmilesRow, find_k_row_by_id, find_table_row_by_smiles, smiles_row_of
 from .relative_tg import KELVIN_OFFSET, RELATIVE_TG_MODEL, relative_tg
-from .tg_mixing import FOX_FLORY_MODEL, _canonical_no_maps, compute_formulation_tg
+from .tg_mixing import FOX_FLORY_MODEL, FOX_MIX_MODEL, _canonical_no_maps, compute_formulation_tg
 
 METHOD = "bondiRelativeTg"
 METHOD_LABEL = (
@@ -33,7 +33,15 @@ FLAG_TREND = "參考趨勢"
 FLAG_TABLE = "k／Tg 表內 Tg（非估算）"
 FLAG_STRUCT_PENDING = "結構對應待使用者審"
 FLAG_MIDPOINT = "取範圍中點"
-SOURCE_LABELS = {"table": "k／Tg 表的值", "relativeTg": "相對 Tg 法", "book": "書的基團加成", "newMethod": "新方法（書的基團加成算不出）"}
+COPOLYMER_SOURCE = "copolymerFox"
+COPOLYMER_LABEL = "共聚物：各單元分別算 Tg，再依質量分率以 Fox 式合併"
+SOURCE_LABELS = {
+    "table": "k／Tg 表的值",
+    "relativeTg": "相對 Tg 法",
+    "book": "書的基團加成",
+    "newMethod": "新方法（書的基團加成算不出）",
+    COPOLYMER_SOURCE: "共聚物各單元的 Tg 以 Fox 式合併",
+}
 BOOK_NO_A_LABEL = "書的基團加成（未指定參考材料 A）"
 BOOK_COMPARISON_LABEL = "書的基團加成（對照）"
 HINT_NO_A = "指定參考材料 A 可改用你的相對 Tg 法"
@@ -402,12 +410,80 @@ def resolve_component_tg(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, A
         return mn_range_note(_resolve_component_tg(c, r))
 
 
+def _copolymer_by_units(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
+    """任務 P8-29：單元數 ≥ 2 的聚合物成分，Tg ＝ 各單元先各自當均聚物成分算 Tg（同一個 tgChoice、參考材料 A、Mn，
+    走 `_resolve_component_tg`：表值優先、相對 Tg 法、書的方法、新方法、Mn 修正都照均聚物），再依質量分率 wᵢ ∝ xᵢ·Mᵢ 以 Fox 式合併；
+    ± 用 `tg_mixing.fox_uncertainty` 傳遞各單元的 ±。任一單元算不出 → 共聚物缺值，原因寫明哪個單元。
+    原本共聚物整體走 `_relative`（每 1 mol A 為基準）的算法不再用於 Tg（程式保留）。"""
+    from .tg_mixing import fox_mix, fox_uncertainty, polymer_component_tg
+
+    p = c["polymer"]
+    base = {**r, "tgSource": COPOLYMER_SOURCE, "tgSourceLabel": COPOLYMER_LABEL, "bookComparison": None}
+
+    def miss(reason: str, unit_result: Mapping[str, Any] | None = None) -> dict[str, Any]:
+        out = {**base, "status": "missing", "tgK": None, "flags": [], "missingReason": reason}
+        fb = unit_result.get("fallback") if unit_result is not None else None
+        if isinstance(fb, Mapping):
+            out["fallback"] = {**fb, "message": reason}
+        return out
+
+    analysis = analyze_polymer_units(p["units"][0]["smiles"], {"units": p["units"], "fractionBasis": p.get("fractionBasis") or "mol"})
+    if not analysis["ok"]:
+        return miss(f"共聚物 Tg 缺值：共聚物組成有問題（{analysis['problem']['message']}）")
+    mn = c.get("_mn")
+    sub_polymer = {k: v for k, v in p.items() if k not in ("units", "fractionBasis")}
+    raw_w = [float(u["molFraction"]) * float(u["mUnit"]) for u in analysis["units"]]
+    total = 0.0
+    for w in raw_w:
+        total = total + w
+    rows: list[dict[str, Any]] = []
+    for i, u in enumerate(analysis["units"]):
+        sub = {**c, "name": f"{c['name']} 的單元 {i + 1}", "canonicalSmiles": u["smiles"], "polymer": sub_polymer}
+        sub_base = polymer_component_tg(sub, mn, r.get("solidFraction"))
+        res = mn_range_note(_resolve_component_tg(sub, sub_base))
+        if res.get("status") != "ok" or res.get("tgK") is None:
+            return miss(f"共聚物 Tg 缺值：單元 {i + 1}（{u['smiles']}）算不出：{res.get('missingReason') or '缺值'}", res)
+        if not res["tgK"] > 0:
+            return miss(f"共聚物 Tg 缺值：單元 {i + 1}（{u['smiles']}）的 Tg 算出 {res['tgK'] - KELVIN_OFFSET:.0f} °C（{res['tgK']:.0f} K，不是正的絕對溫度），無法以 Fox 式合併", res)
+        rows.append({"index": i + 1, "smiles": u["smiles"], "molFraction": u["molFraction"], "massFraction": raw_w[i] / total, "res": res})
+    tg_k = fox_mix([{"w": x["massFraction"], "tgK": x["res"]["tgK"]} for x in rows])
+    unit_info: list[dict[str, Any]] = []
+    lines: list[str] = []
+    flags: list[str] = []
+    for x in rows:
+        res = x["res"]
+        label = res.get("tgSourceLabel") or SOURCE_LABELS.get(res.get("tgSource"), str(res.get("tgSource")))
+        unc = (res.get("tgUncertainty") or {}).get("value")
+        tail = "；".join(t for t in (f"± {unc:.3g} K" if unc is not None else "", label, res.get("mnRangeNote") or "") if t)
+        lines.append(f"單元 {x['index']}（質量分率 {x['massFraction'] * 100:.1f} %）：Tg {res['tgK'] - KELVIN_OFFSET:.1f} °C（{tail}）")
+        flags.extend(f for f in (res.get("flags") or []) if f not in flags)
+        unit_info.append({
+            "index": x["index"], "smiles": x["smiles"], "molFraction": x["molFraction"], "massFraction": x["massFraction"], "tgK": res["tgK"],
+            "tgSource": res.get("tgSource"), "tgSourceLabel": label, "flags": list(res.get("flags") or []), "uncertainty": res.get("tgUncertainty"),
+        })
+    out = {**base, "status": "ok", "tgK": tg_k, "missingReason": None, "flags": flags, "tgMethod": COPOLYMER_SOURCE, "tgModel": f"{COPOLYMER_LABEL}；{FOX_MIX_MODEL}", "copolymerUnits": unit_info}
+    fu = fox_uncertainty(
+        [{"status": "ok", "name": f"單元 {x['index']}", "solidFraction": x["massFraction"], "tgK": x["res"]["tgK"], "tgUncertainty": x["res"].get("tgUncertainty")} for x in rows], tg_k
+    )
+    unc_text = ""
+    if "uncertainty" in fu:
+        out["tgUncertainty"] = {**fu["uncertainty"], "basis": "由各單元誤差以 Fox 式傳遞"}
+        unc_text = f"預估誤差 ±{fu['uncertainty']['value']:.3g} K（由各單元誤差以 Fox 式傳遞）"
+    else:
+        lacking = [f"單元 {x['index']}" for x in rows if not x["res"].get("tgUncertainty")]
+        out["tgUncertaintyReason"] = f"{'、'.join(lacking)}的 Tg 沒有預估誤差（k／Tg 表的值或相對 Tg 法沒有檢驗值）；共聚物 Tg 不附 ±"
+    out["tgNote"] = "；".join(t for t in (COPOLYMER_LABEL, *lines, unc_text) if t)  # 開頭不用「方法／預估誤差」：說明欄會把這兩種開頭當通用說明略過
+    return out
+
+
 def _resolve_component_tg(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     """`tg_mixing.compute_formulation_tg` 的 polymer_resolver：r 是書的基團加成結果（任何狀態），回傳最後採用的成分 Tg。
 
     成分帶 tgChoice（任務 P8-5，使用者逐成分選）時照選擇走：simple → 書的基團加成；relative → 相對 Tg 法。
-    沒有 tgChoice 的請求維持 P8-4 的順序（下方）。"""
+    沒有 tgChoice 的請求維持 P8-4 的順序（下方）。單元數 ≥ 2 的共聚物（任務 P8-29）各單元分別走同一順序，再以 Fox 式合併。"""
     units = _units(c)
+    if len(units) > 1:
+        return _copolymer_by_units(c, r)
     ref = _ref_of(c)
     a = _reference_a(ref) if ref is not None else None
     choice = c.get("tgChoice")

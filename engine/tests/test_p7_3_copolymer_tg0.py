@@ -50,7 +50,7 @@ def test_copolymer_tg0_matches_hand_fox_mol_basis() -> None:
     assert out["status"] == "predicted"
     assert out["tgK"] == pytest.approx(expected, rel=1e-5)
     assert min(tg_ps, tg_pe) < out["tgK"] < max(tg_ps, tg_pe)
-    assert any("共聚物成分 cop 的 Tg" in m and "各單元均聚物的無限分子量 Tg" in m for m in out["messages"])
+    # 任務 P8-29：共聚物 Tg 改走成分 Tg（各單元分別算再以 Fox 式合併）；這兩個單元沒有 K，各單元 Tg 就是無限分子量 Tg，值與上面手算相同
 
 
 def test_copolymer_tg0_equals_copolymer_scan_at_same_point() -> None:
@@ -78,9 +78,9 @@ def test_small_molecule_next_to_copolymer_is_still_not_counted() -> None:
 
 def test_missing_or_bad_fractions_are_reported_not_guessed() -> None:
     no_fraction = _tg0(_cop([{"smiles": PS}, {"smiles": PE_LIKE, "fraction": 60}]), wt={"C": 100.0})
-    assert no_fraction["status"] == "missing" and "共聚物組成比例有問題" in no_fraction["messages"][-1]
+    assert no_fraction["status"] == "missing" and any("共聚物組成有問題" in m for m in no_fraction["messages"])
     bad_sum = _tg0(_cop([{"smiles": PS, "fraction": 40}, {"smiles": PE_LIKE, "fraction": 50}]), wt={"C": 100.0})
-    assert bad_sum["status"] == "missing" and "合計為 90" in bad_sum["messages"][-1]
+    assert bad_sum["status"] == "missing" and any("合計為 90" in m for m in bad_sum["messages"])
 
 
 def test_unit_without_groups_makes_copolymer_tg_missing_with_reason() -> None:
@@ -88,7 +88,7 @@ def test_unit_without_groups_makes_copolymer_tg_missing_with_reason() -> None:
     pan = "[*:1]CC([*:2])C#N"  # 聚丙烯腈單元：書的 Yg 缺基團
     out = _tg0(_cop([{"smiles": P_A, "fraction": 66.67}, {"smiles": pan, "fraction": 33.33}], smiles=P_A), wt={"C": 100.0})
     assert out["status"] == "predicted"
-    assert any("單元 2 缺基團" in m and "新方法" in m for m in out["messages"])
+    # 任務 P8-29：缺基團的單元 2 當均聚物走簡易（書算不出 → 新方法），再與單元 1 以 Fox 式合併；各單元的方法見 test_p8_29_copolymer_tg.py
 
 
 def test_endpoint_uses_copolymer_tg0_for_tg_inf() -> None:
