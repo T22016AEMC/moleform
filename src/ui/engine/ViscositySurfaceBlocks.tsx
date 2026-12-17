@@ -63,7 +63,7 @@ const nameOf = (c: { name: string }) => (c.name.trim() === '' ? '（未命名）
 interface SolventReply {
   name: string;
   tableValue: Quantity;
-  atTemperature: Quantity;
+  atTemperature: Quantity & { method?: string };
   andrade: { energyKjMol: Quantity; B: Quantity } | null;
   warnings: string[];
 }
@@ -87,7 +87,8 @@ interface PolymerViscosityReply {
 
 interface ViscosityReply {
   solvents?: SolventReply[];
-  mixture?: { reason: string; note: string };
+  /** 任務 P8-25：Grunberg–Nissan 混合黏度（兩種以上溶劑） */
+  mixture?: { viscosity: Quantity; reason: string | null; fractions: { name: string; moleFraction: number; viscosityMPas: number }[] };
   polymer?: PolymerViscosityReply;
 }
 
@@ -97,11 +98,13 @@ interface ViscosityProps {
   /** 各成分的質量（g）：沒有完整質量時為 null（c 算不出）；密度（g/cm³）：物性還沒算完時為 null */
   masses: Record<string, number | null> | null;
   densities: Record<string, number | null> | null;
+  /** 任務 P8-25：Liquid 各成分的質量（g）；缺用量的成分為 null（混合黏度缺值並寫明） */
+  liquidMasses?: Record<string, number | null>;
 }
 
 const TEMP_NOTE = `溶液物性一律以 ${SOLUTION_TEMPERATURE_C} °C 計算`;
 
-export function ViscosityPublisher({ formulation, mnById, masses, densities }: ViscosityProps) {
+export function ViscosityPublisher({ formulation, mnById, masses, densities, liquidMasses }: ViscosityProps) {
   const { bridge, status } = useEngineStatus();
   const ready = status?.state === 'ready';
   const polymers = useMemo(() => surfacePolymers(formulation), [formulation]);
@@ -114,9 +117,9 @@ export function ViscosityPublisher({ formulation, mnById, masses, densities }: V
     if (waitC) return {};
     const out: Record<string, EngineRequest | null> = {};
     const ids = polymers.length > 0 ? polymers.map((p) => p.id) : [null];
-    for (const id of ids) out[id ?? '__none__'] = viscosityRequest(formulation, { polymerId: id, mnById, concentration: id ? conc[id] ?? null : null }).request;
+    for (const id of ids) out[id ?? '__none__'] = viscosityRequest(formulation, { polymerId: id, mnById, concentration: id ? conc[id] ?? null : null, liquidMasses }).request;
     return out;
-  }, [waitC, polymers, formulation, mnById, conc]);
+  }, [waitC, polymers, formulation, mnById, conc, liquidMasses]);
   const replies = useEngineBatch(requests, ready && !waitC);
   const any = Object.values(requests).some((r) => r !== null);
   useReportProgress('viscosity', engineBusy(bridge, status, waitC || (any && replies === null)));
@@ -136,17 +139,29 @@ export function ViscosityPublisher({ formulation, mnById, masses, densities }: V
       }
       if (!solventsDone && r.solvents) {
         solventsDone = true;
+        // 任務 P8-25：每種溶劑的黏度（25 °C）放成分明細；配方物性一列：只有一種溶劑顯示它的值，多種顯示混合黏度（Grunberg–Nissan）
+        const items: ResultItem[] = [];
         r.solvents.forEach((s, i) => {
           const c = liquids[i];
           if (!c) return;
-          const useAt = s.atTemperature.value !== null;
-          const q = useAt ? s.atTemperature : s.tableValue;
-          const item = qItem(`visc-${c.id}`, `溶劑黏度— ${nameOf(c)}`, q, [
-            useAt ? `方法：Andrade 式（成分設定的進階區填的參數），${SOLUTION_TEMPERATURE_C} °C` : `資料表的值（${s.tableValue.temperatureC ?? '—'} °C）；${SOLUTION_TEMPERATURE_C} °C 的值要在成分設定的進階區填 Andrade 參數`,
+          const q = s.atTemperature;
+          const item = qItem(`visc-${c.id}`, `黏度（${SOLUTION_TEMPERATURE_C} °C）— ${nameOf(c)}`, q, [
+            q.method === 'andrade' ? `方法：Andrade 式（成分設定的進階區填的參數），${SOLUTION_TEMPERATURE_C} °C` : null,
             ...s.warnings.map((w) => plainText(w)),
           ]);
-          if (item) push(mainCell('solvent', cols, c.id, '溶劑黏度', 20, { ...item, ...(item.value === null ? {} : { methodId: useAt ? 'viscosity.andrade' : 'viscosity.solvent_literature' }) }));
+          if (!item) return;
+          items.push(item);
+          push(mainCell('solvent', cols, c.id, `黏度（${SOLUTION_TEMPERATURE_C} °C）`, 20, item));
         });
+        const solventRow = `溶劑黏度（${SOLUTION_TEMPERATURE_C} °C）`;
+        if (r.solvents.length === 1 && items[0]) {
+          formula.push({ place: 'solvent-viscosity', item: { ...items[0], key: 'fvisc-solvent', label: solventRow } });
+        } else if (r.solvents.length > 1 && r.mixture) {
+          const mix = r.mixture;
+          const fr = mix.fractions.map((f) => `${f.name} ${sig(f.moleFraction)}`).join('、');
+          const item = qItem('fvisc-solvent', solventRow, mix.viscosity, [fr !== '' ? `莫耳分率（由溶劑質量與分子量換算）：${fr}` : null]);
+          if (item) formula.push({ place: 'solvent-viscosity', item });
+        }
       }
       const p = polymers.find((x) => x.id === key);
       if (!p || !r.polymer) continue;

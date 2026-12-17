@@ -49,6 +49,7 @@ export const FORMULA_PLACEMENT: Readonly<Record<string, { section: FormulaSectio
   'sc-all': { section: 'solution', order: 20, label: '固含量' },
   'sc-ex': { section: 'solution', order: 21, label: '固含量（扣除揮發／分解成分）' },
   'liquid-vol': { section: 'solution', order: 30, label: 'Liquid 體積比' },
+  'solvent-viscosity': { section: 'solution', order: 35, label: '溶劑黏度（25 °C）' },
   'solution-viscosity': { section: 'solution', order: 40, label: '溶液黏度' },
   'solution-surface': { section: 'solution', order: 50, label: '溶液表面張力' },
   'wetting': { section: 'solution', order: 60, label: '潤濕' },

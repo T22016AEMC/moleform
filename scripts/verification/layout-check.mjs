@@ -261,33 +261,40 @@ function judge(page, m) {
   return reasons;
 }
 
-// ---------------------------------------------------------------- 截圖（配方①結果頁的熱膨脹與點開說明）
+// ---------------------------------------------------------------- 截圖（配方①結果頁的指定列與點開說明）
 async function shot(file) {
   const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, Buffer.from(r.result.data, 'base64'));
   console.log('截圖', file);
 }
+// 任務 P8-25 起可選截圖對象：--shot 黏度（預設，配方物性的「溶劑黏度（25 °C）」列）或 --shot 熱膨脹（P8-23）
+const SHOT_KIND = opt('shot', '黏度');
+const SHOT_SPEC = SHOT_KIND === '熱膨脹'
+  ? { unit: 'ppm\\/K', label: '線膨脹|熱膨脹', name: '熱膨脹' }
+  : { unit: 'mPa·s', label: '溶劑黏度', name: '溶劑黏度' };
+const FIND_CELL = `(() => {
+  const unit = new RegExp(${JSON.stringify(SHOT_SPEC.unit)});
+  const label = new RegExp(${JSON.stringify(SHOT_SPEC.label)});
+  return [...document.querySelectorAll('button.cell-button')].find((b) => unit.test(b.textContent) && label.test((b.closest('tr') || b.closest('li') || b.closest('div.formula-row') || b.parentElement || document.body).textContent));
+})()`;
 async function takeScreenshots(dir) {
   await setWidth(1280);
   await setZoom(100);
   await clickByText('nav.top-nav button', '結果');
   await sleep(500);
   const found = await ev(`(() => {
-    const cell = [...document.querySelectorAll('button.cell-button')].find((b) => /ppm\\/K/.test(b.textContent) && /線膨脹|熱膨脹/.test((b.closest('tr') || b.closest('li') || b.parentElement || document.body).textContent));
+    const cell = ${FIND_CELL};
     if (!cell) return null;
     cell.scrollIntoView({ block: 'center' });
-    return (cell.closest('tr') || cell.parentElement).textContent.trim().slice(0, 120);
+    return (cell.closest('tr') || cell.closest('li') || cell.parentElement).textContent.trim().slice(0, 160);
   })()`);
-  console.log('熱膨脹那一列：', found);
+  console.log(`${SHOT_SPEC.name}那一列：`, found);
   await sleep(300);
-  await shot(path.join(dir, '配方①-結果頁-熱膨脹.png'));
-  await ev(`(() => {
-    const cell = [...document.querySelectorAll('button.cell-button')].find((b) => /ppm\\/K/.test(b.textContent) && /線膨脹|熱膨脹/.test((b.closest('tr') || b.closest('li') || b.parentElement || document.body).textContent));
-    if (cell) cell.click();
-  })()`);
+  await shot(path.join(dir, `配方①-結果頁-${SHOT_SPEC.name}.png`));
+  await ev(`(() => { const cell = ${FIND_CELL}; if (cell) cell.click(); })()`);
   await sleep(800);
-  await shot(path.join(dir, '配方①-結果頁-熱膨脹-點開說明.png'));
+  await shot(path.join(dir, `配方①-結果頁-${SHOT_SPEC.name}-點開說明.png`));
   fs.writeFileSync(path.join(dir, '配方①-點開說明文字.txt'), String(await ev(`document.body.innerText`)), 'utf8');
 }
 

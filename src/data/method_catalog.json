@@ -316,13 +316,19 @@
       "formula": "不計算，取溶劑資料表的黏度。",
       "ref": "溶劑資料表",
       "source": "溶劑資料表，每個值標溫度與出處。",
-      "limit": "只有表內的溫度；一律 25 °C 的值",
-      "scope": "資料表只有單一溫度時不外推；要其他溫度需在成分進階區填 Andrade 參數。",
+      "limit": "資料表只有一個溫度的值；其他溫度改用換算值或 Joback 估算",
+      "scope": "取溶劑資料表的值（每個值標溫度與出處）。溫度與資料表相同時就是這個文獻值；溫度不同時改用「文獻值換算」；表內沒有這個溶劑時用 Joback 估算。",
       "pm": {
         "source": "none",
         "why": "文獻值不附誤差"
       },
-      "priority": "資料表的值 → 有填 Andrade 參數時換算到 25 °C。"
+      "priority": "使用順序：同溫度的文獻值 → 成分進階區填的 Andrade 參數 → 以文獻值為基準換算 → Joback 估算。",
+      "engine": [
+        {
+          "p": "solvent_viscosity",
+          "k": "literature"
+        }
+      ]
     },
     {
       "id": "viscosity.andrade",
@@ -338,7 +344,97 @@
         "source": "none",
         "why": "參數由使用者提供，沒有檢驗值"
       },
-      "priority": "有填 Andrade 參數時優先於資料表的值。"
+      "priority": "排在同溫度的文獻值之後；有填 Andrade 參數時優先於文獻值換算與 Joback 估算。",
+      "engine": [
+        {
+          "p": "solvent_viscosity",
+          "k": "andrade"
+        }
+      ]
+    },
+    {
+      "id": "viscosity.joback_anchor",
+      "cat": "solvent",
+      "prop": "溶劑黏度",
+      "name": "文獻值換算（Joback 溫度係數）",
+      "formula": "η(T) ＝ η表 × exp{[Σ(ηA) − 597.82] × (1/T − 1/T表)}；T、T表 為 K，η表 為資料表的文獻值",
+      "ref": "Joback & Reid 1987 式 12",
+      "source": "Joback & Reid (1987), Chem. Eng. Commun. 57, 233–243：式 12（Table II，書頁 234）；基團值 ηA 取 Table III（書頁 237–238）。基準值取溶劑資料表的文獻值。",
+      "files": [
+        "Joback_Reid_1987_Chem._Eng._Commun._57_233_243.pdf"
+      ],
+      "limit": "資料表有值但溫度不同時用；有基團在論文表中沒有 ηA 就算不出",
+      "scope": "只取 Joback 式 12 的溫度係數（Σ(ηA) 這一項），數值錨在資料表的文獻值，所以不附 Joback 的絕對誤差。適用範圍同 Joback 式（熔點到對比溫度約 0.7，論文書頁 238），超出照算並註明為外插值。論文表中沒有 ηA、ηB 的基團（氮、硫基團、F、環羰基、炔與丙二烯碳等）算不出，會寫明缺哪個基團。",
+      "pm": {
+        "source": "none",
+        "why": "以文獻值為基準換算，溫度係數的誤差沒有另外檢驗"
+      },
+      "priority": "資料表有值但溫度不同時用；使用者在成分進階區填的 Andrade 參數優先。",
+      "engine": [
+        {
+          "p": "solvent_viscosity",
+          "k": "joback_anchor"
+        }
+      ]
+    },
+    {
+      "id": "viscosity.joback",
+      "cat": "solvent",
+      "prop": "溶劑黏度",
+      "name": "Joback 液體黏度",
+      "formula": "ηL ＝ MW × exp{[Σ(ηA) − 597.82] ÷ T ＋ Σ(ηB) − 11.202}；ηL 單位 Pa·s（畫面換成 mPa·s），T 單位 K",
+      "ref": "Joback & Reid 1987 式 12",
+      "source": "Joback & Reid (1987), Chem. Eng. Commun. 57, 233–243：式 12（Table II，書頁 234）；基團值 ηA、ηB 取 Table III（書頁 237–238）；適用範圍見書頁 238；臨界溫度用式 4（書頁 234）。",
+      "files": [
+        "Joback_Reid_1987_Chem._Eng._Commun._57_233_243.pdf"
+      ],
+      "limit": "估算值，誤差大（見 ±）；表內沒有的溶劑才用",
+      "scope": "適用範圍是熔點到對比溫度約 0.7（論文書頁 238）；Tc 用式 4，Tb 取溶劑資料表的沸點、沒有時用 Joback 沸點；熔點取資料表或 Joback 熔點。超出範圍照算，說明註明為外插值。論文表中沒有 ηA、ηB 的基團（氮、硫基團、F、環羰基、炔與丙二烯碳等）算不出，缺值並寫明基團。± 是這個式子對溶劑資料表有黏度的溶劑的平均絕對百分比誤差，不論大小都採用。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "solvent",
+            "p": "viscosity",
+            "v": "joback"
+          }
+        ]
+      },
+      "priority": "溶劑資料表沒有這個溶劑的黏度時用。",
+      "engine": [
+        {
+          "p": "solvent_viscosity",
+          "k": "joback"
+        }
+      ]
+    },
+    {
+      "id": "viscosity.grunberg_nissan",
+      "cat": "solvent",
+      "prop": "混合溶劑黏度",
+      "name": "Grunberg–Nissan 混合黏度",
+      "formula": "ln η混 ＝ Σ xi·ln ηi ＋ Σi<j xi·xj·Gij；xi 為液相中各溶劑的莫耳分率；Gij ＝ 0",
+      "ref": "Grunberg & Nissan 1949",
+      "source": "Grunberg, L. & Nissan, A. H. (1949), Nature 164, 799–800。xi 由配方的溶劑質量與分子量換算；各溶劑的 ηi 依溶劑黏度的使用順序取得。",
+      "files": [
+        "Grunberg_Nissan_1949_Nature_164_799_800.pdf"
+      ],
+      "limit": "交互作用參數未校正（Gij ＝ 0），實際混合物可能偏離",
+      "scope": "多於兩種溶劑時，交互作用項逐對相加。任一溶劑缺黏度或缺用量時混合黏度缺值，並寫明是哪個溶劑。",
+      "pm": {
+        "source": "propagated",
+        "from": [
+          "viscosity.joback"
+        ],
+        "note": "各溶劑 ± 依莫耳分率加權（文獻值與換算值成分算 0）；未含交互作用參數的誤差"
+      },
+      "priority": "配方有兩種以上溶劑時用。",
+      "engine": [
+        {
+          "p": "solvent_viscosity",
+          "k": "grunberg_nissan"
+        }
+      ]
     },
     {
       "id": "viscosity.ktheta_book",

@@ -173,6 +173,12 @@ function AnalysisResults({ snapshot, scanSlot, screenSlot, scanSettings }: { sna
     for (const c of list) out[c.id] = c.massG && c.massG.value !== null ? c.massG.value : null;
     return list.length > 0 && Object.values(out).every((v) => v !== null) ? out : null;
   }, [outcome]);
+  // 任務 P8-25：Liquid 各成分的質量（混合溶劑黏度的莫耳分率）；缺用量的成分為 null
+  const liquidMasses = useMemo(() => {
+    const out: Record<string, number | null> = {};
+    for (const c of outcome.results.liquid?.components ?? []) out[c.id] = c.massG && c.massG.value !== null ? c.massG.value : null;
+    return out;
+  }, [outcome]);
   const [openAll, setOpenAll] = useState<{ open: boolean } | null>(null);
   const issues: (FormulationIssue & { severity: string })[] = [...outcome.errors.map((i) => ({ ...i, severity: '錯誤' })), ...outcome.warnings.map((i) => ({ ...i, severity: '警告' }))];
   const { done, total } = useProgressStore();
@@ -200,7 +206,7 @@ function AnalysisResults({ snapshot, scanSlot, screenSlot, scanSettings }: { sna
       <PropertiesPublisher items={items} snapshot={snapshot} />
       {isSelected(dsel, 'composition.volume') && formulation.liquid.components.length > 0 && <LiquidVolumePublisher formulation={formulation} outcome={outcome} />}
       {isSelected(dsel, 'solvent.solubility') && <SolubilityPublisher formulation={formulation} outcome={outcome} screenSlot={screenSlot} />}
-      {isSelected(dsel, 'solvent.viscosity') && <ViscosityPublisher formulation={formulation} mnById={mnById} masses={masses} densities={densities} />}
+      {isSelected(dsel, 'solvent.viscosity') && <ViscosityPublisher formulation={formulation} mnById={mnById} masses={masses} densities={densities} liquidMasses={liquidMasses} />}
       {isSelected(dsel, 'solvent.surface') && <SurfacePublisher formulation={formulation} />}
       <ReactionCategoryContent formulation={formulation} settings={settings} scanSlot={scanSlot} scanSettings={scanSettings} />
       <FormulaProperties busy={done < total} />

@@ -2,9 +2,12 @@
 
 出處：van Krevelen & te Nijenhuis, Properties of Polymers 4th ed. (2009)。
 - 8.4 溶劑黏度：純溶劑黏度取自 solvents.csv（含溫度與來源）；溫度依賴用式 16.15a（Andrade）η = B·exp(Eη/RT)：使用者給兩個溫度的黏度，或 B 與 Eη；
-  書只給「多數溶劑 Eη 在 7–14 kJ/mol」（書頁 608）這個範圍，**不當預設值**，只作範圍檢查（超出給 assumed 警示）；只有一個溫度的資料時不外推（missing）。
-- **混合溶劑黏度：書中沒有混合規則**（第 8、9、15、16 章與索引逐章查證；8.2.2 節的 Grunberg–Nissan 式 8.3 是表面張力的內聚功 Wcoh，不是混合黏度式，不可挪用）
-  → 回 missing，原因「書中無溶劑混合黏度式；待使用者指定出處」。
+  書只給「多數溶劑 Eη 在 7–14 kJ/mol」（書頁 608）這個範圍，**不當預設值**，只作範圍檢查（超出給 assumed 警示）；（任務 P8-25 起，只有一個溫度的資料時改用 Joback 的溫度係數換算，見下）。
+- 任務 P8-25（D73 補註，使用者決定「目標是不能缺值」）：任何溶劑、任何溫度都算得出黏度。順序：① 溶劑資料表同溫度的文獻值 → 使用者輸入的 Andrade 參數 →
+  ② 資料表有值但溫度不同：以資料表值為基準、溫度係數取 Joback 式 12（換算值）→ ③ 資料表沒有：Joback 式 12（估算值，± 取 engine/scripts/p8_25_joback_viscosity_check.py 的 18 筆平均絕對百分比誤差）
+  → ④ Joback 有基團沒有 ηA、ηB：缺值並寫明基團。
+- **混合溶劑黏度**：書中沒有混合規則（第 8、9、15、16 章與索引逐章查證；8.2.2 節的 Grunberg–Nissan 式 8.3 是表面張力的內聚功 Wcoh，不是混合黏度式，不可挪用）；
+  改用 Grunberg & Nissan (1949, Nature 164, 799) 的混合黏度式，交互作用參數 Gij 一律取 0（D73 補註）。
 - 8.5 聚合物溶液：Θ 條件 [η]Θ = KΘ·M^½（式 9.34），KΘ 由式 9.42（J = KΘ^½·M − 4.2Z，書頁 253；任務卡寫成 KΘ·M^½ 與書不符，以書為準，並與 Table 9.4 的算值互證）與
   Table 9.3 基團 J 求得；Z 為每結構單元的主鏈原子數（沿用既有主鏈判定）。Mark–Houwink（式 9.32、9.33）K 與 a 一律由使用者輸入，**不內建任何 K、a**；
   Stockmayer–Fixman（式 9.38）B 由使用者輸入；濃溶液（式 16.21）K 由使用者輸入，沒有 K 時只輸出指數關係。書給特定系統的實驗圖（PVC–環己酮 Fig. 16.2）不當通用公式。
@@ -19,7 +22,10 @@ from functools import lru_cache
 from typing import Any
 
 from rdkit import Chem
+from rdkit.Chem import Descriptors
 
+from . import joback as _jb
+from . import method_catalog as _mc
 from . import solvents as _sv
 from . import tg as _tg
 from . import vm as _vm
@@ -39,7 +45,23 @@ THETA_MODEL = "Θ 條件極限黏度數：[η]Θ = KΘ·M^½（式 9.34）；KΘ
 MH_MODEL = "Mark–Houwink 式 [η] = K·M^a（van Krevelen & te Nijenhuis 4th ed. (2009)，式 9.32、9.33，書頁 252）；K 與 a 由使用者輸入"
 SF_MODEL = "Stockmayer–Fixman 式 [η] = KΘ·M^½ + B·M（式 9.38，書頁 252）；B 由使用者輸入"
 CONC_MODEL = "濃溶液冪律式 η = K·c^a·M^b（式 16.21，書頁 607；書的算例 PVC–環己酮 a = 5.4、b = 3.4，書頁 608）；K 由使用者輸入"
-MIXTURE_MISSING = "書中無溶劑混合黏度式；待使用者指定出處"
+JOBACK_ETA_MODEL = (
+    "Joback & Reid (1987) 液體黏度式 ηL = MW·exp{[Σ(ηA) − 597.82]/T + Σ(ηB) − 11.202}（Chem. Eng. Commun. 57, 233–243，Table II 式 12，書頁 234；"
+    "基團值 Table III，書頁 237–238）"
+)
+JOBACK_ANCHOR_MODEL = (
+    "以資料表的文獻值為基準，溫度依賴取 Joback 式 12：η(T) = η表 × exp{[Σ(ηA) − 597.82] × (1/T − 1/T表)}（Joback & Reid 1987，Table II 式 12，書頁 234；基團值 Table III，書頁 237–238）"
+)
+GRUNBERG_MODEL = (
+    "Grunberg & Nissan (1949) 混合黏度式 ln η混 = Σ xi·ln ηi + Σi<j xi·xj·Gij（Nature 164, 799–800）；xi 為莫耳分率，交互作用參數 Gij 未校正，一律取 0"
+)
+GRUNBERG_G = 0.0  # 交互作用參數 Gij（D73 補註：未校正，一律 0）
+JOBACK_ETA_C1 = 597.82  # 式 12 的常數
+JOBACK_ETA_C2 = 11.202
+JOBACK_TC_A = 0.584  # 式 4 的常數
+JOBACK_TC_B = 0.965
+JOBACK_RANGE_TR = 0.7  # 論文書頁 238：黏度式適用到對比溫度約 0.7
+JOBACK_ETA_CHECK_FILE = "p8_25_joback_viscosity_check.json"
 TREND_NOTE = "參考趨勢，非定量保證；書公式預估誤差見 MODELS.md"
 VISCOSITY_DISCLAIMER = (
     "本數值為依理論模型估算之參考值，非實測值。實際結果受原料純度、製程條件與反應動力學影響，請以實驗結果為準。"
@@ -164,6 +186,92 @@ def andrade_eta(b: float, e_j_mol: float, temperature_c: float) -> float:
     return b * math.exp(e_j_mol / (GAS_CONSTANT * (temperature_c + 273.15)))
 
 
+# ---------- 任務 P8-25：Joback 液體黏度與混合黏度 ----------
+
+
+@lru_cache(maxsize=512)
+def joback_viscosity_basis(smiles: str) -> dict[str, Any]:
+    """一個小分子的 Joback 基團加總：Σ(ηA)、Σ(ηB)、Σ(tc)、MW、Joback 的 Tb／Tf。
+    status＝ok；或 missing（原因寫明：結構不適用、基團表沒涵蓋的原子、或哪些基團的 ηA／ηB 在表 III 為「—」）。"""
+    res = _jb.compute_joback(smiles)
+    st = res["status"]
+    if st == "invalid":
+        return {"status": "missing", "reason": f"Joback 法無法處理這個結構：{res['message']}"}
+    if st == "not-applicable":
+        return {"status": "missing", "reason": f"Joback 法不適用：{res['reason']}"}
+    if st == "missing":
+        desc = "；".join(m["description"] for m in res["missing"][:3])
+        return {"status": "missing", "reason": f"Joback 基團表（Table III）沒有涵蓋的原子：{desc}"}
+    rows = {r.id: r for r in _jb.load_joback_groups()}
+    lacking: list[str] = []
+    sum_a = 0.0
+    sum_b = 0.0
+    sum_tc = 0.0
+    counts: dict[str, int] = {}
+    for g in res["groups"]:
+        r = rows[g["id"]]
+        counts[r.id] = counts.get(r.id, 0) + 1
+        if r.eta_a is None or r.eta_b is None or r.tc is None:
+            lacking.append(r.name)
+            continue
+        sum_a = sum_a + r.eta_a
+        sum_b = sum_b + r.eta_b
+        sum_tc = sum_tc + r.tc
+    if lacking:
+        names = "、".join(dict.fromkeys(lacking))
+        return {"status": "missing", "reason": f"Joback 表 III 沒有這些基團的液體黏度值（ηA、ηB 為「—」）：{names}"}
+    mol = Chem.MolFromSmiles(smiles)
+    mw = float(Descriptors.MolWt(mol))
+    groups = [{"id": i, "name": rows[i].name, "count": n} for i, n in sorted(counts.items())]
+    return {"status": "ok", "sumA": sum_a, "sumB": sum_b, "sumTc": sum_tc, "mw": mw, "tbK": res["tbK"], "tfK": res["tfK"], "groups": groups}
+
+
+def joback_eta_mpas(basis: Mapping[str, Any], t_k: float) -> float:
+    """式 12：ηL = MW·exp{[Σ(ηA) − 597.82]/T + Σ(ηB) − 11.202}，單位 Pa·s → 換成 mPa·s。"""
+    pa_s = basis["mw"] * math.exp((basis["sumA"] - JOBACK_ETA_C1) / t_k + basis["sumB"] - JOBACK_ETA_C2)
+    return pa_s * 1000.0
+
+
+def joback_critical_temperature(sum_tc: float, tb_k: float) -> float | None:
+    """式 4：Tc = Tb·[0.584 + 0.965·Σ(tc) − (Σ(tc))²]⁻¹；括號內不是正數時回傳 None。"""
+    denom = JOBACK_TC_A + JOBACK_TC_B * sum_tc - sum_tc * sum_tc
+    if not denom > 0:
+        return None
+    return tb_k / denom
+
+
+def _joback_range(basis: Mapping[str, Any], s: _sv.Solvent | None, t_k: float) -> dict[str, Any]:
+    """適用範圍（論文書頁 238）：熔點（資料表或 Joback Tf）到 0.7 × Tc；Tb 取資料表沸點，沒有時用 Joback Tb。"""
+    tb_row = None if s is None else s.pick("boiling_point")
+    tf_row = None if s is None else s.pick("melting_point")
+    tb_k = basis["tbK"] if tb_row is None else tb_row.value + 273.15
+    tf_k = basis["tfK"] if tf_row is None else tf_row.value + 273.15
+    tc_k = joback_critical_temperature(basis["sumTc"], tb_k)
+    upper = None if tc_k is None else JOBACK_RANGE_TR * tc_k
+    below = tf_k is not None and t_k < tf_k
+    above = upper is not None and t_k > upper
+    in_range: bool | None = None if (tf_k is None and upper is None) else not (below or above)
+    out: dict[str, Any] = {"tbK": tb_k, "tfK": tf_k, "tcK": tc_k, "upperK": upper, "inRange": in_range}
+    if in_range is False:
+        out["note"] = "超出 Joback 黏度式的適用範圍（熔點至 0.7 Tc），為外插值"
+    return out
+
+
+def _with_joback_unc(q: dict[str, Any]) -> dict[str, Any]:
+    from . import fill_p8_10 as fill
+
+    if q.get("value") is None:
+        return q
+    return fill.with_unc(q, fill.unc("solvent", "viscosity", "joback", value=q["value"], relative=True))
+
+
+def _molar_mass_of(smiles: str | None) -> float | None:
+    if not smiles:
+        return None
+    mol = Chem.MolFromSmiles(smiles)
+    return None if mol is None else float(Descriptors.MolWt(mol))
+
+
 def _solvent_for(item: Mapping[str, Any]) -> _sv.Solvent | None:
     if isinstance(item.get("solventId"), str):
         s = _sv.get_solvent(item["solventId"])
@@ -231,6 +339,8 @@ def solvent_viscosity(item: Mapping[str, Any], temperature_c: float | None) -> d
 
     # ---- 指定溫度的黏度 ----
     unit_src = ANDRADE_MODEL
+    smiles = s.smiles if s is not None else (item.get("smiles") if isinstance(item.get("smiles"), str) else None)
+    out["molarMass"] = _molar_mass_of(smiles)
     if temperature_c is None:
         if row is not None:
             out["atTemperature"] = _q(row.value, row.unit, "溶劑資料表（資料表的溫度）", "literature", temperatureC=row.temperature_c)
@@ -238,25 +348,101 @@ def solvent_viscosity(item: Mapping[str, Any], temperature_c: float | None) -> d
             out["atTemperature"] = _q(None, ETA_UNIT, unit_src, reason="沒有指定溫度，且溶劑資料表沒有黏度")
         return out
     if row is not None and row.temperature_c is not None and abs(row.temperature_c - temperature_c) <= TEMPERATURE_MATCH_TOL_C:
-        out["atTemperature"] = _q(row.value, row.unit, f"{row.source}；{row.source_detail}", "literature", temperatureC=row.temperature_c)
+        out["atTemperature"] = _q(row.value, row.unit, f"{row.source}；{row.source_detail}", "literature", temperatureC=row.temperature_c, methodId=_mc.method_id("solvent_viscosity", "literature"), method="literature")
         return out
     if e_j is not None and b_val is not None:
         eta = andrade_eta(b_val, e_j, temperature_c)
         status = "predicted" if E_LOW_KJ <= e_j / 1000.0 <= E_HIGH_KJ else "assumed"
-        out["atTemperature"] = _q(eta, ETA_UNIT, unit_src, status, temperatureC=temperature_c)
+        out["atTemperature"] = _q(eta, ETA_UNIT, unit_src, status, temperatureC=temperature_c, methodId=_mc.method_id("solvent_viscosity", "andrade"), method="andrade")
         if status == "assumed":
             out["atTemperature"]["note"] = "Eη 超出書所述 7–14 kJ/mol，標為 assumed"
         return out
+    if row is not None and row.temperature_c is None:
+        out["atTemperature"] = _q(row.value, row.unit, f"{row.source}；{row.source_detail}", "literature", methodId=_mc.method_id("solvent_viscosity", "literature"), method="literature",
+                                  note="資料表的黏度沒有標溫度，照原值使用，不換算")  # fmt: skip
+        return out
+
+    # ---- 任務 P8-25：Joback 式 12（② 以文獻值為基準換算、③ 直接估算）----
+    t_k = temperature_c + 273.15
+    basis = joback_viscosity_basis(smiles) if smiles else {"status": "missing", "reason": "沒有結構（SMILES）"}
+    if basis["status"] != "ok":
+        if row is not None:
+            why = f"溶劑資料表有 {row.temperature_c:g} °C 的文獻值，換算到 {temperature_c:g} °C 需要 Joback 的溫度係數，但{basis['reason']}"
+        else:
+            why = f"溶劑資料表沒有這個溶劑的黏度，Joback 式 12 也算不出：{basis['reason']}"
+        out["atTemperature"] = _q(None, ETA_UNIT, JOBACK_ETA_MODEL, reason=why, temperatureC=temperature_c)
+        return out
+    rng = _joback_range(basis, s, t_k)
+    out["joback"] = {"sumA": basis["sumA"], "sumB": basis["sumB"], "sumTc": basis["sumTc"], "mw": basis["mw"], "groups": basis["groups"], **rng}
+    notes = [rng["note"]] if "note" in rng else []
     if row is not None:
-        why = (
-            f"溶劑資料表只有一個溫度（{row.temperature_c:g} °C）的黏度，不外推；式 16.15a 需要使用者提供兩個溫度的黏度，或 B 與 Eη"
-            if row.temperature_c is not None
-            else "溶劑資料表的黏度沒有標溫度，不外推"
-        )
-    else:
-        why = "溶劑資料表沒有黏度，且沒有輸入兩個溫度的黏度或 B 與 Eη"
-    out["atTemperature"] = _q(None, ETA_UNIT, unit_src, reason=why, temperatureC=temperature_c)
+        t_ref = row.temperature_c + 273.15
+        eta = row.value * math.exp((basis["sumA"] - JOBACK_ETA_C1) * (1.0 / t_k - 1.0 / t_ref))
+        notes.insert(0, f"以 {row.temperature_c:g} °C 文獻值（{row.value:g} mPa·s）為基準，溫度依賴取 Joback 式 12")
+        out["atTemperature"] = _q(
+            eta, ETA_UNIT, f"{row.source}；{row.source_detail}（基準值）；{JOBACK_ANCHOR_MODEL}", "換算值", temperatureC=temperature_c,
+            methodId=_mc.method_id("solvent_viscosity", "joback_anchor"), method="joback_anchor", anchorTemperatureC=row.temperature_c, anchorValue=row.value,
+            note="；".join(notes),
+        )  # fmt: skip
+        return out
+    eta = joback_eta_mpas(basis, t_k)
+    q = _q(eta, ETA_UNIT, JOBACK_ETA_MODEL, "predicted", temperatureC=temperature_c, methodId=_mc.method_id("solvent_viscosity", "joback"), method="joback", note="；".join(notes))
+    out["atTemperature"] = _with_joback_unc(q)
     return out
+
+
+def mixture_viscosity(solvents: list[dict[str, Any]], items: list[Mapping[str, Any]], temperature_c: float | None) -> dict[str, Any]:
+    """任務 P8-25：Grunberg & Nissan (1949) ln η混 = Σ xi·ln ηi + Σi<j xi·xj·Gij（Gij 一律 0，D73 補註）。
+    xi 為各溶劑的莫耳分率（請求的 massG ÷ 分子量）；任一溶劑缺值或缺質量時混合黏度缺值並寫明哪個溶劑。
+    ±：各溶劑 ± 的百分比依莫耳分率加權（文獻值與換算值成分算 0），不含交互作用參數的誤差。"""
+    def missing(reason: str) -> dict[str, Any]:
+        return {"viscosity": _q(None, ETA_UNIT, GRUNBERG_MODEL, reason=reason, temperatureC=temperature_c), "reason": reason, "fractions": []}
+
+    if temperature_c is None:
+        return missing("沒有指定溫度")
+    masses: list[float | None] = []
+    for it in items:
+        m = it.get("massG")
+        masses.append(None if m is None else _finite(m, "massG"))
+    parts: list[dict[str, Any]] = []
+    for sv, m in zip(solvents, masses):
+        if m is None:
+            return missing(f"溶劑「{sv['name']}」沒有質量，莫耳分率算不出")
+        if m < 0:
+            raise ValueError("massG 不可為負數")
+        if m == 0:
+            continue
+        if sv.get("molarMass") is None:
+            return missing(f"溶劑「{sv['name']}」算不出分子量，莫耳分率算不出")
+        q = sv["atTemperature"]
+        if q["value"] is None:
+            return missing(f"溶劑「{sv['name']}」缺黏度：{q.get('reason', '算不出')}")
+        parts.append({"name": sv["name"], "massG": m, "molarMass": sv["molarMass"], "eta": q["value"], "pct": (q.get("uncertainty") or {}).get("relativePercent", 0.0)})
+    if not parts:
+        return missing("所有溶劑的質量都是 0")
+    total_mol = 0.0
+    for p in parts:
+        p["mol"] = p["massG"] / p["molarMass"]
+        total_mol = total_mol + p["mol"]
+    ln_eta = 0.0
+    for p in parts:
+        p["x"] = p["mol"] / total_mol
+        ln_eta = ln_eta + p["x"] * math.log(p["eta"])
+    for i in range(len(parts)):  # 交互作用項逐對相加；Gij = 0
+        for j in range(i + 1, len(parts)):
+            ln_eta = ln_eta + parts[i]["x"] * parts[j]["x"] * GRUNBERG_G
+    eta = math.exp(ln_eta)
+    pct = 0.0
+    for p in parts:
+        pct = pct + p["x"] * p["pct"]
+    note = "交互作用參數未校正（Gij ＝ 0）" if len(parts) > 1 else "配方中只有一種溶劑有用量，等於該溶劑的值"
+    q = _q(eta, ETA_UNIT, GRUNBERG_MODEL, "predicted", temperatureC=temperature_c, methodId=_mc.method_id("solvent_viscosity", "grunberg_nissan"), method="grunberg_nissan", note=note)
+    if pct > 0:
+        u = {"value": eta * pct / 100.0, "unit": "", "relativePercent": pct, "n": 0,
+             "basis": f"各溶劑 ± 依莫耳分率加權（文獻值與換算值成分算 0）；平均相對誤差 {pct:.3g}%；未含交互作用參數的誤差", "source": "各溶劑的 ±"}  # fmt: skip
+        q = {**q, "uncertainty": u, "note": f"{note}；預估誤差 ±{u['value']:.3g}（{u['basis']}）"}
+    fractions = [{"name": p["name"], "moleFraction": p["x"], "massG": p["massG"], "molarMass": p["molarMass"], "viscosityMPas": p["eta"]} for p in parts]
+    return {"viscosity": q, "fractions": fractions, "reason": None, "note": note}
 
 
 # ---------- 8.5 聚合物溶液 ----------
@@ -480,11 +666,7 @@ def compute_viscosity(request: Mapping[str, Any]) -> dict[str, Any]:
             raise ValueError("solvents 必須是物件陣列（上限 20 項）")
         out["solvents"] = [solvent_viscosity(x, temperature_c) for x in solvents]
         if len(solvents) > 1:
-            out["mixture"] = {
-                "viscosity": _q(None, ETA_UNIT, "書中查證（第 8、9、15、16 章與索引）", reason=MIXTURE_MISSING),
-                "reason": MIXTURE_MISSING,
-                "note": "8.2.2 節的 Grunberg–Nissan 式 8.3 是表面張力的內聚功，不是混合黏度式，不可挪用",
-            }  # fmt: skip
+            out["mixture"] = mixture_viscosity(out["solvents"], solvents, temperature_c)
     pol = request.get("polymer")
     if pol is not None:
         if not isinstance(pol, Mapping) or not isinstance(pol.get("smiles"), str):

@@ -19,7 +19,7 @@ from .tables import TableDataError, make_fail, read_data_file, read_records
 from .vw import must_query, vw_matches
 
 JOBACK_GROUPS_FILE = "joback_groups.csv"
-JOBACK_GROUPS_COLUMNS = ["id", "基團名稱", "SMARTS", "原子數", "Tbi", "Tfi", "出處", "稽核狀態", "備註"]
+JOBACK_GROUPS_COLUMNS = ["id", "基團名稱", "SMARTS", "原子數", "Tbi", "Tfi", "eta_a", "eta_b", "tc", "出處", "稽核狀態", "備註"]
 JOBACK_TB_CONSTANT = 198.2
 JOBACK_TF_CONSTANT = 122.5
 JOBACK_MODEL = "Joback & Reid (1987) 基團加成法，Chem. Eng. Commun. 57, 233–243：式 (2) Tb = 198.2 + ΣTbi、式 (3) Tf = 122.5 + ΣTfi"
@@ -46,6 +46,10 @@ class JobackGroupRow:
     atom_count: int
     tbi: float
     tfi: float | None
+    #: 任務 P8-25：液體黏度的 ηA、ηB（式 12）與臨界溫度的 Tc 增量（式 4）；表 III 該格為「—」時為 None
+    eta_a: float | None
+    eta_b: float | None
+    tc: float | None
     source: str
     audit: str
     notes: str
@@ -57,7 +61,7 @@ def read_joback_groups(text: str) -> tuple[list[JobackGroupRow], list[dict[str, 
     fail = make_fail(JOBACK_GROUPS_FILE, issues)
     rows: list[JobackGroupRow] = []
     for rec, no in read_records(text, JOBACK_GROUPS_FILE, JOBACK_GROUPS_COLUMNS, fail) or []:
-        id_, name, smarts, atom_text, tb_text, tf_text, source, audit, notes = rec
+        id_, name, smarts, atom_text, tb_text, tf_text, eta_a_text, eta_b_text, tc_text, source, audit, notes = rec
         ok = True
         if not _ATOM_COUNT.fullmatch(atom_text):
             fail(no, "原子數", f"只能是 1、2 或 3：「{atom_text}」")
@@ -68,10 +72,23 @@ def read_joback_groups(text: str) -> tuple[list[JobackGroupRow], list[dict[str, 
         if tf_text != "" and not _NUMBER.fullmatch(tf_text):
             fail(no, "Tfi", f"不是數字：「{tf_text}」")
             ok = False
+        for col, text in (("eta_a", eta_a_text), ("eta_b", eta_b_text), ("tc", tc_text)):
+            if text != "" and not _NUMBER.fullmatch(text):
+                fail(no, col, f"不是數字：「{text}」")
+                ok = False
+        if (eta_a_text == "") != (eta_b_text == ""):
+            fail(no, "eta_a", "eta_a 與 eta_b 必須同時有值或同時留空（表 III 兩欄同為「—」）")
+            ok = False
         if not ok:
             continue
+
+        def opt(text: str) -> float | None:
+            return None if text == "" else js_number(text)
+
         rows.append(
-            JobackGroupRow(id_, name, smarts, int(js_number(atom_text)), js_number(tb_text), None if tf_text == "" else js_number(tf_text), source, audit, notes)
+            JobackGroupRow(
+                id_, name, smarts, int(js_number(atom_text)), js_number(tb_text), opt(tf_text), opt(eta_a_text), opt(eta_b_text), opt(tc_text), source, audit, notes
+            )
         )
     return rows, issues
 

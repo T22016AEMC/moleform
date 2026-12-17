@@ -1,6 +1,6 @@
 // Joback 基團表 src/data/joback_groups.csv（任務 027，D08、D22、D52）。
-// 欄位：id、基團名稱、SMARTS、原子數、Tbi、Tfi、出處、稽核狀態、備註。
-// 數值（Tbi、Tfi）取自 Joback & Reid 1987 表 III；SMARTS 取自 thermo 0.6.1（MIT），不一致處以表 III 為準。
+// 欄位：id、基團名稱、SMARTS、原子數、Tbi、Tfi、eta_a、eta_b、tc、出處、稽核狀態、備註。
+// 數值（Tbi、Tfi，任務 P8-25 起另有液體黏度 eta_a、eta_b 與臨界溫度 tc）取自 Joback & Reid 1987 表 III；SMARTS 取自 thermo 0.6.1（MIT），不一致處以表 III 為準。
 // 格式檢查（不需 RDKit）：標題列、41 列、id 依表 III 順序為 J01–J41、必填（含出處，缺出處報錯）、數值可讀、Tfi 留空時備註必須說明表 III 該格為「—」。
 // RDKit 檢查：SMARTS 可解析。正例與反例在 tests/properties/jobackCases.ts。
 // 只確認格式與程式照規則運作，不判斷化學（D17）。
@@ -10,7 +10,7 @@ import { CsvError, parseCsv } from './csv';
 import type { DataIssue, TableResult } from './types';
 
 export const JOBACK_GROUPS_FILE = 'joback_groups.csv';
-export const JOBACK_GROUPS_COLUMNS = ['id', '基團名稱', 'SMARTS', '原子數', 'Tbi', 'Tfi', '出處', '稽核狀態', '備註'] as const;
+export const JOBACK_GROUPS_COLUMNS = ['id', '基團名稱', 'SMARTS', '原子數', 'Tbi', 'Tfi', 'eta_a', 'eta_b', 'tc', '出處', '稽核狀態', '備註'] as const;
 /** 表 III 的基團數（論文 p.233：41 個基團） */
 export const JOBACK_GROUP_COUNT = 41;
 
@@ -24,6 +24,11 @@ export interface JobackGroupRow {
   tbi: number;
   /** Tfi（K）；表 III 該格為「—」時為 null */
   tfi: number | null;
+  /** 液體黏度式 12 的 ηA、ηB（任務 P8-25）；表 III 該格為「—」時為 null（兩欄同有或同無） */
+  etaA: number | null;
+  etaB: number | null;
+  /** 臨界溫度式 4 的 Tc 增量（任務 P8-25）；「—」時為 null */
+  tc: number | null;
   source: string;
   audit: string;
   notes: string;
@@ -61,7 +66,7 @@ export function readJobackGroups(text: string): TableResult<JobackGroupRow> {
       fail(no, null, `欄位數應為 ${columns.length}，實際為 ${rec.length}`);
       continue;
     }
-    const [id, name, smarts, atomText, tbText, tfText, source, audit, notes] = rec.map((s) => s.trim());
+    const [id, name, smarts, atomText, tbText, tfText, etaAText, etaBText, tcText, source, audit, notes] = rec.map((s) => s.trim());
     let ok = true;
     if (!/^[123]$/.test(atomText)) {
       fail(no, '原子數', `只能是 1、2 或 3：「${atomText}」`);
@@ -75,7 +80,18 @@ export function readJobackGroups(text: string): TableResult<JobackGroupRow> {
       fail(no, 'Tfi', `不是數字：「${tfText}」`);
       ok = false;
     }
+    for (const [col, text] of [['eta_a', etaAText], ['eta_b', etaBText], ['tc', tcText]] as const) {
+      if (text !== '' && !NUMBER.test(text)) {
+        fail(no, col, `不是數字：「${text}」`);
+        ok = false;
+      }
+    }
+    if ((etaAText === '') !== (etaBText === '')) {
+      fail(no, 'eta_a', 'eta_a 與 eta_b 必須同時有值或同時留空（表 III 兩欄同為「—」）');
+      ok = false;
+    }
     if (!ok) continue;
+    const opt = (t: string) => (t === '' ? null : Number(t));
     rows.push({
       id,
       name,
@@ -83,6 +99,9 @@ export function readJobackGroups(text: string): TableResult<JobackGroupRow> {
       atomCount: Number(atomText),
       tbi: Number(tbText),
       tfi: tfText === '' ? null : Number(tfText),
+      etaA: opt(etaAText),
+      etaB: opt(etaBText),
+      tc: opt(tcText),
       source,
       audit,
       notes,
@@ -116,6 +135,8 @@ export function validateJobackGroups(table: TableResult<JobackGroupRow>): DataIs
       else ids.set(r.id, no);
     }
     if (r.tfi === null && !r.notes.includes('「—」')) add(no, 'Tfi', 'Tfi 留空時，備註需說明表 III 該格為「—」');
+    if (r.etaA === null && !r.notes.includes('ηA、ηB 表 III 該格為「—」')) add(no, 'eta_a', 'ηA、ηB 留空時，備註需寫「ηA、ηB 表 III 該格為「—」」');
+    if (r.tc === null && !r.notes.includes('Tc 表 III 該格為「—」')) add(no, 'tc', 'Tc 留空時，備註需寫「Tc 表 III 該格為「—」」');
   });
   return issues;
 }

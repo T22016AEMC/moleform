@@ -67,3 +67,4 @@ small,dielectric_constant,bouteloup2019@multi-fragment,dielectric_fragments_bout
 polymer,td,p8_15,descriptor_calibration_p8_10.csv,7,52.6,102,K,,任務 P8-15 報告（docs/reports/P8-15-結果.md）；engine/scripts/p8_15_td_bde_check.py 檢驗組（同 P8-10 的分組）；van Krevelen 2009 Table 21.1
 joback,tb,joback,Joback & Reid 1987 論文,438,12.9,,K,,Joback & Reid 1987 Table VI（頁 240）：Tb 預估誤差 12.9 K，依 438 個化合物
 joback,tf,joback,Joback & Reid 1987 論文,388,22.6,,K,,Joback & Reid 1987 Table VI（頁 240）：Tf 預估誤差 22.6 K，依 388 個化合物
+solvent,viscosity,joback,joback_groups.csv（Table III 的 ηA、ηB）,12,20.2,64.9,%,,任務 P8-25 報告（docs/reports/P8-25-結果.md）；engine/scripts/p8_25_joback_viscosity_check.py：Joback 式 12 對溶劑資料表有黏度的溶劑，在各自資料表溫度的平均絕對百分比誤差（只跑一次，不論大小都採用）

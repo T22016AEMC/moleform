@@ -68,11 +68,13 @@ export interface ViscosityInputs {
   mnById: Record<string, number | undefined>;
   /** 配方的溶液濃度 c（g/cm³，聚合物質量 ÷ 溶液體積；換算值）；算不出為 null */
   concentration: number | null;
+  /** 任務 P8-25：Liquid 各成分的質量（g），混合溶劑黏度要換算莫耳分率；算不出（缺用量）時為 null */
+  liquidMasses?: Readonly<Record<string, number | null>> | null;
 }
 
 /**
  * 黏度（POST /viscosity，任務 P8-16）：溶劑區的每種溶劑（各自的 Andrade 參數，成分設定的進階區）＋一個聚合物的溶液黏度；
- * 溫度一律 25 °C；Mark–Houwink K、a、B、濃溶液 K 取自該聚合物成分的進階區（選填）；濃度由配方算。
+ * 溫度一律 25 °C；每種溶劑附質量 massG（任務 P8-25，混合黏度的莫耳分率）；Mark–Houwink K、a、B、濃溶液 K 取自該聚合物成分的進階區（選填）；濃度由配方算。
  */
 export function viscosityRequest(formulation: Formulation, inputs: ViscosityInputs): PlannedRequest {
   const liquids = liquidComponents(formulation);
@@ -82,7 +84,8 @@ export function viscosityRequest(formulation: Formulation, inputs: ViscosityInpu
   if (liquids.length > 0) {
     body.solvents = liquids.map((c) => {
       const a = andradeBody(c.andrade ?? emptyAndrade);
-      return { smiles: c.canonicalSmiles, ...(a ? { andrade: a } : {}) };
+      const m = inputs.liquidMasses?.[c.id];
+      return { smiles: c.canonicalSmiles, ...(a ? { andrade: a } : {}), ...(typeof m === 'number' && Number.isFinite(m) ? { massG: m } : {}) };
     });
   }
   if (polymer !== null) {

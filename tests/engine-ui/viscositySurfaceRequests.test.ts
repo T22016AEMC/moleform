@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { ALLOWED_PATHS } from "../../desktop/bridge.cjs";
 import type { Component, Formulation } from "../../src/core/formulation/types";
+import { FORMULA_PLACEMENT } from "../../src/ui/results/layout";
 import {
   emptyAndrade,
   emptyPolymerFields,
@@ -111,5 +112,20 @@ describe("表面與潤濕請求", () => {
     expect(wettingRequest(polymer, null, { materialId: "SE-L14" }).request?.body.liquid).toEqual({ materialId: "SE-L14" });
     expect(wettingRequest(null, comp, null).request).toBeNull();
     expect(wettingRequest(polymer, null, null).reason).toContain("請選一種液體");
+  });
+});
+
+describe("任務 P8-25：溶劑質量與配方物性的位置", () => {
+  it("每種溶劑附質量 massG（混合溶劑黏度的莫耳分率）；缺用量的溶劑不送 massG", () => {
+    const base = { polymerId: null, mnById: {}, concentration: null };
+    const body = viscosityRequest(formulation, { ...base, liquidMasses: { L1: 30, L2: null } }).request?.body as Record<string, unknown>;
+    expect(body.solvents).toEqual([{ smiles: "CC(C)=O", massG: 30 }, { smiles: "CCO" }]);
+    const none = viscosityRequest(formulation, base).request?.body as Record<string, unknown>;
+    expect(none.solvents).toEqual([{ smiles: "CC(C)=O" }, { smiles: "CCO" }]);
+  });
+  it("「溶劑黏度（25 °C）」放在配方物性的「溶液與塗佈」，Liquid 體積比之後、溶液黏度之前", () => {
+    expect(FORMULA_PLACEMENT["solvent-viscosity"]).toMatchObject({ section: "solution", label: "溶劑黏度（25 °C）" });
+    expect(FORMULA_PLACEMENT["solvent-viscosity"].order).toBeGreaterThan(FORMULA_PLACEMENT["liquid-vol"].order);
+    expect(FORMULA_PLACEMENT["solvent-viscosity"].order).toBeLessThan(FORMULA_PLACEMENT["solution-viscosity"].order);
   });
 });

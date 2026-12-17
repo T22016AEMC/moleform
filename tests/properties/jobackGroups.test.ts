@@ -27,7 +27,7 @@ const line = (cells: Partial<Record<(typeof JOBACK_GROUPS_COLUMNS)[number], stri
     const v = cells[c] ?? '';
     return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
   }).join(',');
-const GOOD = { id: 'J01', 基團名稱: '–CH3', SMARTS: '[CX4H3]', 原子數: '1', Tbi: '23.58', Tfi: '-5.10', 出處: SOURCE, 稽核狀態: '待使用者審' };
+const GOOD = { id: 'J01', 基團名稱: '–CH3', SMARTS: '[CX4H3]', 原子數: '1', Tbi: '23.58', Tfi: '-5.10', eta_a: '548.29', eta_b: '-1.719', tc: '0.0141', 出處: SOURCE, 稽核狀態: '待使用者審' };
 /** 其餘 40 列用資料表本身補齊，只改第一列，讓「列數」檢查不干擾單項測試 */
 const withFirstRow = (first: string): string => {
   const lines = bundledJobackGroupsText.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l !== '');
@@ -55,13 +55,33 @@ describe('joback_groups.csv（內建資料）', () => {
     });
   });
 
-  it('每列的備註都說明表 III 其他欄位本任務未使用；沒有收錄 Tc、Pc、Vc 等數值欄', () => {
-    expect([...JOBACK_GROUPS_COLUMNS]).toEqual(['id', '基團名稱', 'SMARTS', '原子數', 'Tbi', 'Tfi', '出處', '稽核狀態', '備註']);
+  it('每列的備註都說明表 III 其他欄位本任務未使用；只收 Tb、Tf、ηA、ηB、Tc（P8-25 新增後三欄）', () => {
+    expect([...JOBACK_GROUPS_COLUMNS]).toEqual(['id', '基團名稱', 'SMARTS', '原子數', 'Tbi', 'Tfi', 'eta_a', 'eta_b', 'tc', '出處', '稽核狀態', '備註']);
     for (const r of table.rows) expect(r.notes).toMatch(/本任務未使用/);
   });
 
   it('只有 –N=（非環）的 Tfi 留空（表 III 該格為「—」）', () => {
     expect(table.rows.filter((r) => r.tfi === null).map((r) => r.id)).toEqual(['J34']);
+  });
+
+  it('任務 P8-25：ηA、ηB 只有 22 個基團有值（表 III 其餘為「—」）；Tc 只有 =NH 留空；兩欄同有或同無', () => {
+    expect(table.rows.filter((r) => r.etaA !== null).length).toBe(22);
+    expect(table.rows.filter((r) => (r.etaA === null) !== (r.etaB === null))).toEqual([]);
+    expect(table.rows.filter((r) => r.tc === null).map((r) => r.id)).toEqual(['J36']);
+    // 論文 Table IV 的例題（對二氯苯）：–Cl ×2、環 =CH– ×4、環 =C< ×2 的加總
+    const by = Object.fromEntries(table.rows.map((r) => [r.id, r]));
+    const sum = (f: (r: (typeof table.rows)[number]) => number | null) => 2 * (f(by.J17) as number) + 4 * (f(by.J14) as number) + 2 * (f(by.J15) as number);
+    expect(sum((r) => r.etaA)).toBeCloseTo(1798.0, 1);
+    expect(sum((r) => r.etaB)).toBeCloseTo(-4.612, 3);
+    expect(sum((r) => r.tc)).toBeCloseTo(0.0824, 4);
+  });
+
+  it('eta_a／eta_b／tc 格式錯誤或只填一個時報錯；留空要在備註說明', () => {
+    expect(issuesOf(withFirstRow(line({ ...GOOD, eta_a: '5,4' }))).join('\n')).toMatch(/eta_a/);
+    expect(issuesOf(withFirstRow(line({ ...GOOD, eta_b: '' }))).join('\n')).toMatch(/同時有值或同時留空/);
+    expect(issuesOf(withFirstRow(line({ ...GOOD, tc: 'x' }))).join('\n')).toMatch(/tc/);
+    expect(issuesOf(withFirstRow(line({ ...GOOD, eta_a: '', eta_b: '' }))).join('\n')).toMatch(/ηA、ηB 留空/);
+    expect(issuesOf(withFirstRow(line({ ...GOOD, tc: '' }))).join('\n')).toMatch(/Tc 留空/);
   });
 
   it('基團數與案例表一致，名稱順序可與表 III 逐列核對', () => {

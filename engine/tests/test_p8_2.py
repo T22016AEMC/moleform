@@ -12,7 +12,6 @@ from rdkit import Chem
 import moleform_engine as eng
 from moleform_core import interfacial, parachor, viscosity
 
-MIXTURE_REASON = "書中無溶劑混合黏度式；待使用者指定出處"
 
 
 def test_four_endpoints_are_registered() -> None:
@@ -119,14 +118,19 @@ def test_theta_k_matches_book_formula_for_polystyrene() -> None:
     assert th["quantities"]["etaTheta"]["value"] == pytest.approx(k_hand * math.sqrt(1.0e5))
 
 
-def test_single_temperature_viscosity_is_not_extrapolated() -> None:
-    # 丙酮在溶劑資料表只有 20 °C 一個黏度：指定 40 °C 而沒有 Andrade 參數 → missing，不外推
+def test_single_temperature_viscosity_uses_joback_temperature_coefficient() -> None:
+    # 任務 P8-25：丙酮在溶劑資料表只有 20 °C 一個黏度；指定 40 °C 不再是 missing，改以資料表值為基準、溫度係數取 Joback 式 12（換算值）
     code, body = eng.handle_viscosity({"solvents": [{"solventId": "acetone"}], "temperatureC": 40})
     assert code == 200
     s = body["solvents"][0]
     assert s["tableValue"]["status"] == "literature" and s["tableValue"]["temperatureC"] == 20
-    assert s["atTemperature"]["value"] is None and s["atTemperature"]["status"] == "missing"
-    assert "不外推" in s["atTemperature"]["reason"]
+    q = s["atTemperature"]
+    assert q["status"] == "換算值" and q["method"] == "joback_anchor" and q["anchorTemperatureC"] == 20 and "uncertainty" not in q
+    # 手算：丙酮 = 2×非環 –CH3（ηA 548.29）＋ >C=O 非環（ηA 340.35）→ Σ(ηA) = 1436.93；η(T) = η表·exp{[ΣηA − 597.82]·(1/T − 1/T表)}
+    hand = 0.32 * math.exp((1436.93 - 597.82) * (1 / 313.15 - 1 / 293.15))
+    assert q["value"] == pytest.approx(hand)
+    assert q["value"] < 0.32  # 溫度升高、黏度下降
+    assert "以 20 °C 文獻值" in q["note"] and "Joback 式 12" in q["note"]
     # 資料表有的溫度就直接取表值
     code, body = eng.handle_viscosity({"solvents": [{"solventId": "acetone"}], "temperatureC": 20})
     assert body["solvents"][0]["atTemperature"]["status"] == "literature"
@@ -146,11 +150,12 @@ def test_andrade_with_user_parameters_and_range_check() -> None:
     assert s["atTemperature"]["status"] == "assumed" and s["warnings"]
 
 
-def test_mixed_solvent_viscosity_has_no_book_rule() -> None:
-    code, body = eng.handle_viscosity({"solvents": [{"solventId": "acetone"}, {"solventId": "ethanol"}]})
+def test_mixed_solvent_viscosity_needs_amounts_not_a_book_rule() -> None:
+    # 任務 P8-25：混合黏度改用 Grunberg–Nissan；沒有溶劑質量就換算不出莫耳分率 → 缺值並寫明哪個溶劑
+    code, body = eng.handle_viscosity({"solvents": [{"solventId": "acetone"}, {"solventId": "ethanol"}], "temperatureC": 25})
     assert code == 200
     assert body["mixture"]["viscosity"]["value"] is None and body["mixture"]["viscosity"]["status"] == "missing"
-    assert body["mixture"]["reason"] == MIXTURE_REASON
+    assert "沒有質量" in body["mixture"]["reason"]
 
 
 def test_owens_wendt_hand_calculation_polyethylene_water() -> None:

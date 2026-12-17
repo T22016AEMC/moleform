@@ -216,7 +216,7 @@ MoleForm 的化學資料放在 `src/data/` 的四個 CSV。**目前 `functional_
 
 ## Joback 基團表 joback_groups.csv（任務 027，D08、D22、D52）
 
-`src/data/joback_groups.csv`（UTF-8 BOM，41 列）。Joback & Reid 1987, Chem. Eng. Commun. 57, 233–243 表 III 的 41 個基團，Tbi、Tfi 兩欄逐列看圖讀取（書頁 235–236）；SMARTS 取自 thermo 0.6.1（MIT，授權聲明見根目錄 `THIRD_PARTY_NOTICES.md`），與表 III 不一致處（J26 醛、J33 >N–）已修正。欄位：
+`src/data/joback_groups.csv`（UTF-8 BOM，41 列）。Joback & Reid 1987, Chem. Eng. Commun. 57, 233–243 表 III 的 41 個基團，Tbi、Tfi 兩欄逐列看圖讀取（書頁 235–236）；任務 P8-25 起另收 Tc（書頁 235）、ηA、ηB（書頁 237–238）三欄，同樣逐列看圖讀取，並以論文 Table IV（對二氯苯，書頁 239）的加總核對（Σ(ηA) 1798.0、Σ(ηB) −4.612、Σ(tc) 0.0824）；SMARTS 取自 thermo 0.6.1（MIT，授權聲明見根目錄 `THIRD_PARTY_NOTICES.md`），與表 III 不一致處（J26 醛、J33 >N–）已修正。欄位：
 
 | 欄位 | 說明 |
 |---|---|
@@ -224,9 +224,13 @@ MoleForm 的化學資料放在 `src/data/` 的四個 CSV。**目前 `functional_
 | `基團名稱`、`SMARTS` | 名稱依表 III；SMARTS 描述整個基團（含 =O、–OH 等原子） |
 | `原子數` | 基團含幾個重原子（1–3）；切分時大的基團先配對 |
 | `Tbi`、`Tfi` | K。表 III 的 Tf 欄為「—」時 Tfi 留空（只有 J34 –N=（非環）），備註須說明 |
+| `eta_a`、`eta_b` | 液體黏度式 12 的 ηA（K）與 ηB（無因次）。表 III 該格為「—」的 19 個基團（J07–J10、J13、J16、J25、J30–J41）兩欄都留空，備註須寫「ηA、ηB 表 III 該格為「—」」；只填一個報錯 |
+| `tc` | 臨界溫度式 4 的 Tc 增量。只有 J36 =NH 為「—」，留空，備註須寫「Tc 表 III 該格為「—」」 |
 | `出處` | SMARTS 與數值各自的來源、表號與頁碼（缺表號或頁碼報錯） |
 | `稽核狀態` | 目前全部「待使用者審」 |
-| `備註` | 表 III 其他欄位（Tc、Pc、Vc、ΔHf°、ΔGf°、Cp、ΔHvb、ΔHfus、ηL）本任務未使用，未收錄；與 thermo 不同處的說明 |
+| `備註` | 表 III 其他欄位（Pc、Vc、ΔHf°、ΔGf°、Cp、ΔHvb、ΔHfus）本任務未使用，未收錄；Tc 與 ηA、ηB 的頁碼；與 thermo 不同處的說明 |
+
+任務 P8-25 與 thermo 的比對：`docs/references/thermo_0.6.1_group_contribution.joback.html` 是說明頁，**沒有逐基團的數值表**，只有丙酮（mul_coeffs ＝ [839.11, −14.99]、Tc ＝ 500.559）與 2-甲酚（Tc ＝ 692.64）兩個算例；三欄數值以論文為準，兩個算例已寫成測試（`engine/tests/test_p8_25.py`），全部相符。
 
 正例與反例放在 `tests/properties/jobackCases.ts`（每個基團至少各一）。格式與 RDKit 檢查在 `src/core/data/jobackGroups.ts`，測試 `tests/properties/jobackGroups.test.ts`；切分與計算在 `src/core/properties/jobackTbTf.ts`（規則寫在檔頭），輸出文件見 `docs/verification/phase6-TbTf-輸出.md`。
 
