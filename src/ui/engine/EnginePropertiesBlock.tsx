@@ -72,9 +72,15 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
           mixReason,
         });
       });
+      // 任務 P8-27：吸濕量只算 Solid 區成分（Liquid 區不送 /moisture，該列顯示不適用）
+      const liquidIds = new Set(formulation.liquid.components.map((c) => c.id));
       await Promise.all(
         components.map((c) =>
-          run([...unitRequests(c, isPolymerSmiles(c.canonicalSmiles) ? adopted[c.id] ?? null : null), ...thermalRequests(c, rh, resins.has(c.id)), componentDensityRequest(c)]).then((replies) => {
+          run([
+            ...unitRequests(c, isPolymerSmiles(c.canonicalSmiles) ? adopted[c.id] ?? null : null),
+            ...thermalRequests(c, rh, resins.has(c.id)).filter((r) => !(liquidIds.has(c.id) && r.path === '/moisture')),
+            componentDensityRequest(c),
+          ]).then((replies) => {
             byComponent[c.id] = unitRows(replies, isPolymerSmiles(c.canonicalSmiles));
             if (isOligomerReply(replies)) oligomers.add(c.id);
           }),

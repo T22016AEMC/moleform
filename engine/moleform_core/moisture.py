@@ -23,14 +23,15 @@ from .y_tables import WATER_RH, WaterGroup, load_water_groups
 
 WATER_MODEL = (
     "van Krevelen & te Nijenhuis, Properties of Polymers 4th ed. (2009), 18.3.4 節 Table 18.14（引 Barrie 1968）："
-    "g 水／100 g 聚合物 = 100·18·Σ(基團數×莫耳含水量) ÷ M；結晶度修正 S = S_a(1 − x_c)（式 18.15，Example 18.4）"
+    "g 水／100 g = 100·18·Σ(基團數×莫耳含水量) ÷ M（M＝重複單元或分子的質量；小分子以分子為單位）；結晶度修正 S = S_a(1 − x_c)（式 18.15，Example 18.4）"
 )
 WATER_DISCLAIMER = (
     "本數值為依理論模型估算之參考值，非實測值。實際結果受原料純度、製程條件與反應動力學影響，請以實驗結果為準。"
 )
 WATER_NOTES = "25 °C、非晶區、參考趨勢"
 WATER_MOLAR_MASS = 18.0
-WATER_UNIT = "g 水／100 g 聚合物"
+WATER_UNIT = "g 水／100 g"  # 任務 P8-27：小分子也算，單位統一（書中公式的寫法「g 水／100 g 聚合物」只留在方法說明）
+NO_GROUPS_REASON = "所有基團都不在 Table 18.14，算不出"
 
 
 def check_rh(rh: object) -> float:
@@ -120,6 +121,9 @@ def compute_moisture(smiles: str, rh: float, crystallinity: float | None = None)
         groups.append(entry)
         if value is None:
             missing_values.append({"id": gid, "name": grp.name, "count": n, "reason": f"Table 18.14 在相對濕度 {rh} 沒有數值（書中此格空白），不內插"})
+    if not groups:
+        # 任務 P8-27：全部基團都不在表中——值 0 不是算出來的，而是沒有資料（均聚物、小分子、共聚物單元、配方成分一律缺值）
+        missing_values.append({"id": None, "name": None, "count": 0, "noGroups": True, "reason": NO_GROUPS_REASON})
     if missing_values:
         return {"status": "missing", "smiles": smiles, "polymer": polymer, "rh": rh, "groups": groups, "missingValues": missing_values, "uncovered": uncovered}
     for entry in groups:
@@ -145,7 +149,6 @@ def compute_moisture(smiles: str, rh: float, crystallinity: float | None = None)
         "uncovered": uncovered,
         "uncertainGroups": uncertain,
         "sources": list(dict.fromkeys(e["source"] for e in groups)),
-        "noGroups": len(groups) == 0,
     }
 
 
@@ -203,9 +206,6 @@ def compute_moisture_units(
         row: dict[str, Any] = {"index": i, "smiles": p["smiles"], "massFraction": w, "status": r["status"], "uncovered": r["uncovered"]}
         if r["status"] == "missing":
             reasons.append(f"單元 {i}：" + "；".join(m["reason"] for m in r["missingValues"]))
-        elif r["noGroups"]:
-            row["status"] = "missing"
-            reasons.append(f"單元 {i}：所有基團都不在 Table 18.14，算不出")
         else:
             row.update(value=r["value"], amorphousValue=r["amorphousValue"], molesWaterPerUnit=r["molesWaterPerUnit"], unitMass=r["unitMass"],
                        groups=r["groups"], uncertainGroups=r["uncertainGroups"], sources=r["sources"])  # fmt: skip
@@ -220,7 +220,6 @@ def compute_moisture_units(
         "status": "ok", **base, "value": value, "amorphousValue": amorphous,
         "uncertainGroups": list(dict.fromkeys(g for row in rows for g in row["uncertainGroups"])),
         "sources": list(dict.fromkeys(s for row in rows for s in row["sources"])),
-        "noGroups": False,
     }  # fmt: skip
 
 
@@ -258,13 +257,14 @@ def compute_moisture_mixture(components: list[dict[str, Any]], rh: float, crysta
         if r["status"] == "invalid":
             row.update(status="missing", reason=r["message"])
             reasons.append(f"「{name}」{r['message']}")
+        elif r["status"] == "missing" and r["missingValues"][0].get("noGroups"):
+            # 單一成分全部基團都不在表中（原因文字沿用 P8-26 的寫法）
+            row["reason"] = NO_GROUPS_REASON.removesuffix("，算不出")
+            reasons.append(f"「{name}」的{NO_GROUPS_REASON}")
         elif r["status"] == "missing":
             why = "；".join(m["reason"] for m in r["missingValues"])
             row["reason"] = why
             reasons.append(f"「{name}」算不出：{why}")
-        elif r["noGroups"]:
-            row.update(status="missing", reason="所有基團都不在 Table 18.14")
-            reasons.append(f"「{name}」的所有基團都不在 Table 18.14，算不出")
         else:
             row.update(value=r["value"], amorphousValue=r["amorphousValue"], uncertainGroups=r["uncertainGroups"], sources=r["sources"], copolymer="units" in r)
         rows.append(row)

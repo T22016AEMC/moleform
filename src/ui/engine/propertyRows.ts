@@ -205,7 +205,32 @@ function withNotes(row: PropertyRow, notes: string[]): PropertyRow {
   return { ...row, reason: [row.reason, ...extra].filter((x): x is string => typeof x === 'string' && x !== '').join('；') };
 }
 
-/** Tm、Td、吸濕性、體積／彈性模數（任務 P6B）。小分子顯示不適用與原因，不隱藏 */
+/**
+ * 吸濕量列（任務 P6B；任務 P8-27 起聚合物與小分子共用）：Table 18.14 基團加成，單位 g 水／100 g。
+ * 聚合物名稱寫「非晶區」；小分子以分子為單位，名稱不寫。
+ */
+function moistureRow(replies: UnitReplies, polymer: boolean): PropertyRow {
+  const get = (path: string) => replies[path];
+  // 非聚合物沒有送 /moisture ＝ Liquid 區成分：溶劑不計吸濕（結果頁不顯示不適用的列）
+  if (!polymer && replies['/moisture'] === undefined) {
+    return { key: 'moisture', label: '吸濕量（25 °C）', quantity: { value: null, unit: 'g 水／100 g', source: '—', status: 'missing' }, reason: '不適用：Liquid 區成分不計吸濕' };
+  }
+  const mo = bodyOf(get('/moisture'));
+  const rh = typeof mo.rh === 'number' ? mo.rh : undefined;
+  const moReason = () => {
+    const items = Array.isArray(mo.missingValues) ? mo.missingValues.filter(isObj).map((m) => String(m.reason ?? '')) : [];
+    return items.length ? items.join('；') : bodyReason(mo);
+  };
+  return withId(
+    withNotes(rowFrom('moisture', `吸濕量（25 °C，RH ${rh ?? '—'}${polymer ? '，非晶區' : ''}）`, mo.quantity, 'g 水／100 g', get('/moisture'), moReason), [
+      ...strings(mo.warnings),
+      typeof mo.notes === 'string' ? mo.notes : '',
+    ]),
+    'moisture.book',
+  );
+}
+
+/** Tm、Td、吸濕性、體積／彈性模數（任務 P6B）。小分子的 Tm、Td、模數顯示不適用與原因，不隱藏；吸濕量小分子也算（任務 P8-27） */
 function p6bRows(replies: UnitReplies, polymer: boolean): PropertyRow[] {
   if (!polymer) {
     const na = (key: string, label: string, unit: string, reason: string): PropertyRow => ({
@@ -217,7 +242,7 @@ function p6bRows(replies: UnitReplies, polymer: boolean): PropertyRow[] {
     return [
       na('tm', 'Tm（結晶熔點）', 'K', '不適用：小分子的熔點見 Tf（Joback，D56）'),
       na('td', 'Td,1/2（半分解溫度）', 'K', '不適用：只針對聚合物重複單元（Yd,1/2 基團貢獻）'),
-      na('moisture', '吸濕量（25 °C）', 'g 水／100 g 聚合物', '不適用：只針對聚合物重複單元（Table 18.14 結構基團）'),
+      moistureRow(replies, false),
       na('modulus', '體積模數 K／剪切模數 G／泊松比 ν／楊氏模數 E', 'GPa', '不適用：只針對聚合物重複單元'),
     ];
   }
@@ -234,21 +259,7 @@ function p6bRows(replies: UnitReplies, polymer: boolean): PropertyRow[] {
   const td = of('/td');
   rows.push(withNotes(rowFrom('td', 'Td,1/2（半分解溫度，Yd,1/2）', td.quantity, 'K', get('/td'), () => bodyReason(td)), [methodText(td.method), typeof td.methodNote === 'string' ? td.methodNote : '', ...strings(td.warnings), typeof td.notes === 'string' ? td.notes : '']));
 
-  const mo = of('/moisture');
-  const rh = typeof mo.rh === 'number' ? mo.rh : undefined;
-  const moReason = () => {
-    const items = Array.isArray(mo.missingValues) ? mo.missingValues.filter(isObj).map((m) => String(m.reason ?? '')) : [];
-    return items.length ? items.join('；') : bodyReason(mo);
-  };
-  rows.push(
-    withId(
-      withNotes(rowFrom('moisture', `吸濕量（25 °C，RH ${rh ?? '—'}，非晶區）`, mo.quantity, 'g 水／100 g 聚合物', get('/moisture'), moReason), [
-        ...strings(mo.warnings),
-        typeof mo.notes === 'string' ? mo.notes : '',
-      ]),
-      'moisture.book',
-    ),
-  );
+  rows.push(moistureRow(replies, true));
 
   rows.push(...modulusRows(get('/modulus')));
   return rows;

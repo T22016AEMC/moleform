@@ -342,7 +342,7 @@ def handle_td(request: object) -> tuple[int, dict]:
 def handle_moisture(request: object) -> tuple[int, dict]:
     """聚合物重複單元的吸濕量（van Krevelen Table 18.14，任務 P6B）。請求 {"smiles", "rh": 0.3／0.5／0.7／0.9／1.0, "crystallinity": 0～1（可省略）, "units"?, "fractionBasis"?}。
 
-    g 水／100 g 聚合物（25 °C、非晶區基團加成，參考趨勢）；結晶度依式 18.15 乘 (1 − x_c)。rh 不在 Table 18.14 的五個值內：HTTP 400（拒絕）。
+    g 水／100 g（25 °C、非晶區基團加成，參考趨勢；任務 P8-27：不含 * 的小分子也算，以分子為單位）；結晶度依式 18.15 乘 (1 − x_c)。rh 不在 Table 18.14 的五個值內：HTTP 400（拒絕）。
     表中沒有的基團列在 uncovered 並加警告；書中括號值標在 groups 的 uncertain 與 warnings；書中空白的格子（–NH3⁺、–COO⁻）回報 missing。
     任務 P8-26：共聚物（units 兩個以上）各單元各自算，依質量分率加權（units 列各單元的值與質量分率）；單元算不出時整個共聚物回報 missing。
     """
@@ -384,7 +384,7 @@ def handle_moisture(request: object) -> tuple[int, dict]:
         body = {k: result[k] for k in ("polymer", "rh", "groups", "missingValues", "uncovered", "units") if k in result}
         return 200, {"ok": True, "quantity": quantity, **body, "warnings": warnings, "notes": moisture.WATER_NOTES, "disclaimer": moisture.WATER_DISCLAIMER}
     if not result["polymer"]:
-        warnings.append("輸入沒有連接點 *：吸濕量以結構單元計，請輸入聚合物重複單元")
+        warnings.append("輸入沒有連接點 *：以分子為單位計算（小分子）")
     if result["uncertainGroups"]:
         warnings.append("書中括號值（不確定）：" + "、".join(result["uncertainGroups"]))
     quantity = {"value": result["value"], "unit": moisture.WATER_UNIT, "source": moisture.WATER_MODEL, "status": "predicted"}

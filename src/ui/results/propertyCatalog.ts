@@ -183,7 +183,7 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
     put('mechanical', 'modulus-nu', rowItem(k('mod-nu'), `泊松比（ν）— ${n}`, find(rows, 'modulus-nu'), { details: perUnit }));
     put('mechanical', 'modulus-e', rowItem(k('mod-e'), `楊氏模數（E）— ${n}`, find(rows, 'modulus-e'), { details: perUnit }));
   }
-  put('mechanical', 'moisture', rowItem(k('moisture'), `吸濕量（25 °C，相對濕度 ${Number((rh * 100).toFixed(1))}%）— ${n}`, find(rows, 'moisture'), { details: ['只計算非晶區', ...(units ? ['共聚物：各單元依質量分率加權', units] : [])] }));
+  put('mechanical', 'moisture', rowItem(k('moisture'), `吸濕量（25 °C，相對濕度 ${Number((rh * 100).toFixed(1))}%）— ${n}`, find(rows, 'moisture'), { details: [c.polymer ? '只計算非晶區' : '小分子：以分子為單位', ...(units ? ['共聚物：各單元依質量分率加權', units] : [])] }));
 
   // ---- 電性 ----
   const alpha = [find(rows, 'alpha-prime'), find(rows, 'alpha')]

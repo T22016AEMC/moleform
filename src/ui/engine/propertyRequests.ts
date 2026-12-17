@@ -125,12 +125,13 @@ export const MOISTURE_RH = [0.3, 0.5, 0.7, 0.9, 1.0] as const;
 export const DEFAULT_RH = 0.7;
 
 /**
- * Tm、Td、吸濕性、體積／彈性模數（任務 P6B）的引擎請求。四項都針對聚合物重複單元；小分子不送出（面板顯示不適用與原因）。
+ * Tm、Td、吸濕性、體積／彈性模數（任務 P6B）的引擎請求。Tm、Td、模數只針對聚合物重複單元，小分子不送出（面板顯示不適用與原因）；
+ * 任務 P8-27：吸濕性小分子也算（Table 18.14 基團加成，以分子為單位），小分子只送 /moisture。
  * 吸濕性帶面板選的相對濕度。networkResin：成分在反應判定中屬於每分子官能度 ≥ 3 的交聯樹脂（任務 P8-11，Tm 的可結晶判斷用）。
  */
 export function thermalRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 'crystallizable'>, rh: number = DEFAULT_RH, networkResin = false): EngineRequest[] {
   const smiles = c.canonicalSmiles;
-  if (!isPolymerSmiles(smiles)) return [];
+  if (!isPolymerSmiles(smiles)) return [{ path: '/moisture', body: { smiles, rh } }];
   // 任務 P8-10：共聚物送各單元（Tm、Td、模數依單元加成，不以第一種單元代表）；任務 P8-26：吸濕量也依各單元質量分率加權；可結晶的使用者選擇送給 /tm（沒選＝自動判斷）
   const comp = compositionSpec(c);
   const crystallizable = c.crystallizable === 'yes' ? { crystallizable: true } : c.crystallizable === 'no' ? { crystallizable: false } : {};

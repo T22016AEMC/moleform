@@ -14,12 +14,12 @@ function reply(body: Record<string, unknown>): EngineReply {
 }
 
 describe("Tm、Td、吸濕性、模數的請求", () => {
-  it("聚合物單元送出 /tm、/td、/moisture（帶相對濕度）、/modulus；小分子不送出", () => {
+  it("聚合物單元送出 /tm、/td、/moisture（帶相對濕度）、/modulus；小分子只送 /moisture（任務 P8-27）", () => {
     const reqs = thermalRequests({ canonicalSmiles: UNIT }, 0.5);
     expect(reqs.map((r) => r.path)).toEqual(["/tm", "/td", "/moisture", "/modulus"]);
     expect(reqs.find((r) => r.path === "/moisture")?.body).toEqual({ smiles: UNIT, rh: 0.5 });
     expect(thermalRequests({ canonicalSmiles: UNIT }).find((r) => r.path === "/moisture")?.body.rh).toBe(DEFAULT_RH);
-    expect(thermalRequests({ canonicalSmiles: SMALL })).toEqual([]);
+    expect(thermalRequests({ canonicalSmiles: SMALL }, 0.5)).toEqual([{ path: "/moisture", body: { smiles: SMALL, rh: 0.5 } }]);
   });
 
   it("相對濕度只有 Table 18.14 的五個值；四個新端點都在橋接白名單內", () => {
@@ -34,7 +34,7 @@ describe("面板的列", () => {
       {
         "/tm": reply({ quantity: { value: 407.1, unit: "K", source: "Ym", status: "predicted" }, warnings: ["Tm 只在聚合物可結晶時有意義（未指定 crystallizable）"], notes: "備註" }),
         "/td": reply({ quantity: { value: null, unit: "K", source: "Yd", status: "missing" }, missing: [{ index: 3, description: "C，鄰居：*" }] }),
-        "/moisture": reply({ rh: 0.7, quantity: { value: 5.97, unit: "g 水／100 g 聚合物", source: "Table 18.14", status: "predicted" }, warnings: ["書中括號值（不確定）：x"] }),
+        "/moisture": reply({ rh: 0.7, quantity: { value: 5.97, unit: "g 水／100 g", source: "Table 18.14", status: "predicted" }, warnings: ["書中括號值（不確定）：x"] }),
         "/modulus": reply({
           quantity: { value: null, unit: "GPa", source: "13.2.6", status: "missing" },
           moduli: {
@@ -92,7 +92,7 @@ describe("面板的列", () => {
     expect(byKey["modulus-gruneisen"]?.quantity.status).toBe("missing");
   });
 
-  it("小分子：Tm、Td、吸濕量、模數顯示不適用與原因，不隱藏", () => {
+  it("小分子：Tm、Td、模數顯示不適用與原因，不隱藏；沒有送 /moisture（Liquid 區成分）時吸濕量也是不適用", () => {
     const rows = unitRows({}, false);
     for (const key of ["tm", "td", "moisture", "modulus"]) {
       const row = rows.find((r) => r.key === key);
