@@ -13,6 +13,8 @@ export interface PropertyRow {
   vm?: number;
   /** 任務 P8-20：這個值所用方法的目錄 id（引擎回傳的 methodId，或固定方法的列由這裡指定；缺值的列沒有） */
   methodId?: string;
+  /** 任務 P8-23：熱膨脹列的體膨脹係數 α（K⁻¹，＝ 3 × 顯示的線膨脹係數 β）；只放說明，不當主值 */
+  alpha?: number;
 }
 
 /** 固定方法的列：有值且引擎沒有帶 methodId 時，指定目錄的 id（缺值的列不指定） */
@@ -127,18 +129,24 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
   // 任務 P8-3：與配方混合密度同一順序的「採用值」（有送 /mixture-density 單一成分請求時才有）
   if (get('/mixture-density')) rows.push(usedDensityRow(get('/mixture-density')));
 
+  // 任務 P8-23：結果頁顯示線膨脹係數 β ＝ α ÷ 3（一般規格書的 CTE）；體膨脹係數 α（E ÷ V，式 4.9）只放說明，計算照舊用 α
   const cte = of('/cte');
   const cq = isObj(cte.quantities) ? cte.quantities : {};
   const cteReason = () => bodyReason(cte);
-  rows.push(withId(rowFrom('cte-rubbery', 'CTE α（橡膠態）', cq.rubberyAlpha, 'K⁻¹', get('/cte'), cteReason), 'cte.rubbery'));
-  rows.push(withId(rowFrom('cte-glassy', 'CTE α（玻璃態，式 4.8b）', cq.glassyAlpha, 'K⁻¹', get('/cte'), cteReason), 'cte.glassy'));
+  const withAlpha = (row: PropertyRow, alphaQ: unknown): PropertyRow =>
+    isQuantity(alphaQ) && typeof alphaQ.value === 'number' && row.quantity.value !== null ? { ...row, alpha: alphaQ.value } : row;
+  rows.push(withAlpha(withId(rowFrom('cte-rubbery', 'CTE β（線膨脹，橡膠態）', cq.rubberyBeta, 'K⁻¹', get('/cte'), cteReason), 'cte.rubbery'), cq.rubberyAlpha));
+  rows.push(withAlpha(withId(rowFrom('cte-glassy', 'CTE β（線膨脹，玻璃態，式 4.8b）', cq.glassyBeta, 'K⁻¹', get('/cte'), cteReason), 'cte.glassy'), cq.glassyAlpha));
   rows.push(
-    withId(
-      rowFrom('cte-glassy-tg', 'CTE α（玻璃態，由 Tg，式 4.27）', cq.glassyFromTgAlpha, 'K⁻¹', get('/cte'), () => {
-        const gt = isObj(cte.glassyFromTg) ? cte.glassyFromTg : {};
-        return cteReason() ?? (typeof gt.message === 'string' ? gt.message : '缺 Tg，無法由 Tg 估算');
-      }),
-      'cte.glassy',
+    withAlpha(
+      withId(
+        rowFrom('cte-glassy-tg', 'CTE β（線膨脹，玻璃態，由 Tg，式 4.27）', cq.glassyFromTgBeta, 'K⁻¹', get('/cte'), () => {
+          const gt = isObj(cte.glassyFromTg) ? cte.glassyFromTg : {};
+          return cteReason() ?? (typeof gt.message === 'string' ? gt.message : '缺 Tg，無法由 Tg 估算');
+        }),
+        'cte.glassy',
+      ),
+      cq.glassyFromTgAlpha,
     ),
   );
 

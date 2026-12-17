@@ -1000,9 +1000,9 @@
     {
       "id": "cte.rubbery",
       "cat": "thermal",
-      "prop": "熱膨脹係數（Tg 以上）",
+      "prop": "線膨脹係數 CTE（Tg 以上）",
       "name": "書：熱膨脹估算",
-      "formula": "α ＝ E_l ÷ V_r(298)；E_l ＝ 1.00×10⁻³·VW，V_r(298) ＝ 1.60·VW，所以 α ＝ 6.25×10⁻⁴ K⁻¹（與 VW 大小無關）",
+      "formula": "α ＝ E_l ÷ V_r(298)；E_l ＝ 1.00×10⁻³·VW，V_r(298) ＝ 1.60·VW，所以 α ＝ 6.25×10⁻⁴ K⁻¹（與 VW 大小無關）。β ＝ α ÷ 3，畫面顯示 β（線膨脹係數，約 208 ppm/K）",
       "ref": "van Krevelen 2009 式 4.9、4.17、4.24",
       "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 4.4 節 MTE 模型：式 4.9、4.17、4.24（書頁 89–95）。",
       "limit": "參考趨勢",
@@ -1022,9 +1022,9 @@
     {
       "id": "cte.glassy",
       "cat": "thermal",
-      "prop": "熱膨脹係數（Tg 以下）",
+      "prop": "線膨脹係數 CTE（Tg 以下）",
       "name": "書：熱膨脹估算",
-      "formula": "α_g ＝ E_g ÷ V_g(298)，E_g ＝ 0.45×10⁻³·VW。不需 Tg 的算法（式 4.8b）：V_g(298) ＝ 1.60·VW；由 Tg 估算（式 4.27）：V_g(298) ＝ [1.43 ＋ 0.55×10⁻³·Tg]·VW",
+      "formula": "α_g ＝ E_g ÷ V_g(298)，E_g ＝ 0.45×10⁻³·VW。不需 Tg 的算法（式 4.8b）：V_g(298) ＝ 1.60·VW；由 Tg 估算（式 4.27）：V_g(298) ＝ [1.43 ＋ 0.55×10⁻³·Tg]·VW。β ＝ α ÷ 3，畫面顯示 β",
       "ref": "van Krevelen 2009 式 4.8b、4.27",
       "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 4.4 節 MTE 模型：式 4.8b、4.9、4.18、4.27（書頁 89–95）。",
       "limit": "兩種算法的結果寫成範圍，不替你挑主值",

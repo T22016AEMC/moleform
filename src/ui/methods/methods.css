@@ -12,10 +12,12 @@
 .methods-count { color: var(--color-text-muted); font-size: var(--font-size-small); }
 .methods-list { list-style: none; margin: var(--space-gap-sm) 0 0; padding: 0; }
 .methods-list > li { border-bottom: 1px solid var(--color-border-row); scroll-margin-top: var(--space-gap-lg); }
-.methods-row { display: grid; grid-template-columns: minmax(12rem, 2fr) minmax(10rem, 2fr) minmax(10rem, 2.2fr) minmax(6rem, 1fr); gap: var(--space-gap-sm); align-items: baseline; width: 100%; text-align: left; background: transparent; color: inherit; border: 0; padding: var(--space-gap-sm) 0; cursor: pointer; font: inherit; }
+.methods-row { display: grid; grid-template-columns: minmax(8rem, 2fr) minmax(8rem, 2fr) minmax(8rem, 2.2fr) minmax(4rem, 1fr); gap: var(--space-gap-sm); align-items: baseline; width: 100%; text-align: left; background: transparent; color: inherit; border: 0; padding: var(--space-gap-sm) 0; cursor: pointer; font: inherit; }
 .methods-row:hover { background: var(--color-tint); }
 .methods-prop { font-weight: 600; }
 .methods-ref, .methods-pm { color: var(--color-text-muted); font-size: var(--font-size-small); }
+/* 任務 P8-23：欄的最小寬度由 12／10／10／6 rem 縮為 8／8／8／4 rem（比例不變），視窗 1024 px＋字體 150 % 不再超出；標籤放不下時換行 */
+.methods-prop, .methods-name, .methods-ref, .methods-pm { overflow-wrap: anywhere; }
 .methods-list > li.is-expanded { background: var(--color-tint); }
 .methods-detail { display: grid; grid-template-columns: 10rem 1fr; gap: 2px var(--space-gap); margin: 0; padding: var(--space-gap-sm) var(--space-gap) var(--space-gap); }
 .methods-detail dt { color: var(--color-text-muted); font-size: var(--font-size-small); }

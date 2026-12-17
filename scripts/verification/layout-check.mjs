@@ -1,0 +1,336 @@
+// 任務 P8-23（第 8、9 點）：版面固定檢查——真實視窗大小 × 字體 × 五頁（含分析後的結果頁）共 80 種組合。
+// 每張改到版面的卡都要跑：npm run verify:layout（需要先 npm run build，桌面版載入 dist）。
+//
+// 做法：用 scripts/verification/layout-main.cjs 啟動桌面版（照常載入 desktop/main.cjs），由它把「真實視窗」的內容區設成指定寬度；
+// 腳本用 Chrome DevTools 協定讀頁面。不使用 Emulation.setDeviceMetricsOverride，也不用 CSS 強制網頁寬度（P8-22 的誤判就是這樣來的）。
+// 視窗若被系統壓小，照讀回的實際寬度（視窗內容區 getContentBounds().width；頁面可視寬 clientWidth）判定，並在結果註明。
+//
+// 判定（每一種組合都要通過）：
+//   1. 頁面沒有水平溢出：documentElement／body 的 scrollWidth 不大於可視寬度；且沒有可見元素的右緣超出可視寬度
+//      （被自己的捲動容器或 overflow 裁切、而容器本身在視窗內的元素不算）。
+//   2. 導覽列所有按鈕（含字體 A−／A＋／重設）完整在視窗內：左緣 ≥ 0、右緣 ≤ 可視寬度。
+//   3. 沒有文字被 overflow:hidden／clip 截斷（內容比框寬又看不到）。
+//   4. 結果頁真的有分析結果（否則該格判定失敗，避免量到空白頁）。
+//
+// 字體：介面縮放只有 80–150 %、每次 10 %（zoom.ts）；「125 %」程式本身取整為 130 %，這裡直接用 130 %。
+// 視窗寬 1600、1920 超過這台螢幕（1280 CSS px）時，視窗會比螢幕大，但仍是真實視窗；實際寬度照 getContentBounds 讀回記進結果。
+//
+// 用法：node scripts/verification/layout-check.mjs [--out <結果 JSON>] [--widths 1024,1280] [--zooms 80,100] [--pages 配方,結果]
+//        [--screenshots <資料夾>]（另外對配方①的結果頁截圖：熱膨脹那一段與點開說明）
+// 離開代碼：全部通過 0；有任何一格失敗 1；腳本本身出錯 2。
+import { spawn, spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, '..', '..');
+
+const args = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : fallback;
+};
+const WIDTHS = opt('widths', '1024,1280,1600,1920').split(',').map(Number);
+const ZOOMS = opt('zooms', '80,100,130,150').split(',').map(Number);
+const ALL_PAGES = ['配方', '結果', '優化', '資料庫', '計算方法'];
+const PAGES = opt('pages', ALL_PAGES.join(',')).split(',');
+const OUT = opt('out', null);
+const SHOTS = opt('screenshots', null);
+const HEIGHT = 800;
+
+// 公開代表配方①：DGEBA 60 g＋苯酚酚醛（Mn 700）40 g＋MEK 50 g（D75：只用公開代表結構）
+const RECIPE = {
+  schemaVersion: 1,
+  exportedAt: '2026-12-17T00:00:00.000Z',
+  formulations: [
+    {
+      id: 'layout-check-1',
+      name: '配方①環氧酚醛 MEK',
+      createdAt: '2026-12-17T00:00:00.000Z',
+      updatedAt: '2026-12-17T00:00:00.000Z',
+      formulation: {
+        schemaVersion: 1,
+        name: '配方①環氧酚醛 MEK',
+        solid: {
+          unit: 'g',
+          components: [
+            { id: 'dgeba', name: 'DGEBA', canonicalSmiles: 'CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1', category: 'Resin', amount: 60 },
+            { id: 'novolac', name: '苯酚酚醛（Mn 700）', canonicalSmiles: '[*:1]c1cc(C[*:2])ccc1O', category: 'Crosslinker', amount: 40, polymer: { mnInput: 700 } },
+          ],
+        },
+        liquid: { unit: 'g', components: [{ id: 'mek', name: 'MEK', canonicalSmiles: 'CCC(C)=O', category: 'Solvent', amount: 50 }] },
+      },
+    },
+  ],
+};
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
+    s.on('error', reject);
+  });
+
+// ---------------------------------------------------------------- 啟動與連線
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'moleform-layout-'));
+const recipeFile = path.join(tmp, 'recipe1.json');
+fs.writeFileSync(recipeFile, JSON.stringify(RECIPE), 'utf8');
+const ctrlPort = await freePort();
+const cdpPort = await freePort();
+const electron = createRequire(path.join(REPO, 'desktop', 'package.json'))('electron');
+const env = { ...process.env, MOLEFORM_USER_DATA: path.join(tmp, 'user-data'), LAYOUT_CTRL_PORT: String(ctrlPort) };
+delete env.ELECTRON_RUN_AS_NODE;
+const child = spawn(electron, [`--remote-debugging-port=${cdpPort}`, path.join(HERE, 'layout-main.cjs')], { cwd: path.join(REPO, 'desktop'), env, stdio: 'ignore' });
+
+function cleanup() {
+  try {
+    if (child.pid) spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+  } catch {
+    /* 已結束 */
+  }
+  try {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  } catch {
+    /* 暫存資料夾稍後由系統清 */
+  }
+}
+process.on('exit', cleanup);
+
+async function connect() {
+  for (let i = 0; i < 120; i++) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${cdpPort}/json`)).json();
+      const page = list.find((t) => t.type === 'page' && t.url.startsWith('app://'));
+      if (page) {
+        const ws = new WebSocket(page.webSocketDebuggerUrl);
+        await new Promise((res, rej) => {
+          ws.onopen = res;
+          ws.onerror = rej;
+        });
+        return ws;
+      }
+    } catch {
+      /* 還沒起來 */
+    }
+    await sleep(500);
+  }
+  throw new Error('桌面版沒有在 60 秒內啟動（先執行 npm run build）');
+}
+
+const ws = await connect();
+let nextId = 0;
+const pending = new Map();
+ws.onmessage = (m) => {
+  const d = JSON.parse(m.data);
+  if (d.id && pending.has(d.id)) {
+    pending.get(d.id)(d);
+    pending.delete(d.id);
+  }
+};
+const send = (method, params = {}) =>
+  new Promise((resolve) => {
+    const id = ++nextId;
+    pending.set(id, resolve);
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+async function ev(expression) {
+  const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (r.result?.exceptionDetails) throw new Error(`頁面執行錯誤：${JSON.stringify(r.result.exceptionDetails).slice(0, 300)}`);
+  return r.result?.result?.value;
+}
+async function waitFor(expression, what, timeoutMs = 120000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await ev(expression)) return;
+    await sleep(300);
+  }
+  const text = String((await ev('document.body.innerText')) ?? '').replace(/\s+/g, ' ');
+  throw new Error(`等不到：${what}（頁面文字開頭：${text.slice(0, 300)}…）`);
+}
+const clickByText = (selector, text) =>
+  ev(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(selector)})].find((x) => x.textContent.trim() === ${JSON.stringify(text)}); if (!b) return false; b.click(); return true; })()`);
+
+// ---------------------------------------------------------------- 準備：匯入配方①、載入、分析
+async function prepareRecipe() {
+  await waitFor(`!!document.querySelector('nav.top-nav')`, '導覽列');
+  // 匯入配方檔（頁面剛起來時儲存空間可能還沒就緒，沒出現就重送一次）
+  const listed = `[...document.querySelectorAll('.library-item button')].some((b) => b.textContent.trim() === '載入')`;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const root = await send('DOM.getDocument', { depth: -1 });
+    const q = await send('DOM.querySelector', { nodeId: root.result.root.nodeId, selector: 'input[type=file][accept=".json"]' });
+    await send('DOM.setFileInputFiles', { files: [recipeFile], nodeId: q.result.nodeId });
+    try {
+      await waitFor(listed, '匯入的配方出現在清單', 8000);
+      break;
+    } catch (err) {
+      if (attempt === 4) throw err;
+      await ev(`(() => { const i = document.querySelector('input[type=file][accept=".json"]'); if (i) i.value = ''; })()`);
+    }
+  }
+  await clickByText('.library-item button', '載入');
+  await waitFor(`(() => { const b = document.querySelector('.analyze-button'); return !!b && !b.disabled; })()`, '「分析」按鈕可按（計算引擎就緒）');
+  await ev(`document.querySelector('.analyze-button').click()`);
+  // 分析完成：結果頁顯示「分析完成」（不是「分析中」），把成分明細全部展開（版面最容易超出的部分），等熱膨脹那一列出現
+  await clickByText('nav.top-nav button', '結果');
+  await waitFor(`document.body.innerText.includes('分析完成') && !document.body.innerText.includes('分析中')`, '分析完成', 300000);
+  await clickByText('.results-head button', '成分明細全部展開');
+  await waitFor(`/(線膨脹|熱膨脹)係數/.test(document.body.innerText)`, '結果頁的熱膨脹列', 120000);
+  await sleep(1500);
+}
+
+// ---------------------------------------------------------------- 量測
+const MEASURE = `(() => {
+  const de = document.documentElement;
+  const vw = de.clientWidth;
+  const out = { innerWidth: window.innerWidth, clientWidth: vw, docScrollWidth: de.scrollWidth, bodyScrollWidth: document.body.scrollWidth, zoomText: (document.querySelector('.zoom-control output') || {}).textContent || '', zoomFactor: Number(getComputedStyle(de).zoom) || 1 };
+  const nav = [...document.querySelectorAll('nav.top-nav button')].map((b) => {
+    const r = b.getBoundingClientRect();
+    return { text: b.textContent.trim(), left: Math.round(r.left * 10) / 10, right: Math.round(r.right * 10) / 10, width: Math.round(r.width * 10) / 10 };
+  });
+  out.nav = nav;
+  out.navOutside = nav.filter((b) => b.width === 0 || b.left < -0.5 || b.right > vw + 0.5).map((b) => b.text);
+  const clipped = (el) => {
+    for (let p = el.parentElement; p && p !== document.body && p !== de; p = p.parentElement) {
+      const o = getComputedStyle(p);
+      if (/(auto|scroll|hidden|clip)/.test(o.overflowX)) {
+        const pr = p.getBoundingClientRect();
+        if (pr.right <= vw + 0.5) return true;
+      }
+    }
+    return false;
+  };
+  let worst = null;
+  for (const el of document.body.querySelectorAll('*')) {
+    if (el.getClientRects().length === 0) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.position === 'fixed') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.right <= vw + 0.5) continue;
+    if (clipped(el)) continue;
+    const over = r.right - vw;
+    if (!worst || over > worst.over) worst = { over: Math.round(over * 10) / 10, tag: el.tagName.toLowerCase(), cls: String(el.className).slice(0, 60), text: (el.textContent || '').trim().slice(0, 40) };
+  }
+  out.worst = worst;
+  // 文字被自己的 overflow:hidden／clip 截斷（內容比框寬、又看不到）
+  const truncated = [];
+  for (const el of document.body.querySelectorAll('*')) {
+    if (el.getClientRects().length === 0 || !(el.textContent || '').trim() || el.querySelector('svg') || el instanceof SVGElement) continue; // 結構圖縮圖（svg）本來就裁在框內
+    const cs = getComputedStyle(el);
+    if (!/(hidden|clip)/.test(cs.overflowX) || cs.visibility === 'hidden') continue;
+    if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) truncated.push({ tag: el.tagName.toLowerCase(), cls: String(el.className).slice(0, 60), text: (el.textContent || '').trim().slice(0, 40), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth });
+  }
+  out.truncated = truncated.slice(0, 5);
+  out.resultsRows = document.body.innerText.includes('熱性質') && document.body.innerText.includes('DGEBA');
+  return out;
+})()`;
+
+async function setZoom(target) {
+  for (let i = 0; i < 12; i++) {
+    const cur = Number((await ev(`(document.querySelector('.zoom-control output') || {}).textContent`)).replace('%', ''));
+    if (cur === target) return;
+    await clickByText('.zoom-control button', cur < target ? 'A＋' : 'A−');
+    await sleep(120);
+  }
+  throw new Error(`字體調不到 ${target} %`);
+}
+async function setWidth(w) {
+  const r = await (await fetch(`http://127.0.0.1:${ctrlPort}/size?w=${w}&h=${HEIGHT}`)).json();
+  await sleep(400);
+  return r;
+}
+
+function judge(page, m) {
+  const reasons = [];
+  const vw = m.clientWidth;
+  if (m.docScrollWidth > vw + 1) reasons.push(`documentElement.scrollWidth ${m.docScrollWidth} > ${vw}`);
+  // body 在縮放過的 <html> 裡，scrollWidth 以元素自己的像素計（＝視窗像素 ÷ 縮放比例），先換回視窗像素
+  const bodyPx = Math.round(m.bodyScrollWidth * m.zoomFactor);
+  if (bodyPx > vw + 1) reasons.push(`body.scrollWidth ${bodyPx}（視窗像素）> ${vw}`);
+  if (m.worst) reasons.push(`元素超出 ${m.worst.over} px：<${m.worst.tag}.${m.worst.cls}>「${m.worst.text}」`);
+  if (m.navOutside.length) reasons.push(`導覽列按鈕不在視窗內：${m.navOutside.join('、')}`);
+  if (m.truncated.length) reasons.push(`文字被截斷：${m.truncated.map((t) => `<${t.tag}.${t.cls}>「${t.text}」${t.scrollWidth}>${t.clientWidth}`).join('；')}`);
+  if (page === '結果' && !m.resultsRows) reasons.push('結果頁沒有分析結果');
+  return reasons;
+}
+
+// ---------------------------------------------------------------- 截圖（配方①結果頁的熱膨脹與點開說明）
+async function shot(file) {
+  const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, Buffer.from(r.result.data, 'base64'));
+  console.log('截圖', file);
+}
+async function takeScreenshots(dir) {
+  await setWidth(1280);
+  await setZoom(100);
+  await clickByText('nav.top-nav button', '結果');
+  await sleep(500);
+  const found = await ev(`(() => {
+    const cell = [...document.querySelectorAll('button.cell-button')].find((b) => /ppm\\/K/.test(b.textContent) && /線膨脹|熱膨脹/.test((b.closest('tr') || b.closest('li') || b.parentElement || document.body).textContent));
+    if (!cell) return null;
+    cell.scrollIntoView({ block: 'center' });
+    return (cell.closest('tr') || cell.parentElement).textContent.trim().slice(0, 120);
+  })()`);
+  console.log('熱膨脹那一列：', found);
+  await sleep(300);
+  await shot(path.join(dir, '配方①-結果頁-熱膨脹.png'));
+  await ev(`(() => {
+    const cell = [...document.querySelectorAll('button.cell-button')].find((b) => /ppm\\/K/.test(b.textContent) && /線膨脹|熱膨脹/.test((b.closest('tr') || b.closest('li') || b.parentElement || document.body).textContent));
+    if (cell) cell.click();
+  })()`);
+  await sleep(800);
+  await shot(path.join(dir, '配方①-結果頁-熱膨脹-點開說明.png'));
+  fs.writeFileSync(path.join(dir, '配方①-點開說明文字.txt'), String(await ev(`document.body.innerText`)), 'utf8');
+}
+
+// ---------------------------------------------------------------- 主流程
+let exitCode = 0;
+try {
+  await prepareRecipe();
+  if (SHOTS) await takeScreenshots(SHOTS);
+  const results = [];
+  for (const w of WIDTHS) {
+    for (const z of ZOOMS) {
+      const win = await setWidth(w);
+      await setZoom(z);
+      for (const page of PAGES) {
+        if (!(await clickByText('nav.top-nav button', page))) throw new Error(`找不到導覽列按鈕「${page}」`);
+        await sleep(450);
+        const m = await ev(MEASURE);
+        const reasons = judge(page, m);
+        const shrunk = win.content.width !== w; // 視窗內容區的實際寬度（innerWidth 會被 <html> 的 CSS zoom 換算，不能拿來比）
+        results.push({ 視窗寬: w, 實際寬度: win.content.width, 字體: z, 頁: page, 通過: reasons.length === 0, 原因: reasons, 視窗被壓小: shrunk, 內容區: win.content, 螢幕可用區: win.workArea, 量測: m });
+        const tag = reasons.length === 0 ? '通過' : '失敗';
+        console.log(`${tag}  寬 ${w}${shrunk ? `（實際 ${win.content.width}）` : ''}  字體 ${z}%  ${page}${reasons.length ? `  ← ${reasons.join('；')}` : ''}`);
+      }
+    }
+  }
+  const failed = results.filter((r) => !r.通過);
+  console.log(`\n共 ${results.length} 種組合，通過 ${results.length - failed.length}，失敗 ${failed.length}`);
+  if (results.some((r) => r.視窗被壓小)) console.log('注意：有視窗被系統壓小，已照實際寬度判定（見 實際寬度）');
+  if (OUT) {
+    fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true });
+    fs.writeFileSync(OUT, JSON.stringify({ 日期: new Date().toISOString(), 組合數: results.length, 通過: results.length - failed.length, 失敗: failed.length, results }, null, 1), 'utf8');
+    console.log('結果檔', OUT);
+  }
+  if (failed.length > 0) exitCode = 1;
+} catch (err) {
+  console.error('腳本出錯：', err.message);
+  exitCode = 2;
+} finally {
+  try {
+    ws.close();
+  } catch {
+    /* 已關閉 */
+  }
+  cleanup();
+}
+process.exit(exitCode);

@@ -1,0 +1,6648 @@
+{
+ "日期": "2026-12-17T03:41:34.849Z",
+ "組合數": 80,
+ "通過": 80,
+ "失敗": 0,
+ "results": [
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 80,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 80,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 80,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 80,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1024,
+    "docScrollWidth": 1024,
+    "bodyScrollWidth": 1280,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 99.2,
+      "right": 165.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 172.3,
+      "right": 238.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 245.3,
+      "right": 312,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 530.9,
+      "right": 610.4,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 616.8,
+      "right": 709.1,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 764.3,
+      "right": 796.1,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 843.4,
+      "right": 880.5,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 883.7,
+      "right": 924.8,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 80,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 100,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 100,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 100,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 100,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1024,
+    "docScrollWidth": 1024,
+    "bodyScrollWidth": 1024,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 504.3,
+      "right": 604.3,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 612.3,
+      "right": 728.3,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 797.3,
+      "right": 837.7,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 896.9,
+      "right": 944,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 948,
+      "right": 1000,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 100,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 130,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 130,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 130,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 130,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 130,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 150,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 150,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 150,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 150,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1024,
+   "實際寬度": 1024,
+   "字體": 150,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1024,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 80,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 80,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 80,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 80,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1024,
+    "docScrollWidth": 1024,
+    "bodyScrollWidth": 1280,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 99.2,
+      "right": 165.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 172.3,
+      "right": 238.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 245.3,
+      "right": 312,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 530.9,
+      "right": 610.4,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 616.8,
+      "right": 709.1,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 764.3,
+      "right": 796.1,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 843.4,
+      "right": 880.5,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 883.7,
+      "right": 924.8,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 80,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 100,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 100,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 100,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 100,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1024,
+    "docScrollWidth": 1024,
+    "bodyScrollWidth": 1024,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 504.3,
+      "right": 604.3,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 612.3,
+      "right": 728.3,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 797.3,
+      "right": 837.7,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 896.9,
+      "right": 944,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 948,
+      "right": 1000,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 100,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 130,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 130,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 130,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 130,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 130,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 150,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 150,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 150,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 150,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1280,
+   "實際寬度": 1280,
+   "字體": 150,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1280,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 80,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 80,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 80,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 80,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1024,
+    "docScrollWidth": 1024,
+    "bodyScrollWidth": 1280,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 99.2,
+      "right": 165.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 172.3,
+      "right": 238.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 245.3,
+      "right": 312,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 530.9,
+      "right": 610.4,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 616.8,
+      "right": 709.1,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 764.3,
+      "right": 796.1,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 843.4,
+      "right": 880.5,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 883.7,
+      "right": 924.8,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 80,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 100,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 100,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 100,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 100,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1024,
+    "docScrollWidth": 1024,
+    "bodyScrollWidth": 1024,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 504.3,
+      "right": 604.3,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 612.3,
+      "right": 728.3,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 797.3,
+      "right": 837.7,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 896.9,
+      "right": 944,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 948,
+      "right": 1000,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 100,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 130,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 130,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 130,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 130,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 130,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 150,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 150,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 150,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 150,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1600,
+   "實際寬度": 1600,
+   "字體": 150,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1600,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 80,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 80,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 80,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 80,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1024,
+    "docScrollWidth": 1024,
+    "bodyScrollWidth": 1280,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 99.2,
+      "right": 165.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 172.3,
+      "right": 238.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 245.3,
+      "right": 312,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 530.9,
+      "right": 610.4,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 616.8,
+      "right": 709.1,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 764.3,
+      "right": 796.1,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 843.4,
+      "right": 880.5,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 883.7,
+      "right": 924.8,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 80,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1261,
+    "zoomText": "80%",
+    "zoomFactor": 0.8,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 19.2,
+      "right": 85.9,
+      "width": 66.7
+     },
+     {
+      "text": "結果",
+      "left": 92.3,
+      "right": 158.9,
+      "width": 66.7
+     },
+     {
+      "text": "優化",
+      "left": 165.3,
+      "right": 232,
+      "width": 66.7
+     },
+     {
+      "text": "資料庫",
+      "left": 595.6,
+      "right": 675.1,
+      "width": 79.5
+     },
+     {
+      "text": "計算方法",
+      "left": 681.5,
+      "right": 773.7,
+      "width": 92.3
+     },
+     {
+      "text": "A−",
+      "left": 828.9,
+      "right": 860.7,
+      "width": 31.8
+     },
+     {
+      "text": "A＋",
+      "left": 908.1,
+      "right": 945.2,
+      "width": 37.1
+     },
+     {
+      "text": "重設",
+      "left": 948.4,
+      "right": 989.5,
+      "width": 41.1
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 100,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 100,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 100,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 100,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1024,
+    "docScrollWidth": 1024,
+    "bodyScrollWidth": 1024,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 504.3,
+      "right": 604.3,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 612.3,
+      "right": 728.3,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 797.3,
+      "right": 837.7,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 896.9,
+      "right": 944,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 948,
+      "right": 1000,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 100,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 1009,
+    "zoomText": "100%",
+    "zoomFactor": 1,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 24,
+      "right": 108,
+      "width": 84
+     },
+     {
+      "text": "結果",
+      "left": 116,
+      "right": 200,
+      "width": 84
+     },
+     {
+      "text": "優化",
+      "left": 208,
+      "right": 292,
+      "width": 84
+     },
+     {
+      "text": "資料庫",
+      "left": 488.9,
+      "right": 588.9,
+      "width": 100
+     },
+     {
+      "text": "計算方法",
+      "left": 596.9,
+      "right": 712.9,
+      "width": 116
+     },
+     {
+      "text": "A−",
+      "left": 781.9,
+      "right": 822.4,
+      "width": 40.4
+     },
+     {
+      "text": "A＋",
+      "left": 881.6,
+      "right": 928.7,
+      "width": 47.1
+     },
+     {
+      "text": "重設",
+      "left": 932.7,
+      "right": 984.7,
+      "width": 52
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 130,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 130,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 130,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 130,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 130,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 776,
+    "zoomText": "130%",
+    "zoomFactor": 1.3,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 31.2,
+      "right": 139.2,
+      "width": 108
+     },
+     {
+      "text": "結果",
+      "left": 149.6,
+      "right": 257.6,
+      "width": 108
+     },
+     {
+      "text": "優化",
+      "left": 268,
+      "right": 376,
+      "width": 108
+     },
+     {
+      "text": "資料庫",
+      "left": 656.2,
+      "right": 785,
+      "width": 128.8
+     },
+     {
+      "text": "計算方法",
+      "left": 795.4,
+      "right": 945,
+      "width": 149.6
+     },
+     {
+      "text": "A−",
+      "left": 78,
+      "right": 129.4,
+      "width": 51.4
+     },
+     {
+      "text": "A＋",
+      "left": 206.3,
+      "right": 266.3,
+      "width": 60
+     },
+     {
+      "text": "重設",
+      "left": 271.5,
+      "right": 337.9,
+      "width": 66.4
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 150,
+   "頁": "配方",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 150,
+   "頁": "結果",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": true
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 150,
+   "頁": "優化",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 150,
+   "頁": "資料庫",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  },
+  {
+   "視窗寬": 1920,
+   "實際寬度": 1920,
+   "字體": 150,
+   "頁": "計算方法",
+   "通過": true,
+   "原因": [],
+   "視窗被壓小": false,
+   "內容區": {
+    "x": 7,
+    "y": 30,
+    "width": 1920,
+    "height": 800
+   },
+   "螢幕可用區": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 752
+   },
+   "量測": {
+    "innerWidth": 1024,
+    "clientWidth": 1009,
+    "docScrollWidth": 1009,
+    "bodyScrollWidth": 672,
+    "zoomText": "150%",
+    "zoomFactor": 1.5,
+    "nav": [
+     {
+      "text": "配方",
+      "left": 36,
+      "right": 161.3,
+      "width": 125.3
+     },
+     {
+      "text": "結果",
+      "left": 173.3,
+      "right": 298.7,
+      "width": 125.3
+     },
+     {
+      "text": "優化",
+      "left": 310.7,
+      "right": 436,
+      "width": 125.3
+     },
+     {
+      "text": "資料庫",
+      "left": 600.5,
+      "right": 749.8,
+      "width": 149.3
+     },
+     {
+      "text": "計算方法",
+      "left": 761.8,
+      "right": 935.2,
+      "width": 173.3
+     },
+     {
+      "text": "A−",
+      "left": 90,
+      "right": 150,
+      "width": 60
+     },
+     {
+      "text": "A＋",
+      "left": 238.8,
+      "right": 308.7,
+      "width": 70
+     },
+     {
+      "text": "重設",
+      "left": 314.7,
+      "right": 392.1,
+      "width": 77.3
+     }
+    ],
+    "navOutside": [],
+    "worst": null,
+    "truncated": [],
+    "resultsRows": false
+   }
+  }
+ ]
+}

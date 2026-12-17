@@ -7,6 +7,7 @@ import { singlePm } from '../../core/methods/catalog';
 import type { ResultItem } from './ResultList';
 import type { CategoryId } from './vocabulary';
 import { rowLabelOf } from './layout';
+import { sig } from './numberFormat';
 
 /** 與 P8-5 的物性列相同的數字格式（6 位有效數字） */
 export const fmtValue = (v: number): string => String(Number(v.toPrecision(6)));
@@ -63,7 +64,7 @@ export function rowItem(key: string, label: string, row: PropertyRow | undefined
     ...(!missing && q.uncertainty ? { pm: String(Number(q.uncertainty.value.toPrecision(3))) } : {}),
     ...(!missing && !q.uncertainty && joback && singlePm(id) !== null ? { pm: String(Number((singlePm(id) as number).toPrecision(3))) } : {}),
     ...(!missing && id ? { methodId: id } : {}),
-    details: [q.source && q.source !== '—' ? `來源：${q.source}` : null, !missing ? row.reason : null, ...(extra.details ?? [])],
+    details: [q.source && q.source !== '—' ? `來源：${q.source}` : null, !missing ? row.reason : null, ...(extra.details ?? []), !missing ? alphaLine([row.alpha]) : null],
   };
 }
 
@@ -77,6 +78,15 @@ export function rangeText(a: number, b: number): string {
   return lo === hi ? fmtValue(lo) : `${fmtValue(lo)}～${fmtValue(hi)}`;
 }
 
+/** 任務 P8-23：熱膨脹顯示線膨脹係數 β，體膨脹係數 α（＝ 3β，書式 4.9）放說明；多個值（兩種算法）寫成範圍 */
+export function alphaLine(alphas: (number | undefined)[]): string | null {
+  const v = alphas.filter((x): x is number => typeof x === 'number').map((x) => x * 1e6);
+  if (v.length === 0) return null;
+  const lo = sig(Math.min(...v));
+  const hi = sig(Math.max(...v));
+  return `體膨脹係數 α ＝ ${lo === hi ? lo : `${lo}–${hi}`} ppm/K（＝ 3 × 線膨脹係數，書式 4.9）`;
+}
+
 /** 熱膨脹（Tg 以下）：兩種算法都有值 → 數值寫範圍；只有一種 → 該值，另一種的缺值原因放說明 */
 function glassyCteItem(key: string, label: string, a: PropertyRow | undefined, b: PropertyRow | undefined, common: (string | null)[]): ResultItem | null {
   if (!a && !b) return null;
@@ -85,7 +95,7 @@ function glassyCteItem(key: string, label: string, a: PropertyRow | undefined, b
   const each = [a ? `不需 Tg 的算法：${va === null ? `缺值（${a.reason ?? '—'}）` : `${fmtValue(va)} ${a.quantity.unit}`}${a.quantity.source && a.quantity.source !== '—' ? `；來源：${a.quantity.source}` : ''}` : null,
     b ? `由 Tg 估算的算法：${vb === null ? `缺值（${b.reason ?? '—'}）` : `${fmtValue(vb)} ${b.quantity.unit}`}${b.quantity.source && b.quantity.source !== '—' ? `；來源：${b.quantity.source}` : ''}；此算法用的 Tg 是成分明細顯示的成分 Tg（沒有時用書的基團加成，算不出時用新方法）` : null];
   if (va !== null && vb !== null) {
-    return { key, label, value: rangeText(va, vb), unit: (a as PropertyRow).quantity.unit, status: (a as PropertyRow).quantity.status, methodId: 'cte.glassy', details: ['兩種算法的結果寫成範圍，不替你挑主值', ...each, ...common] };
+    return { key, label, value: rangeText(va, vb), unit: (a as PropertyRow).quantity.unit, status: (a as PropertyRow).quantity.status, methodId: 'cte.glassy', details: ['兩種算法的結果寫成範圍，不替你挑主值', ...each, alphaLine([(a as PropertyRow).alpha, (b as PropertyRow).alpha]), ...common] };
   }
   const base = va !== null ? a : vb !== null ? b : a ?? b;
   const item = rowItem(key, label, base, { details: [...each, ...common] });
@@ -129,8 +139,8 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   else if (c.polymer && val(tb) === null) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, { key: 'tb', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '不適用：沸點只算小分子（含連接點 * 的重複單元不計算）' }, { details: [tb?.reason ? `原因：${tb.reason}` : null] }));
   else put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb, { details: firstOnly }));
   put('thermal', 'td', rowItem(k('td'), `分解溫度（Td，失重一半）— ${n}`, find(rows, 'td'), { details: perUnit }));
-  put('thermal', 'cte-rubbery', rowItem(k('cte-r'), `熱膨脹係數（Tg 以上）— ${n}`, find(rows, 'cte-rubbery'), { details: perUnit }));
-  put('thermal', 'cte-glassy', glassyCteItem(k('cte-g'), `熱膨脹係數（Tg 以下）— ${n}`, find(rows, 'cte-glassy'), find(rows, 'cte-glassy-tg'), perUnit));
+  put('thermal', 'cte-rubbery', rowItem(k('cte-r'), `線膨脹係數 CTE（Tg 以上）— ${n}`, find(rows, 'cte-rubbery'), { details: perUnit }));
+  put('thermal', 'cte-glassy', glassyCteItem(k('cte-g'), `線膨脹係數 CTE（Tg 以下）— ${n}`, find(rows, 'cte-glassy'), find(rows, 'cte-glassy-tg'), perUnit));
   put('thermal', 'fv', rowItem(k('fv'), `自由體積（Vf）— ${n}`, find(rows, 'fv'), { details: units ? ['共聚物：按莫耳分率加權各單元', units] : [] }));
 
   // ---- 密度與體積 ----

@@ -20,7 +20,7 @@ export const SELECTION_ITEMS: readonly SelectionItem[] = [
   { id: 'thermal.tg', category: 'thermal', label: '玻璃轉移溫度（成分、配方）' },
   { id: 'thermal.tmtb', category: 'thermal', label: '熔點、沸點' },
   { id: 'thermal.td', category: 'thermal', label: '分解溫度' },
-  { id: 'thermal.cte', category: 'thermal', label: '熱膨脹係數' },
+  { id: 'thermal.cte', category: 'thermal', label: '線膨脹係數 CTE' },
   { id: 'thermal.fv', category: 'thermal', label: '自由體積' },
   { id: 'reaction.verdict', category: 'reaction', label: '反應判定' },
   { id: 'reaction.stoich', category: 'reaction', label: '配比（理論配比、找最佳配比）' },

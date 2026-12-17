@@ -442,3 +442,12 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 - **用語**：method_catalog.json 與介面的「Tg∞」改為「無限分子量 Tg」或「完全固化 Tg」；資料表欄名與儲存格內的「Tg∞」（受保護的表）不動。
 
 驗證：`engine/tests/test_p8_21.py`（表格完整性、6 個 SMARTS 命中與未命中、判定表每一列、T 未填、端到端、CTE 採用 Tg、無「Tg∞」字串）、`tests/crosslink/p8-21.test.ts`。
+
+## 熱膨脹改顯示線膨脹係數 β（任務 P8-23；DECISIONS D78 補註；`propertyRows.ts`、`propertyCatalog.ts`、`method_catalog.json`）
+
+- 引擎 `/cte` 本來就同時回傳 α（體膨脹係數，α ＝ E ÷ V，式 4.9）與 β ＝ α ÷ 3；結果頁改讀 `rubberyBeta`、`glassyBeta`、`glassyFromTgBeta`，單位 ppm/K 不變，± 用 β 自己的 ±（相對誤差不變，所以正好 ÷ 3）。
+- 點數字的說明多一行「體膨脹係數 α ＝ 〔值〕 ppm/K（＝ 3 × 線膨脹係數，書式 4.9）」；Tg 以下兩種算法都有值時寫 α 的範圍。`PropertyRow.alpha` 只用來放這一行。
+- 計算沒有改：式 4.17、4.18、4.24、4.27、相對 Tg 的 Δα（`relative_tg.py`，用 E 與 V）都用 α／E；β 只用於顯示。沒有任何計算用到 β。
+- 方法目錄 `cte.rubbery`、`cte.glassy` 的名稱改「線膨脹係數 CTE（Tg 以上／以下）」，算式補「β ＝ α ÷ 3，畫面顯示 β」。
+- 三個公開代表配方改版前後（α → β，ppm/K，正好 ÷ 3）：Tg 以上 625.00 → 208.33（三個配方相同）；Tg 以下式 4.8b：配方① 281.25 → 93.75，②③ 缺值；式 4.27：配方① 281.53 → 93.84、② 268.94 → 89.65、③ 276.37 → 92.12。詳見 `docs/verification/p8-23-三配方熱膨脹前後.json`。
+- 驗證：`engine/tests/test_p8_23.py`（β ＝ α ÷ 3，值與 ±）、`tests/workbench/p8_23Cte.test.ts`（名稱、ppm/K、說明行、方法目錄）。
