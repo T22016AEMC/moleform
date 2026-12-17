@@ -52,22 +52,23 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
       const byComponent: Record<string, PropertyRow[]> = {};
       const oligomers = new Set<string>();
       let mix: PropertyRow[] = [];
-      const req = formulationRequests(formulation, outcome, mnById);
+      const req = formulationRequests(formulation, outcome, mnById, rh);
       // 任務 P8-11：每分子官能度 ≥ 3 的交聯樹脂（熱固性預聚物）不顯示 Tm
       const resins = await networkResinIds(
         components
           .filter((c) => c.canonicalSmiles.trim() !== '')
           .map((c) => ({ id: c.id, name: c.name.trim() || c.canonicalSmiles, canonicalSmiles: c.canonicalSmiles, category: c.category, ...(c.polymer ? { polymer: c.polymer } : {}) })),
       );
-      const { tgMixing, density, dielectric, mixReason } = req;
+      const { tgMixing, density, dielectric, moisture, mixReason } = req;
       // 任務 P8-21：熱膨脹（Tg 以下）要用成分明細採用的 Tg，所以先算配方（含成分 Tg），再算各成分
       let adopted: Record<string, AdoptedTg> = {};
-      await run([tgMixing, density, dielectric].filter((r): r is EngineRequest => r !== null)).then((replies) => {
+      await run([tgMixing, density, dielectric, moisture].filter((r): r is EngineRequest => r !== null)).then((replies) => {
         adopted = adoptedTgFromReply(replies['/tg/mixing']);
         mix = formulationRows({
           tgMixing: replies['/tg/mixing'] ?? { ok: false, error: mixReason ?? '沒有成分' },
           ...(replies['/mixture-density'] ? { density: replies['/mixture-density'] } : {}),
           ...(replies['/mixture-dielectric'] ? { dielectric: replies['/mixture-dielectric'] } : {}),
+          ...(replies['/mixture-moisture'] ? { moisture: replies['/mixture-moisture'] } : {}),
           mixReason,
         });
       });

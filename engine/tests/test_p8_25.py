@@ -133,8 +133,8 @@ def test_mixture_missing_names_the_solvent() -> None:
     r = v.compute_viscosity({"temperatureC": 25, "solvents": [{"smiles": MEK, "massG": 10.0}, {"smiles": TOLUENE}]})
     q = r["mixture"]["viscosity"]
     assert q["value"] is None and "Toluene" in q["reason"] and "沒有質量" in q["reason"]
-    # 缺黏度：DMSO 的環境溫度 25 °C 要換算但硫基團不在 Joback 表 → 缺值並寫明溶劑
-    r = v.compute_viscosity({"temperatureC": 25, "solvents": [{"smiles": MEK, "massG": 10.0}, {"smiles": "CS(C)=O", "massG": 10.0}]})
+    # 缺黏度：DMSO 的文獻值在 25 °C（任務 P8-26 起），環境溫度 30 °C 要換算但硫基團不在 Joback 表 → 缺值並寫明溶劑
+    r = v.compute_viscosity({"temperatureC": 30, "solvents": [{"smiles": MEK, "massG": 10.0}, {"smiles": "CS(C)=O", "massG": 10.0}]})
     q = r["mixture"]["viscosity"]
     assert q["value"] is None and "Dimethyl sulfoxide" in q["reason"] and "缺黏度" in q["reason"]
 

@@ -15,6 +15,8 @@ export interface PropertyRow {
   methodId?: string;
   /** 任務 P8-23：熱膨脹列的體膨脹係數 α（K⁻¹，＝ 3 × 顯示的線膨脹係數 β）；只放說明，不當主值 */
   alpha?: number;
+  /** 任務 P8-26：有值時另列在說明的幾行（每個字串一行） */
+  notes?: string[];
 }
 
 /** 固定方法的列：有值且引擎沒有帶 methodId 時，指定目錄的 id（缺值的列不指定） */
@@ -289,6 +291,8 @@ export interface FormulationReplies {
   tgMixing?: EngineReply;
   density?: EngineReply;
   dielectric?: EngineReply;
+  /** 任務 P8-26：配方吸濕量（固體成分質量分率加權） */
+  moisture?: EngineReply;
   /** 質量分率不完整等原因造成沒有送出混合密度／混合介電請求 */
   mixReason?: string | null;
 }
@@ -354,6 +358,22 @@ export function formulationRows(r: FormulationReplies): PropertyRow[] {
   rows.push(withId(rowFrom('mix-eps-lich', '混合介電 ε（Lichtenecker）', dielQ.lichtenecker, '', dielReply, dielReason), 'epsilon.lichtenecker'));
   rows.push(withId(rowFrom('mix-eps-upper', '混合介電 ε（Wiener 上界）', dielQ.wienerUpper, '', dielReply, dielReason), 'epsilon.lichtenecker'));
   rows.push(withId(rowFrom('mix-eps-lower', '混合介電 ε（Wiener 下界）', dielQ.wienerLower, '', dielReply, dielReason), 'epsilon.lichtenecker'));
+
+  // 任務 P8-26：配方吸濕量 ＝ Σ（固體成分質量分率 × 成分吸濕量）；成分的值、未涵蓋基團、反應基團的說明放在列的說明
+  const moistReply: EngineReply | undefined = r.mixReason ? { ok: false, error: r.mixReason } : r.moisture;
+  const moist = bodyOf(moistReply);
+  const moistComps = Array.isArray(moist.components) ? moist.components.filter(isObj) : [];
+  const compText = moistComps.map((c) => `${String(c.name)}（質量分率 ${Number((Number(c.massFraction) * 100).toFixed(2))} %）＝${typeof c.value === 'number' ? `${Number(c.value.toPrecision(4))} g 水／100 g` : `算不出（${typeof c.reason === 'string' ? c.reason : '—'}）`}`);
+  const moistRow = rowFrom('mix-moisture', '吸濕量（25 °C，配方）', moist.quantity, 'g 水／100 g', moistReply, () => (typeof moist.reason === 'string' ? moist.reason : bodyReason(moist)));
+  rows.push(
+    withId(
+      {
+        ...moistRow,
+        notes: [compText.length ? `各成分的吸濕量與質量分率：${compText.join('；')}` : '', ...strings(moist.warnings), '書中沒有誤差資料（參考趨勢）'].filter((x) => x !== ''),
+      },
+      'moisture.book',
+    ),
+  );
   return rows;
 }
 

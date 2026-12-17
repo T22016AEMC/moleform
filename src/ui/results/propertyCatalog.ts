@@ -64,7 +64,7 @@ export function rowItem(key: string, label: string, row: PropertyRow | undefined
     ...(!missing && q.uncertainty ? { pm: String(Number(q.uncertainty.value.toPrecision(3))) } : {}),
     ...(!missing && !q.uncertainty && joback && singlePm(id) !== null ? { pm: String(Number((singlePm(id) as number).toPrecision(3))) } : {}),
     ...(!missing && id ? { methodId: id } : {}),
-    details: [q.source && q.source !== '—' ? `來源：${q.source}` : null, !missing ? row.reason : null, ...(extra.details ?? []), !missing ? alphaLine([row.alpha]) : null],
+    details: [q.source && q.source !== '—' ? `來源：${q.source}` : null, !missing ? row.reason : null, ...(!missing ? row.notes ?? [] : []), ...(extra.details ?? []), !missing ? alphaLine([row.alpha]) : null],
   };
 }
 
@@ -183,7 +183,7 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
     put('mechanical', 'modulus-nu', rowItem(k('mod-nu'), `泊松比（ν）— ${n}`, find(rows, 'modulus-nu'), { details: perUnit }));
     put('mechanical', 'modulus-e', rowItem(k('mod-e'), `楊氏模數（E）— ${n}`, find(rows, 'modulus-e'), { details: perUnit }));
   }
-  put('mechanical', 'moisture', rowItem(k('moisture'), `吸濕量（25 °C，相對濕度 ${Number((rh * 100).toFixed(1))}%）— ${n}`, find(rows, 'moisture'), { details: ['只計算非晶區', ...firstOnly] }));
+  put('mechanical', 'moisture', rowItem(k('moisture'), `吸濕量（25 °C，相對濕度 ${Number((rh * 100).toFixed(1))}%）— ${n}`, find(rows, 'moisture'), { details: ['只計算非晶區', ...(units ? ['共聚物：各單元依質量分率加權', units] : [])] }));
 
   // ---- 電性 ----
   const alpha = [find(rows, 'alpha-prime'), find(rows, 'alpha')]
@@ -201,7 +201,7 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
 }
 
 /** 配方（混合）的列 */
-function formulationItems(rows: PropertyRow[]): Partial<Record<CategoryId, Record<string, ResultItem[]>>> {
+function formulationItems(rows: PropertyRow[], rh: number): Partial<Record<CategoryId, Record<string, ResultItem[]>>> {
   const out: Partial<Record<CategoryId, Record<string, ResultItem[]>>> = {};
   const put = (cat: CategoryId, prop: string, item: ResultItem | null) => {
     if (!item) return;
@@ -219,13 +219,15 @@ function formulationItems(rows: PropertyRow[]): Partial<Record<CategoryId, Recor
     ...(up !== null && lo !== null && val(lich) !== null && lo !== up ? { range: rangeText(lo, up) } : {}),
     details: ['主值：Lichtenecker 對數混合；範圍：Wiener 下界～上界', up !== null ? `Wiener 上界：${fmtValue(up)}` : null, lo !== null ? `Wiener 下界：${fmtValue(lo)}` : null],
   }));
+  // 任務 P8-26：配方吸濕量（固化後膜）；名稱帶相對濕度，單位 g 水／100 g
+  put('mechanical', 'moisture', rowItem('mix-moisture', `吸濕量（25 °C，相對濕度 ${Number((rh * 100).toFixed(1))} %）— 配方`, find(rows, 'mix-moisture'), { details: ['只計算固體區（催化劑／起始劑與揮發／分解成分不計）'] }));
   return out;
 }
 
 /** 各類的列（只回傳物性相關的五類；配方組成、溶劑、反應由各自的區塊產生） */
 export function catalogItems(input: CatalogInput): Partial<Record<CategoryId, ResultItem[]>> {
   const per = input.components.map((c) => componentItems(c, input.byComponent[c.id], find(input.formulation ?? undefined, `tg-${c.id}`), input.rh));
-  const mix = input.formulation ? formulationItems(input.formulation) : {};
+  const mix = input.formulation ? formulationItems(input.formulation, input.rh) : {};
   const order: Record<string, string[]> = {
     thermal: ['tg', 'tm', 'tb', 'td', 'cte-rubbery', 'cte-glassy', 'fv'],
     density: ['vw', 'vm', 'density'],

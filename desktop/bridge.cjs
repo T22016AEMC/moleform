@@ -22,6 +22,8 @@ const ALLOWED_PATHS = Object.freeze([
   '/tg/mixing',
   '/mixture-density',
   '/mixture-dielectric',
+  // P8-26：配方吸濕量（固體成分質量分率加權）
+  '/mixture-moisture',
   // I05：交聯第 0、1 層（交聯頁與第 1 層卡片）
   '/crosslink/analyze',
   '/crosslink/prepare',

@@ -65,6 +65,14 @@ def _ordered_groups() -> list[tuple[WaterGroup, Chem.Mol]]:
     return out
 
 
+def _plain_atom(mol: Chem.Mol, idx: int) -> str:
+    """未涵蓋原子的白話說明（任務 P8-26）：元素、相連的原子、氫數；例：「C（連接 C、C、C、C，沒有氫）」。"""
+    atom = mol.GetAtomWithIdx(idx)
+    near = sorted("連接點" if n.GetAtomicNum() == 0 else n.GetSymbol() for n in atom.GetNeighbors())
+    h = atom.GetTotalNumHs()
+    return f"{atom.GetSymbol()}（連接 {'、'.join(near) if near else '無'}，{'沒有氫' if h == 0 else f'{h} 個氫'}）"
+
+
 def _invalid(smiles: str, message: str) -> dict[str, Any]:
     return {"status": "invalid", "smiles": smiles, "message": message}
 
@@ -94,7 +102,7 @@ def compute_moisture(smiles: str, rh: float, crystallinity: float | None = None)
             counts[grp.id] = counts.get(grp.id, 0) + 1
             atoms_of.setdefault(grp.id, []).append(list(match))
     uncovered = [
-        {"index": i, "element": _symbol_of(g.z[i]), "description": _describe_atom(g, i)}
+        {"index": i, "element": _symbol_of(g.z[i]), "description": _describe_atom(g, i), "text": _plain_atom(mol, i)}
         for i, z in enumerate(g.z)
         if z > 1 and owner[i] == -1
     ]
@@ -137,5 +145,133 @@ def compute_moisture(smiles: str, rh: float, crystallinity: float | None = None)
         "uncovered": uncovered,
         "uncertainGroups": uncertain,
         "sources": list(dict.fromkeys(e["source"] for e in groups)),
+        "noGroups": len(groups) == 0,
     }
 
+
+
+# ---------------------------------------------------------------- 共聚物與配方的質量分率加權（任務 P8-26）
+
+WATER_COPOLYMER_NOTE = "共聚物：各單元依質量分率加權（Table 18.14 是基團加成，整條鏈的基團是各單元基團的總和）"
+WATER_MIXTURE_MODEL = (
+    "van Krevelen & te Nijenhuis, Properties of Polymers 4th ed. (2009), 18.3.4 節 Table 18.14（基團加成）套用到整片膜："
+    "配方吸濕量 = Σ（固體成分質量分率 × 成分吸濕量）；成分吸濕量 g 水／100 g = 100·18·Σ(基團數×莫耳含水量) ÷ M"
+)
+WATER_MIXTURE_UNIT = "g 水／100 g"
+WATER_MIXTURE_NOTES = "25 °C、非晶區、參考趨勢；書中沒有誤差資料；以硬化前的結構計算，未計入反應生成的基團"
+
+
+def _uncovered_text(uncovered: list[dict[str, Any]]) -> str:
+    """未涵蓋原子 → 「苯環上的碳 ×2、…」（同樣說明的合併計數）。"""
+    counts: dict[str, int] = {}
+    for u in uncovered:
+        counts[u["text"]] = counts.get(u["text"], 0) + 1
+    return "、".join(f"{d}" + (f" ×{n}" if n > 1 else "") for d, n in counts.items())
+
+
+def compute_moisture_units(
+    smiles: str,
+    units: list[dict[str, Any]] | None,
+    fraction_basis: str | None,
+    rh: float,
+    crystallinity: float | None = None,
+) -> dict[str, Any]:
+    """成分的吸濕量。沒有 units（或只有一個單元）＝compute_moisture（值不變）；兩個以上單元＝各單元各自算 g 水／100 g，再依質量分率加權。
+
+    質量分率由 analyze_polymer_units 的莫耳分率與單元質量換算（輸入 wt% 時換算後等於輸入）。
+    任一單元算不出（書中空白格，或所有基團都不在 Table 18.14）：整個共聚物 status = "missing"，reason 寫明單元。
+    """
+    if not isinstance(units, list) or len(units) < 2:
+        return compute_moisture(smiles, rh, crystallinity)
+    from .copolymer import analyze_polymer_units
+
+    try:
+        analysis = analyze_polymer_units(units[0]["smiles"], {"units": list(units), "fractionBasis": fraction_basis or "mol"})
+    except (KeyError, TypeError) as e:
+        return _invalid(smiles, f"共聚物單元格式不合：{e}")
+    if not analysis["ok"]:
+        return _invalid(smiles, f"共聚物組成有問題：{analysis['problem']['message']}")
+    parts = analysis["units"]
+    mass_total = sum(p["molFraction"] * p["mUnit"] for p in parts)
+    rows: list[dict[str, Any]] = []
+    reasons: list[str] = []
+    for i, p in enumerate(parts, start=1):
+        r = compute_moisture(p["smiles"], rh, crystallinity)
+        if r["status"] == "invalid":
+            return _invalid(smiles, f"單元 {i}：{r['message']}")
+        w = p["molFraction"] * p["mUnit"] / mass_total
+        row: dict[str, Any] = {"index": i, "smiles": p["smiles"], "massFraction": w, "status": r["status"], "uncovered": r["uncovered"]}
+        if r["status"] == "missing":
+            reasons.append(f"單元 {i}：" + "；".join(m["reason"] for m in r["missingValues"]))
+        elif r["noGroups"]:
+            row["status"] = "missing"
+            reasons.append(f"單元 {i}：所有基團都不在 Table 18.14，算不出")
+        else:
+            row.update(value=r["value"], amorphousValue=r["amorphousValue"], molesWaterPerUnit=r["molesWaterPerUnit"], unitMass=r["unitMass"],
+                       groups=r["groups"], uncertainGroups=r["uncertainGroups"], sources=r["sources"])  # fmt: skip
+        rows.append(row)
+    uncovered = [{**u, "unit": row["index"]} for row in rows for u in row["uncovered"]]
+    base = {"smiles": smiles, "polymer": True, "rh": rh, "crystallinity": crystallinity, "units": rows, "uncovered": uncovered}
+    if reasons:
+        return {"status": "missing", **base, "missingValues": [{"reason": x} for x in reasons]}
+    value = sum(row["massFraction"] * row["value"] for row in rows)
+    amorphous = sum(row["massFraction"] * row["amorphousValue"] for row in rows)
+    return {
+        "status": "ok", **base, "value": value, "amorphousValue": amorphous,
+        "uncertainGroups": list(dict.fromkeys(g for row in rows for g in row["uncertainGroups"])),
+        "sources": list(dict.fromkeys(s for row in rows for s in row["sources"])),
+        "noGroups": False,
+    }  # fmt: skip
+
+
+def compute_moisture_mixture(components: list[dict[str, Any]], rh: float, crystallinity: float | None = None) -> dict[str, Any]:
+    """配方（固化後膜）的吸濕量 = Σ（成分質量分率 × 成分吸濕量）。components：[{name, w, smiles | units + fractionBasis}]，w 為質量分率（會正規化）。
+
+    小分子成分同樣以分子為單位用 Table 18.14 算。任一成分算不出：status = "missing"，reason 寫明成分；各成分的值照列。
+    含未涵蓋基團的成分列入 uncoveredNotes（以零計，可能偏低）。不計入硬化反應造成的基團變化。
+    """
+    if not components:
+        raise ValueError("沒有成分")
+    total = 0.0
+    for c in components:
+        w = c.get("w")
+        if isinstance(w, bool) or not isinstance(w, (int, float)) or not w > 0:
+            raise ValueError("每個成分的質量分率 w 必須是大於 0 的數字")
+        total += float(w)
+    rows: list[dict[str, Any]] = []
+    reasons: list[str] = []
+    for i, c in enumerate(components, start=1):
+        name = str(c.get("name") or f"成分 {i}")
+        row: dict[str, Any] = {"name": name, "massFraction": float(c["w"]) / total}
+        smiles = c.get("smiles")
+        units = c.get("units")
+        if isinstance(units, list) and len(units) > 0 and not isinstance(smiles, str):
+            smiles = units[0].get("smiles") if isinstance(units[0], dict) else None
+        if not isinstance(smiles, str) or smiles.strip() == "":
+            row.update(status="missing", reason="沒有結構")
+            reasons.append(f"「{name}」沒有結構")
+            rows.append(row)
+            continue
+        r = compute_moisture_units(smiles, units if isinstance(units, list) else None, c.get("fractionBasis"), rh, crystallinity)
+        row["status"] = r["status"]
+        row["uncovered"] = r.get("uncovered", [])
+        if r["status"] == "invalid":
+            row.update(status="missing", reason=r["message"])
+            reasons.append(f"「{name}」{r['message']}")
+        elif r["status"] == "missing":
+            why = "；".join(m["reason"] for m in r["missingValues"])
+            row["reason"] = why
+            reasons.append(f"「{name}」算不出：{why}")
+        elif r["noGroups"]:
+            row.update(status="missing", reason="所有基團都不在 Table 18.14")
+            reasons.append(f"「{name}」的所有基團都不在 Table 18.14，算不出")
+        else:
+            row.update(value=r["value"], amorphousValue=r["amorphousValue"], uncertainGroups=r["uncertainGroups"], sources=r["sources"], copolymer="units" in r)
+        rows.append(row)
+    notes = [f"「{r['name']}」含未涵蓋基團：{_uncovered_text(r['uncovered'])}，以零計，可能偏低" for r in rows if r.get("uncovered")]
+    out: dict[str, Any] = {"rh": rh, "crystallinity": crystallinity, "components": rows, "uncoveredNotes": notes}
+    if reasons:
+        return {"status": "missing", **out, "reason": "；".join(reasons)}
+    value = sum(r["massFraction"] * r["value"] for r in rows)
+    amorphous = sum(r["massFraction"] * r["amorphousValue"] for r in rows)
+    return {"status": "ok", **out, "value": value, "amorphousValue": amorphous}

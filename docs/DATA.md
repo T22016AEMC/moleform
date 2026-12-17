@@ -92,6 +92,8 @@ MoleForm 的化學資料放在 `src/data/` 的四個 CSV。**目前 `functional_
 
 `src/data/solvents.csv`（UTF-8 BOM，197 列）：D72 清單的 23 個溶劑（PGMEA、PGME、乳酸乙酯、環己酮、環戊酮、2-庚酮、γ-丁內酯、苯甲醚、NMP、DMAc、DMF、DMSO、丙酮、異丙醇、乙醇、MEK、MIBK、乙酸乙酯、乙酸丁酯、甲苯、二甲苯、THF、水）。現有欄位（每個值一列、各自帶 `temperature_c` 與共用出處欄）已足夠，**沒有擴充欄位**，載入與驗證程式不變。每個值的 `review_status` 一律 `pending`。
 
+任務 P8-26：DMSO 的黏度列由 2.47 mPa·s（20 °C，Merck Index 經 PubChem 轉引）改為 1.99 mPa·s（25 °C，Anton Paar Viscopedia「Viscosity of Dimethyl Sulfoxide」，資料來源標 Dynesonline，pending；原值偏高，Wikipedia 資料頁 20 °C 為 2.14、主頁 1.996）；`source_type` 維持 `book`（資料庫轉引），其他列不動。
+
 | `property` | 單位 | 來源 |
 |---|---|---|
 | `molecular_weight` | g/mol | **computed**（`source_type = self`）：由 SMILES 以 RDKit 平均原子量計算；測試核對每個溶劑的 SMILES 與分子量 |

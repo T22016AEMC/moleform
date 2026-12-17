@@ -131,13 +131,13 @@ export const DEFAULT_RH = 0.7;
 export function thermalRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 'crystallizable'>, rh: number = DEFAULT_RH, networkResin = false): EngineRequest[] {
   const smiles = c.canonicalSmiles;
   if (!isPolymerSmiles(smiles)) return [];
-  // 任務 P8-10：共聚物送各單元（Tm、Td、模數依單元加成，不以第一種單元代表）；可結晶的使用者選擇送給 /tm（沒選＝自動判斷）
+  // 任務 P8-10：共聚物送各單元（Tm、Td、模數依單元加成，不以第一種單元代表）；任務 P8-26：吸濕量也依各單元質量分率加權；可結晶的使用者選擇送給 /tm（沒選＝自動判斷）
   const comp = compositionSpec(c);
   const crystallizable = c.crystallizable === 'yes' ? { crystallizable: true } : c.crystallizable === 'no' ? { crystallizable: false } : {};
   return [
     { path: '/tm', body: { smiles, ...comp, ...crystallizable, ...(networkResin ? { networkResin: true } : {}) } },
     { path: '/td', body: { smiles, ...comp } },
-    { path: '/moisture', body: { smiles, rh } },
+    { path: '/moisture', body: { smiles, ...comp, rh } },
     { path: '/modulus', body: { smiles, ...comp } },
   ];
 }
@@ -164,6 +164,8 @@ export interface FormulationRequests {
   /** 混合密度／混合介電；沒有可混合成分或質量分率不完整時為 null，reason 說明原因 */
   density: EngineRequest | null;
   dielectric: EngineRequest | null;
+  /** 任務 P8-26：配方吸濕量（固體成分質量分率加權）；條件與混合密度相同 */
+  moisture: EngineRequest | null;
   mixReason: string | null;
 }
 
@@ -171,9 +173,10 @@ export function formulationRequests(
   formulation: Formulation,
   outcome: FormulationOutcome | null,
   mnById: Readonly<Record<string, number | undefined>>,
+  rh: number = DEFAULT_RH,
 ): FormulationRequests {
   const solid = solidWtPct(outcome, formulation);
-  if (solid.length === 0) return { tgMixing: null, density: null, dielectric: null, mixReason: 'Solid 區沒有成分' };
+  if (solid.length === 0) return { tgMixing: null, density: null, dielectric: null, moisture: null, mixReason: 'Solid 區沒有成分' };
 
   const wtPct: Record<string, number | null> | null = outcome?.results.solid ? Object.fromEntries(solid.map((s) => [s.component.id, s.wtPct])) : null;
   const mn = Object.fromEntries(solid.map((s) => [s.component.id, mnById[s.component.id] ?? null]));
@@ -199,9 +202,9 @@ export function formulationRequests(
   };
 
   const mixed = solid.filter((s) => isMixed(s.component));
-  if (mixed.length === 0) return { tgMixing, density: null, dielectric: null, mixReason: '沒有可混合的 Solid 成分（Catalyst/Initiator 與揮發／分解成分不混入）' };
+  if (mixed.length === 0) return { tgMixing, density: null, dielectric: null, moisture: null, mixReason: '沒有可混合的 Solid 成分（Catalyst/Initiator 與揮發／分解成分不混入）' };
   if (mixed.some((s) => s.wtPct === null || !(s.wtPct > 0))) {
-    return { tgMixing, density: null, dielectric: null, mixReason: '配方換算沒有完整的質量分率（請先補齊用量或修正錯誤）' };
+    return { tgMixing, density: null, dielectric: null, moisture: null, mixReason: '配方換算沒有完整的質量分率（請先補齊用量或修正錯誤）' };
   }
   let total = 0;
   for (const s of mixed) total += s.wtPct as number;
@@ -217,6 +220,11 @@ export function formulationRequests(
     tgMixing,
     density: { path: '/mixture-density', body: { components } },
     dielectric: { path: '/mixture-dielectric', body: { basis: 'mass', components } },
+    // 任務 P8-26：吸濕量只送結構與質量分率（不送密度、k）；共聚物送各單元，由引擎依質量分率加權
+    moisture: {
+      path: '/mixture-moisture',
+      body: { rh, components: mixed.map(({ component: c }, i) => ({ name: components[i].name, w: components[i].w, ...densityStructureFields(c) })) },
+    },
     mixReason: null,
   };
 }

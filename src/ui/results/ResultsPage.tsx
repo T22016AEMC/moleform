@@ -13,7 +13,7 @@ import { enginePropertiesNotice, useEngineProperties } from '../engine/EnginePro
 import { LiquidVolumePublisher, SolubilityPublisher } from '../engine/SolventBlocks';
 import { SurfacePublisher, ViscosityPublisher } from '../engine/ViscositySurfaceBlocks';
 import { STATUS_TEXT, type AnalysisSnapshot, type AnalysisStatus } from './analysis';
-import { componentCols, mainCell, type DetailEntry, type DetailGroup, type FormulaEntry, type ResultsBundle } from './layout';
+import { componentCols, mainCell, rowLabelOf, type DetailEntry, type DetailGroup, type FormulaEntry, type ResultsBundle } from './layout';
 import { ProgressProvider, useProgressStore } from './progress';
 import type { ResultItem } from './ResultList';
 import { ComponentDetails, FormulaProperties, ResultsRegistry, StatusLegend, usePublishResults } from './ResultsLayout';
@@ -93,6 +93,8 @@ const MIX_PLACE: Record<string, { place: string; label: string }> = {
   'mix-tg': { place: 'tg0', label: '固化前 Tg' },
   'mix-density': { place: 'mix-density', label: '混合密度' },
   'mix-eps': { place: 'mix-eps', label: '混合介電常數' },
+  // 任務 P8-26：名稱帶相對濕度，由列自己的名稱決定（label 空字串＝用列名去掉「— 配方」）
+  'mix-moisture': { place: 'mix-moisture', label: '' },
 };
 
 function PropertiesPublisher({ items, snapshot }: { items: Partial<Record<CategoryId, ResultItem[]>> | null; snapshot: AnalysisSnapshot }) {
@@ -111,7 +113,7 @@ function PropertiesPublisher({ items, snapshot }: { items: Partial<Record<Catego
           const e = mainCell(g.group, cols, it.colId, it.row, g.base + (order.get(it.row) as number), it);
           if (e) detail.push(e);
         } else if (MIX_PLACE[it.key]) {
-          formula.push({ place: MIX_PLACE[it.key].place, item: { ...it, label: MIX_PLACE[it.key].label } });
+          formula.push({ place: MIX_PLACE[it.key].place, item: { ...it, label: MIX_PLACE[it.key].label || rowLabelOf(it.label) } });
         }
       });
     }

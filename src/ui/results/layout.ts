@@ -57,7 +57,7 @@ export const FORMULA_PLACEMENT: Readonly<Record<string, { section: FormulaSectio
   'mix-eps': { section: 'film', order: 20, label: '混合介電常數' },
   'mix-cte': { section: 'film', order: 30, label: '線膨脹係數 CTE' },
   'shrinkage': { section: 'film', order: 40, label: '固化收縮' },
-  'mix-moisture': { section: 'film', order: 50, label: '吸濕' },
+  'mix-moisture': { section: 'film', order: 50, label: '吸濕量' },
   'ratio': { section: 'other', order: 20, label: '反應官能基比' },
   'limiting': { section: 'other', order: 21, label: '限量官能基' },
   'max-bonds': { section: 'other', order: 30, label: '最多可形成的鍵數' },

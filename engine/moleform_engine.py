@@ -340,10 +340,11 @@ def handle_td(request: object) -> tuple[int, dict]:
 
 
 def handle_moisture(request: object) -> tuple[int, dict]:
-    """聚合物重複單元的吸濕量（van Krevelen Table 18.14，任務 P6B）。請求 {"smiles", "rh": 0.3／0.5／0.7／0.9／1.0, "crystallinity": 0～1（可省略）}。
+    """聚合物重複單元的吸濕量（van Krevelen Table 18.14，任務 P6B）。請求 {"smiles", "rh": 0.3／0.5／0.7／0.9／1.0, "crystallinity": 0～1（可省略）, "units"?, "fractionBasis"?}。
 
     g 水／100 g 聚合物（25 °C、非晶區基團加成，參考趨勢）；結晶度依式 18.15 乘 (1 − x_c)。rh 不在 Table 18.14 的五個值內：HTTP 400（拒絕）。
     表中沒有的基團列在 uncovered 並加警告；書中括號值標在 groups 的 uncertain 與 warnings；書中空白的格子（–NH3⁺、–COO⁻）回報 missing。
+    任務 P8-26：共聚物（units 兩個以上）各單元各自算，依質量分率加權（units 列各單元的值與質量分率）；單元算不出時整個共聚物回報 missing。
     """
     smiles, error = _read_smiles(request)
     if error is not None:
@@ -355,31 +356,85 @@ def handle_moisture(request: object) -> tuple[int, dict]:
     assert loaded is not None
     moisture, y_tables = loaded
     req = request if isinstance(request, dict) else {}
+    units = req.get("units")
+    if units is not None and (not isinstance(units, list) or not all(isinstance(u, dict) and isinstance(u.get("smiles"), str) for u in units)):
+        return 400, {"ok": False, "errors": ["units 必須是由 {smiles, fraction} 組成的陣列"]}
+    if isinstance(units, list) and any(len(u["smiles"]) > MAX_SMILES_CHARS for u in units):
+        return 400, {"ok": False, "errors": [f"units 的 smiles 太長（上限 {MAX_SMILES_CHARS} 字元）"]}
+    basis = req.get("fractionBasis")
+    if basis is not None and basis not in ("mol", "wt"):
+        return 400, {"ok": False, "errors": ["fractionBasis 必須是 mol 或 wt"]}
     try:
         rh = moisture.check_rh(req.get("rh"))
         crystallinity = moisture.check_crystallinity(req.get("crystallinity"))
     except ValueError as e:
         return 400, {"ok": False, "errors": [str(e)]}
     try:
-        result = moisture.compute_moisture(smiles, rh, crystallinity)
+        result = moisture.compute_moisture_units(smiles, units, basis, rh, crystallinity)
     except (y_tables.YTableError, ValueError, OSError) as e:
         return 500, {"ok": False, "errors": [f"吸濕性資料表或 SMARTS 錯誤：{e}"]}
     if result["status"] == "invalid":
         return 400, {"ok": False, "errors": [result["message"]]}
+    copolymer = "units" in result
     warnings: list[str] = []
     if result["uncovered"]:
         warnings.append(f"有 {len(result['uncovered'])} 個原子不在 Table 18.14 涵蓋的基團內，視為無貢獻（見 uncovered）")
     if result["status"] == "missing":
         quantity = {"value": None, "unit": moisture.WATER_UNIT, "source": moisture.WATER_MODEL, "status": "missing"}
-        body = {k: result[k] for k in ("polymer", "rh", "groups", "missingValues", "uncovered")}
+        body = {k: result[k] for k in ("polymer", "rh", "groups", "missingValues", "uncovered", "units") if k in result}
         return 200, {"ok": True, "quantity": quantity, **body, "warnings": warnings, "notes": moisture.WATER_NOTES, "disclaimer": moisture.WATER_DISCLAIMER}
     if not result["polymer"]:
         warnings.append("輸入沒有連接點 *：吸濕量以結構單元計，請輸入聚合物重複單元")
     if result["uncertainGroups"]:
         warnings.append("書中括號值（不確定）：" + "、".join(result["uncertainGroups"]))
     quantity = {"value": result["value"], "unit": moisture.WATER_UNIT, "source": moisture.WATER_MODEL, "status": "predicted"}
-    keys = ("polymer", "rh", "crystallinity", "amorphousValue", "molesWaterPerUnit", "unitMass", "groups", "uncovered", "uncertainGroups", "sources")
+    if copolymer:
+        keys = ("polymer", "rh", "crystallinity", "amorphousValue", "units", "uncovered", "uncertainGroups", "sources")
+        warnings.append(moisture.WATER_COPOLYMER_NOTE)
+    else:
+        keys = ("polymer", "rh", "crystallinity", "amorphousValue", "molesWaterPerUnit", "unitMass", "groups", "uncovered", "uncertainGroups", "sources")
     return 200, {"ok": True, "quantity": quantity, **{k: result[k] for k in keys}, "warnings": warnings, "notes": moisture.WATER_NOTES, "disclaimer": moisture.WATER_DISCLAIMER}
+
+
+def handle_mixture_moisture(request: object) -> tuple[int, dict]:
+    """配方（固化後膜）的吸濕量（任務 P8-26）：Σ（固體成分質量分率 × 成分吸濕量），g 水／100 g。
+    請求 {"rh": 0.3／0.5／0.7／0.9／1.0, "crystallinity"?, "components": [{"name"?, "w": 質量分率, "smiles"?, "units"?, "fractionBasis"?}]}。
+    小分子與聚合物都用 Table 18.14 的基團加成；溶劑由呼叫端不送。任一成分算不出：quantity.status = "missing"，reason 寫明成分。
+    notes 另含 uncoveredNotes（含未涵蓋基團的成分，以零計）。rh 不在表內、components 格式不合：HTTP 400。
+    """
+    if not isinstance(request, dict) or not isinstance(request.get("components"), list) or len(request["components"]) == 0:
+        return 400, {"ok": False, "errors": ["請求需要非空陣列欄位 components"]}
+    if not all(isinstance(c, dict) for c in request["components"]):
+        return 400, {"ok": False, "errors": ["components 的每一項必須是物件"]}
+    for c in request["components"]:
+        if isinstance(c.get("smiles"), str) and len(c["smiles"]) > MAX_SMILES_CHARS:
+            return 400, {"ok": False, "errors": [f"smiles 太長（上限 {MAX_SMILES_CHARS} 字元）"]}
+    loaded, err = _load_core("moisture", "y_tables")
+    if err is not None:
+        return err
+    assert loaded is not None
+    moisture, y_tables = loaded
+    try:
+        rh = moisture.check_rh(request.get("rh"))
+        crystallinity = moisture.check_crystallinity(request.get("crystallinity"))
+        result = moisture.compute_moisture_mixture(request["components"], rh, crystallinity)
+    except ValueError as e:
+        return 400, {"ok": False, "errors": [str(e)]}
+    except (y_tables.YTableError, OSError) as e:
+        return 500, {"ok": False, "errors": [f"吸濕性資料表或 SMARTS 錯誤：{e}"]}
+    ok = result["status"] == "ok"
+    quantity = {"value": result["value"] if ok else None, "unit": moisture.WATER_MIXTURE_UNIT, "source": moisture.WATER_MIXTURE_MODEL, "status": "predicted" if ok else "missing"}
+    body = {k: result[k] for k in ("rh", "crystallinity", "components", "uncoveredNotes")}
+    if ok:
+        body["amorphousValue"] = result["amorphousValue"]
+    else:
+        body["reason"] = result["reason"]
+    warnings = list(result["uncoveredNotes"])
+    warnings.append("以硬化前的結構計算，未計入反應生成的基團")
+    if any(c.get("uncertainGroups") for c in result["components"]):
+        names = [c["name"] for c in result["components"] if c.get("uncertainGroups")]
+        warnings.append("含書中括號值（不確定）的成分：" + "、".join(names))
+    return 200, {"ok": True, "quantity": quantity, **body, "warnings": warnings, "notes": moisture.WATER_MIXTURE_NOTES, "disclaimer": moisture.WATER_DISCLAIMER}
 
 
 def handle_modulus(request: object) -> tuple[int, dict]:
@@ -2198,6 +2253,7 @@ POST_ROUTES = {
     "/tm": handle_tm,
     "/td": handle_td,
     "/moisture": handle_moisture,
+    "/mixture-moisture": handle_mixture_moisture,
     "/modulus": handle_modulus,
     "/vm": handle_vm,
     "/cte": handle_cte,
