@@ -9,6 +9,8 @@ import type { Row } from '../formulation/model';
 import type { BackboneTemplateRow } from '../../core/data/backboneTemplates';
 import { analysisKey, applyBackboneTemplate, emptyPolymerEdit, endFromEdit, specFromEdit } from '../polymer/model';
 import { PolymerFields } from '../polymer/PolymerFields';
+import { StarHelp } from '../polymer/StarHelp';
+import { STAR_FIGURE_NOTE } from '../polymer/starText';
 import { UnitDrawPanel } from '../polymer/UnitDrawPanel';
 import { UnitFragment3D } from '../polymer/UnitFragment3D';
 import { useUnitDrawing } from '../polymer/useUnitDrawing';
@@ -73,7 +75,7 @@ export function ComponentDetailDialog({ row, area, onChange, onClose }: Props) {
   const extraUnits = polymer ? (row.polymerEdit?.extraUnits ?? []) : [];
   const copolymerUnits = extraUnits.length > 0 ? [{ smiles: row.canonicalSmiles, fractionText: row.polymerEdit?.firstFractionText ?? '' }, ...extraUnits.map((u) => ({ smiles: u.smiles.trim(), fractionText: u.fractionText }))].filter((u) => u.smiles !== '') : [];
   // 單元片段 3D（任務 024）：第一種單元是成分本身的結構，其餘依單元清單順序
-  const fragmentUnits = polymer ? [row.canonicalSmiles, ...extraUnits.map((u) => u.smiles.trim()).filter((s) => s !== '' && s.includes('*'))] : [];
+  const fragmentUnits = polymer ? [row.canonicalSmiles, ...extraUnits.map((u) => u.smiles.trim())] : []; // 共聚物：位置與畫面上的「單元 N」一致，空白或缺連接點的單元在組裝時回報是第幾個
   // 端基：有填的端基在單元圖旁各畫一張小圖（標出反應原子）
   const endFigures = polymer && row.polymerEdit
     ? ([1, 2] as const).flatMap((which) => {
@@ -169,6 +171,7 @@ export function ComponentDetailDialog({ row, area, onChange, onClose }: Props) {
             <p className="structure-placeholder">{drawing.kind === 'loading' ? '繪製中…' : '無法繪圖'}</p>
           )}
         </div>
+        {polymer && <small className="star-figure-note">{STAR_FIGURE_NOTE}</small>}
         <StructureExportTools smiles={row.canonicalSmiles} molblock={molblock} />
         {drawing.kind === 'done' && (
           <small>
@@ -186,6 +189,7 @@ export function ComponentDetailDialog({ row, area, onChange, onClose }: Props) {
           <h3>聚合物設定</h3>
           {currentAnalysis?.ok === false && <p className="form-error" role="alert">{currentAnalysis.problem.message}</p>}
           {templateError && <p className="form-error" role="alert">{templateError}</p>}
+          <StarHelp withExamples={false} />
           {(
             <PolymerFields
               idPrefix="detail-polymer"

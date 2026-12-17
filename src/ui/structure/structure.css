@@ -71,3 +71,7 @@
 .viewer3d-toolbar input[type='checkbox'] { width: auto; flex: none; padding: 0; }
 .viewer3d-toolbar select, .conformer-select select { width: auto; max-width: 100%; }
 .conformer-hint { display: block; margin-bottom: var(--space-gap-sm); }
+
+/* 任務 P8-28：共聚物 3D 組裝的示意說明與點選原子的單元說明 */
+.copolymer-3d-note { font-weight: var(--weight-label); }
+.viewer3d-atom-notes { margin: 0 0 var(--space-gap-sm); padding-left: 1.2rem; }

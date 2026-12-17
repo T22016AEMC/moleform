@@ -12,6 +12,7 @@ import type { ResultItem } from '../results/ResultList';
 import { useReportProgress } from '../results/progress';
 import type { CategoryId } from '../results/vocabulary';
 import { PROP_ITEM } from '../results/selection';
+import { catalogComponent } from '../optimize/scanPoints';
 
 async function run(requests: EngineRequest[]): Promise<Record<string, EngineReply>> {
   const bridge = getBridge();
@@ -98,14 +99,7 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
   const items = useMemo(() => {
     if (!data) return null;
     return catalogItems({
-      components: components.map((c) => ({
-        id: c.id,
-        name: c.name,
-        polymer: isPolymerSmiles(c.canonicalSmiles),
-        oligomer: data.oligomers.has(c.id),
-        copolymerUnits: (c.polymer?.units?.length ?? 0) > 1 ? c.polymer!.units!.map((u) => ({ smiles: u.smiles, fraction: u.fraction })) : null,
-        fractionBasis: c.polymer?.fractionBasis ?? 'mol',
-      })),
+      components: components.map((c) => catalogComponent(c, data.oligomers.has(c.id))),
       byComponent: data.byComponent,
       formulation: data.formulation,
       rh,

@@ -1,6 +1,7 @@
 // 主執行緒與化學 Worker 之間的訊息格式。
 import type { CrosslinkResult } from '../core/crosslink/types';
 import type { UnitFragment } from '../core/polymer/unitFragment';
+import type { AssemblyWhere, UnitAssembly } from '../core/polymer/unitAssembly';
 import type { EndGroups, FractionBasis, PolymerUnit, RepeatUnitAnalysis } from '../core/polymer/types';
 import type { StructureValidation } from '../core/structure/validate';
 
@@ -85,9 +86,19 @@ export interface UnitFragmentRequest {
   groupIds?: string[];
 }
 
-export type ChemRequest = StatusRequest | ValidateRequest | WeightRequest | RepeatUnitRequest | CrosslinkDrawRequest | ReactiveAtomsRequest | DrawRequest | UnitFragmentRequest;
+/** 共聚物各單元組裝成一段的 3D 結構（任務 P8-28）：units 是各單元的 SMILES（依單元清單順序）；反應原子對應到組裝後的編號 */
+export interface CopolymerAssemblyRequest {
+  type: 'copolymerAssembly';
+  id: number;
+  units: string[];
+  groupIds?: string[];
+}
+
+export type ChemRequest = CopolymerAssemblyRequest | StatusRequest | ValidateRequest | WeightRequest | RepeatUnitRequest | CrosslinkDrawRequest | ReactiveAtomsRequest | DrawRequest | UnitFragmentRequest;
 
 export type ChemResponse =
+  | { type: 'copolymerAssembly'; id: number; ok: true; assembly: UnitAssembly | null; message: string; where: AssemblyWhere | null; reactiveAtoms: number[] }
+  | { type: 'copolymerAssembly'; id: number; ok: false; error: string }
   | { type: 'unitFragment'; id: number; ok: true; fragment: UnitFragment | null; message: string; reactiveAtoms: number[] }
   | { type: 'unitFragment'; id: number; ok: false; error: string }
   | { type: 'crosslinkDraw'; id: number; ok: true; svgs: Record<string, string> }
@@ -118,6 +129,7 @@ export function isChemRequest(value: unknown): value is ChemRequest {
     return !!result && typeof result === 'object' && Array.isArray(result.components) && typeof request.color === 'string';
   }
   if (request.type === 'reactiveAtoms') return typeof request.source === 'string' && optionalStrings(request.groupIds);
+  if (request.type === 'copolymerAssembly') return Array.isArray(request.units) && request.units.every((x) => typeof x === 'string') && optionalStrings(request.groupIds);
   if (request.type === 'unitFragment') return typeof request.smiles === 'string' && optionalStrings(request.groupIds);
   if (request.type === 'draw') {
     return typeof request.source === 'string' && typeof request.width === 'number' && typeof request.height === 'number'

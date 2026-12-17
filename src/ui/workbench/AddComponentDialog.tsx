@@ -16,6 +16,8 @@ import { createIndexedDbStorage } from '../library/storage';
 import { analysisKey, applyBackboneTemplate, specFromEdit, templateCardVisible, type PolymerEdit } from '../polymer/model';
 import { BackboneTemplatePicker, PolymerFields } from '../polymer/PolymerFields';
 import { UnitDrawPanel } from '../polymer/UnitDrawPanel';
+import { StarHelp } from '../polymer/StarHelp';
+import { STAR_FIGURE_NOTE } from '../polymer/starText';
 import { useUnitDrawing } from '../polymer/useUnitDrawing';
 import { LibrarySavePanel } from './LibrarySavePanel';
 import { StructureExportTools, StructureFileImport } from './StructureFileTools';
@@ -57,6 +59,8 @@ interface Props {
   onClose: () => void;
   /** 從資料庫按「加入配方」時預先選好的那一筆（任務 P8-5） */
   initialCompound?: Compound;
+  /** 從資料庫「溶劑」分頁按「加入配方」時預先選好的溶劑（Liquid 區，任務 P8-28） */
+  initialSolventId?: string;
   /**
    * 用途（任務 P8-6 補充）：formulation＝加入配方（預設）；library＝從資料庫頁「＋新增結構」開啟，
    * 輸入方式與聚合物、共聚物設定相同，最後按「存進資料庫」，不加入配方。名稱必填，分子量可留空。
@@ -68,11 +72,11 @@ interface Props {
 
 const firstError = (v: StructureValidation) => v.problems.find((p) => p.level === 'error')?.message ?? '這不是可用的結構，無法加入';
 
-export function AddComponentDialog({ area, existingCount, onAdd, onClose, initialCompound, purpose = 'formulation', onSaved }: Props) {
+export function AddComponentDialog({ area, existingCount, onAdd, onClose, initialCompound, initialSolventId, purpose = 'formulation', onSaved }: Props) {
   const forLibrary = purpose === 'library';
   const categories: readonly string[] = area === 'solid' ? SOLID_CATEGORIES : LIQUID_CATEGORIES;
   const defaultCategory = area === 'solid' ? 'Small Molecule' : 'Solvent';
-  const [method, setMethod] = useState<Method>(initialCompound ? 'library' : 'smiles');
+  const [method, setMethod] = useState<Method>(initialCompound ? 'library' : initialSolventId && area === 'liquid' ? 'solvent' : 'smiles');
 
   // 三種方式各自保留自己的結果，切換時不清掉
   const [smilesText, setSmilesText] = useState('');
@@ -85,7 +89,7 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose, initia
   const [fileView, setFileView] = useState<StructureValidation | null>(null);
   // 從溶劑資料表選取（只有 Liquid 區）：選了溶劑後以它的 SMILES 走同一套結構驗證
   const solventChoices = useMemo(() => bundledSolventOptions(), []);
-  const [solventId, setSolventId] = useState('');
+  const [solventId, setSolventId] = useState(area === 'liquid' ? (initialSolventId ?? '') : '');
   const [solventView, setSolventView] = useState<StructureValidation | null>(null);
   const pickedSolvent = solventChoices.find((o) => o.id === solventId) ?? null;
   useEffect(() => {
@@ -279,6 +283,7 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose, initia
           <input id="add-smiles" type="text" value={smilesText} spellCheck={false} autoComplete="off" placeholder="例如 CCO" onChange={(e) => setSmilesText(e.target.value)} />
           {smilesView.busy && <small role="status">驗證中…</small>}
           {smilesView.failed && <p className="error" role="alert">結構驗證未完成，請稍後再試</p>}
+          <StarHelp onPick={setSmilesText} />
         </div>
       )}
 
@@ -355,6 +360,7 @@ export function AddComponentDialog({ area, existingCount, onAdd, onClose, initia
             <StructureImage label="結構預覽" source={drawSource(candidate)} width={240} height={160} polymer={polymer} />
             <div>
               <p className="modal-ok">結構可用{polymer ? '（聚合物的重複單元）' : ''}。</p>
+              {polymer && <small className="star-figure-note">{STAR_FIGURE_NOTE}</small>}
               {problems.map((p) => (
                 <p key={p.code + p.message} className="structure-notice" role="status">{p.message}</p>
               ))}

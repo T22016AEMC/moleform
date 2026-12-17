@@ -49,6 +49,8 @@ export function Viewer3D({
   optimized = true,
   markedAtoms = [],
   cappedAtoms = [],
+  capLegend = CAP_LEGEND,
+  describeAtom,
 }: {
   molfile: string;
   optimized?: boolean;
@@ -56,6 +58,10 @@ export function Viewer3D({
   markedAtoms?: readonly number[];
   /** 重複單元片段的封端甲基碳（0 起算，任務 024）；空陣列代表不是單元片段 */
   cappedAtoms?: readonly number[];
+  /** 灰色封端甲基的說明；預設是單元片段的說明 */
+  capLegend?: string;
+  /** 點選原子時的說明（組裝的共聚物：屬於哪個單元，任務 P8-28）；重原子的 0 起算編號 → 文字，沒有說明時回傳空字串 */
+  describeAtom?: (index: number) => string;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<$3Dmol.GLViewer | null>(null);
@@ -225,7 +231,7 @@ export function Viewer3D({
           顯示氫原子
         </label>
       </div>
-      {capKey !== '' && <small className="viewer3d-legend">灰色標示：{CAP_LEGEND}。</small>}
+      {capKey !== '' && <small className="viewer3d-legend">灰色標示：{capLegend}。</small>}
       {showNumbers && <small>編號從 1 起算（對應結構原子索引加 1；氫原子編號接在重原子之後）。</small>}
 
       <div ref={container} className="viewer3d-canvas" aria-label="3D 分子模型" />
@@ -243,6 +249,19 @@ export function Viewer3D({
               已選：
               {picked.map((p, i) => `${i + 1}. ${p.element}${p.index + 1}`).join('　')}
             </p>
+            {describeAtom && (
+              <ul className="viewer3d-atom-notes">
+                {picked.map((p, i) => {
+                  const heavy = p.element === 'H' && p.bonded.length > 0 ? p.bonded[0] : p.index;
+                  const text = describeAtom(heavy);
+                  return text === '' ? null : (
+                    <li key={p.index}>
+                      {i + 1}. {p.element}{p.index + 1}：{p.element === 'H' ? '接在' : '是'}{text}{p.element === 'H' ? '上的氫' : ''}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
             <ul>
               {measurement.length && (
                 <li>

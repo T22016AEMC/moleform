@@ -118,3 +118,32 @@ export const SUMMARY_ITEM = { density: 'density.density', tg0: 'thermal.tg', tgI
 export const REACTION_SEGMENT_ITEMS = ['reaction.verdict', 'reaction.stoich', 'reaction.network', 'reaction.cure', 'reaction.pka'] as const;
 
 export const CATEGORY_TITLES: Readonly<Record<CategoryId, string>> = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.title])) as Record<CategoryId, string>;
+
+/** 類別列的三態（P8-28）：全勾＝all、全不勾＝none、其餘＝partial */
+export type CategoryState = 'all' | 'partial' | 'none';
+
+export function categoryState(deselected: Deselected, cat: CategoryId): { state: CategoryState; on: number; total: number } {
+  const items = itemsOf(cat);
+  const on = items.filter((i) => isSelected(deselected, i.id)).length;
+  return { state: on === items.length ? 'all' : on === 0 ? 'none' : 'partial', on, total: items.length };
+}
+
+/** 勾類別列＝整組切換：目前不是全勾就整組勾起來，已全勾就整組取消；單項的存檔格式（deselected）不變 */
+export function toggleCategory(deselected: Deselected, cat: CategoryId): string[] {
+  const ids = itemsOf(cat).map((i) => i.id);
+  const turnOn = categoryState(deselected, cat).state !== 'all';
+  const next = new Set(deselected);
+  for (const id of ids) {
+    if (turnOn) next.delete(id);
+    else next.add(id);
+  }
+  return SELECTION_ITEMS.map((i) => i.id).filter((id) => next.has(id));
+}
+
+/** 勾或取消單一項目 */
+export function setItem(deselected: Deselected, id: string, on: boolean): string[] {
+  const next = new Set(deselected);
+  if (on) next.delete(id);
+  else next.add(id);
+  return SELECTION_ITEMS.map((i) => i.id).filter((x) => next.has(x));
+}

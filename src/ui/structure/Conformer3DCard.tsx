@@ -38,7 +38,7 @@ type Phase =
   | { kind: 'running'; stage: 'loading' | 'generating'; done: number; total: number; more: boolean }
   | { kind: 'done' }
   | { kind: 'cancelled' }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; message: string; detail?: string };
 
 interface Run {
   batch: ConformerBatch;
@@ -56,9 +56,21 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(ms < 100 ? 3 : 2)} 秒`;
 export interface UnitFragmentInfo {
   cappedAtoms: number[];
   reactiveAtoms: number[];
+  /**
+   * 共聚物組裝（任務 P8-28）：有值表示這是各單元組裝成的一段；標題、說明與點選原子的說明改用這裡的內容，
+   * 失敗時用 diagnose 找出是哪個單元或哪個連接處。
+   */
+  assembly?: {
+    describeAtom: (index: number) => string;
+    capLegend: string;
+    /** 產生 3D 失敗時，找出失敗的單元或連接處（回傳說明文字） */
+    diagnose: () => Promise<string>;
+  };
 }
 
 export const UNIT_THEORY_NOTE = '重複單元片段的理論構型：連接處以甲基代替，依 MMFF94 力場估算，不代表聚合物鏈構象，非實測結構。';
+
+export const ASSEMBLY_THEORY_NOTE = '組裝結構的理論構型：各單元以單鍵相連、兩端以甲基封端，依 MMFF94 力場估算，不代表聚合物鏈構象，非實測結構。';
 
 export function Conformer3DCard({ structure, unit, componentId }: { structure: StructureForCard | null; unit?: UnitFragmentInfo; componentId?: string }) {
   const molblock = structure?.valid ? structure.molblock : '';
@@ -124,6 +136,12 @@ export function Conformer3DCard({ structure, unit, componentId }: { structure: S
       handle.current = null;
       if (!outcome.ok) {
         setPhase(outcome.cancelled ? { kind: 'cancelled' } : { kind: 'error', message: outcome.error });
+        if (!outcome.cancelled && unit?.assembly) {
+          // 組裝結構產生 3D 失敗：逐單元、逐連接處單獨測試，寫明失敗的位置（不退回逐單元顯示）
+          void unit.assembly.diagnose().then((detail) => {
+            if (handle.current === null) setPhase((p) => (p.kind === 'error' ? { ...p, detail } : p));
+          });
+        }
         return;
       }
       const { batch } = outcome;
@@ -174,9 +192,11 @@ export function Conformer3DCard({ structure, unit, componentId }: { structure: S
 
   return (
     <section className="card conformer-card" aria-labelledby="conformer-title">
-      <h2 id="conformer-title">{unit ? '3D 結構（重複單元片段）' : '3D 結構'}</h2>
+      <h2 id="conformer-title">{unit?.assembly ? '3D 結構（共聚物，各單元組裝成一段）' : unit ? '3D 結構（重複單元片段）' : '3D 結構'}</h2>
       <p>
-        {unit
+        {unit?.assembly
+          ? '把各單元依單元清單順序頭尾接成一段，兩端的連接點（*）換成甲基，當成小分子產生 3D 構象並以 MMFF94 力場最佳化（OpenChemLib JS，在背景執行）；這是示意結構，不是聚合物鏈。'
+          : unit
           ? '由重複單元產生 3D 構象並以 MMFF94 力場最佳化（OpenChemLib JS，在背景執行）：把連接點（*）換成甲基後，當成小分子計算；這是單元片段，不是聚合物鏈。'
           : '由上方的結構產生 3D 構象並以 MMFF94 力場最佳化（OpenChemLib JS，在背景執行）。3D 只用於單體與小分子。'}
         計算只在您的瀏覽器內進行，不會上傳。
@@ -218,6 +238,7 @@ export function Conformer3DCard({ structure, unit, componentId }: { structure: S
       {phase.kind === 'error' && (
         <div className="error" role="alert">
           <p>無法產生 3D：{phase.message}</p>
+          {phase.detail && <p>{phase.detail}</p>}
         </div>
       )}
 
@@ -226,7 +247,7 @@ export function Conformer3DCard({ structure, unit, componentId }: { structure: S
           {batch.optimizationNote && (
             <p className="structure-notice" role="status">{batch.optimizationNote}</p>
           )}
-          <p className="conformer-theory">{unit ? UNIT_THEORY_NOTE : '理論構型：依 MMFF94 力場估算，非實測結構。'}</p>
+          <p className="conformer-theory">{unit?.assembly ? ASSEMBLY_THEORY_NOTE : unit ? UNIT_THEORY_NOTE : '理論構型：依 MMFF94 力場估算，非實測結構。'}</p>
 
           <div className="conformer-select">
             <label htmlFor="conformer-pick">構象</label>
@@ -260,7 +281,7 @@ export function Conformer3DCard({ structure, unit, componentId }: { structure: S
               </label>
               {reactiveAtoms && reactiveAtoms.length === 0 && <small>目前配方中沒有與這個結構配對的反應官能基。</small>}
             </div>
-            <Viewer3D molfile={current.molfile} optimized={batch.optimized} markedAtoms={markReactive && reactiveAtoms ? reactiveAtoms : []} cappedAtoms={unit?.cappedAtoms} />
+            <Viewer3D molfile={current.molfile} optimized={batch.optimized} markedAtoms={markReactive && reactiveAtoms ? reactiveAtoms : []} cappedAtoms={unit?.cappedAtoms} capLegend={unit?.assembly?.capLegend} describeAtom={unit?.assembly?.describeAtom} />
           </Suspense>
 
           {energyResult && (

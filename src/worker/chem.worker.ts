@@ -6,6 +6,7 @@ import { bundledTexts, loadTables } from '../core/data/load';
 import { averageMolecularWeight } from '../core/formulation/molecularWeight';
 import { analyzePolymerUnits } from '../core/polymer/copolymer';
 import { capRepeatUnit } from '../core/polymer/unitFragment';
+import { assembleCopolymerUnits, mapUnitAtoms } from '../core/polymer/unitAssembly';
 import { validateStructure } from '../core/structure/validate';
 import { isChemRequest, type ChemRequest, type ChemResponse } from './protocol';
 
@@ -114,6 +115,24 @@ async function handle(request: ChemRequest): Promise<ChemResponse> {
       return { type: 'unitFragment', id: request.id, ok: true, fragment: capped.fragment, message: '', reactiveAtoms };
     } catch (e) {
       return { type: 'unitFragment', id: request.id, ok: false, error: message(e) };
+    }
+  }
+  if (request.type === 'copolymerAssembly') {
+    try {
+      const rdkit = await loadRDKit();
+      const built = assembleCopolymerUnits(rdkit, request.units);
+      if (!built.ok) return { type: 'copolymerAssembly', id: request.id, ok: true, assembly: null, message: built.message, where: built.where, reactiveAtoms: [] };
+      const t = tables();
+      // 反應原子以各原單元計算並排除連接點（與 2D 單元圖相同），再對應到組裝後的編號
+      const groups = request.groupIds ? new Set(request.groupIds) : null;
+      const reactive = new Set<number>();
+      request.units.forEach((smiles, u) => {
+        const atoms = reactiveAtomsOf(rdkit, smiles, t.functionalGroups, t.reactionRules, true, groups);
+        for (const i of mapUnitAtoms(built.assembly, u, atoms)) reactive.add(i);
+      });
+      return { type: 'copolymerAssembly', id: request.id, ok: true, assembly: built.assembly, message: '', where: null, reactiveAtoms: [...reactive].sort((a, b) => a - b) };
+    } catch (e) {
+      return { type: 'copolymerAssembly', id: request.id, ok: false, error: message(e) };
     }
   }
   if (request.type === 'reactiveAtoms') {

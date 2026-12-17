@@ -76,3 +76,15 @@
 /* 「＋新增結構」（任務 P8-6 補充）：放在標題旁，顯眼 */
 .library-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); }
 .library-add-button { font-size: 1.05rem; padding: 0.5rem 1.4rem; }
+
+/* 任務 P8-28：資料庫三個分頁（溶劑、堆積係數 k 只讀） */
+.db-tabs { margin-bottom: var(--space-gap); }
+.db-values { display: flex; flex-wrap: wrap; gap: 2px var(--space-gap-lg); margin: var(--space-gap-sm) 0 0; }
+.db-values > div { display: flex; gap: 6px; }
+.db-values dt { color: var(--color-text-muted); }
+.db-values dd { margin: 0; }
+.db-status { color: var(--color-text-muted); }
+.db-pending { color: var(--color-focus); }
+.solvent-item .db-detail { grid-column: 1 / -1; display: grid; gap: var(--space-gap-sm); }
+.db-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-gap-sm); overflow-wrap: anywhere; }
+.library-item-main small { overflow-wrap: anywhere; }

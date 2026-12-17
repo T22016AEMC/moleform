@@ -68,7 +68,7 @@ export function StatusLegend() {
 }
 
 /** 一格：色點＋數字（按鈕，點了看說明）；不適用顯示「—」 */
-function Cell({ item, selected, onSelect }: { item: ResultItem | undefined; selected: boolean; onSelect: (item: ResultItem) => void }) {
+export function Cell({ item, selected, onSelect }: { item: ResultItem | undefined; selected: boolean; onSelect: (item: ResultItem) => void }) {
   if (!item) return <span className="cell-na" title="不適用：此成分不計算這一項">—</span>;
   const t = cellText(item);
   if (t.word === '不適用') return <span className="cell-na" title={t.title}>—</span>;

@@ -8,6 +8,7 @@ import { DEFAULT_PDI, type RepeatUnitAnalysis } from '../../core/polymer/types';
 import { MESSAGE_PDI_DEFAULT, MESSAGE_PDI_RANGE, resolvePolymer, type PolymerBasis } from '../../core/polymer/convert';
 import { FRACTION_TOLERANCE } from '../../core/polymer/copolymer';
 import { StructureImage } from '../workbench/StructureImage';
+import { STAR_UNIT_HELP } from './starText';
 import { validateInput } from '../../worker/client';
 import { checkMn, usedInText } from '../workbench/fieldRules';
 import { BACKBONE_TEMPLATE_CONFIRM, BACKBONE_TEMPLATE_HINT, endFromEdit, endGroupHint, specFromEdit, templateHasOtherContent, templateReplaceNeedsConfirm,type EndEdit, type DrawTarget, type PolymerEdit, type UnitEdit } from './model';
@@ -177,6 +178,7 @@ function UnitList({ idPrefix, edit, onChange, firstSmiles, onReplaceFirst, onDra
           </button>
         </div>
       ))}
+      <small className="polymer-helper" role="note">{STAR_UNIT_HELP}</small>
       {sumBad && (
         <p className="form-error" role="alert">
           各單元的 {label} 合計為 {Number(sum.toFixed(6))}，應為 100（容差 ±0.01）

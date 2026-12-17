@@ -200,10 +200,14 @@
 /* 任務 P8-9：要算哪些、製程條件三欄 */
 .selection-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-gap); }
 .selection-head h2 { margin: 0; }
-.selection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-gap-sm); margin-top: var(--space-gap); }
-.selection-cat { border: 1px solid var(--color-border); border-radius: var(--radius-control); padding: 4px 8px; }
-.selection-cat > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.selection-cat ul { list-style: none; margin: 4px 0; padding-left: 1.2rem; }
+.selection-grid { columns: 18rem auto; column-gap: var(--space-gap); margin-top: var(--space-gap); }
+.selection-cat { break-inside: avoid; margin-bottom: var(--space-gap-sm); }
+.selection-cat-row { display: flex; align-items: baseline; gap: 8px; font-weight: 600; border-bottom: 1px solid var(--color-border); padding-bottom: 2px; }
+.selection-cat .check { display: inline-flex; align-items: center; gap: var(--space-gap-sm); margin-top: 0; font-weight: normal; }
+.selection-cat .check input { width: auto; padding: 0; }
+.selection-cat .selection-category { font-weight: 600; }
+.selection-cat ul { list-style: none; margin: 2px 0 0; padding-left: 1.6rem; }
+.selection-cat li { padding: 1px 0; }
 .selection-slow { margin-left: 6px; font-size: var(--font-size-small); color: var(--color-focus); }
 .settings-lead { margin: 0 0 var(--space-gap); }
 .process-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-gap-lg); }
@@ -222,3 +226,9 @@
   color: var(--muted, #555);
   font-size: 0.9em;
 }
+
+/* 任務 P8-28：連接點 * 的說明與範例 */
+.star-help { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.star-examples { display: flex; flex-wrap: wrap; gap: var(--space-gap-sm); }
+.star-example { max-width: 100%; }
+.star-figure-note { display: block; color: var(--color-text-muted); }

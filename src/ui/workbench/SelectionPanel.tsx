@@ -1,8 +1,8 @@
-// 「要算哪些」（任務 P8-9 第 10a 點）：依結果頁八類各一個勾選框，可展開勾單項；預設全勾；全選／全不選。
+// 「要算哪些」（任務 P8-9 第 10a 點；P8-28 改條列）：依結果頁八類，每類一列三態勾選框，其下全部單項攤開（不收合）；預設全勾；全選／全不選。
 // 勾選存在分析設定（隨配方存檔）；改了之後結果頁標「已過期」。只收輸入，不計算。
 import { useEffect, useRef } from 'react';
 import { CATEGORIES } from '../results/vocabulary';
-import { allIds, defaultDeselected, isSelected, itemsOf, SELECTION_ITEMS } from '../results/selection';
+import { allIds, categoryState, defaultDeselected, isSelected, itemsOf, SELECTION_ITEMS, setItem, toggleCategory } from '../results/selection';
 
 interface Props {
   deselected: string[];
@@ -24,14 +24,6 @@ function CategoryBox({ checked, indeterminate, label, onToggle }: { checked: boo
 
 export function SelectionPanel({ deselected, onChange }: Props) {
   const hasSlow = SELECTION_ITEMS.some((i) => i.slow);
-  const set = (ids: string[], on: boolean) => {
-    const next = new Set(deselected);
-    for (const id of ids) {
-      if (on) next.delete(id);
-      else next.add(id);
-    }
-    onChange(SELECTION_ITEMS.map((i) => i.id).filter((id) => next.has(id)));
-  };
   const count = SELECTION_ITEMS.filter((i) => isSelected(deselected, i.id)).length;
   return (
     <section className="card selection-panel" aria-labelledby="selection-title">
@@ -55,27 +47,27 @@ export function SelectionPanel({ deselected, onChange }: Props) {
       <div className="selection-grid">
         {CATEGORIES.map((c) => {
           const items = itemsOf(c.id);
-          const on = items.filter((i) => isSelected(deselected, i.id)).length;
+          const { state, on, total } = categoryState(deselected, c.id);
           return (
-            <details key={c.id} className="selection-cat">
-              <summary>
-                <CategoryBox checked={on === items.length} indeterminate={on > 0 && on < items.length} label={c.title} onToggle={() => set(items.map((i) => i.id), on !== items.length)} />
+            <div key={c.id} className="selection-cat">
+              <div className="selection-cat-row">
+                <CategoryBox checked={state === 'all'} indeterminate={state === 'partial'} label={c.title} onToggle={() => onChange(toggleCategory(deselected, c.id))} />
                 <small>
-                  {on}／{items.length}
+                  已勾 {on}／{total}
                 </small>
-              </summary>
+              </div>
               <ul>
                 {items.map((i) => (
                   <li key={i.id}>
                     <label className="check">
-                      <input type="checkbox" checked={isSelected(deselected, i.id)} onChange={(e) => set([i.id], e.target.checked)} />
+                      <input type="checkbox" checked={isSelected(deselected, i.id)} onChange={(e) => onChange(setItem(deselected, i.id, e.target.checked))} />
                       {i.label}
                       {i.slow && <span className="selection-slow">較久</span>}
                     </label>
                   </li>
                 ))}
               </ul>
-            </details>
+            </div>
           );
         })}
       </div>

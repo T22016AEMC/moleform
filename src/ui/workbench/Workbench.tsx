@@ -6,7 +6,8 @@ import { computeFormulation } from '../../core/formulation/compute';
 import type { Formulation, FormulationIssue, FormulationOutcome } from '../../core/formulation/types';
 import { LIQUID_CATEGORIES, SOLID_CATEGORIES } from '../../core/formulation/types';
 import type { Compound } from '../../core/library/types';
-import { resolvePolymer } from '../../core/polymer/convert';
+import { polymerMn } from '../optimize/scanPoints';
+import { CopolymerScan } from '../optimize/CopolymerScan';
 import type { PolymerSpec, RepeatUnitAnalysis } from '../../core/polymer/types';
 import { analyzeRepeatUnitInWorker, averageWeightOf } from '../../worker/client';
 import { FormulationLibrary } from '../formulation/FormulationLibrary';
@@ -417,7 +418,7 @@ function AreaCard({ area, state, setState, issues, units, onAdd, onOpenDetail, d
 
 // ---------- 配方頁 ----------
 
-type Dialog = { kind: 'add'; area: 'solid' | 'liquid'; compound?: Compound } | { kind: 'detail'; rowId: string };
+type Dialog = { kind: 'add'; area: 'solid' | 'liquid'; compound?: Compound; solventId?: string } | { kind: 'detail'; rowId: string };
 
 export type Page = 'recipe' | 'results' | 'optimize';
 
@@ -425,7 +426,10 @@ export type Page = 'recipe' | 'results' | 'optimize';
 export interface AddRequest {
   id: number;
   area: 'solid' | 'liquid';
-  compound: Compound;
+  /** 從資料庫「化合物」分頁加入 */
+  compound?: Compound;
+  /** 從資料庫「溶劑」分頁加入（Liquid 區、從溶劑資料表選取；任務 P8-28） */
+  solventId?: string;
 }
 
 interface Props {
@@ -454,7 +458,7 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
 
   // 資料庫按「加入配方」：開啟加入成分視窗，並預先選好那一筆
   useEffect(() => {
-    if (addRequest) setDialog({ kind: 'add', area: addRequest.area, compound: addRequest.compound });
+    if (addRequest) setDialog({ kind: 'add', area: addRequest.area, compound: addRequest.compound, solventId: addRequest.solventId });
   }, [addRequest]);
 
   // 分子量：由 Worker 的 RDKit 計算並快取（以 SMILES 為鍵）；含 * 的結構換算核心不使用分子量
@@ -512,9 +516,9 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
       if (c.canonicalSmiles.includes('*')) {
         // 聚合物：整條鏈基準用 Mn、重複單元基準用 M_unit（D46）；只用於計算，不顯示（D09）
         const unit = units[analysisKey(c.canonicalSmiles, c.polymer)];
-        const resolved = c.polymer && unit?.ok ? resolvePolymer(c.polymer, unit.mUnit, { mEnds: unit.mEnds ?? 0, filled: unit.endsFilled ?? [false, false] }) : null;
-        byId[c.id] = resolved?.ok ? resolved.mn : undefined;
-        unitWeights[c.id] = resolved?.ok && unit?.ok ? unit.mUnit : undefined;
+        const resolved = polymerMn(c.polymer, unit);
+        byId[c.id] = resolved.mn;
+        unitWeights[c.id] = resolved.unitWeight;
       } else {
         byId[c.id] = weights[c.canonicalSmiles] ?? undefined;
       }
@@ -735,6 +739,8 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
           {status === 'stale' && <p className="form-warning" role="status">配方在上次分析之後改過：下面的結果是改之前的配方，請到配方頁重新分析。</p>}
           <div ref={setScanSlot} className="scan-slot" />
         </section>
+        {/* 任務 P8-28：共聚物組成掃描（只有配方裡有兩單元以上共聚物時才有內容） */}
+        <CopolymerScan snapshot={snapshot} status={status} active={page === 'optimize'} />
         {/* 任務 P8-17：溶劑篩選（用上次分析時算好的聚合物 HSP，不必重新分析） */}
         <section className="card" aria-labelledby="solvent-screen-title">
           <h2 id="solvent-screen-title">溶劑篩選</h2>
@@ -754,6 +760,7 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
           area={dialog.area}
           existingCount={componentCount}
           initialCompound={dialog.compound}
+          initialSolventId={dialog.solventId}
           onAdd={(row) =>
             setState((s) => (dialog.area === 'solid' ? { ...s, solidRows: [...s.solidRows, row] } : { ...s, liquidRows: [...s.liquidRows, row] }))
           }

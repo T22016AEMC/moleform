@@ -1,6 +1,7 @@
 import type { CrosslinkResult } from '../core/crosslink/types';
 import type { PolymerSpec, RepeatUnitAnalysis } from '../core/polymer/types';
 import type { UnitFragment } from '../core/polymer/unitFragment';
+import type { AssemblyWhere, UnitAssembly } from '../core/polymer/unitAssembly';
 import type { StructureValidation } from '../core/structure/validate';
 import type { ChemRequest, ChemResponse } from './protocol';
 
@@ -126,6 +127,15 @@ export async function unitFragmentInWorker(smiles: string, groupIds?: readonly s
   const response = await request((id) => ({ type: 'unitFragment', id, smiles, ...(groupIds ? { groupIds: [...groupIds] } : {}) }));
   if (response.type !== 'unitFragment' || !response.ok) return null;
   return response.fragment ? { ok: true, fragment: response.fragment, reactiveAtoms: response.reactiveAtoms } : { ok: false, message: response.message };
+}
+
+export type CopolymerAssemblyResult = { ok: true; assembly: UnitAssembly; reactiveAtoms: number[] } | { ok: false; message: string; where: AssemblyWhere };
+
+/** 共聚物各單元組裝成一段（任務 P8-28）與反應原子（對應到組裝後的編號）；Worker 失敗時回傳 null */
+export async function copolymerAssemblyInWorker(units: readonly string[], groupIds?: readonly string[]): Promise<CopolymerAssemblyResult | null> {
+  const response = await request((id) => ({ type: 'copolymerAssembly', id, units: [...units], ...(groupIds ? { groupIds: [...groupIds] } : {}) }));
+  if (response.type !== 'copolymerAssembly' || !response.ok) return null;
+  return response.assembly ? { ok: true, assembly: response.assembly, reactiveAtoms: response.reactiveAtoms } : { ok: false, message: response.message, where: response.where ?? { kind: 'whole' } };
 }
 
 /** 結構上反應官能基的反應原子（0 起算，編號是 source 自己的原子順序）；groupIds：只標這些官能基；Worker 失敗時回傳 null */

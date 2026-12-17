@@ -151,3 +151,16 @@
 .results-blocks > .issue-summary { margin-top: var(--space-gap); }
 #panel-optimize input, #panel-optimize select { max-width: 16rem; }
 #panel-optimize .crosslink-chart { max-width: 760px; }
+
+/* 任務 P8-28：共聚物組成掃描 */
+.scan-current-row th, .scan-current-row td { background: var(--color-tint); }
+.scan-current-tag { margin-left: 8px; font-size: var(--font-size-small); color: var(--color-focus); font-weight: 600; }
+.scan-chart { margin: var(--space-gap) 0; max-width: 40rem; }
+.scan-chart svg { width: 100%; height: auto; display: block; }
+.scan-chart figcaption { color: var(--color-text-muted); font-size: var(--font-size-small); }
+.scan-grid { stroke: var(--color-border-row); stroke-width: 1; }
+.scan-baseline { stroke: var(--color-border-strong); stroke-width: 1; }
+.scan-axis { fill: var(--color-text-muted); font-size: 11px; }
+.scan-line { fill: none; stroke: var(--color-accent); stroke-width: 2; }
+.scan-dot { fill: var(--color-accent); stroke: var(--color-surface, #fff); stroke-width: 2; }
+.scan-current { fill: none; stroke: var(--color-focus); stroke-width: 3; }

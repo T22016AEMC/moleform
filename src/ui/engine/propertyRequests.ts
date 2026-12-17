@@ -170,6 +170,21 @@ export interface FormulationRequests {
   mixReason: string | null;
 }
 
+/** /tg/mixing 的一個成分（結果頁與優化頁的共聚物組成掃描共用，任務 P8-28：兩邊走同一條請求） */
+export function tgMixingComponent(c: Component): Record<string, unknown> {
+  return {
+    id: c.id,
+    name: c.name,
+    category: c.category,
+    canonicalSmiles: c.canonicalSmiles,
+    ...(c.polymer ? { polymer: c.polymer } : {}),
+    ...(c.volatileFlag ? { volatileFlag: true } : {}),
+    ...packingKFields(c),
+    ...tgChoiceFields(c),
+    ...componentKindFields(c),
+  };
+}
+
 export function formulationRequests(
   formulation: Formulation,
   outcome: FormulationOutcome | null,
@@ -185,17 +200,7 @@ export function formulationRequests(
   const tgMixing: EngineRequest = {
     path: '/tg/mixing',
     body: {
-      components: solid.map(({ component: c }) => ({
-        id: c.id,
-        name: c.name,
-        category: c.category,
-        canonicalSmiles: c.canonicalSmiles,
-        ...(c.polymer ? { polymer: c.polymer } : {}),
-        ...(c.volatileFlag ? { volatileFlag: true } : {}),
-        ...packingKFields(c),
-        ...tgChoiceFields(c),
-        ...componentKindFields(c),
-      })),
+      components: solid.map(({ component: c }) => tgMixingComponent(c)),
       wtPct,
       mn,
       ...(errors.length ? { errors } : {}),

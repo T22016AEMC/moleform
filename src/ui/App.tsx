@@ -4,7 +4,7 @@ import './base.css';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import type { Compound } from '../core/library/types';
-import { CompoundLibrary } from './library/CompoundLibrary';
+import { DatabasePage } from './library/DatabasePage';
 import { Workbench, type AddRequest, type Page } from './workbench/Workbench';
 import './results/results.css';
 import { MethodsPage } from './methods/MethodsPage';
@@ -46,6 +46,11 @@ export function App() {
     setAddRequest((prev) => ({ id: (prev?.id ?? 0) + 1, area, compound }));
     setTab('recipe');
   }, []);
+  // 資料庫「溶劑」分頁按「加入配方」：切到配方頁，開啟 Liquid 區的加入成分視窗，「從溶劑資料表選取」並預先選好那個溶劑
+  const addSolventToFormulation = useCallback((solventId: string) => {
+    setAddRequest((prev) => ({ id: (prev?.id ?? 0) + 1, area: 'liquid', solventId }));
+    setTab('recipe');
+  }, []);
   const navButton = (id: Tab, label: string) => (
     <button key={id} type="button" aria-pressed={tab === id} aria-controls={`panel-${id === 'results' ? 'recipe' : id}`} onClick={() => setTab(id)}>
       {label}
@@ -81,7 +86,7 @@ export function App() {
         <Workbench page={tab === 'library' || tab === 'methods' ? (cameFrom ?? 'recipe') : tab} onNavigate={setTab} addRequest={addRequest} />
       </div>
       <div id="panel-library" hidden={tab !== 'library'}>
-        <CompoundLibrary onAddToFormulation={addToFormulation} />
+        <DatabasePage onAddToFormulation={addToFormulation} onAddSolvent={addSolventToFormulation} />
       </div>
       <div id="panel-methods" hidden={tab !== 'methods'}>
         <MethodsPage focus={methodFocus} hidden={tab !== 'methods'} onBack={cameFrom ? () => setTab(cameFrom) : null} />
