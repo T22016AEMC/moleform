@@ -61,7 +61,6 @@ JOBACK_ETA_C2 = 11.202
 JOBACK_TC_A = 0.584  # 式 4 的常數
 JOBACK_TC_B = 0.965
 JOBACK_RANGE_TR = 0.7  # 論文書頁 238：黏度式適用到對比溫度約 0.7
-JOBACK_ETA_CHECK_FILE = "p8_25_joback_viscosity_check.json"
 TREND_NOTE = "參考趨勢，非定量保證；書公式預估誤差見 MODELS.md"
 VISCOSITY_DISCLAIMER = (
     "本數值為依理論模型估算之參考值，非實測值。實際結果受原料純度、製程條件與反應動力學影響，請以實驗結果為準。"
