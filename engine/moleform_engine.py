@@ -1210,6 +1210,21 @@ def _mid(prop: str, key: str | None, size: str | None = None) -> dict:
         return {}
 
 
+def _copolymer_density_fields(request: dict) -> dict:
+    """任務 P8-30：共聚物的 ε、HSP 依體積分率合併，體積分率用各單元「當均聚物、成分密度那條路徑」的莫耳體積；
+    那條路徑會看成分名稱（k 表）與使用者的堆積係數 k，所以共聚物請求可以帶 name、packingK（沒帶＝只走新方法）。只在單元數 ≥ 2 時帶進 spec。"""
+    units = request.get("units")
+    if not (isinstance(units, list) and len(units) > 1):
+        return {}
+    out: dict = {}
+    if isinstance(request.get("name"), str) and request["name"].strip() != "":
+        out["name"] = request["name"]
+    k = request.get("packingK")
+    if _is_number(k):
+        out["packingK"] = k
+    return out
+
+
 def handle_dielectric(request: object) -> tuple[int, dict]:
     """介電常數 ε、折射率 n、莫耳折射 ΣR 與分子極化率 α（任務 M05；任務 P8-8 起依 D07、D08 補註）。
     請求 {"smiles": "<含 * 的重複單元或小分子 SMILES>", "units"?, "fractionBasis"?}（units 兩個以上＝共聚物）。
@@ -1227,7 +1242,7 @@ def handle_dielectric(request: object) -> tuple[int, dict]:
     if err is not None:
         return err
     de, bw, mr = mods
-    spec = {"smiles": smiles, **{k: request[k] for k in ("units", "fractionBasis") if request.get(k) is not None}}
+    spec = {"smiles": smiles, **{k: request[k] for k in ("units", "fractionBasis") if request.get(k) is not None}, **_copolymer_density_fields(request)}
 
     def parts_ok(x: object) -> int:
         return sum(1 for k in ("dielectric", "refraction") if isinstance(x, dict) and x[k]["status"] == "ok")
@@ -1890,7 +1905,7 @@ def handle_hsp(request: object) -> tuple[int, dict]:
         problem = _check_spec(request)
         if problem is not None:
             return 400, {"ok": False, "errors": [problem]}
-        spec = {"smiles": smiles, **{k: request[k] for k in ("units", "fractionBasis") if request.get(k) is not None}}
+        spec = {"smiles": smiles, **{k: request[k] for k in ("units", "fractionBasis") if request.get(k) is not None}, **_copolymer_density_fields(request)}
         result = _resolved_polymer_hsp(smiles, spec, None if volume is None else float(volume), None if density is None else float(density))
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
@@ -1942,7 +1957,7 @@ def handle_solubility(request: object) -> tuple[int, dict]:
     problem = _check_spec(request)
     if problem is not None:
         return 400, {"ok": False, "errors": [problem]}
-    spec = {"smiles": smiles, **{k: request[k] for k in ("units", "fractionBasis") if request.get(k) is not None}}
+    spec = {"smiles": smiles, **{k: request[k] for k in ("units", "fractionBasis") if request.get(k) is not None}, **_copolymer_density_fields(request)}
     try:
         poly = _resolved_polymer_hsp(smiles, spec, request.get("polymerVolume"), request.get("polymerDensity"))
         result = hsp.compute_solubility(

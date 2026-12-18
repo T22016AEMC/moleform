@@ -1,10 +1,12 @@
 """書的方法與新方法的取捨（任務 P8-8；D07、D08、D74 補註，D76）。
 
-- 介電常數：書（式 11.8；共聚物 ε ＝ (Σx·ΣP_V ÷ Σx·M)²，P_V 本來就可加成）算得出用書，算不出時小分子依序用：實測值（溶劑資料表 ＞ 小分子實測表，approved 與 pending
+- 介電常數：書（式 11.8）算得出用書，算不出時小分子依序用：實測值（溶劑資料表 ＞ 小分子實測表，approved 與 pending
   都可用，InChIKey 比對）＞ Bouteloup 2019 片段式模型（任務 P8-13；檢驗採用，見 `BOUTELOUP_ADOPTED`）＞ 描述值估算（含該模型沒有的極性片段時）。
 - 折射率：新方法（D07 補註 2）；小分子有文獻值時用文獻值。
 - Tg（簡易）：書的基團加成算得出用書（含 D54 校準基團；共聚物 Tg ＝ Σx·ΣYg ÷ Σx·ΣM，Yg 可加成），算不出用新方法補，標參考趨勢。
 - HSP（任務 P8-9，D77）：`resolve_hsp`；小分子 文獻值 ＞ SP2008；聚合物 Table 7.8 ＞ 書（Hoftyzer–Van Krevelen，三分量齊全）＞ SP2008。
+- 共聚物（單元數 ≥ 2；任務 P8-30，D77 補註）：ε 與 HSP 都是各單元先各自當均聚物成分、走上面的順序算，再依體積分率 φᵢ ∝ xᵢ·Vm,ᵢ 合併
+  （ε 用 Clausius–Mossotti，HSP 三分量線性）；任一單元算不出 → 共聚物缺值並寫明單元。
 書的計算一律經 `book_writing.with_rewrites`（同一結構不同寫法結果相同）。回傳 {value, unit, source, status, method, note, reason?, book?}。
 """
 
@@ -56,13 +58,7 @@ def book_dielectric(smiles: str) -> dict[str, Any]:
 def resolve_epsilon(spec: Mapping[str, Any]) -> dict[str, Any]:
     parts = pm.unit_parts(spec)
     if parts is not None:
-        books = [book_dielectric(s) for s, _x in parts]
-        if all(b["status"] == "ok" for b in books):
-            sum_pv = sum(x * b["sumPV"] for (_s, x), b in zip(parts, books))
-            mass = sum(x * b["unitMass"] for (_s, x), b in zip(parts, books))
-            return {"value": (sum_pv / mass) ** 2, "unit": "", "source": de.DIELECTRIC_MODEL, "status": "predicted", "method": BOOK, "uncertainty": pm.uncertainty("book", "dielectric_constant", "book"),
-                    "note": "共聚物：書的 P_V 與單元質量依莫耳分率加成（式 11.8）；" + pm.uncertainty_text(pm.uncertainty("book", "dielectric_constant", "book"))}
-        return _new(spec, "dielectric_constant", "共聚物有單元缺極化基團")
+        return _copolymer_epsilon(spec, parts)
     smiles = _smiles_of(spec)
     if smiles is None:
         return {"value": None, "unit": "", "source": "—", "status": "missing", "method": None, "note": "", "reason": "沒有提供介電常數（epsilon 或 smiles）"}
@@ -90,6 +86,63 @@ def resolve_epsilon(spec: Mapping[str, Any]) -> dict[str, Any]:
             q["note"] = "估算值（描述值估算）：" + q["note"]
         return q
     return _new(spec, "dielectric_constant", why)
+
+
+COPOLYMER = "copolymerUnits"
+COPOLYMER_EPS = "copolymerCM"
+EPS_LABEL = "共聚物：各單元分別算 ε，再依體積分率以 Clausius–Mossotti 合併"
+HSP_LABEL = "共聚物：各單元分別算 HSP，再依體積分率線性合併（δ ＝ Σφᵢ·δᵢ）"
+METHOD_TEXT = {"book": "書的方法", "newMethod": "新方法", "literature": "文獻值", "bouteloup2019": "Bouteloup 2019", "table7.8": "書 Table 7.8 文獻值",
+               "tableA.2": "Hansen Table A.2 文獻值", "sp2008": "SP2008 基團貢獻"}
+
+
+def _phi_line(i: int, phi: float) -> str:
+    return f"單元 {i}（體積分率 {phi * 100:.1f} %）"
+
+
+def _copolymer_missing(prop_unit: str, reason: str, **extra: Any) -> dict[str, Any]:
+    return {"value": None, "unit": prop_unit, "source": "—", "status": "missing", "method": None, "note": "", "reason": reason, **extra}
+
+
+def _copolymer_epsilon(spec: Mapping[str, Any], parts: list[tuple[str, float]]) -> dict[str, Any]:
+    """任務 P8-30：共聚物 ε ＝ 各單元先各自當均聚物成分算 εᵢ 與 ±（書 ＞ 新方法，同均聚物），再以 Clausius–Mossotti 依體積分率合併：
+    f(ε) ＝ (ε − 1)／(ε + 2)、f ＝ Σφᵢ·f(εᵢ)、ε ＝ (1 + 2f)／(1 − f)；± 用一階誤差傳遞（各單元視為獨立）。任一單元算不出 → 缺值並寫明單元。"""
+    from .component_density import copolymer_unit_volumes
+
+    got: list[dict[str, Any]] = []
+    for i, (smiles, _x) in enumerate(parts, 1):
+        r = resolve_epsilon({"smiles": smiles})
+        if r.get("value") is None:
+            return _copolymer_missing("", f"共聚物 ε 缺值：單元 {i}（{smiles}）算不出：{r.get('reason') or '缺值'}")
+        got.append(r)
+    vols = copolymer_unit_volumes(spec, parts, "共聚物")
+    if not vols["ok"]:
+        return _copolymer_missing("", f"共聚物 ε 缺值：{vols['reason']}")
+    units = vols["units"]
+    f = 0.0
+    for u, r in zip(units, got):
+        f = f + u["phi"] * (r["value"] - 1.0) / (r["value"] + 2.0)
+    eps = (1.0 + 2.0 * f) / (1.0 - f)
+    lines = [f"{_phi_line(u['index'], u['phi'])}：ε {r['value']:.3g}"
+             + (f"（± {r['uncertainty']['value']:.3g}；" if r.get("uncertainty") else "（")
+             + f"{METHOD_TEXT.get(r.get('method') or '', str(r.get('method')))}）" for u, r in zip(units, got)]
+    out: dict[str, Any] = {"value": eps, "unit": "", "source": "Clausius–Mossotti 混合（各單元的 ε 依體積分率合併；各單元的方法見說明）", "status": "predicted", "method": COPOLYMER_EPS, "units": [
+        {"index": u["index"], "smiles": u["smiles"], "molFraction": u["x"], "volumeFraction": u["phi"], "vm": u["vm"], "epsilon": r["value"], "method": r.get("method"),
+         "uncertainty": r.get("uncertainty")} for u, r in zip(units, got)]}
+    unc_text = ""
+    lacking = [str(u["index"]) for u, r in zip(units, got) if not (r.get("uncertainty") or {}).get("value")]
+    if lacking:
+        out["uncertaintyReason"] = f"單元 {'、'.join(lacking)} 沒有預估誤差；共聚物 ε 不附 ±"
+    else:
+        var = 0.0
+        for u, r in zip(units, got):
+            e = r["value"]
+            var = var + (u["phi"] * r["uncertainty"]["value"] * 3.0 / (e + 2.0) ** 2) ** 2
+        err = 3.0 / (1.0 - f) ** 2 * math.sqrt(var)
+        out["uncertainty"] = {"value": err, "unit": "", "n": None, "basis": "由各單元誤差以 Clausius–Mossotti 一階傳遞"}
+        unc_text = f"預估誤差 ±{err:.3g}（由各單元誤差以 Clausius–Mossotti 一階傳遞）"
+    out["note"] = "；".join(t for t in (EPS_LABEL, *lines, unc_text, out.get("uncertaintyReason", "")) if t)
+    return out
 
 
 def bouteloup_epsilon(smiles: str) -> tuple[dict[str, Any] | None, str | None]:
@@ -173,25 +226,6 @@ def book_hsp(smiles: str, volume: float | None = None, density: float | None = N
     from . import hsp
 
     return bw.with_rewrites(hsp.compute_hsp, smiles, volume, density, score=hsp_score)
-
-
-def _book_copolymer_hsp(parts: list[tuple[str, float]]) -> dict[str, Any] | None:
-    """共聚物的書 HSP：各單元 ΣFd、ΣFp²、ΣEh 與 V 依莫耳分率加成（式 7.22–7.24 的基團加成）；任一單元缺值時回傳 None。"""
-    from . import hsp
-
-    books = [book_hsp(s) for s, _x in parts]
-    if any(hsp_score(b) < 4 or not b.get("volume") for b in books):
-        return None
-    v = sum(x * b["volume"]["value"] for (_s, x), b in zip(parts, books))
-    fd = sum(x * b["sums"]["sumFd"] for (_s, x), b in zip(parts, books))
-    fp2 = sum(x * b["sums"]["sumFp2"] for (_s, x), b in zip(parts, books))
-    eh = sum(x * b["sums"]["sumEh"] for (_s, x), b in zip(parts, books))
-    d, p, h = fd / v, math.sqrt(fp2) / v, math.sqrt(eh / v)
-    src = hsp.HSP_MODEL + "；共聚物：各單元 ΣFd、ΣFp²、ΣEh 與 V 依莫耳分率加成"
-    q = {"deltaD": d, "deltaP": p, "deltaH": h, "delta": hsp.total_delta(d, p, h)}
-    return {"quantities": {k: {"value": val, "unit": hsp.HSP_UNIT, "source": src, "status": "predicted", "method": BOOK, "note": "",
-                                "uncertainty": pm.uncertainty("polymer", {"deltaD": "hsp_d", "deltaP": "hsp_p", "deltaH": "hsp_h", "delta": "hsp_total"}[k], "book_hvk")} for k, val in q.items()},
-            "method": BOOK, "volume": v}
 
 
 def _hq(value: float | None, source: str, status: str, note: str = "", unc: dict[str, Any] | None = None, method: str = "") -> dict[str, Any]:
@@ -301,6 +335,69 @@ def _sp_partial(res: list[tuple[dict[str, Any], float, str]], small: bool) -> di
     return {"status": "partial", "method": "sp2008", "quantities": q, "reasons": reasons, "notes": notes}
 
 
+HSP_NAMES = {"deltaD": "δD", "deltaP": "δP", "deltaH": "δH"}
+
+
+def _copolymer_hsp(spec: Mapping[str, Any], parts: list[tuple[str, float]]) -> dict[str, Any]:
+    """任務 P8-30：共聚物 HSP ＝ 各單元先各自當均聚物成分算 δD、δP、δH 與 ±（文獻值 ＞ 書 ＞ SP2008，同均聚物），
+    三個分量各自依體積分率 φᵢ ∝ xᵢ·Vm,ᵢ 線性合併 δ ＝ Σφᵢ·δᵢ（Hansen 對共聚物與混合物的做法）；總 δ ＝ √(δD² ＋ δP² ＋ δH²)。
+    ± 用一階誤差傳遞（各單元視為獨立）；任一單元沒有 ±（文獻值 Table 7.8／A.2 沒有檢驗值）時該分量不附 ±，同共聚物 Tg。某分量有單元算不出 → 該分量缺值並寫明單元；其餘分量照給。"""
+    from . import hsp
+    from .component_density import copolymer_unit_volumes
+
+    per = [(s, _resolve_hsp(s, {"smiles": s}, None, None)) for s, _x in parts]
+    vols = copolymer_unit_volumes(spec, parts, "共聚物")
+    if not vols["ok"]:
+        why = f"共聚物 HSP 缺值：{vols['reason']}"
+        return {"status": "missing", "method": COPOLYMER, "quantities": {k: _hq(None, "—", "missing", method=COPOLYMER) for k in HSP_KEYS}, "reasons": {k: why for k in HSP_KEYS}, "notes": []}
+    units = vols["units"]
+
+    def unit_q(res: Mapping[str, Any], k: str) -> Mapping[str, Any]:
+        return (res.get("quantities") or {}).get(k) or {}
+
+    def unit_unc(res: Mapping[str, Any], k: str) -> float | None:
+        u = unit_q(res, k).get("uncertainty")
+        return float(u["value"]) if isinstance(u, Mapping) and u.get("value") is not None else None
+
+    src = "Hansen 溶解度參數手冊（2007）對共聚物與混合物的做法"
+    method_of = lambda res: METHOD_TEXT.get(res.get("method") or "", str(res.get("method")))  # noqa: E731
+    vals: dict[str, float] = {}
+    uncs: dict[str, float | None] = {}
+    reasons: dict[str, str] = {}
+    notes: dict[str, str] = {}
+    for k in HSP_NAMES:
+        bad = [(u, s, res) for u, (s, res) in zip(units, per) if unit_q(res, k).get("value") is None]
+        if bad:
+            reasons[k] = "；".join(f"共聚物 {HSP_NAMES[k]} 缺值：單元 {u['index']}（{s}）算不出：{(res.get('reasons') or {}).get(k) or res.get('message') or '缺值'}" for u, s, res in bad)
+            continue
+        vals[k] = sum(u["phi"] * unit_q(res, k)["value"] for u, (_s, res) in zip(units, per))
+        us = [unit_unc(res, k) for _s, res in per]
+        uncs[k] = None if any(x is None for x in us) else math.sqrt(sum((u["phi"] * x) ** 2 for u, x in zip(units, us)))  # type: ignore[operator]
+        lines = [f"{_phi_line(u['index'], u['phi'])}：{HSP_NAMES[k]} {unit_q(res, k)['value']:.4g}（{method_of(res)}）" for u, (_s, res) in zip(units, per)]
+        notes[k] = "；".join([HSP_LABEL, *lines])
+    q: dict[str, dict[str, Any]] = {}
+    for k in HSP_NAMES:
+        if k in vals:
+            u = None if uncs[k] is None else {"value": uncs[k], "unit": hsp.HSP_UNIT, "n": None, "basis": "由各單元誤差以體積分率線性傳遞"}
+            q[k] = _hq(vals[k], src, "predicted", notes[k], u, COPOLYMER)
+        else:
+            q[k] = _hq(None, src, "missing", method=COPOLYMER)
+    if len(vals) == 3:
+        d, p, h = vals["deltaD"], vals["deltaP"], vals["deltaH"]
+        total = hsp.total_delta(d, p, h)
+        tu = None
+        if all(uncs[k] is not None for k in HSP_NAMES) and total > 0:
+            tu = {"value": math.sqrt(sum((vals[k] * uncs[k]) ** 2 for k in HSP_NAMES)) / total, "unit": hsp.HSP_UNIT, "n": None, "basis": "由三個分量的誤差傳遞"}  # type: ignore[operator]
+        q["delta"] = _hq(total, src, "predicted", "共聚物：三個分量合併後，總 δ ＝ √(δD² ＋ δP² ＋ δH²)", tu, COPOLYMER)
+    else:
+        q["delta"] = _hq(None, src, "missing", method=COPOLYMER)
+        reasons["delta"] = "共聚物總 δ 缺值：" + "；".join(reasons[k] for k in HSP_NAMES if k in reasons)
+    status = "ok" if len(vals) == 3 else ("partial" if vals else "missing")
+    return {"status": status, "method": COPOLYMER, "quantities": q, "reasons": reasons, "notes": list(notes.values()), "units": [
+        {"index": u["index"], "smiles": u["smiles"], "molFraction": u["x"], "volumeFraction": u["phi"], "vm": u["vm"], "method": res.get("method"),
+         **{k: unit_q(res, k).get("value") for k in HSP_NAMES}} for u, (_s, res) in zip(units, per)]}
+
+
 def resolve_hsp(smiles: str, spec: Mapping[str, Any], volume: float | None = None, density: float | None = None) -> dict[str, Any]:
     """HSP（任務 P8-20：結果帶 methodId，對應方法目錄）。使用順序見 `_resolve_hsp`。"""
     from . import method_catalog as mc
@@ -319,7 +416,7 @@ def _resolve_hsp(smiles: str, spec: Mapping[str, Any], volume: float | None = No
     """HSP 的使用順序（任務 P8-9，D77）：
     小分子：Hansen 文獻值（溶劑資料表 ＞ small_molecule_benchmark.csv）＞ SP2008；
     聚合物：書 Table 7.8 的值 ＞ Hansen 2007 Table A.2 的值（任務 P8-10）＞ 書的 Hoftyzer–Van Krevelen（三個分量都算得出）＞ SP2008；
-    共聚物：書的加成（每個單元三分量都算得出）＞ SP2008（各單元加權）。書只算出部分分量時整組改用 SP2008，不混用。"""
+    共聚物（任務 P8-30）：各單元先各自當均聚物成分走上面的順序，再依體積分率線性合併三分量（`_copolymer_hsp`）。均聚物：書只算出部分分量時整組改用 SP2008，不混用。"""
     from . import hsp
 
     parts = pm.unit_parts(spec)
@@ -352,7 +449,4 @@ def _resolve_hsp(smiles: str, spec: Mapping[str, Any], volume: float | None = No
         if why:
             res["bookReasons"] = why
         return res
-    cb = _book_copolymer_hsp(parts)
-    if cb is not None:
-        return {"status": "ok", **cb, "reasons": {}}
-    return _sp_result(parts, False)
+    return _copolymer_hsp(spec, parts)

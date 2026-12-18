@@ -192,7 +192,8 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   // 任務 P8-8：介電常數與折射率的共聚物依各單元加權（請求送 units），不再只用第一種單元
   const weighted = units ? ['共聚物：依各單元加權', units] : [];
   put('electrical', 'refractive-index', rowItem(k('ri'), `折射率（n）— ${n}`, find(rows, 'refractive-index'), { details: weighted }));
-  put('electrical', 'epsilon', rowItem(k('eps'), `介電常數（ε）— ${n}`, find(rows, 'epsilon'), { details: [...alpha, ...weighted] }));
+  // 任務 P8-30：共聚物的 ε 是各單元分別算再合併，方法說明已寫在 ε 的說明欄，這裡只補單元組成
+  put('electrical', 'epsilon', rowItem(k('eps'), `介電常數（ε）— ${n}`, find(rows, 'epsilon'), { details: [...alpha, ...(units ? [units] : [])] }));
 
   // ---- 分子描述符 ----
   put('descriptor', 'tpsa', rowItem(k('tpsa'), `極性表面積（TPSA）— ${n}`, find(rows, 'tpsa'), { details: firstOnly }));

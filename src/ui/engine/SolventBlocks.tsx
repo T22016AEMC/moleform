@@ -166,12 +166,13 @@ interface SolubilityReply {
 const HSP_NAME = { deltaD: '分散 δD', deltaP: '極性 δP', deltaH: '氫鍵 δH', delta: '總和 δ' } as const;
 
 /** 任務 P8-8：聚合物 HSP 用了哪個方法 */
-/** 任務 P8-9（D77）：小分子 文獻值 ＞ SP2008；聚合物 書 Table 7.8 ＞ 書的 Hoftyzer–Van Krevelen ＞ SP2008 */
+/** 任務 P8-9（D77）：小分子 文獻值 ＞ SP2008；聚合物 書 Table 7.8 ＞ 書的 Hoftyzer–Van Krevelen ＞ SP2008；共聚物（任務 P8-30）各單元分別算再依體積分率合併 */
 export function hspMethodText(method: string | undefined): string {
   if (method === 'sp2008') return '方法：Stefanis–Panayiotou（2008）基團貢獻（書的方法算不出或只算出部分分量）';
   if (method === 'table7.8') return '方法：書 Table 7.8 的聚合物 HSP（文獻值）';
   if (method === 'tableA.2') return '方法：Hansen 2007 Table A.2 的聚合物 HSP（文獻值）';
   if (method === 'literature') return '方法：文獻值';
+  if (method === 'copolymerUnits') return '方法：共聚物各單元分別算，再依體積分率線性合併（各單元的值與方法見各分量的說明）';
   return '方法：基團貢獻（Hoftyzer–Van Krevelen）';
 }
 

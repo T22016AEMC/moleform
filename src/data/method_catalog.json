@@ -165,7 +165,7 @@
       "ref": "van Krevelen 2009 式 7.22–7.24",
       "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 7.22–7.24、Table 7.10（Hoftyzer–Van Krevelen，書頁 215）。",
       "limit": "三個分量都要算得出，否則整組改用別的方法",
-      "scope": "V 取輸入摩爾體積或密度、聚合物莫耳體積模組。缺基團時全部分量缺值；書中印「–」的基團（–F、–Br、–NH2、–S–、HCOO–、Ring）只缺該分量；共聚物各單元依莫耳分率加成。",
+      "scope": "V 取輸入摩爾體積或密度、聚合物莫耳體積模組。缺基團時全部分量缺值；書中印「–」的基團（–F、–Br、–NH2、–S–、HCOO–、Ring）只缺該分量；共聚物不直接用此加成：各單元分別算再依體積分率合併（見共聚物的合併方法）。",
       "pm": {
         "source": "test_errors",
         "rows": [
@@ -208,7 +208,7 @@
       "cat": "solvent",
       "prop": "溶解度參數 HSP（δD、δP、δH）",
       "name": "SP2008 基團貢獻",
-      "formula": "δD ＝ ΣNiCi ＋ W·ΣMjDj ＋ 17.3231；δP、δH 同式，常數 7.3548、7.9793；δP 或 δH 小於 3 時改用另一組式子與二階表；聚合物重複單元用「三單元 − 兩單元」的基團數；共聚物各單元以 δ²·Vm 依莫耳分率加權",
+      "formula": "δD ＝ ΣNiCi ＋ W·ΣMjDj ＋ 17.3231；δP、δH 同式，常數 7.3548、7.9793；δP 或 δH 小於 3 時改用另一組式子與二階表；聚合物重複單元用「三單元 − 兩單元」的基團數；共聚物不直接用此加權：各單元分別算再依體積分率合併（見共聚物的合併方法）",
       "ref": "Stefanis & Panayiotou 2008",
       "source": "Stefanis & Panayiotou, Int. J. Thermophys. 29 (2008) 568–585，式 24–28、Table 3–6（頁 573–582）。",
       "files": [
@@ -286,6 +286,34 @@
         {
           "p": "hsp",
           "k": "sp2008"
+        }
+      ]
+    },
+    {
+      "id": "hsp.copolymer_units",
+      "cat": "solvent",
+      "prop": "溶解度參數 HSP（δD、δP、δH）— 聚合物",
+      "name": "共聚物：各單元體積分率合併",
+      "formula": "每個單元各自當均聚物算 δD、δP、δH（方法與均聚物相同）；共聚物各分量 δ ＝ Σφ_i·δ_i，φ_i ∝ x_i·Vm,i（x_i 為單元莫耳分率，Vm,i 為該單元當均聚物時的莫耳體積）；總 δ ＝ √(δD² ＋ δP² ＋ δH²)",
+      "ref": "Hansen 2007：共聚物與混合物的 HSP 依體積分率線性加權",
+      "source": "Hansen, Hansen Solubility Parameters: A User's Handbook, 2nd ed. (2007)：混合物與共聚物的 HSP 依體積分率線性加權。各單元的 HSP 用該單元自己的方法與出處（見各方法）；Vm 用成分密度那條路徑的莫耳體積。",
+      "limit": "各單元分別估算再合併，不含單元之間的交互作用與序列效應；參考趨勢",
+      "scope": "單元數兩個以上的聚合物成分。任一單元算不出某個分量時，共聚物的該分量缺值並寫明是哪個單元；其餘分量照給。說明列出各單元的體積分率、值與使用的方法。",
+      "pm": {
+        "source": "propagated",
+        "from": [
+          "hsp.table_7_8",
+          "hsp.table_a2",
+          "hsp.book_hvk",
+          "hsp.sp2008"
+        ],
+        "note": "各單元 ± 以線性合併一階傳遞：各分量的 ± ＝ √Σ(φ_i·該單元的 ±)²；任一單元沒有 ±（例如文獻值）時共聚物該分量不附 ±；總 δ 的 ± 由三個分量的 ± 傳遞"
+      },
+      "priority": "單元數兩個以上時一律用；各單元再各自依 HSP 的順序選方法（文獻值 → 書 → SP2008）。",
+      "engine": [
+        {
+          "p": "hsp",
+          "k": "copolymerUnits"
         }
       ]
     },
@@ -1807,7 +1835,7 @@
       "cat": "electrical",
       "prop": "介電常數（ε）— 聚合物",
       "name": "書：莫耳極化加成",
-      "formula": "ε ＝ (ΣP_V ÷ M)²；共聚物 ε ＝ (Σx·ΣP_V ÷ Σx·M)²",
+      "formula": "ε ＝ (ΣP_V ÷ M)²",
       "ref": "van Krevelen 2009 式 11.8",
       "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 11.8、11.12 與極化基團表。",
       "limit": "只用於聚合物重複單元",
@@ -1950,7 +1978,7 @@
       "ref": "van Krevelen 2009 式 11.12 的形式",
       "source": "本專案：RDKit 3D 描述值；係數 g 以書與 Wang 等 2023、Luo 等 2022 的公開文獻值校準。",
       "limit": "參考趨勢；書的極化基團表算不出時才用",
-      "scope": "± 取校準組的留一交叉驗證平均絕對誤差。共聚物以莫耳極化 (ε−1)/(ε+2)·Vm 加成。",
+      "scope": "± 取校準組的留一交叉驗證平均絕對誤差。共聚物各單元分別算再合併（見共聚物的合併方法）。",
       "pm": {
         "source": "test_errors",
         "rows": [
@@ -1967,6 +1995,32 @@
           "p": "epsilon",
           "k": "newMethod",
           "size": "polymer"
+        }
+      ]
+    },
+    {
+      "id": "epsilon.copolymer_cm",
+      "cat": "electrical",
+      "prop": "介電常數（ε）— 聚合物",
+      "name": "共聚物：各單元 ε 合併",
+      "formula": "每個單元各自當均聚物算 ε_i（方法與均聚物相同）；f(ε) ＝ (ε − 1)／(ε + 2)，f ＝ Σφ_i·f(ε_i)，ε ＝ (1 + 2f)／(1 − f)；φ_i ∝ x_i·Vm,i（x_i 為單元莫耳分率，Vm,i 為該單元當均聚物時的莫耳體積）",
+      "ref": "Clausius–Mossotti 關係；與 van Krevelen 2009 式 11.8 的莫耳極化加成同一種混合規則",
+      "source": "Clausius–Mossotti 關係（(ε − 1)／(ε + 2) 與單位體積的極化成正比，可依體積分率加成）；各單元的 ε 用該單元自己的方法與出處（見各方法）；Vm 用成分密度那條路徑的莫耳體積。",
+      "limit": "各單元分別估算再合併，不含單元之間的交互作用與序列效應；參考趨勢",
+      "scope": "單元數兩個以上的聚合物成分。任一單元算不出 ε 或莫耳體積時共聚物 ε 缺值，並寫明是哪個單元。說明列出各單元的體積分率、ε 與使用的方法。",
+      "pm": {
+        "source": "propagated",
+        "from": [
+          "epsilon.book",
+          "epsilon.descriptor_polymer"
+        ],
+        "note": "各單元 ± 以 Clausius–Mossotti 一階誤差傳遞：δf_i ＝ 3·δε_i÷(ε_i + 2)²，δf ＝ √Σ(φ_i·δf_i)²，δε ＝ 3·δf÷(1 − f)²；任一單元沒有 ± 時共聚物 ε 不附 ±"
+      },
+      "priority": "單元數兩個以上時一律用；各單元再各自依 ε 的順序選方法（書 → 描述值估算）。",
+      "engine": [
+        {
+          "p": "epsilon",
+          "k": "copolymerCM"
         }
       ]
     },

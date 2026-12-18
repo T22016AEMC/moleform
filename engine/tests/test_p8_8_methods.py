@@ -90,9 +90,12 @@ def test_copolymer_is_weighted_per_unit() -> None:
     assert r(c["values"]["refractive_index"]) == pytest.approx(rr)
     w1 = 0.5 * a["M"] / (0.5 * a["M"] + 0.5 * b["M"])
     assert c["values"]["tg"] == pytest.approx(1 / (w1 / a["values"]["tg"] + (1 - w1) / b["values"]["tg"]))
-    # 書的介電（P_V 可加成）：兩個單元都算得出時用書
+    # 任務 P8-30：共聚物的介電常數改為各單元先各自算（兩個單元都算得出書時各用書），再依體積分率以 Clausius–Mossotti 合併（不再是 P_V 加成）
     units2 = [{"smiles": PS, "fraction": 50}, {"smiles": PMMA, "fraction": 50}]
     e = method_resolve.resolve_epsilon({"smiles": PS, "units": units2, "fractionBasis": "mol"})
     d1, d2 = dielectric.compute_dielectric(PS), dielectric.compute_dielectric(PMMA)
-    assert e["method"] == "book"
-    assert e["value"] == pytest.approx(((0.5 * d1["sumPV"] + 0.5 * d2["sumPV"]) / (0.5 * d1["unitMass"] + 0.5 * d2["unitMass"])) ** 2)
+    assert e["method"] == "copolymerCM" and [u["method"] for u in e["units"]] == ["book", "book"]
+    assert [u["epsilon"] for u in e["units"]] == pytest.approx([d1["epsPrimary"], d2["epsPrimary"]])
+    phi = [u["volumeFraction"] for u in e["units"]]
+    f = sum(p * (u["epsilon"] - 1) / (u["epsilon"] + 2) for p, u in zip(phi, e["units"]))
+    assert e["value"] == pytest.approx((1 + 2 * f) / (1 - f))

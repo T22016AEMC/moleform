@@ -67,6 +67,15 @@ export function isCopolymer(c: Pick<Component, 'polymer'>): boolean {
   return (c.polymer?.units?.length ?? 0) > 1;
 }
 
+/**
+ * 任務 P8-30：共聚物的介電常數與 HSP 是各單元分別算再依體積分率合併，體積分率用各單元「當均聚物、成分密度那條路徑」的莫耳體積；
+ * 那條路徑會看成分名稱（k 表）與使用者輸入的堆積係數 k，所以共聚物的請求一併帶上（和 /mixture-density 同一組）。均聚物與小分子不帶。
+ */
+export function copolymerVolumeFields(c: Pick<Component, 'polymer'> & Partial<Pick<Component, 'name' | 'packingK'>>): Record<string, unknown> {
+  if (!isCopolymer(c)) return {};
+  return { ...(typeof c.name === 'string' && c.name.trim() !== '' ? { name: c.name } : {}), ...packingKFields({ packingK: c.packingK }) };
+}
+
 /** 共聚物組成（引擎的 units／fractionBasis／endGroups）；沒有就回傳空物件 */
 function compositionSpec(c: Pick<Component, 'polymer'>): Record<string, unknown> {
   const p = c.polymer;
@@ -101,7 +110,7 @@ export function adoptedTgFromReply(reply: { ok: boolean; body?: Record<string, u
  * 單一對象（聚合物單元或小分子）的引擎請求。
  * 小分子不呼叫 /tg（D56：小分子不計算 Tg，只給 Tm），面板會直接顯示 missing 與原因。
  */
-export function unitRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 'componentKind'>, adoptedTg: AdoptedTg | null = null): EngineRequest[] {
+export function unitRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 'componentKind'> & Partial<Pick<Component, 'name' | 'packingK'>>, adoptedTg: AdoptedTg | null = null): EngineRequest[] {
   const smiles = c.canonicalSmiles;
   const polymer = isPolymerSmiles(smiles);
   const list: EngineRequest[] = [{ path: '/vw', body: { smiles } }];
@@ -113,7 +122,7 @@ export function unitRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 
     { path: '/cte', body: { smiles, ...compositionSpec(c), ...(adoptedTg ? { tgK: adoptedTg.tgK, ...(adoptedTg.label ? { tgSourceLabel: adoptedTg.label } : {}) } : {}) } },
     { path: '/free-volume', body: { smiles, ...compositionSpec(c) } },
     // 任務 P8-8：共聚物送各單元，介電常數與折射率依單元加權（不再只用第一種單元）
-    { path: '/dielectric', body: { smiles, ...compositionSpec(c) } },
+    { path: '/dielectric', body: { smiles, ...compositionSpec(c), ...copolymerVolumeFields(c) } },
     { path: '/joback', body: { smiles, ...componentKindFields(c) } },
     { path: '/tpsa-logp', body: { smiles } },
   );

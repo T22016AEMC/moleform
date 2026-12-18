@@ -2,7 +2,7 @@
 // 只搬運資料，不計算任何物性；體積分率、HSP、Ra、RED、χ 都在 Python 引擎端算（D62）。
 import type { Component, Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { isValidDensity } from '../../core/formulation/types';
-import { isPolymerSmiles, userDensityFields, type EngineRequest } from './propertyRequests';
+import { copolymerVolumeFields, isPolymerSmiles, userDensityFields, type EngineRequest } from './propertyRequests';
 
 /** liquid＝配方的溶劑區（混合溶劑）；component＝配方溶劑區的單一成分（任務 P8-16）；solvent＝溶劑資料表的一列 */
 export type SolventChoice = { kind: 'liquid' } | { kind: 'component'; id: string } | { kind: 'solvent'; id: string };
@@ -71,6 +71,7 @@ export function polymerHspRequest(polymer: Component): EngineRequest {
     body: {
       smiles: polymer.canonicalSmiles,
       ...((polymer.polymer?.units?.length ?? 0) > 1 ? { units: polymer.polymer!.units, ...(polymer.polymer!.fractionBasis ? { fractionBasis: polymer.polymer!.fractionBasis } : {}) } : {}),
+      ...copolymerVolumeFields(polymer),
       ...(isValidDensity(polymer.density) ? { density: polymer.density } : {}),
     },
   };
@@ -107,6 +108,7 @@ export function solubilityRequest(formulation: Formulation, outcome: Formulation
         smiles: polymer.canonicalSmiles,
         // 任務 P8-8：共聚物送各單元（溶解度參數依單元加成，不再只用第一種單元）
         ...((polymer.polymer?.units?.length ?? 0) > 1 ? { units: polymer.polymer!.units, ...(polymer.polymer!.fractionBasis ? { fractionBasis: polymer.polymer!.fractionBasis } : {}) } : {}),
+        ...copolymerVolumeFields(polymer),
         solvents,
         basis: 'mass',
         ...(isValidDensity(polymer.density) ? { polymerDensity: polymer.density } : {}),

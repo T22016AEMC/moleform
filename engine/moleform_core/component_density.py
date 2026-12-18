@@ -268,6 +268,29 @@ def _copolymer(c: Mapping[str, Any], units: Sequence[Mapping[str, Any]], label: 
     )
 
 
+def copolymer_unit_volumes(c: Mapping[str, Any], parts: Sequence[tuple[str, float]], label: str) -> dict[str, Any]:
+    """任務 P8-30：共聚物各單元的體積分率 φᵢ ∝ xᵢ·Vm,ᵢ（xᵢ：莫耳分率；Vm,ᵢ：該單元當均聚物成分時，成分密度那條路徑的莫耳體積）。
+    單元當均聚物時沿用共聚物成分自己的名稱與堆積係數 k（k 表名稱命中、使用者的 k 與密度那條路徑相同）；共聚物整體的使用者密度與 density 不套到單元上。
+    回傳 {ok: True, units: [{index, smiles, x, vm, source, phi}]}；某個單元的 Vm 算不出：{ok: False, reason}（寫明哪個單元）。"""
+    rows: list[dict[str, Any]] = []
+    for i, (smiles, x) in enumerate(parts, 1):
+        sub: dict[str, Any] = {"smiles": smiles}
+        for key in ("name", "packingK"):
+            if c.get(key) is not None:
+                sub[key] = c[key]
+        r = resolve_component_density(sub, label)
+        vm = r.get("vm")
+        if r.get("density") is None or not isinstance(vm, (int, float)) or not vm > 0:
+            return {"ok": False, "reason": f"單元 {i}（{smiles}）的莫耳體積算不出：{r.get('reason') or '沒有莫耳體積'}"}
+        rows.append({"index": i, "smiles": smiles, "x": x, "vm": float(vm), "source": r.get("source")})
+    total = 0.0
+    for row in rows:
+        total = total + row["x"] * row["vm"]
+    for row in rows:
+        row["phi"] = row["x"] * row["vm"] / total
+    return {"ok": True, "units": rows}
+
+
 def resolve_component_density(c: Mapping[str, Any], label: str) -> dict[str, Any]:
     """成分密度（g/cm³）。回傳 {density, source, reason, detail?, vm?, packingK?, units?, notes?, remedy?}；
     source：given／userK／tableK／user／literature／newMethod（P8-8）／predicted（書 Va，退路）／class；算不出時 density 與 source 為 None，reason 說明缺什麼、remedy 說明可以怎麼補。"""

@@ -267,8 +267,9 @@ def test_mixture_density_propagation():
 
 
 def test_solubility_judgement_red_only_for_public_copolymer():
-    """苊烯–MMA 共聚物＋環己酮（公開代表配方③）：原本 RED 與 χ 的結論相反；改為只看 RED。"""
-    code, body = eng.handle_solubility({**COP, "solvents": [{"solventId": "cyclohexanone", "amount": 75}]})
+    """苊烯–MMA 共聚物（公開代表配方③）＋RED 與 χ 結論相反的溶劑：改為只看 RED。
+    任務 P8-30：共聚物 HSP 改為各單元分別算再合併後，環己酮的 RED 與 χ 不再相反（RED 1.17、χ 0.98），改用 N,N-二甲基甲醯胺（RED 約 1.6、χ 約 0.4）。"""
+    code, body = eng.handle_solubility({**COP, "solvents": [{"solventId": "dmf", "amount": 75}]})
     assert code == 200
     red, chi = body["red"]["value"], body["chi"]["value"]
     assert red is not None and chi is not None
