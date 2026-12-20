@@ -32,7 +32,7 @@ export const VERDICT_TEXT: Record<Verdict, string> = {
 };
 
 /** 配方的成分（Solid 與 Liquid），只取反應分析需要的欄位 */
-function componentsOf(f: Formulation | null): CrosslinkComponent[] {
+export function componentsOf(f: Formulation | null): CrosslinkComponent[] {
   if (!f) return [];
   return [...f.solid.components, ...f.liquid.components]
     .filter((c) => c.canonicalSmiles.trim() !== '')
@@ -84,7 +84,7 @@ export interface CrosslinkSettings {
  * 反應（任務 P8-16：交給結果頁版面）。反應判定、凝膠與網路、配比、固化交給配方物性與成分明細；
  * 找最佳配比顯示在優化頁（scanSlot），設定也在優化頁（scanSettings，改了直接重算）。
  */
-export function ReactionCategoryContent({ formulation, settings, scanSlot = null, scanSettings }: { formulation: Formulation | null; settings: CrosslinkSettings; scanSlot?: HTMLElement | null; scanSettings: ScanSettingsInput }) {
+export function ReactionCategoryContent({ formulation, settings, scanSlot = null, scanSettings, quiet = false }: { formulation: Formulation | null; settings: CrosslinkSettings; scanSlot?: HTMLElement | null; scanSettings: ScanSettingsInput; quiet?: boolean }) {
   const components = useMemo(() => componentsOf(formulation), [formulation]);
   const cureTempC = useMemo(() => cureTempOf(settings.cureTempText), [settings.cureTempText]);
   const key = useMemo(() => JSON.stringify({ components, cureTempC }), [components, cureTempC]);
@@ -113,8 +113,9 @@ export function ReactionCategoryContent({ formulation, settings, scanSlot = null
 
   useReportProgress('layer0', state.kind === 'working');
   useEffect(() => {
-    setLatestCrosslinkResult(state.kind === 'done' ? state.result : null);
-  }, [state]);
+    // 任務 P8-31：優化頁掃描點的重算（quiet）不動這個共用狀態（分子工具與成分彈窗的反應原子標記讀它）
+    if (!quiet) setLatestCrosslinkResult(state.kind === 'done' ? state.result : null);
+  }, [state, quiet]);
 
   const bundle = useMemo<ResultsBundle | null>(() => {
     if (state.kind === 'error') return { formula: [{ place: 'verdict', item: { key: 'verdict', label: '反應判定', value: null, status: 'missing', reason: `無法完成反應分析：${state.message}` } }] };
@@ -202,6 +203,8 @@ function pairDetailItem(p: PairResult, i: number): ResultItem {
     value: j.text,
     status: '換算值',
     methodId: 'reaction.temperature_check',
+    // 任務 P8-31：優化頁的建議規則（A1）讀這些欄位
+    meta: { level: j.level, text: j.text, reactionName: j.reactionName, catalystRole: j.catalystRole, catalystClass: j.catalystClass, catalystAdded: j.catalystAdded, onsetC: j.onsetC, cureTempC: j.cureTempC },
     details: [
       `成分：${who}`,
       `判定：${j.text}`,

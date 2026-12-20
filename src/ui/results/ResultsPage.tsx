@@ -1,7 +1,7 @@
 // 結果頁（任務 P8-5，PLAN 8A.3；任務 P8-6 依名稱詞表重做；任務 P8-16 第二版：配方物性在最上方、成分明細收合在下方）。
 // 只顯示按「分析」當下的快照算出的結果。沒分析過顯示「尚未分析」；分析後配方頁的設定有任何改變 → 頁首標「已過期，請重新分析」，不自動重算。
 // 各計算區塊只負責算與整理，交給 ResultsLayout 統一排版：配方物性（熱性質、反應、溶液與塗佈、固化後膜、其他）＋成分明細（熱性質、溶劑與溶解、反應位點、其他）。
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormulationIssue, AreaResult } from '../../core/formulation/types';
 import type { CalcResult } from '../../core/result';
 import { confidenceLabel } from '../../core/result';
@@ -16,7 +16,7 @@ import { STATUS_TEXT, type AnalysisSnapshot, type AnalysisStatus } from './analy
 import { componentCols, mainCell, rowLabelOf, type DetailEntry, type DetailGroup, type FormulaEntry, type ResultsBundle } from './layout';
 import { ProgressProvider, useProgressStore } from './progress';
 import type { ResultItem } from './ResultList';
-import { ComponentDetails, FormulaProperties, ResultsRegistry, StatusLegend, usePublishResults } from './ResultsLayout';
+import { ComponentDetails, FormulaProperties, ResultsRegistry, ResultsTap, StatusLegend, usePublishResults, type PublishedResults } from './ResultsLayout';
 import { roundToUncertainty, type CategoryId } from './vocabulary';
 import { isSelected } from './selection';
 import './results.css';
@@ -161,8 +161,17 @@ function SiteList({ snapshot }: { snapshot: AnalysisSnapshot }) {
   );
 }
 
-/** 一次分析的所有結果：每次按「分析」以 runId 重新掛載，全部重新計算 */
-function AnalysisResults({ snapshot, scanSlot, screenSlot, scanSettings }: { snapshot: AnalysisSnapshot; scanSlot: HTMLElement | null; screenSlot: HTMLElement | null; scanSettings: ScanSettingsInput }) {
+/** 優化頁掃描點只要算的部分（任務 P8-31）：配方與成分的物性一定要算（溶液黏度要用成分密度）；黏度、反應（完全固化 Tg）看目標要不要 */
+export interface ProbeParts {
+  viscosity: boolean;
+  reaction: boolean;
+}
+
+/**
+ * 一次分析的所有結果：每次按「分析」以 runId 重新掛載，全部重新計算。
+ * probe：優化頁的目標反推在每個掃描點重跑同一批計算（不畫任何東西、不動「最近一次反應判定」的共用狀態），只掛需要的區塊。
+ */
+export function AnalysisResults({ snapshot, scanSlot, scanSettings, probe }: { snapshot: AnalysisSnapshot; scanSlot: HTMLElement | null; scanSettings: ScanSettingsInput; probe?: ProbeParts }) {
   const { formulation, outcome, mnById, settings } = snapshot;
   const dsel = settings.deselected;
   const props = useEngineProperties({ formulation, outcome, mnById, rh: settings.rh, deselected: dsel });
@@ -184,6 +193,15 @@ function AnalysisResults({ snapshot, scanSlot, screenSlot, scanSettings }: { sna
   const [openAll, setOpenAll] = useState<{ open: boolean } | null>(null);
   const issues: (FormulationIssue & { severity: string })[] = [...outcome.errors.map((i) => ({ ...i, severity: '錯誤' })), ...outcome.warnings.map((i) => ({ ...i, severity: '警告' }))];
   const { done, total } = useProgressStore();
+  if (probe) {
+    return (
+      <>
+        <PropertiesPublisher items={items} snapshot={snapshot} />
+        {probe.viscosity && isSelected(dsel, 'solvent.viscosity') && <ViscosityPublisher formulation={formulation} mnById={mnById} masses={masses} densities={densities} liquidMasses={liquidMasses} />}
+        {probe.reaction && <ReactionCategoryContent formulation={formulation} settings={settings} scanSlot={null} scanSettings={scanSettings} quiet />}
+      </>
+    );
+  }
   return (
     <>
       <div className="results-head">
@@ -207,7 +225,7 @@ function AnalysisResults({ snapshot, scanSlot, screenSlot, scanSettings }: { sna
       <CompositionPublisher snapshot={snapshot} />
       <PropertiesPublisher items={items} snapshot={snapshot} />
       {isSelected(dsel, 'composition.volume') && formulation.liquid.components.length > 0 && <LiquidVolumePublisher formulation={formulation} outcome={outcome} />}
-      {isSelected(dsel, 'solvent.solubility') && <SolubilityPublisher formulation={formulation} outcome={outcome} screenSlot={screenSlot} />}
+      {isSelected(dsel, 'solvent.solubility') && <SolubilityPublisher formulation={formulation} outcome={outcome} />}
       {isSelected(dsel, 'solvent.viscosity') && <ViscosityPublisher formulation={formulation} mnById={mnById} masses={masses} densities={densities} liquidMasses={liquidMasses} />}
       {isSelected(dsel, 'solvent.surface') && <SurfacePublisher formulation={formulation} />}
       <ReactionCategoryContent formulation={formulation} settings={settings} scanSlot={scanSlot} scanSettings={scanSettings} />
@@ -237,16 +255,29 @@ interface Props {
   onGoToRecipe: () => void;
   /** 優化頁「找最佳配比」的位置與設定（任務 P8-16） */
   scanSlot?: HTMLElement | null;
-  /** 優化頁「溶劑篩選」的位置（任務 P8-17） */
-  screenSlot?: HTMLElement | null;
   scanSettings: ScanSettingsInput;
+  /** 任務 P8-31：把這次分析已發布的列交給優化頁（建議規則讀它）；complete＝全部項目都算完 */
+  onPublished?: (published: ResultsPublished | null) => void;
 }
 
-export function ResultsPage({ snapshot, status, onGoToRecipe, scanSlot = null, screenSlot = null, scanSettings }: Props) {
+/** 優化頁讀的結果頁資料：某一次分析（runId）已發布的全部列 */
+export interface ResultsPublished extends PublishedResults {
+  runId: number;
+  complete: boolean;
+}
+
+export function ResultsPage({ snapshot, status, onGoToRecipe, scanSlot = null, scanSettings, onPublished }: Props) {
   const { progress, total, done } = useProgressStore();
   const busy = snapshot !== null && done < total;
+  const runId = snapshot?.runId ?? null;
+  const [pub, setPub] = useState<(PublishedResults & { runId: number }) | null>(null);
+  const tap = useCallback((all: PublishedResults) => setPub(runId === null ? null : { runId, ...all }), [runId]);
+  const complete = total > 0 && done >= total;
+  useEffect(() => {
+    onPublished?.(runId !== null && pub !== null && pub.runId === runId ? { ...pub, complete } : null);
+  }, [onPublished, pub, runId, complete]);
   return (
-    <div className={`results-page${status === 'stale' ? ' results-stale' : ''}`}>
+    <div className={`results-page${status === 'stale' ? ' results-stale' : ''}`} data-results-root>
       <div className={`results-status${status === 'stale' ? ' is-stale' : ''}`} role="status">
         {status === 'never' ? (
           <p>
@@ -276,8 +307,9 @@ export function ResultsPage({ snapshot, status, onGoToRecipe, scanSlot = null, s
       {snapshot && (
         <ProgressProvider value={progress}>
             <ResultsRegistry key={snapshot.runId}>
+              <ResultsTap onChange={tap} />
               <div className="results-blocks">
-                <AnalysisResults snapshot={snapshot} scanSlot={scanSlot} screenSlot={screenSlot} scanSettings={scanSettings} />
+                <AnalysisResults snapshot={snapshot} scanSlot={scanSlot} scanSettings={scanSettings} />
               </div>
             </ResultsRegistry>
         </ProgressProvider>

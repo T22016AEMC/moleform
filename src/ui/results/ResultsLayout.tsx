@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cellText, explainItem } from './explain';
 import { useOpenMethod } from '../methods/MethodNav';
-import { COLLAPSED_SECTIONS, DETAIL_GROUPS, detailTables, formulaModel, type DetailGroup, type DetailTableModel, type FormulaRowModel, type ResultsBundle } from './layout';
+import { COLLAPSED_SECTIONS, DETAIL_GROUPS, detailTables, formulaModel, type DetailEntry, type DetailGroup, type DetailTableModel, type FormulaEntry, type FormulaRowModel, type ResultsBundle } from './layout';
 import type { ResultItem } from './ResultList';
 import type { StatusWord } from './vocabulary';
 import './results.css';
@@ -43,6 +43,21 @@ function useAll() {
   }, [bundles]);
 }
 
+/** 結果頁目前已發布的全部列（任務 P8-31：優化頁的建議規則讀這份；與結果頁顯示的是同一批 ResultItem） */
+export interface PublishedResults {
+  formula: FormulaEntry[];
+  detail: DetailEntry[];
+}
+
+/** 把結果頁已發布的列交給外面（放在 ResultsRegistry 裡；內容變了才通知） */
+export function ResultsTap({ onChange }: { onChange: (all: PublishedResults) => void }) {
+  const all = useAll();
+  useEffect(() => {
+    onChange(all);
+  }, [all, onChange]);
+  return null;
+}
+
 /** 狀態色點的圖例（頁首放一次） */
 export const DOT_WORDS: readonly StatusWord[] = ['文獻值', '估算值', '換算值', '預設值', '使用者輸入'];
 
@@ -73,7 +88,7 @@ export function Cell({ item, selected, onSelect }: { item: ResultItem | undefine
   const t = cellText(item);
   if (t.word === '不適用') return <span className="cell-na" title={t.title}>—</span>;
   return (
-    <button type="button" className={`cell-button${t.word === '缺值' ? ' is-missing' : ''}`} aria-pressed={selected} onClick={() => onSelect(item)}>
+    <button type="button" className={`cell-button${t.word === '缺值' ? ' is-missing' : ''}`} data-item-key={item.key} aria-pressed={selected} onClick={() => onSelect(item)}>
       <StatusDot word={t.word} />
       {t.text}
     </button>

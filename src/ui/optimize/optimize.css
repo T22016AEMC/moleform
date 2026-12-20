@@ -1,0 +1,28 @@
+/* 優化頁 A、B、C（任務 P8-31）：問題提示、溶劑建議、目標反推、套用預覽與「已套用建議・復原」 */
+.applied-bar { display: flex; flex-wrap: wrap; gap: var(--space-gap-md); align-items: center; margin: 0 0 var(--space-gap-lg); padding: var(--space-gap) var(--space-gap-md); background: var(--color-tint); border-left: 4px solid var(--color-accent); border-radius: var(--radius-control); overflow-wrap: anywhere; }
+.link-button { border: 0; background: none; padding: 0; font: inherit; color: var(--color-accent); text-decoration: underline; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.jump-highlight, .jump-highlight th, .jump-highlight td { background: var(--color-warn-bg); transition: background 0.4s; }
+.suggest-table { width: 100%; }
+.suggest-table th, .suggest-table td { vertical-align: top; overflow-wrap: anywhere; }
+.suggest-note, .suggest-caveat { color: var(--color-text-muted); font-size: var(--font-size-small); }
+.suggest-none { font-weight: 600; }
+.suggest-block { margin-top: var(--space-gap-lg); }
+.suggest-block h3 { margin: 0 0 var(--space-gap); }
+.suggest-current { margin-bottom: var(--space-gap); }
+.change-preview { margin: 0 0 var(--space-gap-lg); padding: var(--space-gap-md); background: var(--color-tint); border: 1px solid var(--color-border-tint); border-radius: var(--radius-panel); }
+.change-preview h3 { margin: 0 0 var(--space-gap); overflow-wrap: anywhere; }
+.change-row th, .change-row td { font-weight: 600; }
+.goal-fieldset { margin: 0 0 var(--space-gap-lg); padding: var(--space-gap-md); border: 1px solid var(--color-border-row); border-radius: var(--radius-control); min-width: 0; }
+.goal-row { display: flex; flex-wrap: wrap; gap: var(--space-gap); align-items: center; margin: 0 0 var(--space-gap); }
+.goal-row input[type='text'] { width: 7rem; }
+.goal-row select { width: auto; max-width: 100%; }
+.goal-row button { flex: none; }
+.goal-adjust { display: flex; flex-wrap: wrap; gap: var(--space-gap); align-items: baseline; margin: 0 0 var(--space-gap); }
+.goal-adjust input[type='radio'] { width: auto; margin: 0; flex: none; }
+.goal-adjust.is-disabled { color: var(--color-text-muted); }
+.goal-summary { margin: var(--space-gap) 0; }
+.goal-result.is-old .goal-table { opacity: 0.55; }
+.goal-met-row th, .goal-met-row td { background: var(--color-tint); }
+.goal-mark { margin-left: 4px; font-weight: 700; }
+.goal-mark.is-met { color: var(--color-accent); }
+.goal-mark.is-unmet { color: var(--color-warn-border); }

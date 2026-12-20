@@ -2,12 +2,18 @@
 // 配方輸入與換算沿用任務 014：分子量由 RDKit Worker 計算後交給 computeFormulation，只用於計算，不顯示在畫面上（D09）。
 // 資料只在使用者的瀏覽器內處理（D23）。刪除用畫面內確認，不使用瀏覽器對話框。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { computeFormulation } from '../../core/formulation/compute';
 import type { Formulation, FormulationIssue, FormulationOutcome } from '../../core/formulation/types';
 import { LIQUID_CATEGORIES, SOLID_CATEGORIES } from '../../core/formulation/types';
 import type { Compound } from '../../core/library/types';
-import { polymerMn } from '../optimize/scanPoints';
+import { outcomeFor } from '../optimize/pointSnapshot';
 import { CopolymerScan } from '../optimize/CopolymerScan';
+import { ChangePreview, type PendingChange } from '../optimize/ChangePreview';
+import { canUndo, type AppliedChange } from '../optimize/changes';
+import { GoalSeek } from '../optimize/GoalSeek';
+import { jumpToResultRow } from '../optimize/jump';
+import { SolventSuggest } from '../optimize/SolventSuggestPanel';
+import { Suggestions } from '../optimize/SuggestionsPanel';
+import { bundledSolventOptions } from './solvents';
 import type { PolymerSpec, RepeatUnitAnalysis } from '../../core/polymer/types';
 import { analyzeRepeatUnitInWorker, averageWeightOf } from '../../worker/client';
 import { FormulationLibrary } from '../formulation/FormulationLibrary';
@@ -36,7 +42,7 @@ import { checkField, checkFractions, checkMn, FIELD_RULES, usedInText, type Fiel
 import '../formulation/formulation.css';
 import { analysisKey, polymerLabel, specFromEdit } from '../polymer/model';
 import { analysisInputKey, analysisStatus, defaultAnalysisSettings, legacyMaterialInputs, settingsForSave, settingsFromSaved, type AnalysisSettings, type AnalysisSnapshot } from '../results/analysis';
-import { ResultsPage } from '../results/ResultsPage';
+import { ResultsPage, type ResultsPublished } from '../results/ResultsPage';
 import { setLatestCrosslinkResult } from '../crosslink/latestCrosslink';
 import { AddComponentDialog } from './AddComponentDialog';
 import { AnalysisSettingsPanel, componentMaterialErrors, FieldNote, ScanSettingsFields, settingsFieldErrors } from './AnalysisSettingsPanel';
@@ -450,7 +456,11 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
   const [settings, setSettings] = useState<AnalysisSettings>(defaultAnalysisSettings);
   const [snapshot, setSnapshot] = useState<AnalysisSnapshot | null>(null);
   const [scanSlot, setScanSlot] = useState<HTMLDivElement | null>(null);
-  const [screenSlot, setScreenSlot] = useState<HTMLDivElement | null>(null);
+  // 任務 P8-31：優化頁讀結果頁已發布的列；B、C 的「套用」預覽與「復原」（只保留一步）
+  const [published, setPublished] = useState<ResultsPublished | null>(null);
+  const [proposal, setProposal] = useState<(PendingChange & { from: 'solvent' | 'goal' }) | null>(null);
+  const [applied, setApplied] = useState<AppliedChange | null>(null);
+  const [jumpMessage, setJumpMessage] = useState<string | null>(null);
   const runCounter = useRef(0);
 
   const setState = useCallback((update: (s: EditorState) => EditorState) => setStateRaw(update), []);
@@ -510,20 +520,8 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
   // 配方換算（用量檢查也用它）；結果只在按「分析」時存成快照、顯示在結果頁
   const { outcome, mnById } = useMemo<{ outcome: FormulationOutcome | null; mnById: Record<string, number | undefined> }>(() => {
     if (!ready) return { outcome: null, mnById: {} };
-    const byId: Record<string, number | undefined> = {};
-    const unitWeights: Record<string, number | undefined> = {};
-    for (const c of [...formulation.solid.components, ...formulation.liquid.components]) {
-      if (c.canonicalSmiles.includes('*')) {
-        // 聚合物：整條鏈基準用 Mn、重複單元基準用 M_unit（D46）；只用於計算，不顯示（D09）
-        const unit = units[analysisKey(c.canonicalSmiles, c.polymer)];
-        const resolved = polymerMn(c.polymer, unit);
-        byId[c.id] = resolved.mn;
-        unitWeights[c.id] = resolved.unitWeight;
-      } else {
-        byId[c.id] = weights[c.canonicalSmiles] ?? undefined;
-      }
-    }
-    return { outcome: computeFormulation(formulation, byId, { unitWeights }), mnById: byId };
+    // 任務 P8-31：換算移到 optimize/pointSnapshot.ts 的 outcomeFor（優化頁的掃描點用同一個函式）；內容不變
+    return outcomeFor(formulation, weights, units);
   }, [formulation, weights, ready, units]);
 
   // 新加入、尚未填用量的成分先不顯示數值錯誤（輸入過或離開欄位後才顯示）
@@ -564,6 +562,8 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
     setCurrentId(id);
     setDialog(null);
     setSnapshot(null);
+    setApplied(null);
+    setProposal(null);
     setLatestCrosslinkResult(null);
   }, []);
 
@@ -620,12 +620,35 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
     return out;
   }, [settings, state.solidRows, state.liquidRows, units, mnById, issues]);
 
+  // 優化頁 B、C 的套用與復原（任務 P8-31 共同規則第 3 點）：套用＝把預覽的配方換進編輯狀態；復原＝整份換回套用前（只一步）
+  const applyProposal = () => {
+    if (!proposal) return;
+    setApplied({ label: proposal.label, before: state, after: proposal.next });
+    setStateRaw(proposal.next);
+    setProposal(null);
+  };
+  const undoApplied = () => {
+    if (!canUndo(applied, state)) return;
+    setStateRaw(applied.before);
+    setApplied(null);
+  };
+  const goToResultRow = (key: string) => {
+    setJumpMessage(null);
+    jumpToResultRow(key, () => onNavigate('results'), () => setJumpMessage('結果頁找不到那一列（可能「要算哪些」沒勾，或結果頁還在計算）'));
+  };
+
   const hasPolymerRow = [...state.solidRows, ...state.liquidRows].some((r) => isPolymerSmiles(r.canonicalSmiles));
   const detailRow = dialog?.kind === 'detail' ? [...state.solidRows, ...state.liquidRows].find((r) => r.id === dialog.rowId) : undefined;
   const detailArea = detailRow && state.solidRows.some((r) => r.id === detailRow.id) ? 'solid' : 'liquid';
 
   return (
     <>
+      {canUndo(applied, state) && (
+        <div className="applied-bar" role="status">
+          <span>已套用建議・{applied.label}</span>
+          <button type="button" onClick={undoApplied}>復原</button>
+        </div>
+      )}
       <div className="recipe-page" hidden={page !== 'recipe'}>
         <EnginePreparation />
         <section className="card" aria-labelledby="formulation-title">
@@ -722,11 +745,25 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
       </div>
 
       <div hidden={page !== 'results'}>
-        <ResultsPage snapshot={snapshot} status={status} onGoToRecipe={() => onNavigate('recipe')} scanSlot={scanSlot} screenSlot={screenSlot} scanSettings={settings} />
+        <ResultsPage snapshot={snapshot} status={status} onGoToRecipe={() => onNavigate('recipe')} scanSlot={scanSlot} scanSettings={settings} onPublished={setPublished} />
       </div>
 
-      {/* 優化頁（任務 P8-16 第 9 點）：找最佳配比的設定與結果；結果用上次分析的配方計算（由結果頁的反應計算放進 scanSlot） */}
+      {/* 優化頁（任務 P8-16 第 9 點、任務 P8-31）：由上而下 A 問題提示 → B 溶劑建議 → C 目標反推 → 找最佳配比 → 共聚物組成掃描；都用上次分析的快照 */}
       <div id="panel-optimize" className="results-page" hidden={page !== 'optimize'}>
+        <Suggestions snapshot={snapshot} status={status} published={published} onJump={goToResultRow} jumpMessage={jumpMessage} />
+        <SolventSuggest snapshot={snapshot} status={status} published={published} state={state} options={bundledSolventOptions()} onPropose={(c) => setProposal({ ...c, from: 'solvent' })} onJump={goToResultRow} />
+        {proposal?.from === 'solvent' && <ChangePreview current={state} pending={proposal} onApply={applyProposal} onCancel={() => setProposal(null)} />}
+        <GoalSeek
+          snapshot={snapshot}
+          status={status}
+          published={published}
+          goals={settings.goals}
+          onGoals={(goals) => setSettings((s) => ({ ...s, goals }))}
+          scan={settings}
+          state={state}
+          onPropose={(c) => setProposal({ ...c, from: 'goal' })}
+        />
+        {proposal?.from === 'goal' && <ChangePreview current={state} pending={proposal} onApply={applyProposal} onCancel={() => setProposal(null)} />}
         <section className="card" aria-labelledby="optimize-title">
           <h2 id="optimize-title">找最佳配比</h2>
           <p className="settings-lead">在當量比範圍內掃描，找出目標物性最好的配比。用的是上次按「分析」時的配方與反應完成度；改這裡的設定會直接重算，不必重新分析。</p>
@@ -741,18 +778,6 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
         </section>
         {/* 任務 P8-28：共聚物組成掃描（只有配方裡有兩單元以上共聚物時才有內容） */}
         <CopolymerScan snapshot={snapshot} status={status} active={page === 'optimize'} />
-        {/* 任務 P8-17：溶劑篩選（用上次分析時算好的聚合物 HSP，不必重新分析） */}
-        <section className="card" aria-labelledby="solvent-screen-title">
-          <h2 id="solvent-screen-title">溶劑篩選</h2>
-          <p className="settings-lead">配方裡每個聚合物，把溶劑資料表的所有溶劑依 RED 由小到大排序，列前 10 名。用的是上次按「分析」時算好的溶解度參數。</p>
-          {snapshot === null ? (
-            <p role="status">請先在配方頁按「分析」。</p>
-          ) : snapshot.settings.deselected.includes('solvent.solubility') ? (
-            <p role="status">「要算哪些」沒有勾「溶解性」，不計算。</p>
-          ) : null}
-          {status === 'stale' && <p className="form-warning" role="status">配方在上次分析之後改過：下面的結果是改之前的配方，請到配方頁重新分析。</p>}
-          <div ref={setScreenSlot} className="screen-slot" />
-        </section>
       </div>
 
       {dialog?.kind === 'add' && (

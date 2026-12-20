@@ -29,6 +29,8 @@ const ALLOWED_PATHS = Object.freeze([
   '/crosslink/prepare',
   '/crosslink/layer1',
   '/crosslink/layer1/scan',
+  // P8-31：指定當量比的配方（優化頁 C 的調整項）
+  '/crosslink/layer1/at-ratios',
   // P7-3：固化預測（Tg∞、固化後 Tg、Td 警示）
   '/crosslink/cure',
   // P7-5：pKa 估算與反應位點相對活性（成分詳細彈窗的「位點活性」表）
@@ -40,6 +42,8 @@ const ALLOWED_PATHS = Object.freeze([
   '/liquid-volume',
   // P8-17：溶劑篩選（優化頁）
   '/solvent-screen',
+  // P8-31：溶劑建議（優化頁 B：單一溶劑與雙溶劑）
+  '/solvent-suggest',
   // P8-2：黏度、表面張力（Parachor）、界面張力與潤濕
   '/viscosity',
   '/surface-tension',

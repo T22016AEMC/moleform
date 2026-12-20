@@ -442,6 +442,13 @@ export async function scanLayer1ViaEngine(setup: Layer1Setup, conversion: number
   return { ok: true, value: scan as unknown as ScanResult };
 }
 
+/** 指定當量比（N_B／N_A）的配方（任務 P8-31）：group_b 側所有成分的質量乘同一個係數，與「找最佳配比」每個點用的是同一個函式（引擎的 setup_at_ratio） */
+export async function setupsAtRatiosViaEngine(setup: Layer1Setup, ratios: readonly number[]): Promise<EngineOutcome<{ currentRatio: number; setups: Layer1Setup[] }>> {
+  const reply = await post('/crosslink/layer1/at-ratios', { setup, ratios });
+  if (!reply.ok) return { ok: false, error: reply.error };
+  return { ok: true, value: { currentRatio: reply.body.currentRatio as number, setups: reply.body.setups as Layer1Setup[] } };
+}
+
 // ---------- 反應位點相對活性（P7-5） ----------
 
 /** 引擎 `/crosslink/site-activity` 的回應（只列介面用到的欄位）；缺值時 status 為 missing 並附 reason */

@@ -61,6 +61,12 @@ export function withPm(v: number, pm: number): { value: string; pm: string } | n
   return { value: clean(v.toFixed(d)), pm: p.toFixed(d) };
 }
 
+/** 引擎單位的數值 → 顯示單位的數值（K → °C、1/K → ppm/K）；結果頁顯示用的同一個換算（任務 P8-31：目標反推比較用） */
+export function displayValue(v: number, unit: string | undefined): { value: number; unit: string } {
+  const r = unitRule(unit ?? '');
+  return { value: r.convert(v), unit: r.unit };
+}
+
 /** 一個數字（可附 ±）→ 顯示文字 */
 export function formatNumber(v: number, unit: string, pm?: number | null): DisplayNumber {
   const r = unitRule(unit);

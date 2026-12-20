@@ -6,6 +6,7 @@ import type { Formulation, FormulationOutcome } from '../../core/formulation/typ
 import { defaultDeselected, deselectedFromSaved } from './selection';
 import { DEFAULT_RH } from '../engine/propertyRequests';
 import { emptyAndrade, emptyPolymerFields, type AndradeFields, type PolymerViscosityFields } from '../engine/viscositySurfaceRequests';
+import { emptyGoals, goalsFromSaved, type GoalSettings } from '../optimize/goals';
 
 /**
  * 分析設定（任務 P8-16 第 8–11 點）：只留製程條件三欄（硬化溫度、反應完成度、使用環境濕度）與「要算哪些」；
@@ -26,6 +27,8 @@ export interface AnalysisSettings {
   rh: number;
   /** 「要算哪些」沒勾的項目（任務 P8-9 第 10a 點）；舊配方沒有＝全勾（較久項目除外） */
   deselected: string[];
+  /** 優化頁 C「目標反推」的目標與調整項（任務 P8-31）：隨配方存檔，改了不會讓結果過期；舊配方沒有這個欄位＝未設 */
+  goals: GoalSettings;
 }
 
 export const defaultAnalysisSettings = (): AnalysisSettings => ({
@@ -37,6 +40,7 @@ export const defaultAnalysisSettings = (): AnalysisSettings => ({
   scanPointsText: '',
   rh: DEFAULT_RH,
   deselected: defaultDeselected(),
+  goals: emptyGoals(),
 });
 
 const isRec = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -61,6 +65,7 @@ export function settingsFromSaved(raw: unknown): AnalysisSettings {
     scanPointsText: textOr(raw.scanPointsText, d.scanPointsText),
     rh: typeof raw.rh === 'number' && Number.isFinite(raw.rh) ? raw.rh : d.rh,
     deselected: deselectedFromSaved(raw.deselected),
+    goals: goalsFromSaved(raw.goals),
   };
 }
 
@@ -103,7 +108,8 @@ export interface AnalysisSnapshot {
 export function analysisInputKey(formulation: Formulation, settings: AnalysisSettings): string {
   const { name: _name, ...rest } = formulation;
   // 任務 P8-16：找最佳配比在優化頁，改了直接重算，不讓結果頁過期
-  const { scanOptionIndex: _o, scanMinText: _a, scanMaxText: _b, scanPointsText: _p, ...rest2 } = settings;
+  // 任務 P8-31：目標反推的目標與調整項也在優化頁，同樣不讓結果過期
+  const { scanOptionIndex: _o, scanMinText: _a, scanMaxText: _b, scanPointsText: _p, goals: _g, ...rest2 } = settings;
   return JSON.stringify({ formulation: rest, settings: rest2 });
 }
 

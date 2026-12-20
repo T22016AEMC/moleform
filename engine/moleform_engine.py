@@ -1592,6 +1592,29 @@ def handle_crosslink_layer1_scan(request: object) -> tuple[int, dict]:
     return 200, {"ok": True, "disclaimer": l1.SCAN_DISCLAIMER, "model": l1.SCAN_MODEL_NAME, **scan}
 
 
+def handle_crosslink_layer1_at_ratios(request: object) -> tuple[int, dict]:
+    """指定當量比（N_B／N_A）的配方（任務 P8-31 優化頁 C 的「當量比」調整項）：{"setup", "ratios": [數字…（最多 501 個，每個 > 0）]}。
+    200：currentRatio、setups（與 ratios 同順序：group_b 側所有成分的質量乘同一個係數後的配方，也就是 scan_ratio 每個點用的 setup_at_ratio）。官能基總量不是正數：400。"""
+    l1, err = _layer1_common(request, need_q=False)
+    if err is not None:
+        return err
+    assert isinstance(request, dict)
+    ratios = request.get("ratios")
+    if not (isinstance(ratios, list) and 1 <= len(ratios) <= 501 and all(_is_number(r) and r > 0 for r in ratios)):
+        return 400, {"ok": False, "errors": ["ratios 必須是 1 到 501 個大於 0 的數字"]}
+    try:
+        totals = l1.group_totals(request["setup"])
+        if not (totals["nA"] > 0) or not (totals["nB"] > 0):
+            return 400, {"ok": False, "errors": ["官能基總量不是正數，無法調整當量比"]}
+        setups = [l1.setup_at_ratio(request["setup"], r) for r in ratios]
+        current = totals["nB"] / totals["nA"]
+    except Exception as e:  # noqa: BLE001
+        return _computation_error(e)
+    if not _json_safe(setups):
+        return 400, {"ok": False, "errors": ["結果不是有限數字"]}
+    return 200, {"ok": True, "currentRatio": current, "setups": setups}
+
+
 def handle_crosslink_prepare(request: object) -> tuple[int, dict]:
     """由第 0 層結果與配方換算結果整理第 1 層的輸入（任務 M05）。**不含配方換算**（留在 TypeScript，039a）：由呼叫端傳入 Solid 區成分與已算好的質量百分比。
     請求 {"result": <crosslink/analyze 的回應>, "solid": {"unit": "wt"|"g"|…, "components": [{id, name, canonicalSmiles, amount, isResin?}]}, "wtPct": {id: 數字|null}|null}。
@@ -2001,6 +2024,31 @@ def handle_solvent_screen(request: object) -> tuple[int, dict]:
     return 200, {"ok": True, **result}
 
 
+def handle_solvent_suggest(request: object) -> tuple[int, dict]:
+    """溶劑建議（任務 P8-31 B）：{"smiles": "<聚合物重複單元>", "polymerHsp": {deltaD, deltaP, deltaH}（分析時已算好的值）}。
+    回傳溶劑資料表的單一溶劑與所有兩兩雙溶劑（體積比 10:90 … 90:10）中 RED < 1 的候選（RED 由小到大；沸點、25 °C 黏度、審核狀態）與用的 R0。格式不合：400。"""
+    if not isinstance(request, dict):
+        return 400, {"ok": False, "errors": ["請求必須是 JSON 物件"]}
+    smiles, error = _read_smiles(request)
+    if error is not None:
+        return error
+    assert smiles is not None
+    ph = request.get("polymerHsp")
+    if not (isinstance(ph, dict) and all(_is_number(ph.get(k)) for k in ("deltaD", "deltaP", "deltaH"))):
+        return 400, {"ok": False, "errors": ["polymerHsp 需要數字欄位 deltaD、deltaP、deltaH（MPa^0.5）"]}
+    mods, err = _import_core("solvent_suggest")
+    if err is not None:
+        return err
+    (ss,) = mods
+    try:
+        result = ss.suggest_solvents(smiles, ph)
+    except Exception as e:  # noqa: BLE001
+        return _computation_error(e)
+    if not _json_safe(result):
+        return 400, {"ok": False, "errors": ["結果不是有限數字"]}
+    return 200, {"ok": True, **result}
+
+
 def handle_liquid_volume(request: object) -> tuple[int, dict]:
     """Liquid 區 vol% 換算（任務 P8-1，PLAN 8.2）。請求 {"components": [{"id"?, "name", "amount": 質量（g）或 wt% 比例, "amountIsGram"?: bool,
     "smiles"?, "solventId"?, "userDensity"?: g/cm³, "userDensitySource"?}]}。密度：輸入優先，否則依 SMILES／solventId 取溶劑資料表。
@@ -2243,6 +2291,7 @@ POST_ROUTES = {
     "/wetting": handle_wetting,
     "/hsp": handle_hsp,
     "/solvent-screen": handle_solvent_screen,
+    "/solvent-suggest": handle_solvent_suggest,
     "/solubility": handle_solubility,
     "/liquid-volume": handle_liquid_volume,
     "/pka": handle_pka,
@@ -2261,6 +2310,7 @@ POST_ROUTES = {
     "/crosslink/prepare": handle_crosslink_prepare,
     "/crosslink/layer1": handle_crosslink_layer1,
     "/crosslink/layer1/scan": handle_crosslink_layer1_scan,
+    "/crosslink/layer1/at-ratios": handle_crosslink_layer1_at_ratios,
     "/crosslink/cure": handle_crosslink_cure,
     "/demo/quantity": handle_demo_quantity,
     "/vw": handle_vw,

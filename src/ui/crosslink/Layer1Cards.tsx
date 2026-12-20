@@ -186,7 +186,7 @@ export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwo
     const formula: FormulaEntry[] = [];
     if (showNetwork) {
       formula.push(
-        { place: 'gel', item: r.gelConversion === null ? { key: 'gel', label: '凝膠點轉化率', value: MESSAGE_NEVER_GELS, status: '估算值', methodId: 'reaction.miller_macosko', details: ['以限量官能基的轉化率表示', ...notes] } : { ...calcItem('gel', '凝膠點轉化率', calc(r.gelConversion * 100, '%', MM, 'estimate'), '以限量官能基的轉化率表示'), details: [`模型：${MM}`, '以限量官能基的轉化率表示', ...notes] } },
+        { place: 'gel', item: r.gelConversion === null ? { key: 'gel', label: '凝膠點轉化率', value: MESSAGE_NEVER_GELS, status: '估算值', methodId: 'reaction.miller_macosko', meta: { gelPct: null }, details: ['以限量官能基的轉化率表示', ...notes] } : { ...calcItem('gel', '凝膠點轉化率', calc(r.gelConversion * 100, '%', MM, 'estimate'), '以限量官能基的轉化率表示'), meta: { gelPct: r.gelConversion * 100 }, details: [`模型：${MM}`, '以限量官能基的轉化率表示', ...notes] } },
         { place: 'xlink', item: { ...calcItem('xlink', `交聯密度（轉化率 ${pct}%）`, calc(r.effectiveChainsMolPerKg, 'mol/kg 固體', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '撐住網路的有效網目鏈濃度（彈性有效）'), details: [`模型：${MM}`, '撐住網路的有效網目鏈濃度（彈性有效）', convNote, ...notes] } },
         { place: 'mc', item: { ...calcItem('mc', `網目分子量（Mc，轉化率 ${pct}%）`, calc(r.mcGPerMol, 'g/mol', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '數字越小，網越密'), details: [`模型：${MM}`, '交聯點間分子量；數字越小，網越密', convNote, ...notes] } },
         { place: 'res-a', item: calcItem('res-a', `殘留官能基— ${setup.nameA}`, calc(r.residualAPct, '%（相對初始量）', DIRECT, 'direct'), convNote) },
@@ -199,8 +199,9 @@ export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwo
     }
     const detail: DetailEntry[] = [];
     if (showStoich) {
+      const totals = groupTotals(setup);
       formula.push(
-        { place: 'excess', item: calcItem('excess', `過量百分比${r.excess ? `（${name(r.excess)} 過量）` : ''}`, calc(r.excess ? r.excessPct : 0, '%', DIRECT, 'direct')) },
+        { place: 'excess', item: { ...calcItem('excess', `過量百分比${r.excess ? `（${name(r.excess)} 過量）` : ''}`, calc(r.excess ? r.excessPct : 0, '%', DIRECT, 'direct')), meta: { ratio: totals.nA > 0 ? totals.nB / totals.nA : null } } },
         { place: 'ratio', item: { key: 'ratio', label: '反應官能基比', value: r.ratioText, status: '換算值', methodId: 'reaction.stoichiometry', details: [`方法：${DIRECT}`] } },
         { place: 'limiting', item: { key: 'limiting', label: '限量官能基', value: r.limiting === 'equal' ? '兩者等量' : name(r.limiting), status: '換算值', methodId: 'reaction.stoichiometry', details: [r.excess ? `過量官能基：${name(r.excess)}` : null, `方法：${DIRECT}`] } },
       );

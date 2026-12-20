@@ -26,6 +26,8 @@ export interface ResultItem {
   colId?: string;
   /** 任務 P8-16：點開說明時一併顯示的圖（例如固化曲線） */
   chart?: ReactNode;
+  /** 任務 P8-31：給優化頁建議規則讀的結構化數值（不顯示；規則不從顯示用的文字猜數字） */
+  meta?: Record<string, number | string | boolean | null>;
 }
 
 export const present = <T,>(items: (T | null | undefined)[]): T[] => items.filter((x): x is T => x !== null && x !== undefined);
