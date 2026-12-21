@@ -3,6 +3,7 @@
 import {
   REVIEW_STATUSES,
   SOURCE_TYPES,
+  WATER_MISCIBILITY_VALUES,
   type CommonFields,
   type DataIssue,
   type FunctionalGroupRow,
@@ -204,9 +205,26 @@ export function validateSolvents(t: TableResult<SolventRow>, file = 'solvents.cs
     c.required(n, 'smiles', r.smiles);
     c.required(n, 'property', r.property);
     if (r.value === null) c.add(n, 'value', '必填欄位是空的');
+    else if (r.property === 'water_miscibility') {
+      // 只有這個性質的值是文字（P8-32）：三種分類之一
+      if (!(WATER_MISCIBILITY_VALUES as readonly unknown[]).includes(r.value)) {
+        c.add(n, 'value', `water_miscibility 只能是 ${WATER_MISCIBILITY_VALUES.join('、')}，實際為「${r.value}」`);
+      }
+    } else if (typeof r.value !== 'number') {
+      c.add(n, 'value', `無法轉成數字：「${r.value}」`);
+    }
     c.required(n, 'unit', r.unit);
     checkCommon(c, n, r);
   });
+  // water_miscibility：每個溶劑恰好一列（P8-32）
+  const waterRows = new Map<string, number>();
+  for (const r of t.rows) {
+    if (!waterRows.has(r.solvent_id)) waterRows.set(r.solvent_id, 0);
+    if (r.property === 'water_miscibility') waterRows.set(r.solvent_id, (waterRows.get(r.solvent_id) ?? 0) + 1);
+  }
+  for (const [id, count] of waterRows) {
+    if (count !== 1) c.add(null, 'water_miscibility', `溶劑 ${id} 的 water_miscibility 應恰好一列，實際 ${count} 列`);
+  }
   c.unique(
     t.rows.map((r) => `${r.solvent_id} / ${r.property} / ${r.temperature_c ?? '(空)'}`),
     t.rowNumbers,

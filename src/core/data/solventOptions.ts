@@ -45,13 +45,13 @@ export function solventOptions(rows: readonly SolventRow[]): SolventOption[] {
   const options: SolventOption[] = [];
   for (const [id, list] of byId) {
     const first = list[0];
-    const density = pickNearest(list.filter((r) => r.property === 'density' && r.value !== null));
+    const density = pickNearest(list.filter((r) => r.property === 'density' && typeof r.value === 'number'));
     options.push({
       id,
       nameEn: first.name_en,
       nameZh: first.name_zh,
       smiles: first.smiles,
-      density: density && density.value !== null ? { value: density.value, temperatureC: density.temperature_c, source: density.source } : null,
+      density: density && typeof density.value === 'number' ? { value: density.value, temperatureC: density.temperature_c, source: density.source } : null,
     });
   }
   return options;

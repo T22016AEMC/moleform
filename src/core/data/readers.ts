@@ -77,6 +77,12 @@ function readTable<T>(def: TableDef, text: string): TableResult<T> {
           }
           break;
         }
+        case 'numberOrText': {
+          // 數字照數字讀；不是有限數字就保留文字（是否允許由各資料表的格式檢查決定）
+          const t = raw.trim();
+          row[col.name] = t === '' ? null : Number.isFinite(Number(t)) ? Number(t) : t;
+          break;
+        }
         case 'intList':
           row[col.name] = splitList(raw).flatMap((x) => {
             if (/^\d+$/.test(x)) return [Number(x)];

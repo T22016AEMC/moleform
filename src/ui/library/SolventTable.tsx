@@ -2,7 +2,7 @@
 // 資料直接讀 solvents.csv（不複製、不改值）；審核功能（改 pending／approved）不在本卡。
 import { useMemo, useState } from 'react';
 import { bundledTexts, loadTables } from '../../core/data/load';
-import { filterSolvents, solventReviewText, solventSummaries, solventValueText, type SolventSummary } from '../../core/data/databaseTables';
+import { WATER_MISCIBILITY_TEXT, filterSolvents, solventReviewText, solventSummaries, solventValueText, type SolventSummary } from '../../core/data/databaseTables';
 import { StructureImage } from '../workbench/StructureImage';
 
 let cached: SolventSummary[] | null = null;
@@ -19,6 +19,7 @@ const SHOWN: [string, (s: SolventSummary) => string][] = [
   ['δD', (s) => solventValueText(s.hspD)],
   ['δP', (s) => solventValueText(s.hspP)],
   ['δH', (s) => solventValueText(s.hspH)],
+  ['與水互溶', (s) => (s.waterMiscibility === null ? '—' : WATER_MISCIBILITY_TEXT[s.waterMiscibility])],
 ];
 
 export function SolventTable({ onAddToFormulation }: { onAddToFormulation: (solventId: string) => void }) {

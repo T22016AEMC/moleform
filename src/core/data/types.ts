@@ -89,12 +89,17 @@ export interface SolventRow extends CommonFields {
   cas: string;
   smiles: string;
   property: string;
-  value: number | null;
+  /** 數字；只有 water_miscibility 是文字（miscible／partial／immiscible，P8-32）。 */
+  value: number | string | null;
   unit: string;
   temperature_c: number | null;
 }
 
-export type ColumnKind = 'string' | 'list' | 'number' | 'intList';
+/** 與水互溶的三種分類（solvents.csv 的 water_miscibility，P8-32） */
+export type WaterMiscibility = 'miscible' | 'partial' | 'immiscible';
+export const WATER_MISCIBILITY_VALUES: readonly WaterMiscibility[] = ['miscible', 'partial', 'immiscible'];
+
+export type ColumnKind = 'string' | 'list' | 'number' | 'numberOrText' | 'intList';
 export interface ColumnDef {
   name: string;
   kind: ColumnKind;
@@ -108,6 +113,7 @@ export interface TableDef {
 const s = (name: string): ColumnDef => ({ name, kind: 'string' });
 const l = (name: string): ColumnDef => ({ name, kind: 'list' });
 const n = (name: string): ColumnDef => ({ name, kind: 'number' });
+const nt = (name: string): ColumnDef => ({ name, kind: 'numberOrText' });
 const common: ColumnDef[] = COMMON_COLUMNS.map(s);
 
 export const FUNCTIONAL_GROUPS_TABLE: TableDef = {
@@ -159,7 +165,7 @@ export const SOLVENTS_TABLE: TableDef = {
     s('cas'),
     s('smiles'),
     s('property'),
-    n('value'),
+    nt('value'),
     s('unit'),
     n('temperature_c'),
     ...common,

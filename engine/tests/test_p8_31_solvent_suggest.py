@@ -36,7 +36,8 @@ def test_only_red_below_one_and_sorted(result: dict) -> None:
 def test_candidate_counts(result: dict) -> None:
     n = result["counts"]["solvents"]
     assert n == 23 and result["skipped"] == []
-    assert result["counts"]["pairCandidates"] == n * (n - 1) // 2 * len(ss.RATIOS) == 2277
+    # P8-32：含水但另一個溶劑不與水互溶的 99 個組合（11 個溶劑 × 9 個比例）不列入；總組合數 2277 不變
+    assert result["counts"]["pairCandidates"] + result["counts"]["waterPairsExcluded"] == n * (n - 1) // 2 * len(ss.RATIOS) == 2277
     assert set(r["volumePct"][0] for r in result["pairs"]) <= set(range(10, 100, 10))
     assert all(sum(r["volumePct"]) == 100 for r in result["pairs"])
     # 兩兩組合：同一組只出現一次（第一個溶劑的 id 排在第二個前面）

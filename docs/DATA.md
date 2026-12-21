@@ -82,11 +82,17 @@ MoleForm 的化學資料放在 `src/data/` 的四個 CSV。**目前 `functional_
 | `cas` | CAS 號（選填） |
 | `smiles` | SMILES（**必填**） |
 | `property` | 物性名稱，例如 `density`、`viscosity`、`surface_tension`、`hsp_d` |
-| `value` | 數值（必填） |
+| `value` | 數值（必填）；**只有 `property` ＝ `water_miscibility` 時是文字**（`miscible`、`partial`、`immiscible`），其他物性仍必須是數字（P8-32） |
 | `unit` | 單位（必填） |
 | `temperature_c` | 數值對應的溫度（°C）；與溫度無關時留空 |
 
 `(solvent_id, property, temperature_c)` 必須唯一；同一 `solvent_id` 的 `name_en`、`name_zh`、`cas`、`smiles` 每一列都要一致。
+
+### 與水互溶 `water_miscibility`（任務 P8-32）
+
+每個溶劑恰好一列（共 23 列，`unit` ＝「分類」、`temperature_c` 留空），`value` 只能是三種文字：`miscible`（與水任意比例互溶）、`partial`（部分互溶）、`immiscible`（幾乎不互溶）。格式檢查（TS 與 Python 兩邊一致）：每個溶劑恰好一列、值只能是這三種；讀取器只對這個物性放寬為文字，其他物性的值不是數字仍報錯。
+分類：`miscible`＝NMP、DMAc、DMF、DMSO、γ-丁內酯、丙酮、乙醇、異丙醇、THF、PGME、乳酸乙酯、水；`partial`＝環己酮、環戊酮、MEK、PGMEA、乙酸乙酯；`immiscible`＝甲苯、二甲苯、苯甲醚、乙酸丁酯、MIBK、2-庚酮。
+出處：「Claude 依常用溶劑手冊的一般分類整理，2026-12-21」（`source_type` ＝ `self`），不是逐條查書頁的數值；`review_status` ＝ `approved`，備註「Claude 2026-12-21 審核（使用者委託）」（D17 補註）。用途：優化頁 B 溶劑建議的含水雙溶劑互溶檢查（D77 補註）；資料庫溶劑分頁顯示「與水互溶」欄（互溶／部分互溶／不互溶）。
 
 ### 溶劑資料表的內容（任務 P8-1，D72）
 

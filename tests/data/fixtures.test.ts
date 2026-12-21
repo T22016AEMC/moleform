@@ -97,6 +97,6 @@ describe('示範資料：刻意寫錯的資料，每一種錯誤都要被抓到'
     const texts = fixtureTexts('valid');
     const bad = { ...texts, solvents: texts.solvents + 'a,b,c\r\n' };
     const issues = checkAllTables(RDKit, bad);
-    expect(issues.some((i) => i.file === SV && i.row === 4 && i.message.includes('欄位數'))).toBe(true);
+    expect(issues.some((i) => i.file === SV && i.row === 5 && i.message.includes('欄位數'))).toBe(true);
   });
 });

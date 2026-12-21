@@ -129,7 +129,7 @@ def parse_csv(text: str) -> list[list[str]]:
 
 class ColumnDef(TypedDict):
     name: str
-    kind: str  # 'string' | 'list' | 'number' | 'intList'
+    kind: str  # 'string' | 'list' | 'number' | 'numberOrText' | 'intList'
 
 
 class TableDef(TypedDict):
@@ -194,6 +194,13 @@ def read_table(table: TableDef, text: str) -> dict[str, Any]:
                         row[name] = None
                     else:
                         row[name] = v
+            elif kind == "numberOrText":
+                t = js_trim(raw)
+                if t == "":
+                    row[name] = None
+                else:
+                    v = js_number(t)
+                    row[name] = v if math.isfinite(v) else t
             elif kind == "intList":
                 values: list[float] = []
                 for x in split_list(raw):

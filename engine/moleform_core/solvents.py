@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
@@ -25,6 +26,8 @@ SOLVENTS_COLUMNS = [
 ]  # fmt: skip
 SOURCE_TYPES = ("book", "paper", "package", "self", "user")
 REVIEW_STATUSES = ("pending", "approved")
+WATER_MISCIBILITY_PROPERTY = "water_miscibility"
+WATER_MISCIBILITY_VALUES = ("miscible", "partial", "immiscible")  # 與水任意比例互溶／部分互溶／幾乎不互溶（任務 P8-32）
 REFERENCE_TEMPERATURE_C = 25.0
 
 
@@ -39,7 +42,7 @@ class SolventTableError(Exception):
 @dataclass(frozen=True)
 class SolventValue:
     property: str
-    value: float
+    value: float | str  # 只有 water_miscibility 是文字（三種分類）
     unit: str
     temperature_c: float | None
     source_type: str
@@ -80,6 +83,13 @@ class Solvent:
         return best
 
 
+def water_miscibility(solvent_id: str) -> str | None:
+    """溶劑與水的互溶分類（miscible／partial／immiscible）；表內沒有這個溶劑回傳 None。"""
+    s = load_solvents().get(solvent_id)
+    row = None if s is None else s.pick(WATER_MISCIBILITY_PROPERTY)
+    return None if row is None else str(row.value)
+
+
 def _canonical(smiles: str) -> str | None:
     mol = Chem.MolFromSmiles(smiles)
     return None if mol is None else Chem.MolToSmiles(mol)
@@ -110,7 +120,15 @@ def load_solvents() -> dict[str, Solvent]:
         if stype == "package" and original == "":
             fail(no, "source_original", "source_type 為 package 時必填（套件引用的原始文獻）")
         try:
-            val = js_number(value)
+            val: float | str
+            if prop == WATER_MISCIBILITY_PROPERTY:
+                val = value
+                if value not in WATER_MISCIBILITY_VALUES:
+                    fail(no, "value", f"water_miscibility 只能是 {'、'.join(WATER_MISCIBILITY_VALUES)}，實際為「{value}」")
+            else:
+                val = js_number(value)
+                if not math.isfinite(val):  # 只有 water_miscibility 可以是文字；其他物性必須是數字
+                    raise ValueError(value)
             tval = None if temp == "" else js_number(temp)
         except Exception:  # noqa: BLE001
             fail(no, "value", f"數值欄位不是數字：value「{value}」、temperature_c「{temp}」")
@@ -128,6 +146,10 @@ def load_solvents() -> dict[str, Solvent]:
                 if a != b:
                     fail(no, col, f"同一 solvent_id（{sid}）的 {col} 與前面的列不一致（「{a}」≠「{b}」）")
         sol.values.setdefault(prop, []).append(SolventValue(prop, val, unit, tval, stype, source, detail, original, status, notes))
+    for sid, sol in out.items():  # 每個溶劑 water_miscibility 恰好一列（任務 P8-32）
+        n_water = len(sol.values.get(WATER_MISCIBILITY_PROPERTY, []))
+        if n_water != 1:
+            fail(None, WATER_MISCIBILITY_PROPERTY, f"溶劑 {sid} 的 water_miscibility 應恰好一列，實際 {n_water} 列")
     if issues:
         raise SolventTableError(issues)
     return out

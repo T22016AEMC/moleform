@@ -20,11 +20,11 @@ describe('src/data 實際資料表', () => {
     expect(tables.functionalGroups.rows.slice(2).every((r) => r.review_status === 'pending')).toBe(true);
     expect(tables.reactionRules.rows.slice(1).every((r) => r.review_status === 'pending')).toBe(true);
     expect(tables.groupContributions.rows).toHaveLength(0);
-    expect(tables.solvents.rows).toHaveLength(236); // 任務 P8-12：補 PGMEA、PGME、環戊酮、DMSO 的總表面張力
+    expect(tables.solvents.rows).toHaveLength(259); // 任務 P8-12：補 PGMEA、PGME、環戊酮、DMSO 的總表面張力；P8-32：23 個溶劑各加一列 water_miscibility
     // 溶劑資料依 D72 先 pending；任務 P8-12：Claude 受使用者委託審核的列（熔點、已核對的表面張力）改 approved（D17 補註）
     expect(tables.solvents.rows.every((r) => r.review_status === "pending" || r.review_status === "approved")).toBe(true);
     // 任務 P8-13：PGMEA、PGME 的總表面張力也改 approved（D17 補註）
-    expect(tables.solvents.rows.filter((r) => r.review_status === "approved")).toHaveLength(23 + 19 + 10 + 2);
+    expect(tables.solvents.rows.filter((r) => r.review_status === "approved")).toHaveLength(23 + 19 + 10 + 2 + 23);
   });
 
   it('四個檔案都以 UTF-8 BOM 開頭（Excel 可直接開啟中文）', () => {

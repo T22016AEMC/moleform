@@ -7,6 +7,9 @@
 - 25 °C 黏度：單一溶劑 `viscosity.solvent_viscosity`（文獻值 ＞ Joback 換算／估算），雙溶劑 `viscosity.mixture_viscosity`（Grunberg–Nissan，Gij ＝ 0；
   莫耳分率由體積比與各溶劑密度換算成質量，再除以分子量）。算不出的標缺值並寫原因，不省略該列。
 - 沸點：溶劑資料表的 boiling_point（°C）；雙溶劑列兩個。
+- 含水的雙溶劑（任務 P8-32）：只保留另一個溶劑與水「互溶」（solvents.csv 的 water_miscibility ＝ miscible）的組合，所有比例照算；
+  partial（部分互溶）與 immiscible（幾乎不互溶）的溶劑不和水組成雙溶劑（沒有各比例的互溶上限資料，寧可少列）。水單一溶劑照常列出；
+  不含水的雙溶劑不另外檢查互溶（表內其他 21 個有機溶劑兩兩互溶）。
 - 審核狀態：該溶劑的 HSP 三個分量（hsp_d、hsp_p、hsp_h）在資料表裡的 review_status，三個都 approved 才是 approved，否則 pending；雙溶劑取兩者較差的。
 """
 
@@ -21,7 +24,16 @@ from . import viscosity as _visc
 #: 雙溶劑的體積比（第一個溶劑的體積百分比）
 RATIOS: tuple[int, ...] = tuple(range(10, 100, 10))
 TEMPERATURE_C = 25.0
+WATER_ID = "water"
 SUGGEST_MODEL = "溶劑建議：單一溶劑與雙溶劑（體積比 10:90 … 90:10）的 RED；混合 HSP 依體積分率線性合併（Hansen 2007 書頁 40）"
+
+
+def water_pair_allowed(a: _sv.Solvent, b: _sv.Solvent) -> bool:
+    """雙溶劑是否可列：含水時，另一個溶劑必須與水互溶（miscible）；不含水一律可。"""
+    if WATER_ID not in (a.id, b.id):
+        return True
+    other = b if a.id == WATER_ID else a
+    return _sv.water_miscibility(other.id) == "miscible"
 
 
 def _review(s: _sv.Solvent) -> str:
@@ -77,9 +89,13 @@ def suggest_solvents(polymer_smiles: str, polymer_hsp: Mapping[str, float], rati
             )
     pairs: list[dict[str, Any]] = []
     total_pairs = 0
+    excluded_pairs = 0  # 含水但另一個溶劑不與水互溶而排除的組合數（含各比例）
     for i in range(len(usable)):
         for j in range(i + 1, len(usable)):
             a, b = usable[i], usable[j]
+            if not water_pair_allowed(a, b):
+                excluded_pairs += len(ratios)
+                continue
             for pct in ratios:
                 total_pairs += 1
                 mix = _hsp.mix_solvents([{"solventId": a.id, "amount": float(pct)}, {"solventId": b.id, "amount": float(100 - pct)}], "volume")
@@ -101,7 +117,7 @@ def suggest_solvents(polymer_smiles: str, polymer_hsp: Mapping[str, float], rati
     pairs.sort(key=lambda r: (r["red"], r["solvents"][0]["id"], r["solvents"][1]["id"], r["volumePct"][0]))
     return {
         "status": "ok", "r0": {"value": r0, "unit": _hsp.HSP_UNIT, "source": rr["source"]}, "r0Default": judge_default, "singles": singles, "pairs": pairs,
-        "counts": {"solvents": len(usable), "pairCandidates": total_pairs}, "skipped": skipped, "model": SUGGEST_MODEL,
+        "counts": {"solvents": len(usable), "pairCandidates": total_pairs, "waterPairsExcluded": excluded_pairs}, "skipped": skipped, "model": SUGGEST_MODEL,
         "models": {"ra": _hsp.RA_MODEL, "red": _hsp.RED_MODEL, "mix": _hsp.MIX_MODEL},
-        "notes": [_hsp.TREND_NOTE, "溶劑的 HSP 是溶劑資料表 25 °C 的值", "雙溶劑的黏度用 Grunberg–Nissan（Gij ＝ 0），沒有校正交互作用"], "disclaimer": _hsp.HSP_DISCLAIMER,
+        "notes": [_hsp.TREND_NOTE, "溶劑的 HSP 是溶劑資料表 25 °C 的值", "雙溶劑的黏度用 Grunberg–Nissan（Gij ＝ 0），沒有校正交互作用", "含水的雙溶劑只列與水互溶的溶劑"], "disclaimer": _hsp.HSP_DISCLAIMER,
     }  # fmt: skip

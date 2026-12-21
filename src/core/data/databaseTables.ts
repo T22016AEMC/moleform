@@ -4,7 +4,9 @@
 import { PACKING_K_ROWS, type PackingKRow } from './packingCoefficientK';
 import { referenceChoices } from './packingCoefficientKSmiles';
 import { pickNearest } from './solventOptions';
-import type { SolventRow } from './types';
+import { WATER_MISCIBILITY_VALUES, type SolventRow, type WaterMiscibility } from './types';
+
+export type { WaterMiscibility };
 
 /** 溶劑表中一個性質的取值（含單位、溫度與出處） */
 export interface SolventValue {
@@ -27,10 +29,19 @@ export interface SolventSummary {
   hspD: SolventValue | null;
   hspP: SolventValue | null;
   hspH: SolventValue | null;
+  /** 與水互溶（water_miscibility，P8-32）；沒有這一列為 null */
+  waterMiscibility: WaterMiscibility | null;
   /** 該溶劑所有列（展開時顯示完整欄位與出處） */
   rows: SolventRow[];
   pendingCount: number;
   approvedCount: number;
+}
+
+export const WATER_MISCIBILITY_TEXT: Record<WaterMiscibility, string> = { miscible: '互溶', partial: '部分互溶', immiscible: '不互溶' };
+
+function pickWaterMiscibility(rows: readonly SolventRow[]): WaterMiscibility | null {
+  const v = rows.find((r) => r.property === 'water_miscibility')?.value;
+  return WATER_MISCIBILITY_VALUES.find((x) => x === v) ?? null;
 }
 
 /** 摘要列的審核狀態：有任何待審（pending）的列就視為待審 */
@@ -42,8 +53,8 @@ export function solventReviewText(s: SolventSummary): string {
 }
 
 function pick(rows: readonly SolventRow[], property: string): SolventValue | null {
-  const found = pickNearest(rows.filter((r) => r.property === property && r.value !== null));
-  return found && found.value !== null ? { value: found.value, unit: found.unit, temperatureC: found.temperature_c, row: found } : null;
+  const found = pickNearest(rows.filter((r) => r.property === property && typeof r.value === 'number'));
+  return found && typeof found.value === 'number' ? { value: found.value, unit: found.unit, temperatureC: found.temperature_c, row: found } : null;
 }
 
 /** 每個溶劑一列，順序同資料表中首次出現的順序 */
@@ -67,6 +78,7 @@ export function solventSummaries(rows: readonly SolventRow[]): SolventSummary[] 
     hspD: pick(list, 'hsp_d'),
     hspP: pick(list, 'hsp_p'),
     hspH: pick(list, 'hsp_h'),
+    waterMiscibility: pickWaterMiscibility(list),
     rows: list,
     pendingCount: list.filter((r) => r.review_status === 'pending').length,
     approvedCount: list.filter((r) => r.review_status === 'approved').length,

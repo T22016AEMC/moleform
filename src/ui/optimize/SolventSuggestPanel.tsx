@@ -220,7 +220,7 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
               {problem && <p className="form-warning" role="status">{problem}</p>}
               <small>
                 候選共 {got.body.counts.solvents} 種溶劑、{got.body.counts.pairCandidates} 個雙溶劑組合。R0 ＝ {got.body.r0.value === null ? '缺值' : `${sig(got.body.r0.value)} ${got.body.r0.unit}`}
-                {got.body.r0Default ? '（預設值，非該聚合物的值）' : ''}。雙溶劑只依溶解度參數計算，不檢查兩個溶劑彼此是否互溶。套用時 Liquid 區改成選定的溶劑，Liquid 總質量不變（雙溶劑依體積比與各自密度換算成質量）。
+                {got.body.r0Default ? '（預設值，非該聚合物的值）' : ''}。雙溶劑只依溶解度參數計算；含水的雙溶劑只列與水互溶的溶劑。套用時 Liquid 區改成選定的溶劑，Liquid 總質量不變（雙溶劑依體積比與各自密度換算成質量）。
               </small>
             </>
           )}
