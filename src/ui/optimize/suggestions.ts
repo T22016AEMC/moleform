@@ -1,5 +1,6 @@
 // 優化頁 A「問題提示」的規則（任務 P8-31 第 5、6 點）：只讀結果頁已發布的列（ResultItem 與它的 meta），不另寫任何物性公式。
 // 純資料與純函式，Node 即可測試。門檻（10 %、0.9–1.1、100 °C、20 %）是程式的經驗門檻，不是文獻依據，說明裡寫明。
+import { CARBOXYL_A2_ADVICE, CARBOXYL_SOLUBILITY_NOTE } from '../../core/polymer/acidSolubility';
 import type { DetailEntry, FormulaEntry } from '../results/layout';
 import type { ResultItem } from '../results/ResultList';
 import { sig } from '../results/numberFormat';
@@ -103,6 +104,8 @@ interface SolRow {
   red: number;
   r0Default: boolean;
   text: string;
+  /** 任務 P8-33：含羧酸的聚合物遇到強氫鍵受體溶劑（結果頁溶解性那一格的 meta） */
+  carboxylNote: boolean;
 }
 
 function solubilityRows(input: RuleInput): SolRow[] {
@@ -112,7 +115,7 @@ function solubilityRows(input: RuleInput): SolRow[] {
     if (red === null) continue;
     const pid = typeof it.meta?.polymerId === 'string' ? it.meta.polymerId : null;
     const name = (pid !== null ? input.polymerNames?.[pid] : undefined) ?? it.label.replace(/^溶解性—\s*/, '').replace(/^溶解性$/, '聚合物');
-    rows.push({ key: it.key, polymerId: pid, name, red, r0Default: it.meta?.r0Default === true, text: typeof it.value === 'string' ? it.value : `RED ${sig(red)}` });
+    rows.push({ key: it.key, polymerId: pid, name, red, r0Default: it.meta?.r0Default === true, text: typeof it.value === 'string' ? it.value : `RED ${sig(red)}`, carboxylNote: it.meta?.carboxylNote === true });
   }
   return rows;
 }
@@ -126,7 +129,9 @@ function ruleA2(input: RuleInput): Suggestion[] {
       id: `A2-${r.key}`,
       problem: `配方的溶劑可能溶不了「${r.name}」`,
       basis: { label: '溶解性', text: `RED ${r.red.toFixed(2)}（1 以上不易溶解）`, key: r.key },
-      advice: '這個溶劑可能溶不了，見下方 B 溶劑建議',
+      // 任務 P8-33：含羧酸的聚合物遇到強氫鍵受體溶劑時，HSP 的 RED 可能明顯偏大：建議改成實際溶解確認，不再寫「換溶劑」
+      advice: r.carboxylNote ? CARBOXYL_A2_ADVICE : '這個溶劑可能溶不了，見下方 B 溶劑建議',
+      ...(r.carboxylNote ? { note: CARBOXYL_SOLUBILITY_NOTE } : {}),
     }));
 }
 

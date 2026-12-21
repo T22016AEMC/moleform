@@ -1,13 +1,7 @@
 // 聚合物端基的測試（任務 022，D50）：端基資料表、端基質量與換算、端基官能基、凝膠點、存取。只檢查程式照規則運作（D17）。
 import { beforeAll, describe, expect, it } from 'vitest';
-import { analyzeCrosslink } from '../../src/core/crosslink/analyze';
-import { buildSystem, computeLayer1, type Layer1Setup } from '../../src/core/crosslink/layer1/layer1';
-import { gelConversion } from '../../src/core/crosslink/layer1/millerMacosko';
-import { prepareLayer1 } from '../../src/core/crosslink/layer1/prepare';
-import type { CrosslinkComponent } from '../../src/core/crosslink/types';
-import { bundledTexts, loadTables } from '../../src/core/data/load';
+import { buildSystem, type Layer1Setup } from '../../src/core/crosslink/layer1/layer1';
 import { END_GROUPS_COLUMNS, END_GROUP_PRESETS, bundledEndGroupsText, checkEndGroupSmiles, readEndGroups, validateEndGroups } from '../../src/core/data/endGroups';
-import { computeFormulation } from '../../src/core/formulation/compute';
 import type { Formulation } from '../../src/core/formulation/types';
 import { exportLibrarySdf, importLibraryJson, importLibrarySdf, exportLibraryJson, type Canonicalize, type ValidateMolfile } from '../../src/core/library/exchange';
 import { addCompound } from '../../src/core/library/library';
@@ -23,8 +17,6 @@ import { editFromSpec, specFromEdit } from '../../src/ui/polymer/model';
 import { parseFormulation, serializeFormulation } from '../../src/core/formulation/serialize';
 
 let RDKit: RDKitModule;
-const { tables } = loadTables(bundledTexts);
-const T = { functionalGroups: tables.functionalGroups.rows, reactionRules: tables.reactionRules.rows };
 beforeAll(async () => {
   RDKit = await getRDKit();
 });
@@ -109,7 +101,6 @@ describe('含端基的換算（手算範例）', () => {
   // 重複單元 [*:1]CC([*:2])c1ccc(O)cc1（C8H8O，約 120.15，每單元 1 個酚羥基）、端基 1 正丁基（C4H9，約 57.11）、端基 2 氫（約 1.008）、Mn 3000
   //   M_ends ≈ 58.12；DP_n = (3000 − 58.12) ÷ 120.15 ≈ 24.49（未計端基時約 24.97）；每分子酚羥基 ≈ 24.49
   const UNIT = '[*:1]CC([*:2])c1ccc(O)cc1';
-  const E = '[*:1]CC([*:2])(C)C(=O)OCC1CO1';
   const spec: PolymerSpec = { mnInput: 3000, endGroups: { end1: endOf('EG04'), end2: endOf('EG01') } };
 
   it('M_ends、DP_n、反推 Mn；程式值與用程式自己的分子量代入式子的結果差小於 1e-9', () => {
@@ -130,84 +121,16 @@ describe('含端基的換算（手算範例）', () => {
     expect(Math.abs(back.mn - (withEnds.dp * mUnit + ends.mEnds))).toBeLessThan(1e-9);
   });
 
-  it('第 0 層：每分子酚羥基 = DP_n（端基沒有酚羥基）；對位酚端基各加 1 個', () => {
-    const find = (s: PolymerSpec) => {
-      const comps: CrosslinkComponent[] = [
-        { id: 'P', name: 'P', canonicalSmiles: UNIT, category: 'Resin', polymer: s },
-        { id: 'E', name: 'E', canonicalSmiles: E, category: 'Resin', polymer: { mwInput: 4500 } },
-      ];
-      const result = analyzeCrosslink(RDKit, comps, T);
-      const pair = result.pairs[0];
-      return { f: pair.b!.f as number, dp: result.components[0].dp as number, result };
-    };
-    const a = find(spec);
-    const mUnit = mUnitOf(UNIT);
-    const ends = analyzeEndGroups(RDKit, spec);
-    if (!ends.ok) throw new Error(ends.message);
-    expect(Math.abs(a.f - (3000 - ends.mEnds) / mUnit)).toBeLessThan(1e-9);
-    expect(a.f).toBeCloseTo(24.49, 1);
-    // 端基 1 改為對位酚（EG11，有 1 個酚羥基）：每分子 +1
-    const phenol = find({ mnInput: 3000, endGroups: { end1: endOf('EG11'), end2: endOf('EG01') } });
-    const mEnds = (analyzeEndGroups(RDKit, { endGroups: { end1: endOf('EG11'), end2: endOf('EG01') } }) as { mEnds: number }).mEnds;
-    expect(Math.abs(phenol.f - ((3000 - mEnds) / mUnit + 1))).toBeLessThan(1e-9);
-    expect(phenol.result.markedEndAtoms.P?.[0]?.length).toBeGreaterThan(0); // 端基 1 的反應原子被標出
-    expect(phenol.result.markedEndAtoms.P?.[1]).toEqual([]); // 端基 2（氫）有填但沒有反應原子
-  });
-
   it('Mn ≤ M_ends 時報錯：Mn 必須大於端基質量合計', () => {
     const mUnit = mUnitOf(UNIT);
     const r = resolvePolymer({ mnInput: 50, endGroups: spec.endGroups }, mUnit, { mEnds: 58.124, filled: [true, true] });
     expect(r).toEqual({ ok: false, error: 'Mn 必須大於端基質量合計（M_ends = 58.124）' });
     expect(resolvePolymer({ mwInput: 100, pdiInput: 2 }, mUnit, { mEnds: 58.124, filled: [true, true] }).ok).toBe(false);
-    const comps: CrosslinkComponent[] = [{ id: 'P', name: 'P', canonicalSmiles: UNIT, category: 'Resin', polymer: { mnInput: 50, endGroups: spec.endGroups } }];
-    expect(analyzeCrosslink(RDKit, comps, T).components[0].problem).toContain('Mn 必須大於端基質量合計');
   });
 });
 
-// ---------- 第 1 層 ----------
-const S_BISPHENOL = 'OC(=CC=C1C2(C)C)C=C1C(C2)(CC1(C)C)C(=CC(O)=C2)C1=C2';
-const layer1Of = (p: CrosslinkComponent, s: CrosslinkComponent, amounts = [80, 20]) => {
-  const f: Formulation = {
-    schemaVersion: 1,
-    name: 'x',
-    solid: {
-      unit: 'wt',
-      components: [
-        { id: p.id, name: p.name, canonicalSmiles: p.canonicalSmiles, category: 'Resin', amount: amounts[0], ...(p.polymer ? { polymer: p.polymer } : {}) },
-        { id: s.id, name: s.name, canonicalSmiles: s.canonicalSmiles, category: 'Resin', amount: amounts[1], ...(s.polymer ? { polymer: s.polymer } : {}) },
-      ],
-    },
-    liquid: { unit: 'wt', components: [] },
-  };
-  const result = analyzeCrosslink(RDKit, [p, s], T);
-  const mw: Record<string, number | undefined> = {};
-  for (const c of result.components) mw[c.id] = c.molarMass ?? undefined;
-  const prep = prepareLayer1(result, f, computeFormulation(f, mw));
-  if (!prep.ok) throw new Error(prep.reason);
-  return { result, setup: prep.setup, r: computeLayer1(prep.setup, 1)! };
-};
-
-describe('端基官能基參與第 1 層', () => {
-  it('重複單元不含環氧、兩端都是縮水甘油醚基：每條鏈環氧基 = 2，與 DP 無關（兩個虛擬成分都是 2）', () => {
-    const pe = (mw: number): CrosslinkComponent => ({
-      id: 'P',
-      name: 'P',
-      canonicalSmiles: '[*:1]CC[*:2]',
-      category: 'Resin',
-      polymer: { mwInput: mw, pdiInput: 2, endGroups: { end1: endOf('EG08'), end2: endOf('EG08') } },
-    });
-    const s: CrosslinkComponent = { id: 'S', name: 'S', canonicalSmiles: S_BISPHENOL, category: 'Small Molecule' };
-    for (const mw of [1000, 6000]) {
-      const x = layer1Of(pe(mw), s);
-      expect(x.result.pairs[0].a.f).toBeCloseTo(2, 9);
-      const poly = x.setup.components.find((c) => c.id === 'P')!;
-      expect(poly.groupsPerMolecule).toBeCloseTo(2, 9);
-      const { sys } = buildSystem(x.setup);
-      expect(sys.a).toHaveLength(2);
-      expect(sys.a.map((k) => k.f)).toEqual([2, 2]); // 兩個虛擬成分都是 2
-    }
-  });
-
+// ---------- 第 1 層（P8-33：第 1 層計算已退役，只留 buildSystem 的兩成分近似） ----------
+describe('端基官能基參與第 1 層的兩成分近似', () => {
   // 手算：M_unit 200、每單元 2 個官能基、M_ends = 200、端基共 2 個官能基；Mw 6000、PDI 1.8
   //   M₁ = 2000、M₂ = 10000 → f₁ = (1800 ÷ 200)×2 + 2 = 20、f₂ = (9800 ÷ 200)×2 + 2 = 100；f(Mw) = (5800 ÷ 200)×2 + 2 = 60
   const distribution = { mw: 6000, mn: 6000 / 1.8, mUnit: 200, groupsPerUnit: 2, mEnds: 200, endGroups: 2 };
@@ -231,36 +154,15 @@ describe('端基官能基參與第 1 層', () => {
     expect(sys.a[1].n).toBeCloseTo(40 / 10000, 12);
   });
 
-  it('凝膠點：兩成分近似 = 單一成分取重量平均官能度 f(Mw) = 60（f 是 M 的一次式，只需要 Mn 與 Mw）', () => {
+  it('官能基總量：兩成分近似 = 單一成分（質量 ÷ Mn × f(Mn)；f 是 M 的一次式，只需要 Mn 與 Mw）', () => {
+    // P8-33：原本還比對凝膠點（gelConversion）；Miller–Macosko 的 TypeScript 計算已退役，凝膠點的比對在 Python 引擎測試與黃金檔
     const two = buildSystem(handSetup(true)).sys;
     const moles = two.a.reduce((t, k) => t + k.n * k.f, 0);
-    // 官能基總量 = (質量 ÷ Mn) × f(Mn)，與單一成分相同
     const single = buildSystem(handSetup(false)).sys;
     expect(moles).toBeCloseTo(single.a.reduce((t, k) => t + k.n * k.f, 0), 9);
-    const oneA = [{ f: 60, n: moles / 60, mass: 80 }];
-    const gelTwo = gelConversion(two) as number;
-    const gelOne = gelConversion({ a: oneA, b: two.b }) as number;
-    expect(gelTwo).toBeGreaterThan(0);
-    expect(gelTwo).toBeLessThan(1);
-    expect(gelTwo).toBeCloseTo(gelOne, 10);
-  });
-
-  it('兩端都不填：與沒有 endGroups 欄位的結果完全相同（toEqual）；Mw、Mn、DP 三種輸入', () => {
-    const P = '[*:1]c1ccc(C2(c3ccc(C([*:2])c4ccc5ccccc5c4)c(O)c3)c3ccccc3-c3ccccc32)cc1O';
-    const E = '[*:1]CC([*:2])(C)C(=O)OCC1CO1';
-    for (const base of [{ mwInput: 6000, pdiInput: 1.8 }, { mnInput: 6000 }, { dpInput: 12 }] as PolymerSpec[]) {
-      const mk = (extra: Partial<PolymerSpec>) =>
-        layer1Of({ id: 'P', name: 'P', canonicalSmiles: P, category: 'Resin', polymer: { ...base, ...extra } }, { id: 'E', name: 'E', canonicalSmiles: E, category: 'Resin', polymer: { mwInput: 4500 } }, [80, 20]);
-      const plain = mk({});
-      const emptyEnds = mk({ endGroups: {} });
-      expect(emptyEnds.r).toEqual(plain.r);
-      expect(emptyEnds.setup).toEqual(plain.setup);
-      expect(emptyEnds.result.pairs.map((p) => [p.a.f, p.b!.f])).toEqual(plain.result.pairs.map((p) => [p.a.f, p.b!.f]));
-    }
   });
 });
 
-// ---------- 存取 ----------
 describe('端基的存取', () => {
   const canonicalize: Canonicalize = async (smiles) => {
     const r = validateStructure(RDKit, smiles);

@@ -7,7 +7,7 @@
 - **[M76]** D. R. Miller, C. W. Macosko, "A New Derivation of Post Gel Properties of Network Polymers", *Macromolecules* **1976**, 9, 206–211（DOI 10.1021/ma60050a004）。主要來源。
 - **[T24]** I. C. Tsimouri et al., *Macromolecules* **2024**, 57, 4273–4284（CC-BY 4.0）。僅用來交叉核對。
 
-程式（**介面使用的是 Python 引擎**，任務 I05）：`engine/moleform_core/layer1.py`（公式、第 1 層、理論配比與掃描、整理輸入）、`crosslink.py`（第 0 層）；介面經桌面橋接呼叫 `/crosslink/analyze`、`/crosslink/prepare`、`/crosslink/layer1`、`/crosslink/layer1/scan`。TypeScript 的 `src/core/crosslink/layer1/millerMacosko.ts`、`layer1.ts`、`stoich.ts`、`prepare.ts` 是「黃金基準，不供介面使用」（黃金檔 `tests/golden/layer1.json`、`crosslink.json` 由它們匯出，Python 逐字比對）；只有 B 類（文字標籤、掃描範圍預設值與即時檢查、用量換回使用者單位）仍被介面引用。測試：`tests/crosslink/layer1/`（TypeScript 基準）、`engine/tests/`（Python）。
+程式（**介面使用的是 Python 引擎**，任務 I05）：`engine/moleform_core/layer1.py`（公式、第 1 層、理論配比與掃描、整理輸入）、`crosslink.py`（第 0 層）；介面經桌面橋接呼叫 `/crosslink/analyze`、`/crosslink/prepare`、`/crosslink/layer1`、`/crosslink/layer1/scan`。TypeScript 的計算模組已於任務 P8-33 退役：`millerMacosko.ts`、`layer1.ts`、`stoich.ts`、`prepare.ts` 只留介面仍引用的少數函式（`groupTotals`／`buildSystem`、`splitFunctionality`／`groupMoles`、掃描範圍預設值與即時檢查、用量換回使用者單位的 `describeAmounts`），其餘刪除；黃金檔 `tests/golden/layer1.json`、`crosslink.json` 凍結為比對資料（不再由 TypeScript 匯出），Python 逐字比對。測試：`tests/crosslink/layer1/keptFunctions.test.ts`（以黃金檔重播保留的函式）、`engine/tests/`（Python）。
 
 ## 交聯第 1 層：Miller–Macosko（D41）
 

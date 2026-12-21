@@ -1,20 +1,11 @@
-// 【部分為黃金基準】任務 I05：第 1 層的計算已改由 Python 引擎（engine/moleform_core/layer1.py）完成。常數、型別與 groupTotals 供介面使用（B 類：文字標籤與掃描範圍預設值）；computeLayer1、buildSystem 等計算只是黃金基準，不供介面使用（直到使用者決定凍結黃金檔，tests/architecture.test.ts 檢查介面的引用）。
+// 【部分退役】任務 P8-33：第 1 層的計算（computeLayer1、凝膠點、溶膠分率、交聯密度、Mc）只在 Python 引擎（engine/moleform_core/layer1.py），TypeScript 的計算已退役；黃金比對資料 tests/golden/layer1.json 已凍結（tests/golden/README.md）。
+// 本檔留給介面的是常數、型別與 groupTotals（B 類：文字標籤與掃描範圍預設值）；groupTotals 會呼叫的 buildSystem 一併保留（內容逐字未改）。
 // 交聯第 1 層計算（任務 017，D11、D41、D42、D44）：官能基比、過量、理論最大成鍵數、凝膠點、溶膠分率、
 // 交聯密度、網目分子量 Mc、殘留官能基。純 TypeScript，不可引用 React。
 // 「直接計算」：官能基比、過量、理論最大成鍵數、殘留百分比；「理論估算」：凝膠點、溶膠分率、交聯密度、Mc（Miller–Macosko）。
 // 各成分的官能基莫耳數只在內部使用，結果型別不含各成分的官能基數量（D09、D44）。
 import { twoComponentSpecies } from '../../polymer/distribution';
-import {
-  conversions,
-  finiteProbability,
-  gelConversion,
-  groupMoles,
-  networkDensity,
-  solFraction,
-  splitFunctionality,
-  type MMSpecies,
-  type MMSystem,
-} from './millerMacosko';
+import { groupMoles, splitFunctionality, type MMSpecies, type MMSystem } from './millerMacosko';
 
 export const LAYER1_MODEL_NAME = 'Miller–Macosko（理想逐步反應，無分子內環化、同類官能基等活性、無副反應）';
 export const LAYER1_DIRECT_MODEL_NAME = '官能基計量（交聯第 1 層）';
@@ -103,13 +94,6 @@ export interface Layer1Result {
   hasCopolymer: boolean;
 }
 
-const fmt = (v: number) => String(Number(v.toFixed(2)));
-
-/** 官能基比的顯示格式：「環氧基 : 酚羥基 = 1 : 2.33」 */
-export function ratioText(nameA: string, nameB: string, ratioBToA: number): string {
-  return `${nameA} : ${nameB} = 1 : ${fmt(ratioBToA)}`;
-}
-
 /**
  * 組出 Miller–Macosko 用的 A、B 兩側成分。
  * 聚合物（有分子量分布）以兩個等重量的虛擬成分表示（D47，本專案推導）；PDI = 1 時為單一成分，與任務 017 相同。
@@ -150,50 +134,4 @@ export function buildSystem(setup: Layer1Setup): { sys: MMSystem; mixture: boole
 export function groupTotals(setup: Layer1Setup): { nA: number; nB: number } {
   const { sys } = buildSystem(setup);
   return { nA: groupMoles(sys.a), nB: groupMoles(sys.b) };
-}
-
-/** 依目前配方與限量官能基轉化率 q（0–1）計算第 1 層。nA 或 nB 為 0 時回傳 null。 */
-export function computeLayer1(setup: Layer1Setup, q: number): Layer1Result | null {
-  const { sys, mixture, lowMw } = buildSystem(setup);
-  const nA = groupMoles(sys.a);
-  const nB = groupMoles(sys.b);
-  if (!(nA > 0) || !(nB > 0) || !(setup.totalMass > 0)) return null;
-
-  const ratio = nB / nA;
-  const equal = Math.abs(nA - nB) <= 1e-9 * Math.max(nA, nB);
-  const limiting: Limiting = equal ? 'equal' : nA < nB ? 'A' : 'B';
-  const excess = equal ? null : limiting === 'A' ? 'B' : 'A';
-  const nLim = Math.min(nA, nB);
-  const nExcess = Math.max(nA, nB);
-
-  const { pA, pB } = conversions(nA, nB, q);
-  const gelQ = gelConversion(sys);
-  const fp = finiteProbability(sys, pA, pB);
-  const gelled = fp.gelled;
-  const dens = gelled ? networkDensity(sys, fp) : null;
-  const perKg = (v: number) => (v / setup.totalMass) * 1000;
-
-  return {
-    ratioBToA: ratio,
-    ratioText: ratioText(setup.nameA, setup.nameB, ratio),
-    limiting,
-    excess,
-    excessPct: (nExcess / nLim - 1) * 100,
-    maxBondsMolPerKg: (nLim / setup.totalMass) * 1000,
-    conversion: q,
-    bondsFormedMolPerKg: ((q * nLim) / setup.totalMass) * 1000,
-    residualAPct: (1 - pA) * 100,
-    residualBPct: (1 - pB) * 100,
-    residualTotalPct: (1 - (pA * nA + pB * nB) / (nA + nB)) * 100,
-    gelConversion: gelQ,
-    gelled,
-    solFraction: solFraction(sys, fp),
-    junctionsMolPerKg: dens ? perKg(dens.junctions) : null,
-    effectiveChainsMolPerKg: dens ? perKg(dens.chains) : null,
-    mcGPerMol: dens && dens.chains > 0 ? setup.totalMass / dens.chains : null,
-    usedMixtureApprox: mixture,
-    usedLowMwCorrection: lowMw,
-    hasPolymer: setup.components.some((c) => c.isPolymer),
-    hasCopolymer: setup.components.some((c) => c.isCopolymer),
-  };
 }

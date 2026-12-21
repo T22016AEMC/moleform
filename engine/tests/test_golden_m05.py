@@ -1,6 +1,6 @@
 """黃金比對：任務 M05 的其餘計算模組（TypeScript ↔ Python）。D62、D63、D64。
 
-黃金檔由 scripts/golden/export-remaining.ts 產生（tests/golden/{freeVolume,relativeTg,joback,tgMixing,dielectric,tpsaLogp,crosslink,layer1}.json）。
+黃金檔是退役前由 TypeScript 匯出的凍結資料（P8-33，見 tests/golden/README.md；產生程式已刪除）（tests/golden/{freeVolume,relativeTg,joback,tgMixing,dielectric,tpsaLogp,crosslink,layer1}.json）。
 比對規則同 M00：字串、整數、布林、null、陣列長度、物件鍵集合完全相同；浮點先比最短字串，不同才允許相對誤差 ≤ 1e-12 並列入 tolerance_cases。
 TS 丟出的錯誤（`{ threw: true, message? }`）：Python 必須拋出例外，且 TS 有 message 時訊息逐字相同。
 """

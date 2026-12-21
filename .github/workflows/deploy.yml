@@ -53,52 +53,27 @@ jobs:
           engine/.native/xtb/bin/xtb --version | head -3
       - run: python -m pytest engine/tests -q
 
-  # 黃金檔過期檢查（任務 M00a）：重跑 scripts/golden/export-*.ts，與已提交的 tests/golden/*.json 比對。
-  # 只比對實質內容，排除 commit 欄位（記錄產生時的 HEAD，每次提交都會變）。
+  # 黃金檔凍結檢查（任務 P8-33）：TypeScript 計算模組已退役，黃金檔不再由 TypeScript 重新產生。
+  # 1) tests/golden/*.json 的 SHA-256 必須與凍結清單 tests/golden/SHA256SUMS 相同（檔案被改、少一個或多一個都失敗；要改只能由任務卡明確指示，並同時更新清單）；
+  # 2) Python 引擎的輸出必須與黃金檔逐字一致（engine/tests/test_golden_*.py）。
   golden-fresh:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
-      - name: 重新產生黃金檔
+      - name: 核對黃金檔與凍結清單（SHA256SUMS）
         run: |
           set -e
-          for f in scripts/golden/export-*.ts; do node "$f"; done
-      - name: 與已提交的黃金檔比對（排除 commit 欄位）
-        run: |
-          python3 - <<'PY'
-          import glob, json, subprocess, sys
-          def lf(v):
-              # csv.json 內嵌 src/data/*.csv 的原始文字；Windows 本機 autocrlf 檢出為 CRLF、CI（Linux）為 LF，
-              # 只對以實際資料檔為輸入的案例（parseCsv/data:* 與 readTable/*/real）把 CRLF 視為 LF，其餘案例（含刻意測 CRLF 的輸入）逐字比對。
-              if isinstance(v, str):
-                  return v.replace("\r\n", "\n")
-              if isinstance(v, list):
-                  return [lf(x) for x in v]
-              if isinstance(v, dict):
-                  return {k: lf(x) for k, x in v.items()}
-              return v
-          def norm(doc):
-              doc.pop("commit", None)
-              doc["cases"] = [lf(c) if c["id"].startswith("parseCsv/data:") or c["id"].endswith("/real") else c for c in doc["cases"]]
-              return doc
-          stale = []
-          for path in sorted(p.replace("\\", "/") for p in glob.glob("tests/golden/*.json")):
-              committed = norm(json.loads(subprocess.check_output(["git", "show", f"HEAD:{path}"])))
-              fresh = norm(json.load(open(path, encoding="utf-8")))
-              if committed != fresh:
-                  stale.append(path)
-          if stale:
-              print("::error::黃金檔已過期：TS 計算或資料表改了，請重產黃金檔"
-                    "（node scripts/golden/export-<module>.ts，並重跑 engine 測試後一起提交）。過期檔案：" + "、".join(stale))
-              sys.exit(1)
-          print("黃金檔與 TS 輸出一致")
-          PY
+          cd tests/golden
+          # 清單與資料夾的 *.json 必須一一對應
+          diff <(ls *.json | sort) <(awk '{print $2}' SHA256SUMS | sed 's/^\*//' | sort)
+          sha256sum -c SHA256SUMS
+          echo "黃金檔與凍結清單一致"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install --require-hashes -r engine/requirements-dev.txt
+      - name: Python 輸出與黃金檔逐字比對
+        run: python -m pytest engine/tests/test_golden_*.py -q
 
   # 暫停：D62，本機版不以部署為目標。要恢復時移除下一行的 if: false。
   deploy:

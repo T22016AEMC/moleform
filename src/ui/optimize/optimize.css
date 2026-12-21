@@ -5,6 +5,10 @@
 .suggest-table { width: 100%; }
 .suggest-table th, .suggest-table td { vertical-align: top; overflow-wrap: anywhere; }
 .suggest-note, .suggest-caveat { color: var(--color-text-muted); font-size: var(--font-size-small); }
+/* 任務 P8-33：含羧酸聚合物的溶解性提示（列旁標記，點開看文字） */
+.carboxyl-mark { display: block; margin-top: 0.15rem; font-weight: normal; }
+.carboxyl-mark .link-button { font-size: var(--font-size-small); }
+.carboxyl-note { display: block; max-width: 32rem; line-height: 1.5; }
 .suggest-none { font-weight: 600; }
 .suggest-block { margin-top: var(--space-gap-lg); }
 .suggest-block h3 { margin: 0 0 var(--space-gap); }

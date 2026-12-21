@@ -94,9 +94,18 @@ export interface CopolymerAssemblyRequest {
   groupIds?: string[];
 }
 
-export type ChemRequest = CopolymerAssemblyRequest | StatusRequest | ValidateRequest | WeightRequest | RepeatUnitRequest | CrosslinkDrawRequest | ReactiveAtomsRequest | DrawRequest | UnitFragmentRequest;
+/** 這些結構（聚合物的各個重複單元）有沒有羧酸基 –COOH（任務 P8-33：含羧酸聚合物的溶解性加註；只判斷結構，不計算數值） */
+export interface CarboxylicAcidRequest {
+  type: 'carboxylicAcid';
+  id: number;
+  smiles: string[];
+}
+
+export type ChemRequest = CarboxylicAcidRequest | CopolymerAssemblyRequest | StatusRequest | ValidateRequest | WeightRequest | RepeatUnitRequest | CrosslinkDrawRequest | ReactiveAtomsRequest | DrawRequest | UnitFragmentRequest;
 
 export type ChemResponse =
+  | { type: 'carboxylicAcid'; id: number; ok: true; has: boolean }
+  | { type: 'carboxylicAcid'; id: number; ok: false; error: string }
   | { type: 'copolymerAssembly'; id: number; ok: true; assembly: UnitAssembly | null; message: string; where: AssemblyWhere | null; reactiveAtoms: number[] }
   | { type: 'copolymerAssembly'; id: number; ok: false; error: string }
   | { type: 'unitFragment'; id: number; ok: true; fragment: UnitFragment | null; message: string; reactiveAtoms: number[] }
@@ -129,6 +138,7 @@ export function isChemRequest(value: unknown): value is ChemRequest {
     return !!result && typeof result === 'object' && Array.isArray(result.components) && typeof request.color === 'string';
   }
   if (request.type === 'reactiveAtoms') return typeof request.source === 'string' && optionalStrings(request.groupIds);
+  if (request.type === 'carboxylicAcid') return Array.isArray(request.smiles) && request.smiles.every((x) => typeof x === 'string');
   if (request.type === 'copolymerAssembly') return Array.isArray(request.units) && request.units.every((x) => typeof x === 'string') && optionalStrings(request.groupIds);
   if (request.type === 'unitFragment') return typeof request.smiles === 'string' && optionalStrings(request.groupIds);
   if (request.type === 'draw') {

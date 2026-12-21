@@ -68,6 +68,12 @@ export async function averageWeightOf(smiles: string): Promise<number | null> {
   return response.type === 'weight' && response.ok ? response.weight : null;
 }
 
+/** 請 Worker 判斷這些結構（聚合物的各個重複單元）有沒有羧酸基；Worker 失敗時回傳 null（任務 P8-33：只用於溶解性加註，不影響數值） */
+export async function hasCarboxylicAcidInWorker(smiles: readonly string[]): Promise<boolean | null> {
+  const response = await request((id) => ({ type: 'carboxylicAcid', id, smiles: [...smiles] }));
+  return response.type === 'carboxylicAcid' && response.ok ? response.has : null;
+}
+
 /** 請 Worker 分析重複單元（連接點規則、M_unit）；Worker 失敗時回傳 null。M_unit 只用於計算，不顯示（D09）。 */
 export async function analyzeRepeatUnitInWorker(smiles: string, spec?: Pick<PolymerSpec, 'units' | 'fractionBasis' | 'endGroups'> | null): Promise<RepeatUnitAnalysis | null> {
   const response = await request((id) => ({

@@ -1,7 +1,5 @@
 // 共聚物單元用 Ketcher 畫、EG10 提示、目標固含量基準的畫面狀態（任務 021）。只檢查程式照規則運作（D17）。
 import { beforeAll, describe, expect, it } from 'vitest';
-import { analyzeComponent } from '../../src/core/crosslink/analyze';
-import { bundledTexts, loadTables } from '../../src/core/data/load';
 import { analyzePolymerUnits, checkDrawnUnit } from '../../src/core/polymer/copolymer';
 import { analyzeRepeatUnit } from '../../src/core/polymer/repeatUnit';
 import type { PolymerSpec } from '../../src/core/polymer/types';
@@ -26,7 +24,6 @@ const UNIT_B = '[*:1]C([*:2])c1ccc2ccccc2c1';
 const UNIT_C = '[*:1]CC([*:2])c1ccc(O)cc1';
 
 let RDKit: RDKitModule;
-const { tables } = loadTables(bundledTexts);
 beforeAll(async () => {
   RDKit = await getRDKit();
 });
@@ -58,20 +55,6 @@ describe('用 Ketcher 畫的單元（任務 021）', () => {
     expect(viaKetcher.mUnit).toBeCloseTo(viaPaste.mUnit, 9);
     expect(viaKetcher.units!.map((u) => u.molFraction)).toEqual(viaPaste.units!.map((u) => u.molFraction));
     expect(viaKetcher.units!.map((u) => u.mUnit.toFixed(6))).toEqual(viaPaste.units!.map((u) => u.mUnit.toFixed(6)));
-    // 官能基數與交聯分析
-    const comp = (spec: PolymerSpec) => analyzeComponent(RDKit, { id: 'P', name: 'P', canonicalSmiles: UNIT_A, category: 'Resin', polymer: spec }, tables.functionalGroups.rows);
-    const a = comp(mk(checked.smiles));
-    const b = comp(mk(UNIT_B));
-    expect(a.problem).toBeNull();
-    expect(a.unitGroupCounts).toEqual(b.unitGroupCounts);
-    expect(a.dp).toBeCloseTo(b.dp as number, 9);
-    expect(a.units!.map((u) => u.groups.length)).toEqual(b.units!.map((u) => u.groups.length));
-    // 含有酚羥基的單元也一致
-    const dc = drawnFrom(UNIT_C);
-    const cc = checkDrawnUnit(dc, analysisOf(dc.canonicalSmiles), 2);
-    if (!cc.ok) throw new Error(cc.message);
-    const withC = (s: string): PolymerSpec => ({ mwInput: 6000, units: [{ smiles: UNIT_A, fraction: 50 }, { smiles: s, fraction: 50 }] });
-    expect(comp(withC(cc.smiles)).unitGroupCounts).toEqual(comp(withC(UNIT_C)).unitGroupCounts);
   });
 
   it('畫出不合法的單元：只有一個 *、沒有 *、空白畫布，錯誤訊息指出第幾個單元', () => {
@@ -118,20 +101,11 @@ describe('端基 EG10 提示（K11）', () => {
     expect(endGroupHint(undefined)).toBeNull();
   });
 
-  it('選 EG10 的計算結果與任務 022 相同：只是提示，不改端基計算', () => {
-    const comp = (end: { smiles: string; presetId?: string }) =>
-      analyzeComponent(
-        RDKit,
-        { id: 'P', name: 'P', canonicalSmiles: UNIT_C, category: 'Resin', polymer: { mnInput: 3000, endGroups: { end1: end } } },
-        tables.functionalGroups.rows,
-      );
+  it('選 EG10 寫入設定的方式與自訂 [*]O 的端基相同：只是提示，不改端基資料', () => {
+    // P8-33：端基的交聯分析（analyzeComponent）已退役，這裡只檢查畫面設定與存檔設定的往返。
     const edit = editFromSpec({ mnInput: 3000, endGroups: { end1: { smiles: '[*]O', presetId: 'EG10' } } });
     expect(edit.end1).toEqual({ choice: 'EG10', custom: '' });
-    const viaPreset = comp(specFromEdit(edit)!.endGroups!.end1!);
-    const viaCustom = comp({ smiles: '[*]O' });
-    expect(viaPreset.dp).toBe(viaCustom.dp);
-    expect(viaPreset.endGroupCounts).toEqual(viaCustom.endGroupCounts);
-    expect(viaPreset.endGroupCounts).toEqual({}); // EG10 目前不被當成酚羥基（K11）
+    expect(specFromEdit(edit)!.endGroups!.end1).toEqual({ smiles: '[*]O', presetId: 'EG10' });
   });
 });
 

@@ -2,6 +2,7 @@
 // RED、HSP（雙溶劑按體積分率線性混合）、R0 都由引擎用結果頁溶解性的同一批函式算；「目前溶劑」列直接用結果頁發布的那一列。
 import { useEffect, useMemo, useState } from 'react';
 import type { SolventOption } from '../../core/data/solventOptions';
+import { CARBOXYL_SOLUBILITY_NOTE, hasStrongHbaSolvent } from '../../core/polymer/acidSolubility';
 import { replyBody } from '../engine/SolventBlocks';
 import { solubilityPolymers } from '../engine/solventRequests';
 import { useBridgeStatus } from '../engine/useBridgeStatus';
@@ -35,6 +36,19 @@ interface Hsp {
 const bpText = (r: SuggestRow): string => r.boilingPoint.map((b) => (b.value === null ? '缺值' : `${sig(b.value)}`)).join(' / ') + ' °C';
 const viscText = (r: SuggestRow): string => (r.viscosity.value === null ? '缺值' : `${sig(r.viscosity.value)} ${r.viscosity.unit ?? 'mPa·s'}`);
 const reviewText = (r: SuggestRow): string => (r.reviewStatus === 'approved' ? '已審核' : '待審核');
+
+/** 任務 P8-33：含羧酸聚合物遇到強氫鍵受體溶劑的列旁標記；點開看說明文字（只是提示，RED 與排序都不變） */
+export function CarboxylMark() {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="carboxyl-mark">
+      <button type="button" className="link-button" aria-expanded={open} title="含羧酸聚合物的溶解性提示" onClick={() => setOpen((v) => !v)}>
+        {open ? '▾ 含羧酸' : '▸ 含羧酸'}
+      </button>
+      {open && <small className="suggest-note carboxyl-note" role="note"> {CARBOXYL_SOLUBILITY_NOTE}</small>}
+    </span>
+  );
+}
 
 /** 邊界提醒：RED 0.9–1（接近 1）；R0 用預設值時所有 RED 都只是參考 */
 const nearBoundary = (red: number): boolean => red >= THRESHOLDS.redBoundary[0] && red < 1;
@@ -83,6 +97,9 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
   const current = polymer && published ? published.formula.find((e) => e.item.key === `sol-f-${polymer.id}`)?.item : undefined;
   const currentRed = typeof current?.meta?.red === 'number' ? (current.meta.red as number) : null;
   const r0Default = got?.body?.r0Default === true || current?.meta?.r0Default === true;
+  // 聚合物含羧酸（結果頁 HSP 那一格的 meta）；候選列含強氫鍵受體溶劑時加標記
+  const acid = polymer && published ? published.detail.find((d) => d.item.key === `hsp-${polymer.id}`)?.item.meta?.hasCarboxylicAcid === true : false;
+  const currentNote = current?.meta?.carboxylNote === true;
 
   const propose = async (row: SuggestRow) => {
     if (!snapshot) return;
@@ -121,7 +138,10 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
             <tbody>
               {rows.map((r) => (
                 <tr key={suggestKey(r)}>
-                  <th scope="row">{suggestName(r)}</th>
+                  <th scope="row">
+                    {suggestName(r)}
+                    {acid && hasStrongHbaSolvent(r.solvents.map((s) => s.id)) && <CarboxylMark />}
+                  </th>
                   <td>
                     {r.red.toFixed(2)}
                     {nearBoundary(r.red) && <span className="suggest-caveat">　接近邊界，僅供參考</span>}
@@ -201,7 +221,10 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
                   </thead>
                   <tbody>
                     <tr data-current-solvent>
-                      <th scope="row">{state.liquidRows.length === 0 ? '（沒有溶劑）' : state.liquidRows.map((r) => r.name.trim() || '（未命名）').join(' ＋ ')}</th>
+                      <th scope="row">
+                        {state.liquidRows.length === 0 ? '（沒有溶劑）' : state.liquidRows.map((r) => r.name.trim() || '（未命名）').join(' ＋ ')}
+                        {currentNote && <CarboxylMark />}
+                      </th>
                       <td>
                         {currentRed === null ? (
                           <span title={current?.reason ?? '結果頁沒有這一列'}>缺值</span>

@@ -1,6 +1,6 @@
 """黃金比對共用程式（任務 M00，D62／D63）。
 
-讀取 tests/golden/<module>.json（TypeScript 匯出，見 scripts/golden/common.ts），與 Python 輸出逐字比對。
+讀取 tests/golden/<module>.json（退役前由 TypeScript 匯出；P8-33 起黃金檔凍結，見 tests/golden/README.md），與 Python 輸出逐字比對。
 
 規則：
 - 字串、布林、null、陣列長度、物件鍵集合：完全相同。
