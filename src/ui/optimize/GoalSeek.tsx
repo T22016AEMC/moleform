@@ -295,7 +295,7 @@ export function GoalSeek({ snapshot, status, published, goals, onGoals, scan, st
           </fieldset>
           {needPolymer && polymers.length > 1 && (
             <div className="form-row-inline">
-              <label htmlFor="goal-polymer">對象聚合物（CTE、溶液黏度）</label>
+              <label htmlFor="goal-polymer">對象聚合物（CTE）</label>
               <select id="goal-polymer" value={polymerId ?? ''} onChange={(e) => onGoals({ ...goals, polymerId: e.target.value })}>
                 {polymers.map((p) => (
                   <option key={p.id} value={p.id}>{p.name.trim() || '（未命名）'}</option>

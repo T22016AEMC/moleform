@@ -160,7 +160,7 @@ function FormulaTable({ title, rows, selected, onSelect }: { title: string; rows
       <table className="formula-table">
         <tbody>
           {rows.map((r) => (
-            <tr key={r.key} data-key={r.key}>
+            <tr key={r.key} data-key={r.key} className={r.item.headline ? 'is-headline' : undefined}>
               <th scope="row">{r.label}</th>
               <td>
                 <Cell item={r.item} selected={selected === r.key} onSelect={onSelect} />

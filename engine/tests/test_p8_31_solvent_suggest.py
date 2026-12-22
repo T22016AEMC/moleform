@@ -84,9 +84,9 @@ def test_boiling_point_viscosity_and_review(result: dict) -> None:
     assert one["reviewStatus"] in ("pending", "approved")
     pair = result["pairs"][0]
     assert len(pair["boilingPoint"]) == 2 and all(x["value"] is not None for x in pair["boilingPoint"])
-    # 缺黏度的溶劑：該列仍在，黏度寫缺值與原因
+    # 缺黏度的溶劑：該列仍在，黏度寫缺值與原因（任務 P8-36 起環戊酮補了 25 °C 文獻值，溶劑資料表已沒有缺黏度的溶劑，所以這裡可以是空的；有缺值時一定要有原因）
     miss = [r for r in result["singles"] + result["pairs"] if r["viscosity"]["value"] is None]
-    assert miss and all(r["viscosity"].get("reason") for r in miss)
+    assert all(r["viscosity"].get("reason") for r in miss)
 
 
 def test_pair_viscosity_uses_mass_from_volume_and_density(result: dict) -> None:

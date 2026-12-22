@@ -11,6 +11,10 @@ export interface ResultItem {
   status?: string;
   /** 範圍（例如「2.99～3.01」）；數值後面括號顯示 */
   range?: string;
+  /** 任務 P8-36：誤差是倍數的結果（溶液黏度）：「約 a – b」的範圍文字（已取兩位有效數字，不含單位）；格子與說明在主值後面顯示「約 a – b 單位」 */
+  approx?: string;
+  /** 任務 P8-36：這一類最顯眼的物性（配方物性表的列加粗） */
+  headline?: boolean;
   /** 缺值或需要提醒時的原因（只在缺值時顯示在名稱下一行） */
   reason?: string;
   /** 來源、模型、說明（可展開）；空字串與 null 略過 */

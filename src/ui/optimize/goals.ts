@@ -12,7 +12,7 @@ export interface GoalMeta {
   label: string;
   /** 使用者輸入目標值的單位（與結果頁顯示的單位相同） */
   unit: string;
-  /** 取值對象是某個聚合物（CTE、溶液黏度）：目標區要有「對象聚合物」選單 */
+  /** 取值對象是某個聚合物（CTE）：目標區要有「對象聚合物」選單 */
   perPolymer: boolean;
 }
 
@@ -23,7 +23,8 @@ export const GOAL_PROPS: Readonly<Record<GoalProp, GoalMeta>> = {
   moisture: { label: '吸濕量（配方）', unit: 'g 水／100 g', perPolymer: false },
   density: { label: '密度（混合）', unit: 'g/cm³', perPolymer: false },
   cteGlassy: { label: '線膨脹係數 CTE（Tg 以下）', unit: 'ppm/K', perPolymer: true },
-  viscosity: { label: '溶液黏度（25 °C）', unit: 'mPa·s', perPolymer: true },
+  // 任務 P8-36：溶液黏度是配方層級的一個值（所有固體成分與溶劑），不選對象聚合物
+  viscosity: { label: '溶液黏度（25 °C）', unit: 'mPa·s', perPolymer: false },
 };
 export const GOAL_ORDER: readonly GoalProp[] = ['tg', 'cureTg', 'epsilon', 'moisture', 'density', 'cteGlassy', 'viscosity'];
 export const MAX_GOALS = 4;
@@ -41,7 +42,7 @@ export interface Goal {
 export interface GoalSettings {
   goals: Goal[];
   adjust: AdjustKind | null;
-  /** CTE、溶液黏度的對象聚合物（Solid 區成分 id）；null＝第一個聚合物 */
+  /** CTE 的對象聚合物（Solid 區成分 id）；null＝第一個聚合物 */
   polymerId: string | null;
 }
 
@@ -136,7 +137,7 @@ export function goalItem(prop: GoalProp, polymerId: string | null, formula: read
     case 'cteGlassy':
       return polymerId === null ? undefined : detail.find((d) => d.item.key === `${polymerId}-cte-g`)?.item;
     case 'viscosity':
-      return polymerId === null ? undefined : byKey(`fvisc-${polymerId}`);
+      return byKey('fvisc-solution');
   }
 }
 

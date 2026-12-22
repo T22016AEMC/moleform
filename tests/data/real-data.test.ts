@@ -20,7 +20,7 @@ describe('src/data 實際資料表', () => {
     expect(tables.functionalGroups.rows.slice(2).every((r) => r.review_status === 'pending')).toBe(true);
     expect(tables.reactionRules.rows.slice(1).every((r) => r.review_status === 'pending')).toBe(true);
     expect(tables.groupContributions.rows).toHaveLength(0);
-    expect(tables.solvents.rows).toHaveLength(259); // 任務 P8-12：補 PGMEA、PGME、環戊酮、DMSO 的總表面張力；P8-32：23 個溶劑各加一列 water_miscibility
+    expect(tables.solvents.rows).toHaveLength(264); // 任務 P8-12：補 PGMEA、PGME、環戊酮、DMSO 的總表面張力；P8-32：23 個溶劑各加一列 water_miscibility；P8-36：補 5 列 25 °C 前後的黏度（pending）
     // 溶劑資料依 D72 先 pending；任務 P8-12：Claude 受使用者委託審核的列（熔點、已核對的表面張力）改 approved（D17 補註）
     expect(tables.solvents.rows.every((r) => r.review_status === "pending" || r.review_status === "approved")).toBe(true);
     // 任務 P8-13：PGMEA、PGME 的總表面張力也改 approved（D17 補註）

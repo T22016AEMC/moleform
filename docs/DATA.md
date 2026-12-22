@@ -94,6 +94,12 @@ MoleForm 的化學資料放在 `src/data/` 的四個 CSV。**目前 `functional_
 分類：`miscible`＝NMP、DMAc、DMF、DMSO、γ-丁內酯、丙酮、乙醇、異丙醇、THF、PGME、乳酸乙酯、水；`partial`＝環己酮、環戊酮、MEK、PGMEA、乙酸乙酯；`immiscible`＝甲苯、二甲苯、苯甲醚、乙酸丁酯、MIBK、2-庚酮。
 出處：「Claude 依常用溶劑手冊的一般分類整理，2026-12-21」（`source_type` ＝ `self`），不是逐條查書頁的數值；`review_status` ＝ `approved`，備註「Claude 2026-12-21 審核（使用者委託）」（D17 補註）。用途：優化頁 B 溶劑建議的含水雙溶劑互溶檢查（D77 補註）；資料庫溶劑分頁顯示「與水互溶」欄（互溶／部分互溶／不互溶）。
 
+### 溶劑黏度補列與溶液黏度比對資料（任務 P8-36）
+
+`solvents.csv` 補 5 列 `viscosity`（`source_type` ＝ `book`、`review_status` ＝ `pending`，既有列不動；共 264 列資料）：PGMEA 1.1（25 °C）、PGME 1.7（25 °C）、環戊酮 1.084（25 °C）、MIBK 0.58（20 °C）、乳酸乙酯 2.78（25 °C，由 2.7 cSt × 1.03 換算，備註寫明）。2-庚酮仍為 Joback 估算。
+
+`src/data/solution_viscosity_literature.csv`：65 個公開型錄的樹脂溶液黏度點（另有 4 列聚碳酸丙烯酯不計入誤差），原樣收錄自任務附件；`delta_diff` 欄保留但不使用。用途只是 `engine/scripts/p8_36_solution_viscosity_check.py` 重算誤差（幾何平均 1.35 倍、2.5 倍內 64 點、最大 3.03 倍），不在執行時讀取。
+
 ### 溶劑資料表的內容（任務 P8-1，D72）
 
 `src/data/solvents.csv`（UTF-8 BOM，197 列）：D72 清單的 23 個溶劑（PGMEA、PGME、乳酸乙酯、環己酮、環戊酮、2-庚酮、γ-丁內酯、苯甲醚、NMP、DMAc、DMF、DMSO、丙酮、異丙醇、乙醇、MEK、MIBK、乙酸乙酯、乙酸丁酯、甲苯、二甲苯、THF、水）。現有欄位（每個值一列、各自帶 `temperature_c` 與共用出處欄）已足夠，**沒有擴充欄位**，載入與驗證程式不變。每個值的 `review_status` 一律 `pending`。

@@ -63,12 +63,14 @@ describe("讀值", () => {
     const formula = [
       { place: "tg0", item: { ...item(300, "K"), key: "mix-tg" } },
       { place: "cure-tg", item: { ...item("100～130", "°C"), key: "cure-tg" } },
-      { place: "viscosity", item: { ...item(5), key: "fvisc-p1" } },
+      { place: "solution-viscosity", item: { ...item(5), key: "fvisc-solution" } },
     ];
     const detail = [{ group: "thermal" as const, table: "main", row: "r", rowOrder: 0, col: "p1", colLabel: "P", colOrder: 0, item: { ...item(5e-5, "1/K"), key: "p1-cte-g" } }];
     expect(goalItem("tg", null, formula, detail)?.key).toBe("mix-tg");
     expect(goalItem("cureTg", null, formula, detail)?.key).toBe("cure-tg");
-    expect(goalItem("viscosity", "p1", formula, detail)?.key).toBe("fvisc-p1");
+    // 任務 P8-36：溶液黏度是配方層級的一列，不選對象聚合物
+    expect(goalItem("viscosity", "p1", formula, detail)?.key).toBe("fvisc-solution");
+    expect(goalItem("viscosity", null, formula, detail)?.key).toBe("fvisc-solution");
     expect(goalItem("cteGlassy", "p1", formula, detail)?.key).toBe("p1-cte-g");
     expect(goalItem("cteGlassy", null, formula, detail)).toBeUndefined();
     expect(goalItem("epsilon", null, formula, detail)).toBeUndefined();

@@ -11,7 +11,7 @@ import moleform_engine as eng
 from moleform_core import method_catalog as mc
 from moleform_core import viscosity as v
 
-ETHYL_LACTATE = "CCOC(=O)C(C)O"
+ETHYL_LACTATE = "CCCCCC(C)=O"  # 任務 P8-36：乳酸乙酯補了 25 °C 的文獻值，改用仍沒有黏度文獻值的 2-庚酮當「不在資料表」的例子（變數名稱沿用）
 MEK = "CCC(C)=O"
 TOLUENE = "Cc1ccccc1"
 
@@ -64,7 +64,7 @@ def test_anchor_conversion_uses_joback_temperature_coefficient_only() -> None:
 
 
 def test_estimate_for_solvent_not_in_table_has_plus_minus() -> None:
-    # 乳酸乙酯不在溶劑資料表的黏度裡（資料表只有它的其他物性）：25 °C 用 Joback 式 12，狀態「估算值」，± ＝ 檢驗結果的平均絕對百分比誤差
+    # 2-庚酮不在溶劑資料表的黏度裡（資料表只有它的其他物性；任務 P8-36 前這裡用乳酸乙酯）：25 °C 用 Joback 式 12，狀態「估算值」，± ＝ 檢驗結果的平均絕對百分比誤差
     q = _at(ETHYL_LACTATE)
     b = v.joback_viscosity_basis(ETHYL_LACTATE)
     hand = b["mw"] * math.exp((b["sumA"] - 597.82) / 298.15 + b["sumB"] - 11.202) * 1000.0
@@ -73,7 +73,7 @@ def test_estimate_for_solvent_not_in_table_has_plus_minus() -> None:
     assert u["relativePercent"] == pytest.approx(20.2) and u["value"] == pytest.approx(hand * 0.202) and "平均相對誤差" in u["basis"]
     assert q["methodId"] == "viscosity.joback"
     # 同一個結構經由資料表 id 查：資料表沒有黏度，也走 Joback
-    code, body = eng.handle_viscosity({"solvents": [{"solventId": "ethyl_lactate"}], "temperatureC": 25})
+    code, body = eng.handle_viscosity({"solvents": [{"solventId": "2_heptanone"}], "temperatureC": 25})
     assert code == 200 and body["solvents"][0]["atTemperature"]["value"] == pytest.approx(hand)
 
 
@@ -115,7 +115,7 @@ def test_grunberg_nissan_mek_toluene_equal_moles() -> None:
 
 
 def test_grunberg_nissan_three_solvents_and_weighted_pm() -> None:
-    # 三種溶劑（交互作用項逐對相加，Gij = 0 → 只剩 Σ xi ln ηi）；乳酸乙酯有 ±、其餘沒有 → ± ＝ 乳酸乙酯莫耳分率 × 20.2 %
+    # 三種溶劑（交互作用項逐對相加，Gij = 0 → 只剩 Σ xi ln ηi）；2-庚酮有 ±、其餘沒有 → ± ＝ 2-庚酮莫耳分率 × 20.2 %
     items = [{"smiles": ETHYL_LACTATE, "massG": 30.0}, {"smiles": MEK, "massG": 50.0}, {"smiles": TOLUENE, "massG": 20.0}]
     r = v.compute_viscosity({"temperatureC": 25, "solvents": items})
     sv = r["solvents"]

@@ -1,7 +1,8 @@
 // 「黏度」與「表面與潤濕」卡片的引擎請求（任務 P8-2）：介面狀態（配方、使用者輸入的欄位）→ 請求本文。
 // 只搬運資料，不計算任何物性；黏度、Parachor、Owens–Wendt 都在 Python 引擎端算（D62）。
 import type { Component, Formulation } from '../../core/formulation/types';
-import { isPolymerSmiles, type EngineRequest } from './propertyRequests';
+import { isValidDensity } from '../../core/formulation/types';
+import { copolymerVolumeFields, isPolymerSmiles, userDensityFields, type EngineRequest } from './propertyRequests';
 import type { PlannedRequest } from './solventRequests';
 
 import type { AndradeInputs, PolymerSolutionInputs } from '../../core/formulation/types';
@@ -70,6 +71,36 @@ export interface ViscosityInputs {
   concentration: number | null;
   /** 任務 P8-25：Liquid 各成分的質量（g），混合溶劑黏度要換算莫耳分率；算不出（缺用量）時為 null */
   liquidMasses?: Readonly<Record<string, number | null>> | null;
+  /**
+   * 任務 P8-36：溶液黏度（25 °C）要的成分質量（g）與密度（g/cm³）；有給才送全部固體成分（solids）並在溶劑附名稱與密度。
+   * masses 為 null（配方沒有完整的質量）或某成分缺值時，引擎會回缺值並寫明哪個成分缺用量或密度。
+   */
+  solution?: { masses: Readonly<Record<string, number | null | undefined>> | null; densities: Readonly<Record<string, number | null | undefined>> | null };
+}
+
+const nameOf = (c: Pick<Component, 'name'>): string => (c.name.trim() === '' ? '（未命名）' : c.name);
+
+/** 溶液黏度請求的一個固體成分（任務 P8-36）：結構、單元、分子量、質量、密度；聚合物的 Mark–Houwink K、a 有填才送 */
+export function solidBody(c: Component, inputs: ViscosityInputs): Record<string, unknown> {
+  const sol = inputs.solution;
+  const polymer = isPolymerSmiles(c.canonicalSmiles);
+  const mass = polymer ? polymerMolarMass(c, inputs.mnById) : null;
+  const f = c.solutionViscosity ?? emptyPolymerFields;
+  const k = parseNumber(f.mhK);
+  const a = parseNumber(f.mhA);
+  const m = sol?.masses?.[c.id];
+  const d = sol?.densities?.[c.id];
+  return {
+    label: nameOf(c),
+    smiles: c.canonicalSmiles,
+    ...(polymer && (c.polymer?.units?.length ?? 0) > 1 ? { units: c.polymer!.units, ...(c.polymer!.fractionBasis ? { fractionBasis: c.polymer!.fractionBasis } : {}) } : {}),
+    ...(polymer ? copolymerVolumeFields(c) : {}),
+    ...(mass ? { molarMass: mass.value } : {}),
+    massG: typeof m === 'number' && Number.isFinite(m) ? m : null,
+    density: typeof d === 'number' && Number.isFinite(d) ? d : null,
+    ...(polymer && isValidDensity(c.density) ? { userDensity: c.density } : {}),
+    ...(polymer && k !== null && k > 0 && a !== null && a > 0 ? { markHouwink: { K: k, a } } : {}),
+  };
 }
 
 /**
@@ -85,9 +116,17 @@ export function viscosityRequest(formulation: Formulation, inputs: ViscosityInpu
     body.solvents = liquids.map((c) => {
       const a = andradeBody(c.andrade ?? emptyAndrade);
       const m = inputs.liquidMasses?.[c.id];
-      return { smiles: c.canonicalSmiles, ...(a ? { andrade: a } : {}), ...(typeof m === 'number' && Number.isFinite(m) ? { massG: m } : {}) };
+      const d = inputs.solution?.densities?.[c.id];
+      return {
+        smiles: c.canonicalSmiles,
+        ...(a ? { andrade: a } : {}),
+        ...(typeof m === 'number' && Number.isFinite(m) ? { massG: m } : {}),
+        // 任務 P8-36：溶液黏度的溶劑成分（名稱、密度；使用者填的密度也送，溶解性提醒的混合 HSP 與結果頁溶解性同一組）
+        ...(inputs.solution ? { name: nameOf(c), density: typeof d === 'number' && Number.isFinite(d) ? d : null, ...userDensityFields(c) } : {}),
+      };
     });
   }
+  if (inputs.solution && liquids.length > 0) body.solids = formulation.solid.components.map((c) => solidBody(c, inputs));
   if (polymer !== null) {
     const f = polymer.solutionViscosity ?? emptyPolymerFields;
     const mass = polymerMolarMass(polymer, inputs.mnById);

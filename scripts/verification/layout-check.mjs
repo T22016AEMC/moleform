@@ -268,11 +268,11 @@ async function shot(file) {
   fs.writeFileSync(file, Buffer.from(r.result.data, 'base64'));
   console.log('截圖', file);
 }
-// 任務 P8-25 起可選截圖對象：--shot 黏度（預設，配方物性的「溶劑黏度（25 °C）」列）或 --shot 熱膨脹（P8-23）
+// 任務 P8-25 起可選截圖對象：--shot 黏度（預設，配方物性的「溶液黏度（25 °C）」列；任務 P8-36 起）或 --shot 熱膨脹（P8-23）
 const SHOT_KIND = opt('shot', '黏度');
 const SHOT_SPEC = SHOT_KIND === '熱膨脹'
   ? { unit: 'ppm\\/K', label: '線膨脹|熱膨脹', name: '熱膨脹' }
-  : { unit: 'mPa·s', label: '溶劑黏度', name: '溶劑黏度' };
+  : { unit: 'mPa·s', label: '溶液黏度（25', name: '溶液黏度' };
 const FIND_CELL = `(() => {
   const unit = new RegExp(${JSON.stringify(SHOT_SPEC.unit)});
   const label = new RegExp(${JSON.stringify(SHOT_SPEC.label)});

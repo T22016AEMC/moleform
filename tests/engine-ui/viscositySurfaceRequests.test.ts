@@ -123,9 +123,67 @@ describe("任務 P8-25：溶劑質量與配方物性的位置", () => {
     const none = viscosityRequest(formulation, base).request?.body as Record<string, unknown>;
     expect(none.solvents).toEqual([{ smiles: "CC(C)=O" }, { smiles: "CCO" }]);
   });
-  it("「溶劑黏度（25 °C）」放在配方物性的「溶液與塗佈」，Liquid 體積比之後、溶液黏度之前", () => {
-    expect(FORMULA_PLACEMENT["solvent-viscosity"]).toMatchObject({ section: "solution", label: "溶劑黏度（25 °C）" });
+  it("任務 P8-36：「溶液黏度（25 °C）」排在「純溶劑黏度（25 °C）」前面，也是「溶液與塗佈」的第一列；濃溶液黏度另列", () => {
+    expect(FORMULA_PLACEMENT["solution-viscosity"]).toMatchObject({ section: "solution", label: "溶液黏度（25 °C）" });
+    expect(FORMULA_PLACEMENT["solvent-viscosity"]).toMatchObject({ section: "solution", label: "純溶劑黏度（25 °C）" });
+    expect(FORMULA_PLACEMENT["solution-viscosity"].order).toBeLessThan(FORMULA_PLACEMENT["solvent-viscosity"].order);
+    const inSolution = Object.entries(FORMULA_PLACEMENT).filter(([, v]) => v.section === "solution");
+    expect(Math.min(...inSolution.map(([, v]) => v.order))).toBe(FORMULA_PLACEMENT["solution-viscosity"].order);
+    expect(FORMULA_PLACEMENT["solution-viscosity-conc"]).toMatchObject({ section: "solution", label: "溶液黏度（濃溶液）" });
     expect(FORMULA_PLACEMENT["solvent-viscosity"].order).toBeGreaterThan(FORMULA_PLACEMENT["liquid-vol"].order);
-    expect(FORMULA_PLACEMENT["solvent-viscosity"].order).toBeLessThan(FORMULA_PLACEMENT["solution-viscosity"].order);
+  });
+});
+
+describe("任務 P8-36：溶液黏度請求送全部固體成分", () => {
+  const crosslinker = component({ id: "X", name: "交聯劑", canonicalSmiles: "", category: "Crosslinker", amount: 2, density: 1.2 });
+  const initiator = component({ id: "I", name: "起始劑", canonicalSmiles: "CC(=O)c1ccccc1", category: "Initiator", amount: 1 });
+  const multi = {
+    ...formulation,
+    solid: { unit: "g", components: [polymer, crosslinker, initiator] },
+  } as unknown as Formulation;
+  const masses = { P: 10, X: 2, I: 1, L1: 30, L2: 10 };
+  const densities = { P: 1.05, X: 1.2, I: 1.1, L1: 0.79, L2: 0.789 };
+  const inputs = { polymerId: "P", mnById: { P: 52000 }, concentration: null, solution: { masses, densities } };
+
+  it("每個固體成分送結構、分子量（聚合物，Mw 優先）、質量、密度；溶劑附名稱與密度", () => {
+    const body = viscosityRequest(multi, inputs).request?.body as Record<string, any>;
+    expect(body.solids).toEqual([
+      { label: "聚苯乙烯", smiles: "*CC(*)c1ccccc1", molarMass: 100000, massG: 10, density: 1.05 },
+      { label: "交聯劑", smiles: "", massG: 2, density: 1.2, userDensity: undefined },
+      { label: "起始劑", smiles: "CC(=O)c1ccccc1", massG: 1, density: 1.1 },
+    ].map((x) => JSON.parse(JSON.stringify(x))));
+    expect(body.solvents).toEqual([
+      { smiles: "CC(C)=O", name: "丙酮", density: 0.79 },
+      { smiles: "CCO", name: "乙醇", density: 0.789 },
+    ]);
+  });
+
+  it("使用者填的密度（userDensity）一併送；沒有分子量的聚合物不送 molarMass；缺質量或密度送 null，由引擎寫明原因", () => {
+    const p2 = { ...polymer, density: 1.2, polymer: {} } as Component;
+    const f = { ...multi, solid: { unit: "g", components: [p2] } } as unknown as Formulation;
+    const body = viscosityRequest(f, { polymerId: "P", mnById: {}, concentration: null, solution: { masses: null, densities: { P: null } } }).request?.body as Record<string, any>;
+    expect(body.solids).toEqual([{ label: "聚苯乙烯", smiles: "*CC(*)c1ccccc1", massG: null, density: null, userDensity: 1.2 }]);
+  });
+
+  it("共聚物送各單元；Mark–Houwink 的 K、a 兩者都有填才送", () => {
+    const co = {
+      ...polymer,
+      polymer: { mwInput: 50000, units: [{ smiles: "*CC(*)c1ccccc1", fraction: 0.7 }, { smiles: "*CC(*)C(=O)OC", fraction: 0.3 }], fractionBasis: "mol" },
+      solutionViscosity: { ...emptyPolymerFields, mhK: "0.01", mhA: "0.7" },
+    } as unknown as Component;
+    const f = { ...multi, solid: { unit: "g", components: [co] } } as unknown as Formulation;
+    const row = ((viscosityRequest(f, inputs).request?.body as Record<string, any>).solids as Record<string, any>[])[0];
+    expect(row.units).toHaveLength(2);
+    expect(row.fractionBasis).toBe("mol");
+    expect(row.markHouwink).toEqual({ K: 0.01, a: 0.7 });
+    const half = { ...co, solutionViscosity: { ...emptyPolymerFields, mhK: "0.01" } } as unknown as Component;
+    const g = { ...multi, solid: { unit: "g", components: [half] } } as unknown as Formulation;
+    expect((((viscosityRequest(g, inputs).request?.body as Record<string, any>).solids as Record<string, any>[])[0]).markHouwink).toBeUndefined();
+  });
+
+  it("沒給 solution 就維持舊的請求（不送 solids）；沒有溶劑時不送 solids", () => {
+    expect((viscosityRequest(multi, { polymerId: "P", mnById: {}, concentration: null }).request?.body as Record<string, unknown>).solids).toBeUndefined();
+    const noLiquid = { ...multi, liquid: { unit: "g", components: [] } } as unknown as Formulation;
+    expect((viscosityRequest(noLiquid, inputs).request?.body as Record<string, unknown>).solids).toBeUndefined();
   });
 });

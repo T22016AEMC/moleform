@@ -85,7 +85,21 @@ interface PolymerViscosityReply {
   concentrated: { quantity: Quantity; relation: string; warnings: string[] };
 }
 
+/** 任務 P8-36：溶液黏度（引擎的 solution）；缺值時 viscosity.value 為 null、reason 寫明原因 */
+interface SolutionReply {
+  status: string;
+  reason: string | null;
+  viscosity: Quantity & { low?: number; high?: number };
+  x?: number;
+  phi?: number;
+  etaS?: number;
+  etaSBasis?: string;
+  warnings?: string[];
+  components?: { name: string; kind: 'polymer' | 'solid'; concentration: number; density: number; molarMass?: number; kTheta?: number; kThetaMethod?: string; a?: number; intrinsic: number; basis: string; solubility?: string }[];
+}
+
 interface ViscosityReply {
+  solution?: SolutionReply;
   solvents?: SolventReply[];
   /** 任務 P8-25：Grunberg–Nissan 混合黏度（兩種以上溶劑） */
   mixture?: { viscosity: Quantity; reason: string | null; fractions: { name: string; moleFraction: number; viscosityMPas: number }[] };
@@ -104,22 +118,58 @@ interface ViscosityProps {
 
 const TEMP_NOTE = `溶液物性一律以 ${SOLUTION_TEMPERATURE_C} °C 計算`;
 
+/** 兩位有效數字（任務 P8-36：溶液黏度的主值與範圍） */
+const sig2 = (v: number) => Number(v.toPrecision(2));
+
+/**
+ * 任務 P8-36：溶液黏度一列（配方物性，最顯眼）。主值與範圍都取兩位有效數字；誤差是倍數（算值 ÷ 2.5 到 × 2.5），不是 ±。
+ * 缺值（成分缺用量或密度、聚合物沒有分子量）寫明原因；說明列出 ηs、x、φ 與每個固體成分的 c、[η]。
+ */
+export function solutionItem(s: SolutionReply): ResultItem {
+  const q = s.viscosity;
+  const base = { key: 'fvisc-solution', label: `溶液黏度（${SOLUTION_TEMPERATURE_C} °C）`, headline: true as const };
+  if (q.value === null || q.value === undefined) return { ...base, value: null, unit: q.unit, status: 'missing', reason: plainText(s.reason ?? q.reason ?? '算不出') };
+  const comp = (s.components ?? []).map((c) =>
+    c.kind === 'polymer'
+      ? `${c.name}：c = ${sig(c.concentration)} g/cm³，[η] = ${sig(c.intrinsic)} cm³/g（${c.basis}${c.kTheta !== undefined ? `；KΘ = ${sig(c.kTheta)}` : ''}${c.molarMass !== undefined ? `；M = ${sig(c.molarMass)}` : ''}）${c.solubility ? `；溶解性：${plainText(c.solubility)}` : ''}`
+      : `${c.name}：c = ${sig(c.concentration)} g/cm³，[η] = ${sig(c.intrinsic)} cm³/g（${c.basis}）`,
+  );
+  return {
+    ...base,
+    value: sig2(q.value),
+    unit: q.unit,
+    status: q.status,
+    ...(q.low !== undefined && q.high !== undefined ? { approx: `${sig2(q.low)} – ${sig2(q.high)}` } : {}),
+    ...(q.methodId ? { methodId: q.methodId } : {}),
+    details: [
+      s.etaS !== undefined ? `溶劑黏度 ηs = ${sig(s.etaS)} mPa·s（${s.etaSBasis ?? ''}）` : null,
+      s.x !== undefined && s.phi !== undefined ? `x = Σ c·[η] = ${sig(s.x)}；固體體積分率 φ = ${sig(s.phi)}` : null,
+      ...comp,
+      ...(s.warnings ?? []).map((w) => plainText(w)),
+      '只用結構、分子量、固含量與溶劑，不需要材料常數；分子量取成分的 Mw，沒有才用 Mn',
+      TEMP_NOTE,
+    ],
+  };
+}
+
 export function ViscosityPublisher({ formulation, mnById, masses, densities, liquidMasses }: ViscosityProps) {
   const { bridge, status } = useEngineStatus();
   const ready = status?.state === 'ready';
   const polymers = useMemo(() => surfacePolymers(formulation), [formulation]);
   const liquids = useMemo(() => liquidComponents(formulation), [formulation]);
-  // 只有填了濃溶液 K 的聚合物才需要濃度（等密度算好再送）；其餘不等
-  const needC = polymers.some((p) => (p.solutionViscosity?.concK ?? '').trim() !== '');
-  const waitC = needC && masses !== null && densities === null;
+  // 任務 P8-36：溶液黏度要每個成分的質量與密度（配方有完整質量時等密度算好再送）；沒有完整質量就直接送，引擎回缺用量的原因
+  const waitC = masses !== null && densities === null;
   const conc = useMemo(() => Object.fromEntries(polymers.map((p) => [p.id, masses && densities ? solutionConcentration(p.id, masses, densities) : null])), [polymers, masses, densities]);
   const requests = useMemo(() => {
     if (waitC) return {};
     const out: Record<string, EngineRequest | null> = {};
     const ids = polymers.length > 0 ? polymers.map((p) => p.id) : [null];
-    for (const id of ids) out[id ?? '__none__'] = viscosityRequest(formulation, { polymerId: id, mnById, concentration: id ? conc[id] ?? null : null, liquidMasses }).request;
+    // 溶液黏度整個配方只有一個值：只在第一份請求帶全部固體成分
+    ids.forEach((id, i) => {
+      out[id ?? '__none__'] = viscosityRequest(formulation, { polymerId: id, mnById, concentration: id ? conc[id] ?? null : null, liquidMasses, ...(i === 0 ? { solution: { masses, densities } } : {}) }).request;
+    });
     return out;
-  }, [waitC, polymers, formulation, mnById, conc, liquidMasses]);
+  }, [waitC, polymers, formulation, mnById, conc, liquidMasses, masses, densities]);
   const replies = useEngineBatch(requests, ready && !waitC);
   const any = Object.values(requests).some((r) => r !== null);
   useReportProgress('viscosity', engineBusy(bridge, status, waitC || (any && replies === null)));
@@ -134,9 +184,10 @@ export function ViscosityPublisher({ formulation, mnById, masses, densities, liq
       const { body, error } = replyBody(reply);
       const r = body as unknown as ViscosityReply | null;
       if (!r) {
-        if (error) formula.push({ place: 'solution-viscosity', item: { key: `visc-err-${key}`, label: '溶液黏度', value: null, status: 'missing', reason: error } });
+        if (error) formula.push({ place: 'solution-viscosity', item: { key: `visc-err-${key}`, label: '溶液黏度（25 °C）', value: null, status: 'missing', reason: error } });
         continue;
       }
+      if (r.solution) formula.push({ place: 'solution-viscosity', item: solutionItem(r.solution) });
       if (!solventsDone && r.solvents) {
         solventsDone = true;
         // 任務 P8-25：每種溶劑的黏度（25 °C）放成分明細；配方物性一列：只有一種溶劑顯示它的值，多種顯示混合黏度（Grunberg–Nissan）
@@ -153,7 +204,7 @@ export function ViscosityPublisher({ formulation, mnById, masses, densities, liq
           items.push(item);
           push(mainCell('solvent', cols, c.id, `黏度（${SOLUTION_TEMPERATURE_C} °C）`, 20, item));
         });
-        const solventRow = `溶劑黏度（${SOLUTION_TEMPERATURE_C} °C）`;
+        const solventRow = `純溶劑黏度（${SOLUTION_TEMPERATURE_C} °C）`;
         if (r.solvents.length === 1 && items[0]) {
           formula.push({ place: 'solvent-viscosity', item: { ...items[0], key: 'fvisc-solvent', label: solventRow } });
         } else if (r.solvents.length > 1 && r.mixture) {
@@ -187,7 +238,7 @@ export function ViscosityPublisher({ formulation, mnById, masses, densities, liq
         TEMP_NOTE,
       ], true, 'viscosity.concentrated') as ResultItem;
       push(mainCell('solvent', cols, p.id, '溶液黏度（濃溶液）', 34, concItem));
-      if (liquids.length > 0) formula.push({ place: 'solution-viscosity', sub: polymers.indexOf(p), item: { ...concItem, key: `fvisc-${p.id}`, label: polymers.length > 1 ? `溶液黏度— ${nameOf(p)}` : '溶液黏度' } });
+      if (liquids.length > 0) formula.push({ place: 'solution-viscosity-conc', sub: polymers.indexOf(p), item: { ...concItem, key: `fvisc-${p.id}`, label: polymers.length > 1 ? `溶液黏度（濃溶液）— ${nameOf(p)}` : '溶液黏度（濃溶液）' } });
     }
     return { formula, detail };
   }, [replies, any, formulation, liquids, polymers, mnById, conc]);

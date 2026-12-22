@@ -49,8 +49,10 @@ export const FORMULA_PLACEMENT: Readonly<Record<string, { section: FormulaSectio
   'sc-all': { section: 'solution', order: 20, label: '固含量' },
   'sc-ex': { section: 'solution', order: 21, label: '固含量（扣除揮發／分解成分）' },
   'liquid-vol': { section: 'solution', order: 30, label: 'Liquid 體積比' },
-  'solvent-viscosity': { section: 'solution', order: 35, label: '溶劑黏度（25 °C）' },
-  'solution-viscosity': { section: 'solution', order: 40, label: '溶液黏度' },
+  // 任務 P8-36：溶液黏度是這一類最顯眼的物性，排在最前面（溶解性之前）；純溶劑黏度在其後；濃溶液黏度（選填）另列
+  'solution-viscosity': { section: 'solution', order: 5, label: '溶液黏度（25 °C）' },
+  'solvent-viscosity': { section: 'solution', order: 35, label: '純溶劑黏度（25 °C）' },
+  'solution-viscosity-conc': { section: 'solution', order: 40, label: '溶液黏度（濃溶液）' },
   'solution-surface': { section: 'solution', order: 50, label: '溶液表面張力' },
   'wetting': { section: 'solution', order: 60, label: '潤濕' },
   'mix-density': { section: 'film', order: 10, label: '混合密度' },

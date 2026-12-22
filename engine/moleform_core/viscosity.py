@@ -626,6 +626,235 @@ def concentrated(request: Mapping[str, Any] | None, molar_mass: float | None) ->
     return out
 
 
+# ---------- 任務 P8-36：溶液黏度（依結構、分子量與固含量，25 °C）----------
+
+SOLUTION_MODEL = (
+    "溶液黏度：η ＝ ηs × {1 ＋ x·(1 ＋ 0.3·x ÷ 4)⁴ × (1 − φ)^(−2.5)}；x ＝ Σ c·[η]，φ ＝ Σ c ÷ ρ；"
+    "聚合物 [η] ＝ max{KΘ·M^½，13 × 10^(13·(a − 0.5)³) × (M ÷ Mcr)^a}，a ＝ 0.7，Mcr ＝ (13 ÷ KΘ)²"
+    "（van Krevelen & te Nijenhuis 4th ed. (2009)，式 9.42、9.45、9.49、9.52，式 16.21、16.32）；非聚合物固體 [η] ＝ 2.5 ÷ ρ（Einstein）"
+)
+SOLUTION_FACTOR = 2.5  # 誤差是倍數：約 η÷2.5 到 η×2.5（公開型錄 65 點的檢驗，見 solution_viscosity_literature.csv）
+SOLUTION_HUGGINS = 0.3  # 良溶劑的 Huggins 常數
+SOLUTION_A = 0.7  # Mark–Houwink 指數 a：固定值（2026-12-22 修訂：不用 Δδ，書式 9.43 的 δ 尺度與程式的 HSP 平方和不同，不能代入）
+SOLUTION_PHI_HIGH = 0.6
+EINSTEIN = 2.5
+CARBONATE_SMARTS = "[OX2]C(=O)[OX2]"
+HIGH_PHI_WARNING = "固含量很高，為外插值"
+INSOLUBLE_WARNING = "此溶劑可能溶不了這個樹脂，數值僅供參考"
+CARBONATE_WARNING = "含碳酸酯的樹脂可能明顯高估"
+
+
+def intrinsic_viscosity(k_theta: float, molar_mass: float, a: float = SOLUTION_A) -> dict[str, float]:
+    """聚合物本質黏度 [η]（cm³/g）：式 9.45（Mcr ＝ (13 ÷ KΘ)²）、式 9.49 與 9.52；取 KΘ·M^½ 與 13 × 10^(13·(a − 0.5)³) × (M ÷ Mcr)^a 的較大者；a 固定 0.7。"""
+    m_cr = (13.0 / k_theta) ** 2
+    theta = k_theta * math.sqrt(molar_mass)
+    good = 13.0 * 10.0 ** (13.0 * (a - 0.5) ** 3) * (molar_mass / m_cr) ** a
+    return {"a": a, "mcr": m_cr, "theta": theta, "good": good, "value": max(theta, good)}
+
+
+def solution_eta(eta_s: float, parts: list[tuple[float, float, float]]) -> dict[str, float]:
+    """溶液黏度：parts ＝ [(c g/cm³, [η] cm³/g, ρ g/cm³)]；x ＝ Σ c·[η]，φ ＝ Σ c ÷ ρ，
+    η ＝ ηs × {1 ＋ x·(1 ＋ 0.3·x ÷ 4)⁴ × (1 − φ)^(−2.5)}。"""
+    x = 0.0
+    phi = 0.0
+    for c, inh, rho in parts:
+        x = x + c * inh
+        phi = phi + c / rho
+    if not phi < 1.0:
+        raise ValueError("固體的體積分率 φ 不小於 1，算不出")
+    eta = eta_s * (1.0 + x * (1.0 + SOLUTION_HUGGINS * x / 4.0) ** 4 * (1.0 - phi) ** -2.5)
+    return {"x": x, "phi": phi, "eta": eta}
+
+
+def has_carbonate(smiles: str) -> bool:
+    """重複單元含碳酸酯 –O–CO–O–（含跨越連接點的：兩端接起來再比對）。"""
+    mol = mol_from_smiles(smiles)
+    if mol is None:
+        return False
+    patt = Chem.MolFromSmarts(CARBONATE_SMARTS)
+    if mol.HasSubstructMatch(patt):
+        return True
+    dummies = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() == 0]
+    if len(dummies) != 2:
+        return False
+    ends = [next((n.GetIdx() for n in mol.GetAtomWithIdx(d).GetNeighbors()), None) for d in dummies]
+    if ends[0] is None or ends[1] is None or ends[0] == ends[1] or mol.GetBondBetweenAtoms(ends[0], ends[1]) is not None:
+        return False
+    rw = Chem.RWMol(mol)
+    rw.AddBond(ends[0], ends[1], Chem.BondType.SINGLE)
+    for d in sorted(dummies, reverse=True):
+        rw.RemoveAtom(d)
+    ring = rw.GetMol()
+    ring.UpdatePropertyCache(strict=False)
+    Chem.FastFindRings(ring)
+    return ring.HasSubstructMatch(patt)
+
+
+def _num(v: object) -> float | None:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+
+
+def _solid_label(s: Mapping[str, Any], i: int) -> str:
+    for key in ("label", "name"):
+        n = s.get(key)
+        if isinstance(n, str) and n.strip() != "":
+            return n.strip()
+    return f"第 {i + 1} 個固體成分"
+
+
+def _polymer_spec(s: Mapping[str, Any]) -> dict[str, Any]:
+    spec: dict[str, Any] = {"smiles": s["smiles"]}
+    units = s.get("units")
+    if isinstance(units, list) and len(units) > 1:
+        spec["units"] = units
+        if isinstance(s.get("fractionBasis"), str):
+            spec["fractionBasis"] = s["fractionBasis"]
+        if isinstance(s.get("name"), str) and s["name"].strip() != "":
+            spec["name"] = s["name"]
+        if _num(s.get("packingK")) is not None:
+            spec["packingK"] = s["packingK"]
+    return spec
+
+
+def _missing_solution(reason: str, **extra: Any) -> dict[str, Any]:
+    return {"status": "missing", "reason": reason, "viscosity": _q(None, ETA_UNIT, SOLUTION_MODEL, reason=reason), **extra}
+
+
+def solution_viscosity(solids: object, solvents: list[Mapping[str, Any]], solvent_out: list[dict[str, Any]], mixture: Mapping[str, Any] | None) -> dict[str, Any]:
+    """任務 P8-36：含固體成分的溶液在 25 °C 的黏度（只用結構、分子量、固含量與溶劑）。
+    solids：[{name, smiles?, units?, fractionBasis?, packingK?, molarMass?, massG, density, userDensity?, markHouwink?: {K, a}}]；
+    solvents：請求的溶劑（smiles、massG、density、userDensity?）；solvent_out／mixture：`solvent_viscosity` 與 `mixture_viscosity` 的結果（ηs 取自這裡）。
+    缺值只有：沒有溶劑（不輸出）、成分缺用量或密度、聚合物沒有分子量；其餘（溶劑黏度或 HSP 算不出）也寫明原因，不猜值。"""
+    from . import hsp as _hsp
+    from . import method_resolve as _mr
+
+    if not isinstance(solids, list) or not all(isinstance(x, Mapping) for x in solids):
+        raise ValueError("solids 必須是物件陣列")
+    if len(solids) > 40:
+        raise ValueError("solids 太多（上限 40）")
+    problems: list[str] = []
+    # ---- 成分的質量與密度（溶液體積 ＝ Σ 質量 ÷ 密度，與 solutionConcentration 同一算法）----
+    volume = 0.0
+    solid_rows: list[dict[str, Any]] = []
+    for i, s in enumerate(solids):
+        label = _solid_label(s, i)
+        m = _num(s.get("massG"))
+        rho = _num(s.get("density"))
+        if m is None or m < 0:
+            problems.append(f"「{label}」缺用量")
+            continue
+        if m == 0:
+            continue
+        if rho is None or rho <= 0:
+            problems.append(f"「{label}」缺密度")
+            continue
+        volume = volume + m / rho
+        solid_rows.append({"item": s, "label": label, "mass": m, "rho": rho})
+    for i, sv in enumerate(solvents):
+        label = str(sv.get("name") or (solvent_out[i]["name"] if i < len(solvent_out) else f"第 {i + 1} 個溶劑"))
+        m = _num(sv.get("massG"))
+        rho = _num(sv.get("density"))
+        if m is None or m < 0:
+            problems.append(f"溶劑「{label}」缺用量")
+            continue
+        if m == 0:
+            continue
+        if rho is None or rho <= 0:
+            problems.append(f"溶劑「{label}」缺密度")
+            continue
+        volume = volume + m / rho
+    # ---- 聚合物沒有分子量 ----
+    for r in solid_rows:
+        s = r["item"]
+        smiles = s.get("smiles") if isinstance(s.get("smiles"), str) else ""
+        r["polymer"] = "*" in smiles
+        if r["polymer"] and (_num(s.get("molarMass")) is None or s["molarMass"] <= 0):
+            problems.append(f"請在「{r['label']}」填分子量")
+    if not solid_rows and not problems:
+        return _missing_solution("沒有有用量的固體成分")
+    if problems:
+        return _missing_solution("；".join(problems))
+    # ---- ηs ----
+    if len(solvent_out) > 1:
+        eta_q = (mixture or {}).get("viscosity") or {}
+        eta_s_src = "混合溶劑（Grunberg–Nissan）"
+    else:
+        eta_q = solvent_out[0]["atTemperature"] if solvent_out else {}
+        eta_s_src = "單一溶劑"
+    eta_s = eta_q.get("value")
+    if eta_s is None:
+        return _missing_solution(f"溶劑黏度算不出：{eta_q.get('reason', '缺值')}")
+    # ---- 聚合物的 Δδ（與溶解性同一組 HSP）、KΘ、[η] ----
+    mix_items = [
+        {"smiles": sv.get("smiles"), "amount": float(sv["massG"]), **({"name": sv["name"]} if isinstance(sv.get("name"), str) else {}),
+         **({"userDensity": sv["userDensity"]} if _num(sv.get("userDensity")) is not None else {}),
+         **({"userDensitySource": sv["userDensitySource"]} if isinstance(sv.get("userDensitySource"), str) else {})}
+        for sv in solvents if float(sv["massG"]) > 0
+    ]  # fmt: skip
+    parts: list[tuple[float, float, float]] = []
+    comps: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    for r in solid_rows:
+        s = r["item"]
+        c = r["mass"] / volume
+        row: dict[str, Any] = {"name": r["label"], "concentration": c, "density": r["rho"], "massG": r["mass"]}
+        if not r["polymer"]:
+            inh = EINSTEIN / r["rho"]
+            row.update({"kind": "solid", "intrinsic": inh, "basis": "Einstein 稀懸浮式 [η] ＝ 2.5 ÷ ρ"})
+        else:
+            smiles = s["smiles"]
+            mm = float(s["molarMass"])
+            row.update({"kind": "polymer", "molarMass": mm})
+            mh = s.get("markHouwink")
+            try:
+                theta0 = compute_theta(smiles, mm)
+                if theta0["status"] == "invalid":
+                    raise ValueError(theta0["message"])
+                theta = _fill_theta(theta0, _polymer_spec(s), mm)
+                k_theta = theta["quantities"]["kTheta"]["value"]
+            except Exception as e:  # noqa: BLE001
+                return _missing_solution(f"「{r['label']}」的聚合物黏度常數（KΘ）算不出：{e}")
+            row["kTheta"] = k_theta
+            row["kThetaMethod"] = theta.get("method", "book")
+            if isinstance(mh, Mapping) and _num(mh.get("K")) is not None and _num(mh.get("a")) is not None and mh["K"] > 0 and mh["a"] > 0:
+                inh = float(mh["K"]) * mm ** float(mh["a"])
+                row.update({"intrinsic": inh, "basis": "使用者輸入的 Mark–Houwink K、a（式 9.32）", "markHouwink": {"K": float(mh["K"]), "a": float(mh["a"])}})
+            else:
+                iv = intrinsic_viscosity(k_theta, mm)
+                row.update({"intrinsic": iv["value"], "a": iv["a"], "mcr": iv["mcr"], "thetaTerm": iv["theta"], "goodTerm": iv["good"], "basis": "式 9.45、9.49、9.52（a ＝ 0.7）"})
+            # 溶解性只用來加提醒，不改 a
+            try:
+                poly_hsp = _mr.resolve_hsp(smiles, {**_polymer_spec(s)}, None, _num(s.get("userDensity")))
+                poly_res = {**poly_hsp, "smiles": smiles, "reasons": poly_hsp.get("reasons", {})}
+                sol = _hsp.compute_solubility(smiles, mix_items, "mass", _hsp.DEFAULT_TEMPERATURE_K, None, _num(s.get("userDensity")), polymer_result=poly_res, default_r0=True)
+                judge = sol["judgement"]["overall"]
+            except Exception as e:  # noqa: BLE001
+                judge = f"算不出：{e}"
+            row["solubility"] = judge
+            if judge.startswith("不易溶解"):
+                warnings.append(INSOLUBLE_WARNING)
+            units = s.get("units")
+            smiles_list = [u["smiles"] for u in units if isinstance(u, Mapping) and isinstance(u.get("smiles"), str)] if isinstance(units, list) and len(units) > 1 else [smiles]
+            if any(has_carbonate(x) for x in smiles_list):
+                warnings.append(CARBONATE_WARNING)
+        parts.append((c, row["intrinsic"], r["rho"]))
+        comps.append(row)
+    try:
+        res = solution_eta(float(eta_s), parts)
+    except ValueError as e:
+        return _missing_solution(str(e))
+    if res["phi"] > SOLUTION_PHI_HIGH:
+        warnings.append(HIGH_PHI_WARNING)
+    eta = res["eta"]
+    low, high = eta / SOLUTION_FACTOR, eta * SOLUTION_FACTOR
+    q = _q(eta, ETA_UNIT, SOLUTION_MODEL, "predicted", temperatureC=eta_q.get("temperatureC"), methodId=_mc.method_id("solution_viscosity", "estimate"), method="estimate",
+           low=low, high=high, factor=SOLUTION_FACTOR)  # fmt: skip
+    return {
+        "status": "ok", "viscosity": q, "x": res["x"], "phi": res["phi"], "etaS": float(eta_s), "etaSBasis": eta_s_src, "components": comps,
+        "warnings": list(dict.fromkeys(warnings)), "volumeCm3": volume, "reason": None,
+    }  # fmt: skip
+
+
 # ---------- 端點邏輯 ----------
 
 
@@ -685,4 +914,7 @@ def compute_viscosity(request: Mapping[str, Any]) -> dict[str, Any]:
         out["polymer"] = pout
     if solvents is None and pol is None:
         raise ValueError("請求需要 solvents 或 polymer")
+    solids = request.get("solids")
+    if solids is not None and solvents:  # 任務 P8-36：沒有溶劑時不輸出溶液黏度
+        out["solution"] = solution_viscosity(solids, solvents, out["solvents"], out.get("mixture"))
     return out
