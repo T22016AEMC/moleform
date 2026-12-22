@@ -167,7 +167,7 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
     <section className="card" aria-labelledby="solvent-suggest-title">
       <h2 id="solvent-suggest-title">溶劑建議</h2>
       <p className="settings-lead">
-        針對 Solid 區的聚合物，從溶劑資料表的 23 種溶劑與所有兩兩雙溶劑（體積比 10:90 到 90:10，溶解度參數按體積分率線性混合）中，列出 RED 小於 1（預測可溶）的前 10 名；可改依沸點或黏度排序。用的是上次按「分析」時算好的聚合物溶解度參數。
+        針對 Solid 區的聚合物，從溶劑資料表的 23 種溶劑與所有兩兩雙溶劑（體積比 10:90 到 90:10，溶解度參數按體積分率線性混合）中，列出 RED 小於 1（可能可溶（參考））的前 10 名；可改依沸點或黏度排序。用的是上次按「分析」時算好的聚合物溶解度參數。
       </p>
       {status === 'stale' && <p className="form-warning" role="status">配方在上次分析之後改過：下面是改之前的配方，請到配方頁重新分析。</p>}
       {snapshot === null ? (
@@ -237,7 +237,7 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
                   </tbody>
                 </table>
               </div>
-              {r0Default && <p className="form-warning" role="status">這個聚合物的 R0 是預設值（不是它自己的值）：下面的 RED 與「可溶」結論只供參考，建議實際溶解確認。</p>}
+              {r0Default && <p className="form-warning" role="status">這個聚合物的 R0 是預設值（不是它自己的值）：下面的 RED 與「可能可溶（參考）」結論只供參考，建議實際溶解確認。</p>}
               {table(singles, '單一溶劑（RED < 1）')}
               {table(pairs, '雙溶劑（RED < 1）')}
               {problem && <p className="form-warning" role="status">{problem}</p>}
@@ -251,7 +251,7 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
       )}
       <details className="explain-details">
         <summary>方法與出處</summary>
-        <p>Hansen 溶解球：Ra² ＝ 4(ΔδD)² ＋ (ΔδP)² ＋ (ΔδH)²，RED ＝ Ra ÷ R0（參考趨勢）。雙溶劑的 HSP 是兩個溶劑 HSP 按體積分率的線性加權；R0 的取法與結果頁溶解性相同。沸點與 25 °C 黏度取自溶劑資料表（雙溶劑黏度用 Grunberg–Nissan 混合式，相互作用項取 0）。RED 在 {THRESHOLDS.redBoundary[0]}–1 之間，或 R0 為預設值時，結論可靠度低（經驗門檻）。</p>
+        <p>Hansen 溶解球：Ra² ＝ 4(ΔδD)² ＋ (ΔδP)² ＋ (ΔδH)²，RED ＝ Ra ÷ R0（參考趨勢）。雙溶劑的 HSP 是兩個溶劑 HSP 按體積分率的線性加權；R0 的取法與結果頁溶解性相同。沸點與 25 °C 黏度取自溶劑資料表（雙溶劑黏度用 Grunberg–Nissan 混合式，相互作用項取 0）。RED 在 {THRESHOLDS.redBoundary[0]}–1 之間，或 R0 為預設值時，結論可靠度低（經驗門檻）。HSP 為經驗估算，僅供參考，實際溶解性請以試溶為準。</p>
         <p className="unified-note">本數值為依理論模型估算之參考值，非實測值。實際結果受原料純度、製程條件與反應動力學影響，請以實驗結果為準。</p>
       </details>
     </section>

@@ -268,14 +268,15 @@ def test_mixture_density_propagation():
 
 def test_solubility_judgement_red_only_for_public_copolymer():
     """苊烯–MMA 共聚物（公開代表配方③）＋RED 與 χ 結論相反的溶劑：改為只看 RED。
+    任務 P8-37：預設 R0 由 5.3 變 10.6，DMF 的 RED 變 0.79（χ 0.40）不再相反，改用環己酮（RED 0.59、χ 0.98）。
     任務 P8-30：共聚物 HSP 改為各單元分別算再合併後，環己酮的 RED 與 χ 不再相反（RED 1.17、χ 0.98），改用 N,N-二甲基甲醯胺（RED 約 1.6、χ 約 0.4）。"""
-    code, body = eng.handle_solubility({**COP, "solvents": [{"solventId": "dmf", "amount": 75}]})
+    code, body = eng.handle_solubility({**COP, "solvents": [{"solventId": "cyclohexanone", "amount": 75}]})
     assert code == 200
     red, chi = body["red"]["value"], body["chi"]["value"]
     assert red is not None and chi is not None
     assert (red < 1) != (chi <= 0.5)  # 兩者結論相反的組合
     j = body["judgement"]
-    expected = ("可溶" if red < 1 else "不易溶解") + ("（R0 為預設值）" if body.get("r0Default") else "")
+    expected = ("可能可溶（參考）" if red < 1 else "可能不易溶解（參考）") + ("（R0 為預設值）" if body.get("r0Default") else "")
     assert j["overall"] == expected
     assert "無法判斷" not in j["overall"] and "不一致" not in j["overall"]
     chi_part = next(p for p in j["parts"] if p["basis"] == "χ")
@@ -291,6 +292,6 @@ def test_solubility_judgement_names_what_is_missing():
 
 
 def test_judge_thresholds():
-    assert hsp.judge(0.99, None, None, None)["overall"] == "可溶"
-    assert hsp.judge(1.0, None, None, None)["overall"] == "不易溶解"
-    assert hsp.judge(1.5, 0.1, None, None, True)["overall"] == "不易溶解（R0 為預設值）"
+    assert hsp.judge(0.99, None, None, None)["overall"] == "可能可溶（參考）"
+    assert hsp.judge(1.0, None, None, None)["overall"] == "可能不易溶解（參考）"
+    assert hsp.judge(1.5, 0.1, None, None, True)["overall"] == "可能不易溶解（參考）（R0 為預設值）"

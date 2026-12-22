@@ -159,7 +159,7 @@ interface SolubilityReply {
   bookCenter: { ra: Quantity; red: Quantity };
   bookDistance: Quantity;
   tableMatch: { name: string; deltaD: number; deltaP: number; deltaH: number } | null;
-  judgement: { overall: string; parts: { basis: string; text: string }[]; note: string; rule?: string };
+  judgement: { overall: string; parts: { basis: string; text: string }[]; note: string; rule?: string; advice?: string };
   reasons: Record<string, string>;
   notes: string[];
   temperatureK: number;
@@ -185,7 +185,7 @@ function polymerSet(q: SolubilityReply['polymer']['quantities']): HspSet {
 
 const LIQUID_KEY = '__liquid__';
 
-/** 摘要卡的溶解性（任務 P8-10）：第一行「可溶（RED 0.78）」，R0 為預設值時附註；第二行「聚合物 ／ 溶劑」 */
+/** 摘要卡的溶解性（任務 P8-10）：第一行「可能可溶（參考）（RED 0.78）」，R0 為預設值時附註；第二行「聚合物 ／ 溶劑」 */
 export function solubilitySummary(r: Pick<SolubilityReply, 'judgement' | 'red' | 'r0Default' | 'solvent'>, polymerName: string): { value: string; sub: string } {
   const solvent = r.solvent.components.length > 1 ? '混合溶劑' : r.solvent.components[0]?.label ?? '溶劑';
   const base = r.judgement.overall.replace('（R0 為預設值）', '');
@@ -199,7 +199,7 @@ const hspCell = (set: { deltaD: number | null; deltaP: number | null; deltaH: nu
 
 const HSP_ROW = '溶解度參數 HSP（δD / δP / δH）';
 
-/** 溶解性一格：「可溶（RED 0.71）」；說明放 Ra、R0、RED、χ 與判斷依據 */
+/** 溶解性一格：「可能可溶（參考）（RED 0.71）」；說明放 Ra、R0、RED、χ 與判斷依據 */
 export function judgementItem(key: string, label: string, r: SolubilityReply, polymerId?: string, polymerHasAcid = false): ResultItem {
   const s = solubilitySummary(r, '');
   // 任務 P8-33：含羧酸的聚合物遇到強氫鍵受體溶劑（NMP、DMAc、DMF、DMSO，雙溶劑任一個）時加註；只加文字，數值與判定不變
@@ -223,16 +223,17 @@ export function judgementItem(key: string, label: string, r: SolubilityReply, po
     // 任務 P8-31：優化頁的建議規則（A2、A3）讀這些數值，不從顯示用的文字猜
     meta: { red: r.red.value, r0Default: r.r0Default === true, polymerId: polymerId ?? null, ...(carboxylNote ? { carboxylNote: true } : {}) },
     details: [
-      `判斷：${r.judgement.overall}（${plainText(r.judgement.rule ?? '只看相對距離 RED：小於 1 可溶，1 以上不易溶解')}）`,
+      `判斷：${r.judgement.overall}（${plainText(r.judgement.rule ?? '只看相對距離 RED：小於 1 可能可溶，1 以上可能不易溶解')}）`,
       ...r.judgement.parts.map((p) => plainText(p.text)),
       ...(carboxylNote ? [CARBOXYL_SOLUBILITY_NOTE] : []),
       q('溶解度參數距離（Ra）', r.ra, r.reasons.ra),
       `${q('溶解球半徑（R0）', r.r0, r.reasons.r0)}${r.r0Default ? '（預設值，非材料值）' : ''}`,
-      `${q('相對距離（RED）', r.red, r.reasons.red)}；RED = Ra ÷ R0，小於 1 可溶、大於 1 不易溶`,
+      `${q('相對距離（RED）', r.red, r.reasons.red)}；RED = Ra ÷ R0，小於 1 可能可溶、1 以上可能不易溶解`,
       `${q(`相互作用參數（χ，${sig(r.temperatureK - 273.15)} °C；參考，不參與判斷）`, r.chi, r.reasons.chi)}`,
       r.solvent.components.length > 1 && r.solvent.status === 'ok' ? `混合溶劑的體積分率：${r.solvent.components.map((c) => `${c.label} ${c.volumeFraction === undefined ? '—' : sig(c.volumeFraction * 100)}%`).join('、')}（各溶劑的 HSP 按體積分率加權）` : null,
       ...lit,
       plainText(r.judgement.note),
+      ...(r.judgement.advice ? [plainText(r.judgement.advice)] : []),
       ...(r.polymer.warnings ?? []).map((w) => plainText(w)),
       ...r.notes,
     ],

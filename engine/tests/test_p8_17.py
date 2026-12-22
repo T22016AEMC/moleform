@@ -157,7 +157,7 @@ def test_novolac_mek_red_uses_class_r0() -> None:
     code, body = e.handle_solubility({"smiles": NOVOLAC, "solvents": [{"smiles": MEK, "amount": 1}], "basis": "mass"})
     assert code == 200 and body["r0"]["value"] == pytest.approx(14.1) and body["r0Default"] is True and body["r0Class"]["id"] == "phenolic_resin"
     assert body["red"]["value"] == pytest.approx(body["ra"]["value"] / 14.1)
-    assert body["judgement"]["overall"].startswith("可溶")
+    assert body["judgement"]["overall"].startswith("可能可溶（參考）")
 
 
 def test_no_class_falls_back_to_table_median() -> None:

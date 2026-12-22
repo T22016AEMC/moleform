@@ -128,7 +128,7 @@ function ruleA2(input: RuleInput): Suggestion[] {
       rule: 'A2' as const,
       id: `A2-${r.key}`,
       problem: `配方的溶劑可能溶不了「${r.name}」`,
-      basis: { label: '溶解性', text: `RED ${r.red.toFixed(2)}（1 以上不易溶解）`, key: r.key },
+      basis: { label: '溶解性', text: `RED ${r.red.toFixed(2)}（1 以上可能不易溶解（參考））`, key: r.key },
       // 任務 P8-33：含羧酸的聚合物遇到強氫鍵受體溶劑時，HSP 的 RED 可能明顯偏大：建議改成實際溶解確認，不再寫「換溶劑」
       advice: r.carboxylNote ? CARBOXYL_A2_ADVICE : '這個溶劑可能溶不了，見下方 B 溶劑建議',
       ...(r.carboxylNote ? { note: CARBOXYL_SOLUBILITY_NOTE } : {}),

@@ -93,7 +93,7 @@ const reply = (solventIds: (string | null)[], red = 2.92) => ({
   bookCenter: { ra: { value: null, unit: '', source: '', status: 'missing' }, red: { value: null, unit: '', source: '', status: 'missing' } },
   bookDistance: { value: null, unit: '', source: '', status: 'missing' },
   tableMatch: null,
-  judgement: { overall: '不易溶解（R0 為預設值）', parts: [{ basis: 'red', text: `RED ＝ ${red}：1 以上，親和較低` }], note: '參考趨勢', rule: '只看相對距離 RED：小於 1 可溶，1 以上不易溶解' },
+  judgement: { overall: '可能不易溶解（參考）（R0 為預設值）', parts: [{ basis: 'red', text: `RED ＝ ${red}：1 以上，親和較低` }], note: '參考趨勢', rule: '只看相對距離 RED：小於 1 可能可溶，1 以上可能不易溶解' },
   reasons: {},
   notes: ['溶劑的 HSP 是 25 °C 的值'],
   temperatureK: 298.15,
@@ -124,7 +124,7 @@ describe('結果頁溶解性那一格的說明', () => {
     expect(on.status).toBe(off.status);
     expect(on.meta?.red).toBe(off.meta?.red);
     expect((on.details ?? []).filter((d) => d !== CARBOXYL_SOLUBILITY_NOTE)).toEqual(off.details);
-    expect(on.value).toContain('不易溶解');
+    expect(on.value).toContain('可能不易溶解（參考）');
     expect(on.value).toContain('2.92');
   });
 });
@@ -132,7 +132,7 @@ describe('結果頁溶解性那一格的說明', () => {
 // ---------- 優化頁 A2 ----------
 const solRow = (carboxylNote: boolean, red = 2.92): FormulaEntry => ({
   place: 'solubility',
-  item: { key: 'sol-f-p1', label: '溶解性', value: `不易溶解（RED ${red.toFixed(2)}）`, meta: { red, r0Default: true, polymerId: 'p1', ...(carboxylNote ? { carboxylNote: true } : {}) } },
+  item: { key: 'sol-f-p1', label: '溶解性', value: `可能不易溶解（參考）（RED ${red.toFixed(2)}）`, meta: { red, r0Default: true, polymerId: 'p1', ...(carboxylNote ? { carboxylNote: true } : {}) } },
 });
 const hspRow: DetailEntry = { group: 'solvent', table: 'main', row: 'x', rowOrder: 0, col: 'p1', colLabel: '聚合物', colOrder: 0, item: { key: 'hsp-p1', label: 'HSP', value: '1', meta: { hasPm: true } } };
 const input = (f: FormulaEntry[]): RuleInput => ({ formula: f, detail: [hspRow], conversionText: '100', cureTempText: '', solidIds: new Set(['p1']) });
@@ -144,7 +144,7 @@ describe('優化頁 A2', () => {
     expect(a2.advice).toContain('實際溶解確認');
     expect(a2.advice).not.toContain('溶劑建議');
     expect(a2.note).toBe(CARBOXYL_SOLUBILITY_NOTE);
-    expect(a2.basis.text).toBe('RED 2.92（1 以上不易溶解）'); // 依據的數值不變
+    expect(a2.basis.text).toBe('RED 2.92（1 以上可能不易溶解（參考））'); // 依據的數值不變
   });
   it('沒有觸發加註時：和 P8-31 完全相同（建議看 B 溶劑建議，沒有補充說明）', () => {
     const a2 = evaluateRules(input([solRow(false)])).find((s) => s.rule === 'A2')!;

@@ -7,7 +7,7 @@
     書另有「對稱因子」（Table 7.10 末三列：一個對稱面 δp × 0.5、兩個 × 0.25、更多 × 0）；本模組**不套用**（需判斷分子的對稱面），結果附註。
   - 式 7.14：δ² = δd² + δp² + δh²（總 δ）。
   - 式 7.12（書頁 203）：χ ≈ 0.34 + (Vs / RT)(δP − δS)²；Vs 為溶劑莫耳體積。書頁 201：高分子量聚合物只有在 χ ≤ 0.5 時才可能溶解。
-  - Table 7.8（書頁 207，引 Hansen 1971）：部分聚合物的 δd、δp、δH 與「交互作用直徑 2R」；R0（半徑）= 2R ÷ 2。
+  - Table 7.8（書頁 207，引 Hansen 1971）：部分聚合物的 δd、δp、δH 與「2R」欄；R0 取該欄印的數值（書的欄名標成「interaction diameter」，但數據引自 Hansen 1971，該欄實為 Hansen 的半徑 R；任務 P8-37）。
 - Hansen, Hansen Solubility Parameters: A User's Handbook, 2nd ed. (2007)：
   - 式 1.9（書頁 7）：(Ra)² = 4(δD2 − δD1)² + (δP2 − δP1)² + (δH2 − δH1)²。
   - 式 1.10（書頁 8）：RED = Ra / R0；RED < 1 表示高親和，RED 等於或接近 1 是邊界，RED 越大親和越低。
@@ -43,7 +43,7 @@ HSP_POLYMERS_COLUMNS = ["id", "聚合物", "重複單元 SMILES", "δ", "δd", "
 
 HSP_MODEL = "Hoftyzer–Van Krevelen 基團貢獻（van Krevelen & te Nijenhuis 4th ed. (2009)，7.3.4.1 節式 7.22–7.24，Table 7.10）"
 RA_MODEL = "Hansen 距離 Ra（Hansen, Hansen Solubility Parameters: A User's Handbook 2nd ed. (2007)，式 1.9）"
-RED_MODEL = "RED = Ra / R0（Hansen 2007 式 1.10）；R0 = van Krevelen 2009 Table 7.8 的 2R ÷ 2"
+RED_MODEL = "RED = Ra / R0（Hansen 2007 式 1.10）；R0 取 van Krevelen 2009 Table 7.8 印為 2R 的數值；該欄實為 Hansen 的半徑"
 MIX_MODEL = "混合溶劑 HSP：體積分率加權平均（Hansen 2007 書頁 40）；體積分率由質量與密度算出"
 CHI_MODEL = "Flory–Huggins χ ≈ 0.34 + (Vs/RT)(δP − δS)²（van Krevelen 2009 式 7.12，書頁 203）；δ 為式 7.14 的總 δ"
 HSP_DISCLAIMER = (
@@ -115,7 +115,11 @@ class HspPolymerRow:
 
     @property
     def r0(self) -> float | None:
-        return None if self.two_r is None else self.two_r / 2
+        """溶解球半徑 R0。Table 7.8：取「2R」欄印的數值（該欄實為 Hansen 1971 的半徑 R，任務 P8-37）；
+        Table A.2：two_r 存的是 2·R0（見 load_hsp_polymers_a2），所以除以 2。"""
+        if self.two_r is None:
+            return None
+        return self.two_r if self.table == "Table 7.8" else self.two_r / 2
 
 
 @lru_cache(maxsize=1)
@@ -206,7 +210,7 @@ DEFAULT_R0_LABEL = "預設 R0（書 Table 7.8 所有聚合物 R0 的中位數）
 
 
 def median_r0() -> float:
-    """van Krevelen 2009 Table 7.8 所有有 2R 的聚合物 R0（= 2R ÷ 2）的中位數（任務 P8-8）。"""
+    """van Krevelen 2009 Table 7.8 所有有 2R 欄數值的聚合物 R0（= 該欄印的數值）的中位數（任務 P8-8）。"""
     vals = sorted(r.r0 for r in load_hsp_polymers() if r.r0 is not None)
     n = len(vals)
     return vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2
@@ -666,15 +670,36 @@ def _joined_reasons(poly: Mapping[str, Any]) -> str:
     return "；".join(seen)
 
 
-RED_RULE = "只看相對距離 RED：小於 1 可溶，1 以上不易溶解（Hansen 2007 式 1.10 後的說明，書頁 8：RED < 1 高親和、等於或接近 1 是邊界、越大親和越低）"
+# 任務 P8-37：判定文字用參考語氣（門檻不變：RED < 1）。程式不比對這兩串文字，一律用 RED 數值判斷。
+JUDGE_SOLUBLE = "可能可溶（參考）"
+JUDGE_INSOLUBLE = "可能不易溶解（參考）"
+JUDGE_ADVICE = "HSP 為經驗估算，僅供參考，實際溶解性請以試溶為準。"
+RED_RULE = "只看相對距離 RED：小於 1 可能可溶，1 以上可能不易溶解（Hansen 2007 式 1.10 後的說明，書頁 8：RED < 1 高親和、等於或接近 1 是邊界、越大親和越低）"
+
+
+# 任務 P8-33（TS 版在 src/core/polymer/acidSolubility.ts，兩邊的常數由測試比對）：含羧酸聚合物遇到強氫鍵受體溶劑時，RED 可能明顯偏大
+CARBOXYL_SMARTS = "[CX3](=O)[OX2H1]"
+STRONG_HBA_SOLVENT_IDS: tuple[str, ...] = ("nmp", "dmac", "dmf", "dmso")
+
+
+def carboxyl_note_applies(polymer_smiles_list: Sequence[str], solvent_ids: Sequence[str | None]) -> bool:
+    """P8-33 的加註條件：聚合物任一重複單元有羧酸基，且溶劑（或雙溶劑任一個）是 NMP、DMAc、DMF、DMSO。結構解析失敗當作沒有。"""
+    if not any(sid in STRONG_HBA_SOLVENT_IDS for sid in solvent_ids if sid is not None):
+        return False
+    query = Chem.MolFromSmarts(CARBOXYL_SMARTS)
+    for smi in polymer_smiles_list:
+        mol = Chem.MolFromSmiles(smi)
+        if mol is not None and mol.HasSubstructMatch(query):
+            return True
+    return False
 
 
 def judge(red: float | None, chi: float | None, missing_text: str | None, chi_reason: str | None, r0_default: bool = False) -> dict[str, Any]:
-    """溶解性判斷（任務 P8-10，D77 補註）：只用 RED（RED < 1「可溶」、RED ≥ 1「不易溶解」；書中沒有 1.2 之類邊界帶的數字，不加）。
-    R0 為預設值時加「（R0 為預設值）」。RED 算不出時寫明缺什麼。χ（van Krevelen 式 7.12）只列為參考數字，不參與判斷。"""
+    """溶解性判斷（任務 P8-10，D77 補註）：只用 RED（RED < 1「可能可溶（參考）」、RED ≥ 1「可能不易溶解（參考）」；書中沒有 1.2 之類邊界帶的數字，不加）。
+    判定文字用參考語氣（P8-37）；R0 為預設值時加「（R0 為預設值）」。RED 算不出時寫明缺什麼。χ（van Krevelen 式 7.12）只列為參考數字，不參與判斷。"""
     parts: list[dict[str, Any]] = []
     if red is not None:
-        overall = ("可溶" if red < 1.0 else "不易溶解") + ("（R0 為預設值）" if r0_default else "")
+        overall = (JUDGE_SOLUBLE if red < 1.0 else JUDGE_INSOLUBLE) + ("（R0 為預設值）" if r0_default else "")
         parts.append({"basis": "RED", "value": red, "text": f"RED ＝ {red:.2f}：" + ("小於 1，高親和（Hansen 2007）" if red < 1.0 else "1 以上，親和較低（等於或接近 1 是邊界，越大越低；Hansen 2007）")})
     else:
         overall = missing_text or "缺計算 RED 所需的資料"
@@ -683,7 +708,7 @@ def judge(red: float | None, chi: float | None, missing_text: str | None, chi_re
         parts.append({"basis": "χ", "value": chi, "text": f"參考：相互作用參數 χ ＝ {chi:.2f}（van Krevelen 2009 式 7.12；不參與判斷）"})
     elif chi_reason:
         parts.append({"basis": "χ", "value": None, "text": f"參考：χ 缺值（{chi_reason}）；不參與判斷"})
-    return {"overall": overall, "parts": parts, "rule": RED_RULE, "note": TREND_NOTE, "confidence": "參考趨勢"}
+    return {"overall": overall, "parts": parts, "rule": RED_RULE, "note": TREND_NOTE, "advice": JUDGE_ADVICE, "confidence": "參考趨勢"}
 
 
 def resolve_r0(polymer_smiles: str, default_r0: bool = True) -> dict[str, Any]:
@@ -700,7 +725,7 @@ def resolve_r0(polymer_smiles: str, default_r0: bool = True) -> dict[str, Any]:
     if table_row is not None and table_row.table == "Table A.2":
         r0_source = f"Hansen 2007 Table A.2 的 Interaction Radius（{table_row.name}，書頁見出處）"
     else:
-        r0_source = "van Krevelen 2009 Table 7.8：R0 = 2R ÷ 2" + ("" if table_row is None else f"（{table_row.name}）")
+        r0_source = "van Krevelen 2009 Table 7.8：R0 取印為 2R 的數值（該欄實為 Hansen 的半徑）" + ("" if table_row is None else f"（{table_row.name}）")
     default = False
     cls_info = None
     if r0 is None and default_r0:

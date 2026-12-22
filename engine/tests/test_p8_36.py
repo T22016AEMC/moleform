@@ -164,7 +164,7 @@ def test_warnings() -> None:
     water = v.compute_viscosity(_req([PMMA_SOLID], [{"smiles": "O", "massG": 70.0, "density": 1.0, "name": "水"}]))["solution"]
     assert "此溶劑可能溶不了這個樹脂，數值僅供參考" in water["warnings"]
     nmp = v.compute_viscosity(_req([PMMA_SOLID], [{"smiles": "CN1CCCC1=O", "massG": 70.0, "density": 1.03, "name": "NMP"}]))["solution"]  # 溶解性判定為可溶（RED 0.69）
-    assert nmp["components"][0]["solubility"].startswith("可溶") and "此溶劑可能溶不了這個樹脂，數值僅供參考" not in nmp["warnings"]
+    assert nmp["components"][0]["solubility"].startswith("可能可溶（參考）") and "此溶劑可能溶不了這個樹脂，數值僅供參考" not in nmp["warnings"]
 
 
 def test_has_carbonate() -> None:

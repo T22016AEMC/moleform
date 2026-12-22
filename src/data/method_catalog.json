@@ -114,7 +114,7 @@
       "cat": "solvent",
       "prop": "溶解度參數 HSP（δD、δP、δH）— 聚合物",
       "name": "書的聚合物表（文獻值）",
-      "formula": "不計算，取書 Table 7.8 的 δD、δP、δH 與 2R（交互作用直徑）；R0 ＝ 2R ÷ 2。",
+      "formula": "不計算，取書 Table 7.8 的 δD、δP、δH 與 2R 欄；R0 取 Table 7.8 印為 2R 的數值（該欄實為 Hansen 的半徑）。",
       "ref": "van Krevelen 2009 Table 7.8",
       "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), Table 7.8（書頁 207）。",
       "limit": "只有表內的 8 個聚合物",
@@ -322,7 +322,7 @@
       "cat": "solvent",
       "prop": "溶解性（聚合物 × 溶劑）",
       "name": "Hansen 溶解球（RED）",
-      "formula": "Ra² ＝ 4(δD₂−δD₁)² ＋ (δP₂−δP₁)² ＋ (δH₂−δH₁)²；RED ＝ Ra ÷ R0；RED 小於 1 傾向溶解，1 以上不易溶解。混合溶劑的 δ 以體積分率加權。χ ≈ 0.34 ＋ (Vs ÷ RT)(δP − δS)²（只列參考，不參與判斷）",
+      "formula": "Ra² ＝ 4(δD₂−δD₁)² ＋ (δP₂−δP₁)² ＋ (δH₂−δH₁)²；RED ＝ Ra ÷ R0；RED 小於 1 判為「可能可溶（參考）」，1 以上判為「可能不易溶解（參考）」。HSP 為經驗估算，僅供參考，實際溶解性請以試溶為準。混合溶劑的 δ 以體積分率加權。χ ≈ 0.34 ＋ (Vs ÷ RT)(δP − δS)²（只列參考，不參與判斷）",
       "ref": "Hansen 2007 式 1.9、1.10",
       "source": "Hansen, Hansen Solubility Parameters: A User's Handbook, 2nd ed. (2007) 式 1.9、1.10（書頁 7、8）；van Krevelen 2009 式 7.12（χ，書頁 203）。",
       "files": [

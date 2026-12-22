@@ -105,7 +105,7 @@ def test_pair_viscosity_uses_mass_from_volume_and_density(result: dict) -> None:
 
 def test_handler_ok_and_errors() -> None:
     code, body = e.handle_solvent_suggest({"smiles": PMMA, "polymerHsp": HSP_POLY})
-    assert code == 200 and body["ok"] and body["r0"]["value"] == pytest.approx(4.3) and body["r0Default"] is False
+    assert code == 200 and body["ok"] and body["r0"]["value"] == pytest.approx(8.6) and body["r0Default"] is False  # P8-37：R0 取 Table 7.8 印的 8.6（原 4.3）
     assert e.handle_solvent_suggest({"smiles": PMMA})[0] == 400
     assert e.handle_solvent_suggest({"smiles": PMMA, "polymerHsp": {"deltaD": 1}})[0] == 400
     assert e.handle_solvent_suggest([])[0] == 400

@@ -24,8 +24,8 @@ describe('摘要卡', () => {
     expect(summaryTg({ value: '360.518', unit: 'K', pm: '34.2' })).toEqual({ value: '87 °C ± 34', sub: '361 K；Fox 混合' });
   });
   it('溶解性：第一行結論與 RED，第二行聚合物與溶劑', () => {
-    const r = { judgement: { overall: '可溶（R0 為預設值）', parts: [], note: '' }, red: { value: 0.7823, unit: '', source: '', status: 'predicted' }, r0Default: true, solvent: { components: [{ label: '環己酮' }] } };
-    expect(solubilitySummary(r as never, '苊烯–MMA 共聚物')).toEqual({ value: '可溶（RED 0.78；R0 為預設值）', sub: '苊烯–MMA 共聚物 ／ 環己酮' });
+    const r = { judgement: { overall: '可能可溶（參考）（R0 為預設值）', parts: [], note: '' }, red: { value: 0.7823, unit: '', source: '', status: 'predicted' }, r0Default: true, solvent: { components: [{ label: '環己酮' }] } };
+    expect(solubilitySummary(r as never, '苊烯–MMA 共聚物')).toEqual({ value: '可能可溶（參考）（RED 0.78；R0 為預設值）', sub: '苊烯–MMA 共聚物 ／ 環己酮' });
     const miss = { ...r, judgement: { ...r.judgement, overall: '缺聚合物的 δP、δH' }, red: { ...r.red, value: null } };
     expect(solubilitySummary(miss as never, 'P').value).toBe('缺聚合物的 δP、δH');
   });

@@ -24,6 +24,7 @@ if (port > 0) {
       }
       const w = Math.round(Number(url.searchParams.get('w')));
       const h = Math.round(Number(url.searchParams.get('h')));
+      if (win.isMinimized()) win.restore(); // 背景工作階段啟動時視窗可能被系統最小化（內容區讀回 0×0），量到的就不是指定寬度（P8-37）
       if (win.isMaximized()) win.unmaximize();
       if (win.isFullScreen()) win.setFullScreen(false);
       win.setContentSize(w, h);

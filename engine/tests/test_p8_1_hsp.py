@@ -113,10 +113,10 @@ def test_red_is_missing_when_r0_is_not_in_table_7_8() -> None:
     code, body = eng.handle_solubility({"smiles": "*CC=CC*", "solvents": solvents_req, "polymerVolume": 55.0})
   # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
     assert code == 200 and body["ra"]["status"] == "predicted" and body["red"]["status"] == "predicted" and "中位數" in body["r0"]["source"]
-    # 聚苯乙烯：R0 = 2R ÷ 2 = 12.7 ÷ 2
+    # 聚苯乙烯：R0 取 Table 7.8 印為 2R 的 12.7（該欄實為 Hansen 的半徑；P8-37，原為 12.7 ÷ 2）
     code, body = eng.handle_solubility({"smiles": "*CC(*)c1ccccc1", "solvents": solvents_req})
-    assert body["r0"]["value"] == pytest.approx(6.35)
-    assert body["red"]["value"] == pytest.approx(body["ra"]["value"] / 6.35)
+    assert body["r0"]["value"] == pytest.approx(12.7)
+    assert body["red"]["value"] == pytest.approx(body["ra"]["value"] / 12.7)
     assert body["judgement"]["confidence"] == "參考趨勢" and "未做修正" in body["judgement"]["note"]
 
 

@@ -122,7 +122,7 @@ MoleForm 的化學資料放在 `src/data/` 的四個 CSV。**目前 `functional_
 
 `src/data/hsp_groups.csv`（UTF-8 BOM，33 列）：van Krevelen & te Nijenhuis, Properties of Polymers 4th ed. (2009) Table 7.10（Hoftyzer–Van Krevelen 法，書頁 215，PDF 第 242 頁）逐列看圖謄錄：Fdi、Fpi（(MJ/m³)^½·cm³/mol）、Ehi（J/mol）。欄位：`id`（H01–H33）、`基團名稱`、`SMARTS`、`Fdi`、`Fpi`、`Ehi`、`表格區段`、`出處`、`稽核狀態`（皆「待使用者審」）、`正例 SMILES`、`反例 SMILES`、`備註`。書中括號值（–F、–Br 的 Fdi）稽核狀態註明「書中標為暫定」；書中印「–」（無值）的欄位留空並註明「無值」（含此基團的分子，對應的 δp 或 δh 回報 missing）。**只有謄錄、沒有 SMARTS 的列**：H30 Ring（書中沒有說明套用方式）與 H31–H33 對稱因子（引擎不套用）。「(o, m, p)」一列為了用 SMARTS 區分位置拆成 H10／H11／H12，數值相同。SMARTS 自行撰寫（D22；–O–、–CO–、–COO–、–S– 沿用 Yg 表同名基團的寫法），每條有正反例（單元測試核對）。
 
-`src/data/hsp_polymers.csv`（8 列）：Table 7.8（書頁 207，引 Hansen 1971）的 δ、δd、δp、δH 與 2R（交互作用直徑），另加「重複單元 SMILES」供引擎對應聚合物；R0 = 2R ÷ 2；聚丁二烯的 2R 書中印「–」，欄位留空、備註「沒有 R0」；書的註腳說該表有些值看起來可疑。聚丁二烯與聚異戊二烯的重複單元以 1,4 加成解讀（詮釋，待使用者審）。程式：`engine/moleform_core/hsp.py`；測試 `engine/tests/test_p8_1_hsp.py`。
+`src/data/hsp_polymers.csv`（8 列）：Table 7.8（書頁 207，引 Hansen 1971）的 δ、δd、δp、δH 與 2R 欄（書欄名「交互作用直徑」），另加「重複單元 SMILES」供引擎對應聚合物；R0 取該欄印的數字（書欄名標 2R，但數據引自 Hansen 1971，該欄實為 Hansen 的半徑 R，P8-37 起不除以 2；備註欄已註明）；聚丁二烯的 2R 書中印「–」，欄位留空、備註「沒有 R0」；書的註腳說該表有些值看起來可疑。聚丁二烯與聚異戊二烯的重複單元以 1,4 加成解讀（詮釋，待使用者審）。程式：`engine/moleform_core/hsp.py`；測試 `engine/tests/test_p8_1_hsp.py`。
 
 ## 各表必填欄位與額外規則（任務 009、010，使用者 2026-10-29 同意）
 
