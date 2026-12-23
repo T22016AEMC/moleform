@@ -98,7 +98,7 @@ def test_polyamic_acid_tm_decided_by_decomposition_rule_not_network_resin():
     code, body = R["/tm"]({"smiles": PAA})  # 前端不再送 networkResin
     assert code == 200
     tm = body["quantity"]["value"]
-    td = R["/td"]({"smiles": PAA})[1]["quantity"]["value"]
+    td = R["/td"]({"smiles": PAA})[1]["quantity"]["t0K"]  # 可結晶判斷用起點 Td,1/2（任務 P8-40：quantity 是 TdX）
     verdict = body["crystallizable"]["verdict"]
     if tm is not None and tm >= td:
         assert verdict == "no" and body["crystallizable"]["rule"] == "decomposes-before-melting"

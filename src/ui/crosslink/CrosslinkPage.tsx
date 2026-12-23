@@ -76,6 +76,8 @@ export interface CrosslinkSettings {
   cureTempText: string;
   /** 任務 P8-39：硬化時間（分鐘）；舊專案檔沒有這欄用 60 */
   cureTimeText?: string;
+  /** 任務 P8-40：分解溫度的定義（99、98、95、90、50）；舊專案檔沒有這欄用 95 */
+  tdLevel?: number;
   scanOptionIndex: number;
   scanMinText: string;
   scanMaxText: string;
@@ -149,7 +151,7 @@ function ReactionParts({ result, svgs, formulation, settings, scanSlot, scanSett
   return (
     <>
       {!waiting && (show(1) || show(2)) && <Layer1Publisher l={l} problem={problem} formulation={formulation} showStoich={show(1)} showNetwork={show(2)} assumed={assumed} />}
-      {show(3) && <CurePublisher result={result} formulation={formulation} tempText={settings.cureTempText} assumed={assumed} />}
+      {show(3) && <CurePublisher result={result} formulation={formulation} tempText={settings.cureTempText} tdLevel={settings.tdLevel} assumed={assumed} />}
       {scanSlot && show(1) && createPortal(waiting ? <p role="status">計算中…</p> : problem !== null ? <p className="structure-notice">{unsupportedKind(problem) === 'data' ? `無法計算：${problem}` : '此反應體系不計算配比，沒有最佳配比可找。'}</p> : <ScanSection l={l} s={scanSettings} />, scanSlot)}
     </>
   );

@@ -20,12 +20,14 @@ interface Props {
   formulation: Formulation | null;
   /** 硬化溫度（配方頁的分析設定；任務 P8-5） */
   tempText: string;
+  /** 任務 P8-40：分解溫度的定義（分析設定；99、98、95、90、50） */
+  tdLevel?: number;
   /** 任務 P8-21：有配對判為「可能不反應」或「請確認」時，說明多一行「假設反應會進行」 */
   assumed?: boolean;
 }
 
 /** 固化的引擎請求與結果；交給結果頁版面 */
-export function CurePublisher({ result, formulation, tempText, assumed = false }: Props) {
+export function CurePublisher({ result, formulation, tempText, tdLevel, assumed = false }: Props) {
   const temp = parseNumber(tempText);
   const tempBlank = tempText.trim() === '';
   const tempValid = tempBlank || (Number.isFinite(temp) && temp > -273.15 && temp <= 2000);
@@ -37,8 +39,8 @@ export function CurePublisher({ result, formulation, tempText, assumed = false }
       mw[c.id] = c.molarMass ?? undefined;
       if (c.distribution) unitWeights[c.id] = c.distribution.mUnit;
     }
-    return cureBody(result, formulation, computeFormulation(formulation, mw, { unitWeights }), mw, tempBlank ? null : temp);
-  }, [result, formulation, tempValid, tempBlank, temp]);
+    return cureBody(result, formulation, computeFormulation(formulation, mw, { unitWeights }), mw, tempBlank ? null : temp, tdLevel);
+  }, [result, formulation, tempValid, tempBlank, temp, tdLevel]);
   const key = useMemo(() => (body === null ? null : JSON.stringify(body)), [body]);
   const state = useEngineCall<CureOutcome>(key, () => computeCureViaEngine(body as Record<string, unknown>));
   useReportProgress('cure', state !== null && state.kind === 'working');
@@ -205,14 +207,16 @@ function cureEntries(data: CureData): FormulaEntry[] {
     ...td.components.map((c) => `${c.name}：${c.status === 'ok' && c.tdC !== null && c.tdK !== null ? `${sig(c.tdC)} °C（${round(c.tdK, 4)} K${c.uncertainty ? `，±${round(c.uncertainty.value, 3)} K` : ''}；${c.method === 'newMethod' ? '新方法' : '書的基團加成'}）` : `未比較（${c.reason ?? '—'}）`}`),
     ...td.excluded.map((c) => `${c.name}：未比較（${c.reason}）`),
   ];
+  const lv = td.levelLabel ? ` ${td.levelLabel}` : '';
   const item: ResultItem = {
     key: 'tginf-td',
     label: '完全固化 Tg 與分解溫度比較',
-    value: td.warning.status === 'triggered' ? `⚠ 完全固化 Tg 高於「${td.lowest?.name ?? ''}」的分解溫度，可能先分解` : td.warning.status === 'near' ? '接近分解溫度' : td.warning.status === 'clear' ? '低於分解溫度' : null,
+    // 任務 P8-40：比較用分析設定選的 TdX，值裡寫出是哪一個
+    value: td.warning.status === 'triggered' ? `⚠ 完全固化 Tg 高於「${td.lowest?.name ?? ''}」的分解溫度${lv}，可能先分解` : td.warning.status === 'near' ? `接近分解溫度${lv}` : td.warning.status === 'clear' ? `低於分解溫度${lv}` : null,
     status: td.warning.status === 'cannot-judge' ? '缺值' : est,
     ...(td.warning.status === 'cannot-judge' ? {} : { methodId: 'cure.td_compare' }),
     ...(td.warning.status === 'cannot-judge' ? { reason: td.warning.text } : {}),
-    details: [td.warning.text, ...tdRows, td.model, notes.td],
+    details: [...(td.levelLabel ? [`比較用的分解溫度：${td.levelLabel}（分析設定的「分解溫度定義」）`] : []), td.warning.text, ...tdRows, td.model, notes.td],
   };
   out.push({ place: 'tginf-td', item });
   return out;

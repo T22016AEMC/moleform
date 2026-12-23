@@ -117,9 +117,11 @@ def test_tm_td_report_missing_groups() -> None:
 def test_td_ok_reports_half_decomposition_note() -> None:
     code, body = engine.handle_td({"smiles": PS})
     assert code == 200 and body["quantity"]["status"] == "predicted"
-    assert body["quantity"]["value"] == pytest.approx(633.7, abs=0.1)
-    assert body["tdC"] == pytest.approx(body["quantity"]["value"] - 273.15)
-    assert "Td5" in body["notes"]
+    # 任務 P8-40：quantity 是選定的 TdX（沒給 tdLevel＝Td95，10 K/min）；起點 Td,1/2（書的基團加成）在 t0K、tdC
+    assert body["quantity"]["t0K"] == pytest.approx(633.7, abs=0.1)
+    assert body["tdC"] == pytest.approx(body["quantity"]["t0K"] - 273.15)
+    assert body["tdLevel"] == 95 and body["quantity"]["value"] == pytest.approx(340.1 + 273.15, abs=0.2)
+    assert "Td,1/2" in body["notes"]
 
 
 def test_moisture_ok_with_crystallinity_and_rh_must_be_in_table() -> None:

@@ -4,12 +4,12 @@
 import { DEFAULT_CURE_TEMP_TEXT, DEFAULT_CURE_TIME_TEXT } from '../crosslink/cureText';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { defaultDeselected, deselectedFromSaved } from './selection';
-import { DEFAULT_RH } from '../engine/propertyRequests';
+import { DEFAULT_RH, DEFAULT_TD_LEVEL, isTdLevel, type TdLevel } from '../engine/propertyRequests';
 import { emptyAndrade, emptyPolymerFields, type AndradeFields, type PolymerViscosityFields } from '../engine/viscositySurfaceRequests';
 import { emptyGoals, goalsFromSaved, type GoalSettings } from '../optimize/goals';
 
 /**
- * 分析設定（任務 P8-16 第 8–11 點）：只留製程條件（硬化溫度、硬化時間、反應完成度、使用環境濕度）與「要算哪些」；
+ * 分析設定（任務 P8-16 第 8–11 點）：只留製程條件（硬化溫度、硬化時間、反應完成度、使用環境濕度、分解溫度定義）與「要算哪些」；
  * 找最佳配比的設定也存在這裡（隨配方存檔），但在優化頁編輯、改了不會讓結果過期（不在 analysisInputKey 裡）。
  * 黏度、表面張力、潤濕不再要使用者選成分或溫度；要使用者填材料數字的欄位移到成分設定的進階區（Component.solutionViscosity、Component.andrade）。
  */
@@ -27,6 +27,8 @@ export interface AnalysisSettings {
   scanPointsText: string;
   /** 吸濕性的相對濕度 */
   rh: number;
+  /** 分解溫度的定義 TdX（任務 P8-40）：99、98、95、90、50；舊專案檔沒有這欄用 95 */
+  tdLevel: TdLevel;
   /** 「要算哪些」沒勾的項目（任務 P8-9 第 10a 點）；舊配方沒有＝全勾（較久項目除外） */
   deselected: string[];
   /** 優化頁 C「目標反推」的目標與調整項（任務 P8-31）：隨配方存檔，改了不會讓結果過期；舊配方沒有這個欄位＝未設 */
@@ -42,6 +44,7 @@ export const defaultAnalysisSettings = (): AnalysisSettings => ({
   scanMaxText: '',
   scanPointsText: '',
   rh: DEFAULT_RH,
+  tdLevel: DEFAULT_TD_LEVEL,
   deselected: defaultDeselected(),
   goals: emptyGoals(),
 });
@@ -68,6 +71,7 @@ export function settingsFromSaved(raw: unknown): AnalysisSettings {
     scanMaxText: textOr(raw.scanMaxText, d.scanMaxText),
     scanPointsText: textOr(raw.scanPointsText, d.scanPointsText),
     rh: typeof raw.rh === 'number' && Number.isFinite(raw.rh) ? raw.rh : d.rh,
+    tdLevel: isTdLevel(raw.tdLevel) ? raw.tdLevel : d.tdLevel,
     deselected: deselectedFromSaved(raw.deselected),
     goals: goalsFromSaved(raw.goals),
   };

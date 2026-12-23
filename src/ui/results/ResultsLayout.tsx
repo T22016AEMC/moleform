@@ -164,6 +164,7 @@ function FormulaTable({ title, rows, selected, onSelect }: { title: string; rows
               <th scope="row">{r.label}</th>
               <td>
                 <Cell item={r.item} selected={selected === r.key} onSelect={onSelect} />
+                {r.item.subText && <small className="formula-sub-text">{r.item.subText}</small>}
               </td>
             </tr>
           ))}

@@ -13,7 +13,7 @@ export const THRESHOLDS = {
   ratioDeviation: 0.1,
   /** A3：RED 在這個範圍內視為邊界 */
   redBoundary: [0.9, 1.1] as const,
-  /** A6：固化溫度 ≥ Td（失重一半）− 這個值（°C） */
+  /** A6：固化溫度 ≥ 分解溫度（分析設定選的 TdX）− 這個值（°C） */
   tdMarginC: 100,
   /** A7：± 超過值的這個比例 */
   uncertaintyRatio: 0.2,
@@ -202,7 +202,7 @@ export function parseCureTemp(text: string): number | null {
 
 const toC = (v: number, unit: string | undefined): number => (unit === 'K' ? v - 273.15 : v);
 
-/** A6 熱：有設固化溫度，且固化溫度 ≥ 任一固體成分 Td（失重一半）− 100 °C */
+/** A6 熱：有設固化溫度，且固化溫度 ≥ 任一固體成分的分解溫度 − 100 °C（任務 P8-40：分解溫度用分析設定選的 TdX，預設 Td95） */
 function ruleA6(input: RuleInput): Suggestion[] {
   const cure = parseCureTemp(input.cureTempText);
   if (cure === null) return [];
@@ -213,13 +213,16 @@ function ruleA6(input: RuleInput): Suggestion[] {
     if (v === null) continue;
     const td = toC(v, d.item.unit);
     if (!(cure >= td - THRESHOLDS.tdMarginC)) continue;
+    // 分解溫度的名稱（例「Td95（失重 5 %）」）取自結果列名稱，讓說明寫出用的是哪一個
+    const tdName = /Td\d+（[^）]*）/.exec(d.item.label)?.[0] ?? '';
+    const tdText = tdName === '' ? '分解溫度' : `分解溫度 ${tdName}`;
     out.push({
       rule: 'A6',
       id: `A6-${d.item.key}`,
-      problem: `固化溫度接近「${d.colLabel}」的分解溫度`,
-      basis: { label: `分解溫度（Td，失重一半）— ${d.colLabel}`, text: `Td ${sig(td)} °C，硬化溫度 ${sig(cure)} °C`, key: d.item.key },
-      advice: '固化溫度接近分解溫度，建議降低固化溫度，或確認這個成分在固化溫度下是否穩定',
-      note: `${EMPIRICAL_NOTE}（固化溫度 ≥ Td − ${THRESHOLDS.tdMarginC} °C）`,
+      problem: `固化溫度接近「${d.colLabel}」的${tdText}`,
+      basis: { label: d.item.label, text: `${tdText} ${sig(td)} °C，硬化溫度 ${sig(cure)} °C`, key: d.item.key },
+      advice: `固化溫度接近${tdText}，建議降低固化溫度，或確認這個成分在固化溫度下是否穩定`,
+      note: `${EMPIRICAL_NOTE}（固化溫度 ≥ ${tdText} − ${THRESHOLDS.tdMarginC} °C）`,
     });
   }
   return out;

@@ -41,7 +41,10 @@ FULL_CONVERSION = 1.0
 TG_INF_MODEL = "交聯對 Tg：Tg,crl = Tg,0 + K_crl / M_crl（van Krevelen 式 6.13，書頁 149）；Tg,0 取網路基準（各成分無限分子量 Tg 的 Fox 混合，不套用 −K/Mn；Fox & Loshaek 1955 式 13-1，期刊頁 376）"
 EQ614_MODEL = "交聯對 Tg：Tg,crl = Tg,0 + 1.2·Tg,0·x_crl/(1 − x_crl)（DiBenedetto 式，van Krevelen 式 6.14，書頁 149）"
 POST_CURE_MODEL = "固化後 Tg：(Tg − Tg0)/(完全固化 Tg − Tg0) = λx/(1 − (1 − λ)x)（Pascault & Williams 1990 式 4）；λ ≈ Tg0/完全固化 Tg（同文式 11，S02，近似）"
-TD_MODEL_NOTE = "Td,1/2：1000·ΣYd,1/2,i ÷ M（van Krevelen 式 21.4，書頁 767）"
+TD_MODEL_NOTE = (
+    "起點 Td,1/2：1000·ΣYd,1/2,i ÷ M（van Krevelen 式 21.4，書頁 767）；再依一級反應、固定升溫速率換算成 10 K/min 的 TdX"
+    "（升溫到剩下 X % 重量時的溫度；活化能 E ＝ T₀ − 423 kJ/mol，最小 60，式 21.3，書頁 766）"
+)
 
 NOTE_TG_INF = "參考趨勢；K_crl 依體系而異；環氧體系高交聯度時 ΔTg 趨近定值（書頁 149：環氧以二胺或酸酐硬化的資料，ΔTg 約 80 K）。以下範圍是兩個書中 K 值各算一次，不是誤差範圍，也不選其中一個。"
 NOTE_K_UNIT = "書印 K_crl 單位為「K mol g⁻¹」，但式 (6.13) 的量綱要求 K·g/mol；這裡只取書印的數字，M_crl 以 g/mol 代入。"
@@ -53,11 +56,25 @@ NOTE_MCRL = (
 NOTE_LAMBDA = "λ = Tg0/完全固化 Tg 為近似（Pascault & Williams 式 11 假設 ΔCp·Tg 為常數；原文建議 λ 當作可調參數，本程式不接受實驗值、不調整）。"
 NOTE_FULL_CURE = "完全固化最低溫度：T ≥ 完全固化 Tg 才可能 100% 轉化（由玻璃化限制推論，非文獻原句）。"
 NOTE_MAX_CONVERSION = "最大轉化率：硬化溫度 T 下 Tg(x) 到達 T 時轉化率不再上升（玻璃化限制），解式 (4) 的 Tg(x) = T；未考慮動力學、時間與後硬化。"
-WARNING_TEXT = "估算完全固化 Tg 高於成分 Td,1/2，完全固化前可能分解"
-NOTE_TD = (
-    "Td,1/2 是書定義的半分解溫度（失重達一半的特徵溫度），不是 5% 失重溫度。以配方 Solid 區中最低的成分 Td,1/2 比較：固化未完成時材料仍由未反應成分構成，"
-    "最弱成分的分解溫度才是限制。Catalyst/Initiator 與標記揮發／分解的成分不比較；小分子成分的 Td,1/2 方法針對聚合物重複單元，不計算並列出。"
-)
+DEFAULT_TD_LEVEL = 95
+
+
+def warning_text(level: int = DEFAULT_TD_LEVEL) -> str:
+    return f"估算完全固化 Tg 高於成分 Td{level}（失重 {100 - level} %），完全固化前可能分解"
+
+
+WARNING_TEXT = warning_text()
+
+
+def note_td(level: int = DEFAULT_TD_LEVEL) -> str:
+    return (
+        f"以分析設定選的「分解溫度定義」Td{level}（升溫到剩下 {level} % 重量時的溫度，氮氣、10 °C/min；起點是書的半分解溫度 Td,1/2，依一級反應換算）"
+        "與配方 Solid 區中最低的成分 TdX 比較：固化未完成時材料仍由未反應成分構成，最弱成分的分解溫度才是限制。"
+        "Catalyst/Initiator 與標記揮發／分解的成分不比較；小分子成分的 Td 方法針對聚合物重複單元，不計算並列出。"
+    )
+
+
+NOTE_TD = note_td()
 EQ614_MISSING_REASON = (
     "無法取得 x_crl：式 (6.14) 的 x_crl = 交聯數／主鏈原子數。第 1 層有交聯點資料，但引擎沒有「網路的主鏈原子數」"
     "（書也沒有說明環氧、酚環等熱固網路中哪些原子算主鏈），這裡不估。"
@@ -360,11 +377,13 @@ def compute_post_cure(tg0: Mapping[str, Any], tg_inf: Mapping[str, Any], convers
 NEAR_TEXT = "接近分解溫度"
 
 
-def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[str, Any]) -> dict[str, Any]:
-    """7.7：Tg∞（上限）高於最低的成分 Td,1/2 時警示。任務 P8-10：成分 Td 用 fill_p8_10.resolve_temperature（書 ＞ 新方法；共聚物依 Yd 可加成）；
-    Tg∞（上限）落在 Td − ΔTd 以內（ΔTd ＝ 該 Td 的預估誤差，新方法為 ±55 K）時寫「接近分解溫度」（使用者 2026-12-14 決定）。"""
+def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[str, Any], td_level: int = DEFAULT_TD_LEVEL) -> dict[str, Any]:
+    """7.7：Tg∞（上限）高於最低的成分 TdX 時警示。任務 P8-10：成分 Td 用 fill_p8_10.resolve_temperature（書 ＞ 新方法；共聚物依 Yd 可加成）；
+    Tg∞（上限）落在 Td − ΔTd 以內（ΔTd ＝ 該 Td 的預估誤差）時寫「接近分解溫度」（使用者 2026-12-14 決定）。
+    任務 P8-40：X 用分析設定的「分解溫度定義」（td_level：99、98、95、90、50），成分 Td,1/2 先換算成 10 K/min 的 TdX，ΔTd 用 TdX 的預估誤差。"""
     from . import fill_p8_10 as fill
 
+    label = f"Td{td_level}"
     rows: list[dict[str, Any]] = []
     excluded: list[dict[str, str]] = []
     for c in solid:
@@ -378,7 +397,7 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
         rows.append(row)
         if "*" not in c["canonicalSmiles"]:
             row["status"] = "not-applicable"
-            row["reason"] = "小分子：Td,1/2 方法針對聚合物重複單元，不計算"
+            row["reason"] = f"小分子：{label} 的方法針對聚合物重複單元，不計算"
             continue
         spec: dict[str, Any] = {"smiles": c["canonicalSmiles"]}
         poly = c.get("polymer") or {}
@@ -387,17 +406,19 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
             if poly.get("fractionBasis"):
                 spec["fractionBasis"] = poly["fractionBasis"]
         try:
-            q = fill.resolve_temperature("td", spec)
+            q = fill.td_level_quantity(fill.resolve_temperature("td", spec), td_level)
         except ValueError as e:
             row["reason"] = str(e)
             continue
         row.update(status="ok", tdK=q["value"], tdC=q["value"] - 273.15, reason=None, method=q["method"],
-                   uncertainty=q.get("uncertainty"), note=q.get("note", ""))
+                   uncertainty=q.get("uncertainty"), note=q.get("note", ""), t0K=q["t0K"])
     ok = [r for r in rows if r["status"] == "ok"]
     lowest = min(ok, key=lambda r: r["tdK"]) if ok else None
     not_compared = [{"name": r["name"], "reason": r["reason"]} for r in rows if r["status"] != "ok"]
     out: dict[str, Any] = {
         "model": TD_MODEL_NOTE,
+        "level": td_level,
+        "levelLabel": f"{label}（失重 {100 - td_level} %）",
         "components": rows,
         "lowest": None if lowest is None else {"name": lowest["name"], "tdK": lowest["tdK"], "tdC": lowest["tdC"], "method": lowest.get("method"),
                                                 "uncertainty": lowest.get("uncertainty")},
@@ -408,17 +429,17 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
         out["warning"] = {"status": "cannot-judge", "text": f"無法判斷：完全固化 Tg 缺值（{tg_inf['reason']}）"}
         return out
     if lowest is None:
-        out["warning"] = {"status": "cannot-judge", "text": "無法判斷：沒有可比較的成分 Td,1/2"}
+        out["warning"] = {"status": "cannot-judge", "text": f"無法判斷：沒有可比較的成分 {label}"}
         return out
     high = tg_inf["high"]["tgK"]
     margin = (lowest.get("uncertainty") or {}).get("value") or 0.0
     common = {"tgInfHighK": high, "lowestName": lowest["name"], "lowestTdK": lowest["tdK"], "marginK": margin}
     if high > lowest["tdK"]:
-        out["warning"] = {"status": "triggered", "text": WARNING_TEXT, **common}
+        out["warning"] = {"status": "triggered", "text": warning_text(td_level), **common}
     elif margin > 0 and high >= lowest["tdK"] - margin:
-        out["warning"] = {"status": "near", "text": f"{NEAR_TEXT}：估算完全固化 Tg（上限）落在最低成分 Td,1/2 減其預估誤差（{margin:.0f} K）以內", **common}
+        out["warning"] = {"status": "near", "text": f"{NEAR_TEXT}：估算完全固化 Tg（上限）落在最低成分 {label} 減其預估誤差（{margin:.0f} K）以內", **common}
     else:
-        out["warning"] = {"status": "clear", "text": "估算完全固化 Tg（上限）未高於已比較成分的最低 Td,1/2", **common}
+        out["warning"] = {"status": "clear", "text": f"估算完全固化 Tg（上限）未高於已比較成分的最低 {label}", **common}
     return out
 
 
@@ -430,6 +451,7 @@ def compute_cure_prediction(
     cure_temp_c: float | None = None,
     conversions: Sequence[float] = DEFAULT_CONVERSIONS,
     reaction_rules: Sequence[Mapping[str, Any]] | None = None,
+    td_level: int = DEFAULT_TD_LEVEL,
 ) -> dict[str, Any]:
     """固化預測。`result` 為第 0 層結果，`solid` 為 {unit, components:[id, name, canonicalSmiles, amount, category, polymer?, volatileFlag?, isResin?, density?]}（density：g/cm3，選用，只供固化收縮的混合密度）。
     第 1 層不支援的體系回傳 supported = False 與第 1 層同一個原因；其餘各項分別回報 predicted 或 missing（附原因）。
@@ -451,7 +473,7 @@ def compute_cure_prediction(
         "tgInf": tg_inf,
         "eq614": _missing(EQ614_MISSING_REASON, model=EQ614_MODEL),
         "postCure": compute_post_cure(tg0, tg_inf, conversions, cure_temp_c),
-        "td": compute_td_comparison(solid["components"], tg_inf),
+        "td": compute_td_comparison(solid["components"], tg_inf, td_level),
         "temperatureRanges": temperature_ranges,
         "shrinkage": compute_shrinkage(prep, solid["components"], wt_pct, conversions, rules, result["pairs"]),
         "models": {"tg0": tg0.get("model"), "tgInf": TG_INF_MODEL, "eq614": EQ614_MODEL, "postCure": POST_CURE_MODEL},
@@ -462,7 +484,7 @@ def compute_cure_prediction(
             "lambda": NOTE_LAMBDA,
             "fullCure": NOTE_FULL_CURE,
             "maxConversion": NOTE_MAX_CONVERSION,
-            "td": NOTE_TD,
+            "td": note_td(td_level),
             "temperature": TEMP_NOTE,
             "shrinkage": SHRINKAGE_NOTE,
         },

@@ -5,7 +5,7 @@ import type { Formulation, FormulationOutcome } from '../../core/formulation/typ
 import { getBridge, type EngineReply } from './engineClient';
 import { useBridgeStatus } from './useBridgeStatus';
 import { networkResinIds } from './crosslinkEngine';
-import { adoptedTgFromReply, componentDensityRequest, formulationRequests, isPolymerSmiles, thermalRequests, unitRequests, type AdoptedTg, type EngineRequest } from './propertyRequests';
+import { DEFAULT_TD_LEVEL, adoptedTgFromReply, componentDensityRequest, formulationRequests, isPolymerSmiles, thermalRequests, unitRequests, type AdoptedTg, type EngineRequest } from './propertyRequests';
 import { formulationRows, isOligomerReply, unitRows, type PropertyRow } from './propertyRows';
 import { catalogItems } from '../results/propertyCatalog';
 import type { ResultItem } from '../results/ResultList';
@@ -33,12 +33,14 @@ interface Args {
   outcome: FormulationOutcome | null;
   mnById: Readonly<Record<string, number | undefined>>;
   rh: number;
+  /** 任務 P8-40：分解溫度的定義（99、98、95、90、50；沒給＝95） */
+  tdLevel?: number;
   /** 任務 P8-9：「要算哪些」沒勾的項目（只影響顯示；計算照舊，因為相依的中間結果也來自這批請求） */
   deselected?: readonly string[];
 }
 
 /** 分析快照的物性：配方（混合）與每個成分各送一次請求，結果依八類整理 */
-export function useEngineProperties({ formulation, outcome, mnById, rh, deselected = [] }: Args): EnginePropertiesState {
+export function useEngineProperties({ formulation, outcome, mnById, rh, tdLevel = DEFAULT_TD_LEVEL, deselected = [] }: Args): EnginePropertiesState {
   const { bridge, status } = useBridgeStatus();
   const [data, setData] = useState<{ byComponent: Record<string, PropertyRow[]>; formulation: PropertyRow[]; oligomers: Set<string> } | null>(null);
   const components = useMemo(() => [...formulation.solid.components, ...formulation.liquid.components], [formulation]);
@@ -79,7 +81,7 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
         components.map((c) =>
           run([
             ...unitRequests(c, isPolymerSmiles(c.canonicalSmiles) ? adopted[c.id] ?? null : null),
-            ...thermalRequests(c, rh, resins.has(c.id)).filter((r) => !(liquidIds.has(c.id) && r.path === '/moisture')),
+            ...thermalRequests(c, rh, resins.has(c.id), tdLevel).filter((r) => !(liquidIds.has(c.id) && r.path === '/moisture')),
             componentDensityRequest(c),
           ]).then((replies) => {
             byComponent[c.id] = unitRows(replies, isPolymerSmiles(c.canonicalSmiles));
@@ -94,7 +96,7 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
     };
     // 分析快照（formulation 等）只在按「分析」時改變
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, formulation, outcome, mnById, rh]);
+  }, [ready, formulation, outcome, mnById, rh, tdLevel]);
 
   const items = useMemo(() => {
     if (!data) return null;
@@ -103,12 +105,13 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, deselect
       byComponent: data.byComponent,
       formulation: data.formulation,
       rh,
+      tdLevel,
       shown: (cat, prop) => {
         const id = PROP_ITEM[`${cat}/${prop}`];
         return id === undefined || !deselected.includes(id);
       },
     });
-  }, [data, components, rh, deselected]);
+  }, [data, components, rh, tdLevel, deselected]);
 
   // 任務 P8-16：各成分採用的密度（與混合密度同一順序；算溶液濃度 c 用）
   const densities = useMemo(() => {

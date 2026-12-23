@@ -426,3 +426,7 @@ SMILES 欄（重複單元與液體結構）是依書的名稱撰寫的結構，�
 程式：`engine/moleform_core/catalyst_check.py`（載入與格式檢查、`mol_in_class`、`judge_reaction`）、`crosslink.py`；測試 `engine/tests/test_p8_21.py`、`tests/crosslink/p8-21.test.ts`。
 
 任務 P8-39：`reaction_temperature.csv` 由 `docs/tasks/P8-39-附件/` 原樣取代（55 列，內容不改，全部 pending）；55 個反應中 22 個有起始溫度，其中 8 個（基準 DSC 且有升溫速率與活化能）可換算成恆溫值，其餘維持原值（不附 ±）或沒有資料。換算方法見 `docs/MODELS.md`「交聯起始溫度」一節。
+
+## FAA 報告的聚合物分解溫度 td_tga_literature.csv（任務 P8-40，D80）
+
+`src/data/td_tga_literature.csv`（25 列）：Lyon & Janssens, Polymer Flammability, DOT/FAA/AR-05/14, Table A-1（https://www.fire.tc.faa.gov/pdf/05-14.pdf）。氮氣、升溫 10 K/min；`td5_c` ＝ 起始分解溫度 Td（約失重 5 %）、`td50_c` ＝ 最大失重速率溫度 Tp（約失重 50 %），單位 °C，原表平均值 ±10 °C。欄位：`id`、`polymer`、`smiles`（重複單元，公開代表結構，D75）、`td5_c`、`td50_c`、`heating_rate_k_min`、`atmosphere`、`source`、`review_status`（全部 pending）、`notes`。只用在 `engine/scripts/p8_40_td_check.py` 與測試，計算時不讀；不是使用者的量測值（D02）。內容由 `docs/tasks/P8-40-附件/` 原樣複製。

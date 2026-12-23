@@ -5,7 +5,7 @@ import type { CrosslinkResult, OnsetEstimate, PairResult } from "../../src/core/
 import { cureTimeMinOf, DEFAULT_CURE_TIME_TEXT } from "../../src/ui/crosslink/cureText";
 import { ONSET_NOT_FULL_CURE, onsetItem, onsetText } from "../../src/ui/crosslink/onsetItem";
 import { pairDetailEntries } from "../../src/ui/crosslink/CrosslinkPage";
-import { analyzeBody, solidMassRel } from "../../src/ui/engine/crosslinkEngine";
+import { analyzeBody, compositionMassRel } from "../../src/ui/engine/crosslinkEngine";
 import { defaultAnalysisSettings, settingsFromSaved } from "../../src/ui/results/analysis";
 import { FORMULA_PLACEMENT } from "../../src/ui/results/layout";
 import { SELECTION_ITEMS, DEPENDS } from "../../src/ui/results/selection";
@@ -119,18 +119,18 @@ describe("送進引擎的欄位", () => {
     expect(none.components.every((c) => c.massRel === undefined)).toBe(true);
     expect((analyzeBody(comps, {}, null, { cureTimeMin: 0 }) as { cureTimeMin?: number }).cureTimeMin).toBeUndefined();
   });
-  it("相對質量取 Solid 區的質量百分比；Liquid 區成分沒有；算不出時為空", () => {
+  it("相對質量：Solid、Liquid 都以 g 時兩區都有（任務 P8-40）；算不出時為空", () => {
     const f: Formulation = {
       schemaVersion: 1,
       name: "x",
       solid: { unit: "g", components: [{ id: "a", name: "A", canonicalSmiles: "CCO", category: "Resin", amount: 60, isResin: true }, { id: "b", name: "B", canonicalSmiles: "CCN", category: "Catalyst/Initiator", amount: 40 }] },
       liquid: { unit: "g", components: [{ id: "s", name: "S", canonicalSmiles: "CC(C)=O", category: "Solvent", amount: 50 }] },
     } as unknown as Formulation;
-    expect(solidMassRel(f, {})).toEqual({ a: 60, b: 40 });
-    expect(solidMassRel(null, {})).toEqual({});
+    expect(compositionMassRel(f, {})).toEqual({ a: 60, b: 40, s: 50 });
+    expect(compositionMassRel(null, {})).toEqual({});
     const mol = { ...f, solid: { ...f.solid, unit: "mol" } } as unknown as Formulation;
-    expect(solidMassRel(mol, {})).toEqual({}); // mol% 需要每分子質量，缺了就不修正
-    expect(solidMassRel(mol, { a: 46.07, b: 45.08 }).a).toBeGreaterThan(0);
+    expect(compositionMassRel(mol, {})).toEqual({ s: 50 }); // mol% 需要每分子質量，缺了 Solid 區不計入（Liquid 區自己是 g，仍算得出）
+    expect(compositionMassRel(mol, { a: 46.07, b: 45.08 }).a).toBeGreaterThan(0);
   });
 });
 

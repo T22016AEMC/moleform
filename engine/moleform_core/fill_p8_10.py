@@ -237,6 +237,23 @@ def resolve_temperature(prop: str, spec: Mapping[str, Any]) -> dict[str, Any]:
     return with_unc(q, unc("polymer", prop, variant))
 
 
+def td_level_quantity(q: Mapping[str, Any], level: int) -> dict[str, Any]:
+    """任務 P8-40：`resolve_temperature("td", …)` 的結果（起點 Td,1/2）→ 選定的 TdX。
+    value 換成 TdX（K，TGA 10 K/min）；uncertainty 換成 TdX 的預估誤差（Td50 54 K、其他 50 K，原誤差較大用原值）；
+    t0K（起點 Td,1/2）、level、levels（五個 X 的 K 與 °C）另附，說明用。"""
+    from . import td as _td
+
+    t0 = q["value"]
+    levels = _td.td_levels(t0)
+    u0 = q.get("uncertainty")
+    u = _td.level_uncertainty(level, u0)
+    old = pm.uncertainty_text(u0) if u0 else ""
+    note = "；".join(x for x in (p for p in str(q.get("note") or "").split("；")) if x and x != old)
+    note = "；".join(x for x in (note, pm.uncertainty_text(u)) if x)
+    return {**q, "value": levels[level], "uncertainty": u, "note": note, "t0K": t0, "level": level,
+            "levels": {str(x): {"tdK": v, "tdC": v - 273.15} for x, v in levels.items()}}
+
+
 # ---------------------------------------------------------------- 模數
 
 

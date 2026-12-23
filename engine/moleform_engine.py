@@ -298,10 +298,11 @@ def handle_tm(request: object) -> tuple[int, dict]:
 
 
 def handle_td(request: object) -> tuple[int, dict]:
-    """聚合物重複單元的半分解溫度 Td,1/2。請求 {"smiles", "units"?, "fractionBasis"?}。
+    """聚合物重複單元的分解溫度 TdX。請求 {"smiles", "units"?, "fractionBasis"?, "tdLevel"?}。
 
-    任務 P8-10：書（Yd,1/2 基團加成，式 21.4）＞ 新方法（Table 21.1 校準）；共聚物依 Yd 可加成。這是書定義的半分解溫度，不是 5% 失重溫度（Td5）。
-    SMILES 無法解析或空白：HTTP 400。
+    任務 P8-10：起點 Td,1/2＝書（Yd,1/2 基團加成，式 21.4）＞ 新方法（Table 21.1 校準）；共聚物依 Yd 可加成。
+    任務 P8-40：tdLevel（99、98、95、90、50；沒給＝95）→ 以 Td,1/2 為起點，依一級反應、固定升溫速率換算成 10 K/min 的 TdX（升溫到剩下 X % 重量時的溫度）；
+    quantity 是選定的 TdX，另附 t0K（起點）與 levels（五個值）。SMILES 無法解析或空白、tdLevel 不合法：HTTP 400。
     """
     smiles, error = _read_smiles(request)
     if error is not None:
@@ -313,6 +314,10 @@ def handle_td(request: object) -> tuple[int, dict]:
     assert loaded is not None
     td, y_tables, fill = loaded
     try:
+        level = td.check_level(request["tdLevel"]) if "tdLevel" in request and request["tdLevel"] is not None else td.DEFAULT_TD_LEVEL
+    except ValueError as e:
+        return 400, {"ok": False, "errors": [str(e)]}
+    try:
         result = td.compute_td(smiles)
     except (y_tables.YTableError, ValueError, OSError) as e:
         return 500, {"ok": False, "errors": [f"Td 資料表或 SMARTS 錯誤：{e}"]}
@@ -322,20 +327,22 @@ def handle_td(request: object) -> tuple[int, dict]:
     if "*" not in smiles:
         quantity = {"value": None, "unit": TD_UNIT, "source": td.TD_MODEL, "status": "missing"}
         if result["status"] == "ok":
-            quantity = {"value": result["tdK"], "unit": TD_UNIT, "source": td.TD_MODEL, "status": "predicted"}
-        return 200, {"ok": True, "quantity": quantity, "warnings": ["輸入沒有連接點 *：Td,1/2 的方法針對聚合物重複單元"], "disclaimer": td.TD_DISCLAIMER}
+            levels = td.td_levels(result["tdK"])
+            quantity = {"value": levels[level], "unit": TD_UNIT, "source": td.TD_MODEL, "status": "predicted", "t0K": result["tdK"], "level": level,
+                        "levels": {str(x): {"tdK": v, "tdC": v - 273.15} for x, v in levels.items()}}
+        return 200, {"ok": True, "quantity": quantity, "warnings": ["輸入沒有連接點 *：Td 的方法針對聚合物重複單元"], "disclaimer": td.TD_DISCLAIMER}
     try:
-        q = fill.resolve_temperature("td", spec)
+        q = fill.td_level_quantity(fill.resolve_temperature("td", spec), level)
     except ValueError as e:
         return 400, {"ok": False, "errors": [str(e)]}
     warnings: list[str] = []
     if result["status"] == "ok" and result["containsTentative"]:
         warnings.append("含書中括號值（暫定，不確定）的基團")
-    quantity = {**{k: q[k] for k in ("value", "unit", "source", "status", "uncertainty") if k in q}, **(_mid("td", q["method"]) if q.get("value") is not None else {})}
+    quantity = {**{k: q[k] for k in ("value", "unit", "source", "status", "uncertainty", "t0K", "level", "levels") if k in q}, **(_mid("td", q["method"]) if q.get("value") is not None else {})}
     single_book = result["status"] == "ok" and ("units" not in spec or len(spec["units"]) < 2)
     keys = ("polymer", "tdC", "sumYd", "unitMass", "containsTentative", "groups", "sources")
     body = {k: result[k] for k in keys} if single_book else ({"missing": result.get("missing", [])} if result["status"] == "missing" else {})
-    return 200, {"ok": True, "quantity": quantity, "method": q["method"], "methodNote": q.get("note", ""), **body, "warnings": warnings,
+    return 200, {"ok": True, "quantity": quantity, "method": q["method"], "methodNote": q.get("note", ""), "tdLevel": level, **body, "warnings": warnings,
                  "notes": td.TD_NOTES, "disclaimer": td.TD_DISCLAIMER}
 
 
@@ -1666,7 +1673,7 @@ def handle_crosslink_cure(request: object) -> tuple[int, dict]:
     式 6.14 對照（取不到 x_crl 時回報原因）、固化後 Tg 表、完全固化最低溫度、指定硬化溫度下的最大轉化率、Tg∞ 高於成分 Td,1/2 的警示。
     任務 P7-4 起加入 temperatureRanges（7.2：第 0 層命中規則的文獻溫度範圍，只顯示規則表的值，支援與否都列）與 shrinkage（7.6：固化收縮表，缺值反應列出、環氧開環沿用標「詮釋」）。
     請求 {"result": <crosslink/analyze 的回應>, "solid": {"unit", "components": [{id, name, category, canonicalSmiles, amount, polymer?, volatileFlag?, isResin?, density?（g/cm³，選用，只供固化收縮的混合密度；介面不送）}]},
-    "wtPct": {id: 數字|null}|null, "mn": {id: 數字|null}, "cureTempC"?: 硬化溫度（°C）, "conversions"?: [0–1]（預設 0.5、0.8、0.9、1.0）}。
+    "wtPct": {id: 數字|null}|null, "mn": {id: 數字|null}, "cureTempC"?: 硬化溫度（°C）, "conversions"?: [0–1]（預設 0.5、0.8、0.9、1.0）, "tdLevel"?: 99／98／95／90／50（任務 P8-40，Tg∞ 與成分 TdX 比較用；沒給＝95）}。
     200：第 1 層不支援的體系 supported = false 並附同一個原因（不是 HTTP 錯誤）；支援時各項分別為 predicted 或 missing（附原因）。格式不合：400。"""
     if not isinstance(request, dict) or not isinstance(request.get("result"), dict):
         return 400, {"ok": False, "errors": ["請求需要物件欄位 result（交聯第 0 層的結果）"]}
@@ -1717,12 +1724,16 @@ def handle_crosslink_cure(request: object) -> tuple[int, dict]:
     conversions = request.get("conversions")
     if conversions is not None and not (isinstance(conversions, list) and 0 < len(conversions) <= 20 and all(_is_number(x) and 0 <= x <= 1 for x in conversions)):
         return 400, {"ok": False, "errors": ["conversions 必須是由 0 到 1 的數字組成的陣列（最多 20 個）"]}
-    mods, err = _import_core("cure_prediction")
+    mods, err = _import_core("cure_prediction", "td")
     if err is not None:
         return err
-    (cp,) = mods
+    (cp, td_mod) = mods
     try:
-        out = cp.compute_cure_prediction(result, solid, wt, mn, temp, tuple(conversions) if conversions is not None else cp.DEFAULT_CONVERSIONS)
+        td_level = td_mod.check_level(request["tdLevel"]) if request.get("tdLevel") is not None else td_mod.DEFAULT_TD_LEVEL
+    except ValueError as e:
+        return 400, {"ok": False, "errors": [str(e)]}
+    try:
+        out = cp.compute_cure_prediction(result, solid, wt, mn, temp, tuple(conversions) if conversions is not None else cp.DEFAULT_CONVERSIONS, td_level=td_level)
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
     if not _json_safe(out):

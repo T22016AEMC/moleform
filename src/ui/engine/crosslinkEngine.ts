@@ -60,7 +60,7 @@ export function analyzeBody(
   components: readonly CrosslinkComponent[],
   molarMass: Readonly<Record<string, number | null | undefined>>,
   cureTempC: number | null = null,
-  /** 任務 P8-39：硬化時間（分鐘）與 Solid 區成分的相對質量（催化劑用量修正用；沒有的成分不送） */
+  /** 任務 P8-39：硬化時間（分鐘）與各成分的相對質量（催化劑用量修正用；任務 P8-40 起含 Liquid 區；沒有的成分不送） */
   extra: { cureTimeMin?: number; massRel?: Readonly<Record<string, number | undefined>> } = {},
 ): Record<string, unknown> {
   return {
@@ -85,16 +85,32 @@ export function analyzeBody(
 }
 
 /**
- * 任務 P8-39：Solid 區各成分的相對質量（催化劑用量 ＝ 催化劑分子莫耳數 ÷ 環氧基莫耳數，兩者同一基準）。
- * 用配方換算的質量百分比；Solid 區算不出（例如用 mol% 但聚合物缺分子量）時回空物件，引擎就不依用量修正。Liquid 區成分不在內。
+ * 各成分的相對質量（催化劑用量 ＝ 催化劑分子莫耳數 ÷ 環氧基莫耳數，兩者要在同一基準）。任務 P8-39 只用 Solid 區；任務 P8-40 起統計 Solid ＋ Liquid 全部成分。
+ * 用配方換算（各相組成表）已算出的質量：用量是 mol%、phr 時也是由各相組成表換算出的質量，不另外猜。
+ * 基準：Solid 質量已知（g，或有填 Solid 總重）→ 用質量（g）；未知 → 用質量百分比（每 100 份固體）。
+ * Liquid 區的質量與 Solid 同一基準時才計入（Liquid 質量為 g 而 Solid 以每 100 份計、或反過來，兩區無法互相換算，Liquid 不計入）；
+ * 算不出質量的區（例如用 mol% 但聚合物缺分子量）不計入，引擎就不依用量修正。
  */
-export function solidMassRel(formulation: Formulation | null, molarMass: Readonly<Record<string, number | null | undefined>>): Record<string, number> {
+export function compositionMassRel(formulation: Formulation | null, molarMass: Readonly<Record<string, number | null | undefined>>): Record<string, number> {
   if (!formulation) return {};
   const mw: Record<string, number | undefined> = {};
   for (const [id, m] of Object.entries(molarMass)) if (typeof m === 'number' && Number.isFinite(m) && m > 0) mw[id] = m;
-  const solid = computeFormulation(formulation, mw).results.solid;
+  const { solid, liquid } = computeFormulation(formulation, mw).results;
+  const finite = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
   const out: Record<string, number> = {};
-  for (const c of solid?.components ?? []) if (typeof c.wtPct.value === 'number' && Number.isFinite(c.wtPct.value)) out[c.id] = c.wtPct.value;
+  const solidComps = solid?.components ?? [];
+  // Solid 的基準：所有成分都有質量（g）→ 'g'；否則用質量百分比（每 100 份固體）→ 'parts'
+  const solidInGrams = solidComps.length > 0 && solidComps.every((c) => c.massG !== null && finite(c.massG.value) && c.massG.unit === 'g');
+  for (const c of solidComps) {
+    const v = solidInGrams ? c.massG?.value : c.wtPct.value;
+    if (finite(v)) out[c.id] = v;
+  }
+  const liquidComps = liquid?.components ?? [];
+  const liquidUnit = liquidComps.length > 0 && liquidComps.every((c) => c.massG !== null && finite(c.massG.value)) ? liquidComps[0].massG?.unit : undefined;
+  const sameBasis = solidInGrams ? liquidUnit === 'g' : liquidUnit === '重量份';
+  if (sameBasis || (solidComps.length === 0 && liquidUnit !== undefined)) {
+    for (const c of liquidComps) if (finite(c.massG?.value)) out[c.id] = c.massG.value;
+  }
   return out;
 }
 
@@ -141,6 +157,8 @@ export function cureBody(
   outcome: FormulationOutcome | null,
   mnById: Readonly<Record<string, number | null | undefined>>,
   cureTempC: number | null,
+  /** 任務 P8-40：分解溫度的定義（99、98、95、90、50）；Tg∞ 與成分 TdX 比較用。省略＝引擎預設 95 */
+  tdLevel?: number,
 ): Record<string, unknown> {
   const base = prepareBody(result, formulation, outcome) as { result: unknown; solid: { unit: string }; wtPct: unknown };
   return {
@@ -165,6 +183,7 @@ export function cureBody(
     wtPct: base.wtPct,
     mn: Object.fromEntries(formulation.solid.components.map((c) => [c.id, mnById[c.id] ?? null])),
     ...(cureTempC !== null ? { cureTempC } : {}),
+    ...(typeof tdLevel === 'number' ? { tdLevel } : {}),
   };
 }
 
@@ -191,7 +210,7 @@ export async function analyzeCrosslinkViaEngine(
         molarMass[c.id] = await averageWeightOf(c.canonicalSmiles);
       }),
   );
-  const reply = await post('/crosslink/analyze', analyzeBody(components, molarMass, cureTempC, { cureTimeMin: options.cureTimeMin, massRel: solidMassRel(options.formulation ?? null, molarMass) }));
+  const reply = await post('/crosslink/analyze', analyzeBody(components, molarMass, cureTempC, { cureTimeMin: options.cureTimeMin, massRel: compositionMassRel(options.formulation ?? null, molarMass) }));
   if (!reply.ok) return { ok: false, error: reply.error };
   const { ok: _ok, ...rest } = reply.body;
   const result = rest as unknown as CrosslinkResult;
@@ -368,6 +387,9 @@ export interface CureTdRow {
 }
 export interface CureTd {
   model: string;
+  /** 任務 P8-40：比較用的 TdX（99、98、95、90、50）與名稱「Td95（失重 5 %）」 */
+  level?: number;
+  levelLabel?: string;
   components: CureTdRow[];
   lowest: { name: string; tdK: number; tdC: number } | null;
   notCompared: { name: string; reason: string }[];

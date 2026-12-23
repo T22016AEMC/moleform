@@ -133,12 +133,20 @@ export function unitRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 
 export const MOISTURE_RH = [0.3, 0.5, 0.7, 0.9, 1.0] as const;
 export const DEFAULT_RH = 0.7;
 
+/** 任務 P8-40：分解溫度的定義 TdX（升溫到剩下 X % 重量時的溫度）；預設 Td95，舊專案檔沒有這欄用 Td95 */
+export const TD_LEVELS = [99, 98, 95, 90, 50] as const;
+export type TdLevel = (typeof TD_LEVELS)[number];
+export const DEFAULT_TD_LEVEL: TdLevel = 95;
+export const isTdLevel = (v: unknown): v is TdLevel => typeof v === 'number' && (TD_LEVELS as readonly number[]).includes(v);
+/** 「Td95（失重 5 %）」 */
+export const tdLevelText = (level: number): string => `Td${level}（失重 ${100 - level} %）`;
+
 /**
  * Tm、Td、吸濕性、體積／彈性模數（任務 P6B）的引擎請求。Tm、Td、模數只針對聚合物重複單元，小分子不送出（面板顯示不適用與原因）；
  * 任務 P8-27：吸濕性小分子也算（Table 18.14 基團加成，以分子為單位），小分子只送 /moisture。
  * 吸濕性帶面板選的相對濕度。networkResin：成分在反應判定中屬於每分子官能度 ≥ 3 的交聯樹脂（任務 P8-11，Tm 的可結晶判斷用）。
  */
-export function thermalRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 'crystallizable'>, rh: number = DEFAULT_RH, networkResin = false): EngineRequest[] {
+export function thermalRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer' | 'crystallizable'>, rh: number = DEFAULT_RH, networkResin = false, tdLevel: number = DEFAULT_TD_LEVEL): EngineRequest[] {
   const smiles = c.canonicalSmiles;
   if (!isPolymerSmiles(smiles)) return [{ path: '/moisture', body: { smiles, rh } }];
   // 任務 P8-10：共聚物送各單元（Tm、Td、模數依單元加成，不以第一種單元代表）；任務 P8-26：吸濕量也依各單元質量分率加權；可結晶的使用者選擇送給 /tm（沒選＝自動判斷）
@@ -146,7 +154,7 @@ export function thermalRequests(c: Pick<Component, 'canonicalSmiles' | 'polymer'
   const crystallizable = c.crystallizable === 'yes' ? { crystallizable: true } : c.crystallizable === 'no' ? { crystallizable: false } : {};
   return [
     { path: '/tm', body: { smiles, ...comp, ...crystallizable, ...(networkResin ? { networkResin: true } : {}) } },
-    { path: '/td', body: { smiles, ...comp } },
+    { path: '/td', body: { smiles, ...comp, tdLevel } },
     { path: '/moisture', body: { smiles, ...comp, rh } },
     { path: '/modulus', body: { smiles, ...comp } },
   ];

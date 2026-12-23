@@ -271,11 +271,40 @@ async function shot(file) {
 // 任務 P8-25 起可選截圖對象：--shot 黏度（預設，配方物性的「溶液黏度（25 °C）」列；任務 P8-36 起）或 --shot 熱膨脹（P8-23）
 const SHOT_KIND = opt('shot', '黏度');
 // 任務 P8-39：--shot 起始溫度（配方物性「反應」類的「交聯起始溫度」列與點開說明）；可加 --cure-temp 150 先把硬化溫度設成 150 °C 再分析
+// 任務 P8-40：--shot 分解溫度（成分明細熱性質的「分解溫度 TdX」列與點開說明；另截分析設定）、--shot HSP（成分明細的 δD、δP、δH 三列）
 const SHOT_SPEC = SHOT_KIND === '熱膨脹'
   ? { unit: 'ppm\\/K', label: '線膨脹|熱膨脹', name: '熱膨脹' }
   : SHOT_KIND === '起始溫度'
     ? { unit: '°C', label: '交聯起始溫度', name: '交聯起始溫度' }
-    : { unit: 'mPa·s', label: '溶液黏度（25', name: '溶液黏度' };
+    : SHOT_KIND === '分解溫度'
+      ? { unit: '°C', label: '分解溫度 Td', name: '分解溫度' }
+      : SHOT_KIND === 'HSP'
+        ? { unit: 'MPa', label: '分散 δD', name: 'HSP三列' }
+        : { unit: 'mPa·s', label: '溶液黏度（25', name: '溶液黏度' };
+// 任務 P8-40：--td-level 98 先把分析設定的「分解溫度定義」改成指定值再分析
+const TD_LEVEL = opt('td-level', null);
+async function applyTdLevel(value) {
+  await clickByText('nav.top-nav button', '配方');
+  await waitFor(`!!document.getElementById('engine-td-level')`, '分解溫度定義欄位');
+  await ev(`(() => { const s = document.getElementById('engine-td-level'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, ${JSON.stringify(String(value))}); s.dispatchEvent(new Event('change', { bubbles: true })); return s.value; })()`);
+  await sleep(500);
+  await waitFor(`(() => { const b = document.querySelector('.analyze-button'); return !!b && !b.disabled; })()`, '「分析」按鈕可按');
+  await ev(`document.querySelector('.analyze-button').click()`);
+  await clickByText('nav.top-nav button', '結果');
+  await sleep(1500);
+  await waitFor(`document.body.innerText.includes('分析完成') && !document.body.innerText.includes('分析中')`, '重新分析完成', 300000);
+  await clickByText('.results-head button', '成分明細全部展開');
+  await sleep(1500);
+}
+async function shotSettings(dir) {
+  await clickByText('nav.top-nav button', '配方');
+  await sleep(600);
+  await ev(`(() => { const el = document.getElementById('field-analysis-settings'); if (el) el.scrollIntoView({ block: 'center' }); return !!el; })()`);
+  await sleep(400);
+  await shot(path.join(dir, '配方①-分析設定.png'));
+  await clickByText('nav.top-nav button', '結果');
+  await sleep(500);
+}
 const CURE_TEMP = opt('cure-temp', null);
 async function applyCureTemp(value) {
   await clickByText('nav.top-nav button', '配方');
@@ -308,6 +337,19 @@ async function takeScreenshots(dir) {
   })()`);
   console.log(`${SHOT_SPEC.name}那一列：`, found);
   await sleep(300);
+  if (SHOT_KIND === '分解溫度') {
+    // 熱性質：配方物性的「完全固化 Tg 與分解溫度比較」所在區塊
+    await ev(`(() => { const h = [...document.querySelectorAll('h3, summary')].find((x) => /熱性質/.test(x.textContent)); if (h) h.scrollIntoView({ block: 'start' }); return !!h; })()`);
+    await sleep(300);
+    await shot(path.join(dir, '配方①-結果頁-熱性質.png'));
+    await ev(`(() => { const cell = ${FIND_CELL}; if (cell) cell.scrollIntoView({ block: 'center' }); })()`);
+    await sleep(300);
+  }
+  if (SHOT_KIND === 'HSP') {
+    // 成分明細表的 HSP 三列（含溶劑欄）
+    const rows = await ev(`[...document.querySelectorAll('tr')].filter((r) => /^(分散 δD|極性 δP|氫鍵 δH)/.test(r.textContent.trim())).map((r) => r.textContent.trim().replace(/\\s+/g, ' ').slice(0, 200))`);
+    console.log('HSP 三列：', JSON.stringify(rows));
+  }
   await shot(path.join(dir, `配方①-結果頁-${SHOT_SPEC.name}.png`));
   await ev(`(() => { const cell = ${FIND_CELL}; if (cell) cell.click(); })()`);
   await sleep(800);
@@ -320,6 +362,8 @@ let exitCode = 0;
 try {
   await prepareRecipe();
   if (CURE_TEMP !== null) await applyCureTemp(CURE_TEMP);
+  if (TD_LEVEL !== null) await applyTdLevel(TD_LEVEL);
+  if (SHOTS && SHOT_KIND === '分解溫度') await shotSettings(SHOTS);
   if (SHOTS) await takeScreenshots(SHOTS);
   const results = [];
   for (const w of WIDTHS) {

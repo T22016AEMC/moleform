@@ -174,7 +174,7 @@ export interface ProbeParts {
 export function AnalysisResults({ snapshot, scanSlot, scanSettings, probe }: { snapshot: AnalysisSnapshot; scanSlot: HTMLElement | null; scanSettings: ScanSettingsInput; probe?: ProbeParts }) {
   const { formulation, outcome, mnById, settings } = snapshot;
   const dsel = settings.deselected;
-  const props = useEngineProperties({ formulation, outcome, mnById, rh: settings.rh, deselected: dsel });
+  const props = useEngineProperties({ formulation, outcome, mnById, rh: settings.rh, tdLevel: settings.tdLevel, deselected: dsel });
   const notice = enginePropertiesNotice(props);
   const items = props.kind === 'done' ? props.items : null;
   const densities = props.kind === 'done' ? props.densities : null;

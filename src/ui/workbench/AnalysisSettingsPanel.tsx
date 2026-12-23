@@ -2,7 +2,7 @@
 // 改了任何一項，結果頁就標「已過期」，按「分析」才重新計算。這裡只收輸入，不計算。
 import { SCAN_OPTIONS } from '../../core/crosslink/layer1/stoich';
 import type { Component } from '../../core/formulation/types';
-import { MOISTURE_RH } from '../engine/propertyRequests';
+import { MOISTURE_RH, TD_LEVELS, tdLevelText } from '../engine/propertyRequests';
 import { emptyAndrade, emptyPolymerFields } from '../engine/viscositySurfaceRequests';
 import type { AnalysisSettings } from '../results/analysis';
 import { checkField, checkScanRange, FIELD_RULES, fieldShown, usedInText, type FieldError, type FieldKey } from './fieldRules';
@@ -88,7 +88,7 @@ export function scanOptionText(i: number): string {
 export const rhText = (v: number) => `${Number((v * 100).toFixed(1))} %`;
 
 /**
- * 分析設定（任務 P8-16 第 8 點）：只留「製程條件」四欄（任務 P8-39 起加硬化時間；版面照 P8-9 第 14 點）。
+ * 分析設定（任務 P8-16 第 8 點）：只留「製程條件」五欄（任務 P8-39 起加硬化時間、任務 P8-40 起加分解溫度定義；版面照 P8-9 第 14 點）。
  * 找最佳配比移到優化頁；黏度、表面張力、潤濕不再要選成分或溫度；材料數值移到成分設定的進階區（選填）。
  */
 export function AnalysisSettingsPanel({ settings: s, onChange }: Props) {
@@ -98,7 +98,7 @@ export function AnalysisSettingsPanel({ settings: s, onChange }: Props) {
   const numInput = (id: string, value: string, onValue: (v: string) => void, k: FieldKey) => (
     <input id={id} type="text" inputMode="decimal" value={value} aria-invalid={err(k) !== null} onChange={(e) => onValue(e.target.value)} />
   );
-  const processShown = (['cureTemp', 'cureTime', 'conversion', 'rh'] as FieldKey[]).some(shown);
+  const processShown = (['cureTemp', 'cureTime', 'conversion', 'rh', 'tdLevel'] as FieldKey[]).some(shown);
   return (
     <section className="card" aria-labelledby="analysis-settings-title" id="field-analysis-settings">
       <h2 id="analysis-settings-title">分析設定</h2>
@@ -149,6 +149,19 @@ export function AnalysisSettingsPanel({ settings: s, onChange }: Props) {
                   ))}
                 </select>
                 <FieldNote k="rh" />
+              </div>
+            )}
+            {shown('tdLevel') && (
+              <div className="process-field">
+                <label htmlFor="engine-td-level">分解溫度定義</label>
+                <select id="engine-td-level" value={s.tdLevel} onChange={(e) => onChange({ tdLevel: Number(e.target.value) as AnalysisSettings['tdLevel'] })}>
+                  {TD_LEVELS.map((v) => (
+                    <option key={v} value={v}>
+                      {tdLevelText(v)}
+                    </option>
+                  ))}
+                </select>
+                <FieldNote k="tdLevel" extra="TdX：升溫到剩下 X % 重量時的溫度（氮氣，10 °C/min）" />
               </div>
             )}
           </div>

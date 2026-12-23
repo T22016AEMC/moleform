@@ -178,8 +178,10 @@ def _tg_inf(high_k: float) -> dict:
 def test_td_warning_triggers_when_tg_inf_exceeds_lowest_td() -> None:
     solid = _solid(("pmma", PMMA, ""), ("ps", PS, ""), ("small", BADGE, ""))
     out = cp.compute_td_comparison(solid, _tg_inf(700.0))
-    assert out["lowest"]["name"] == "pmma" and out["lowest"]["tdK"] == pytest.approx(604.29, abs=0.01)
-    assert out["warning"]["status"] == "triggered" and out["warning"]["text"] == "估算完全固化 Tg 高於成分 Td,1/2，完全固化前可能分解"
+    assert out["lowest"]["name"] == "pmma" and out["components"][0]["t0K"] == pytest.approx(604.29, abs=0.01)
+    # 任務 P8-40：比較用分析設定的 TdX（預設 Td95：PMMA 309.7 °C）
+    assert out["lowest"]["tdC"] == pytest.approx(309.7, abs=0.2) and out["level"] == 95
+    assert out["warning"]["status"] == "triggered" and out["warning"]["text"] == "估算完全固化 Tg 高於成分 Td95（失重 5 %），完全固化前可能分解"
     assert [r["name"] for r in out["notCompared"]] == ["small"]  # 小分子不比較，列出
 
 

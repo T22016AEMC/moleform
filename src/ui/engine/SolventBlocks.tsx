@@ -194,10 +194,19 @@ export function solubilitySummary(r: Pick<SolubilityReply, 'judgement' | 'red' |
 }
 
 
-const hspCell = (set: { deltaD: number | null; deltaP: number | null; deltaH: number | null }) =>
-  set.deltaD === null || set.deltaP === null || set.deltaH === null ? null : `${sig(set.deltaD)} / ${sig(set.deltaP)} / ${sig(set.deltaH)}`;
+/** 任務 P8-40：HSP 三個參數分開列（成分明細各一列）；總和 δ、出處放點開的說明 */
+const HSP_PARTS = [
+  { k: 'deltaD', row: HSP_NAME.deltaD, order: 10, suffix: '' },
+  { k: 'deltaP', row: HSP_NAME.deltaP, order: 11, suffix: '-p' },
+  { k: 'deltaH', row: HSP_NAME.deltaH, order: 12, suffix: '-h' },
+] as const;
+const HSP_UNIT = 'MPa^½';
 
-const HSP_ROW = '溶解度參數 HSP（δD / δP / δH）';
+/** 配方物性「溶解性」下方的小字：「樹脂 δD／δP／δH a／b／c；溶劑 a／b／c」（溶劑為混合溶劑時用混合後的值） */
+export function hspSubText(resin: { deltaD: number | null; deltaP: number | null; deltaH: number | null } | null, solvent: { deltaD: number; deltaP: number; deltaH: number } | null): string {
+  const cell = (s: { deltaD: number | null; deltaP: number | null; deltaH: number | null } | null) => (s === null ? '—' : [s.deltaD, s.deltaP, s.deltaH].map((v) => (v === null ? '—' : sig(v))).join('／'));
+  return `樹脂 δD／δP／δH ${cell(resin)}；溶劑 ${cell(solvent)}`;
+}
 
 /** 溶解性一格：「可能可溶（參考）（RED 0.71）」；說明放 Ra、R0、RED、χ 與判斷依據 */
 export function judgementItem(key: string, label: string, r: SolubilityReply, polymerId?: string, polymerHasAcid = false): ResultItem {
@@ -240,53 +249,68 @@ export function judgementItem(key: string, label: string, r: SolubilityReply, po
   };
 }
 
-/** 聚合物 HSP 一格（任務 P8-17：用 /hsp 的回覆，不論有沒有溶劑） */
-export function polymerHspItem(key: string, name: string, r: Pick<SolubilityReply, 'polymer'>, hasCarboxylicAcid = false): ResultItem {
+/** 一個分量的 ± 數字（不含單位；沒有 ± 回傳 undefined） */
+const pmOf = (x: Quantity): string | undefined => {
+  const u = x.uncertainty as { value: number } | null | undefined;
+  return u && Number.isFinite(u.value) && u.value > 0 ? String(Number(u.value.toPrecision(3))) : undefined;
+};
+
+/** 聚合物 HSP（任務 P8-17：用 /hsp 的回覆，不論有沒有溶劑）。任務 P8-40：δD、δP、δH 各一格（單位 MPa^½，各自附 ±）；總和 δ、出處在說明裡 */
+export function polymerHspItems(key: string, name: string, r: Pick<SolubilityReply, 'polymer'>, hasCarboxylicAcid = false): ResultItem[] {
   const poly = polymerSet(r.polymer.quantities);
-  const text = hspCell(poly);
+  const complete = poly.deltaD !== null && poly.deltaP !== null && poly.deltaH !== null;
   const reasons = Array.from(new Set(Object.values(r.polymer.reasons)));
   const missing = r.polymer.missing ?? [];
-  return {
-    key,
-    label: `${HSP_ROW}— ${name}`,
-    value: text,
-    unit: 'MPa^0.5',
-    status: text === null ? 'missing' : r.polymer.quantities.deltaD.status,
-    ...(text === null ? { reason: reasons.join('；') || '書與 SP2008 的基團表都缺此結構的部分基團' } : {}),
-    ...(text === null ? {} : { methodId: r.polymer.methodId ?? idFor('hsp', r.polymer.method ?? '', 'polymer') }),
-    // 任務 P8-31：三個分量是否都有 ±（A3 用）
-    meta: { hasPm: (['deltaD', 'deltaP', 'deltaH'] as const).every((k) => !!r.polymer.quantities[k].uncertainty), ...(hasCarboxylicAcid ? { hasCarboxylicAcid: true } : {}), ...(poly.deltaD !== null && poly.deltaP !== null && poly.deltaH !== null ? { deltaD: poly.deltaD, deltaP: poly.deltaP, deltaH: poly.deltaH } : {}) },
-    details: [
-      hspMethodText(r.polymer.method),
-      ...(['deltaD', 'deltaP', 'deltaH', 'delta'] as const).map((k) => {
-        const x = r.polymer.quantities[k];
-        const u = x.uncertainty as { value: number; basis?: string } | null | undefined;
-        return `${HSP_NAME[k]}：${x.value === null ? '缺值' : `${sig(x.value)}${u ? ` ± ${sig(u.value, 2)}` : ''} MPa^0.5`}${x.source ? `（來源：${x.source}）` : ''}${u?.basis ? `；± 的來源：${u.basis}` : ''}${r.polymer.methodNotes?.[k] ? `；${r.polymer.methodNotes[k]}` : ''}`;
-      }),
-      r.polymer.method === 'sp2008' && r.polymer.bookReasons ? `書的基團貢獻算不出：${r.polymer.bookReasons}` : null,
-      missing.length ? `缺基團：${missing.map((m) => m.description).join('；')}` : null,
-    ],
-  };
+  // 任務 P8-31：優化頁讀的結構化數值（三格相同，不變）
+  const meta = { hasPm: (['deltaD', 'deltaP', 'deltaH'] as const).every((k) => !!r.polymer.quantities[k].uncertainty), ...(hasCarboxylicAcid ? { hasCarboxylicAcid: true } : {}), ...(complete ? { deltaD: poly.deltaD as number, deltaP: poly.deltaP as number, deltaH: poly.deltaH as number } : {}) };
+  const methodId = r.polymer.methodId ?? idFor('hsp', r.polymer.method ?? '', 'polymer');
+  const detailLines = [
+    hspMethodText(r.polymer.method),
+    ...(['deltaD', 'deltaP', 'deltaH', 'delta'] as const).map((k) => {
+      const x = r.polymer.quantities[k];
+      const u = x.uncertainty as { value: number; basis?: string } | null | undefined;
+      return `${HSP_NAME[k]}：${x.value === null ? '缺值' : `${sig(x.value)}${u ? ` ± ${sig(u.value, 2)}` : ''} ${HSP_UNIT}`}${x.source ? `（來源：${x.source}）` : ''}${u?.basis ? `；± 的來源：${u.basis}` : ''}${r.polymer.methodNotes?.[k] ? `；${r.polymer.methodNotes[k]}` : ''}`;
+    }),
+    r.polymer.method === 'sp2008' && r.polymer.bookReasons ? `書的基團貢獻算不出：${r.polymer.bookReasons}` : null,
+    missing.length ? `缺基團：${missing.map((m) => m.description).join('；')}` : null,
+  ];
+  return HSP_PARTS.map((part) => {
+    const x = r.polymer.quantities[part.k];
+    const ok = x.value !== null;
+    const pm = pmOf(x);
+    return {
+      key: `${key}${part.suffix}`,
+      label: `${part.row}— ${name}`,
+      value: ok ? x.value : null,
+      unit: HSP_UNIT,
+      status: ok ? x.status : 'missing',
+      ...(ok ? {} : { reason: r.polymer.reasons[part.k] ?? (reasons.join('；') || '書與 SP2008 的基團表都缺此結構的部分基團') }),
+      ...(ok && methodId ? { methodId } : {}),
+      ...(ok && pm !== undefined ? { pm } : {}),
+      meta,
+      details: detailLines,
+    };
+  });
 }
 
-/** 溶劑 HSP 一格（單一溶劑的請求） */
-function solventHspItem(key: string, name: string, r: SolubilityReply): ResultItem {
+/** 溶劑 HSP（單一溶劑的請求）：δD、δP、δH 各一格（任務 P8-40）；總和 δ 與出處在說明裡 */
+function solventHspItems(key: string, name: string, r: SolubilityReply): ResultItem[] {
   const sol = r.solvent.hsp ?? null;
   const c = r.solvent.components[0];
-  return {
-    key,
-    label: `${HSP_ROW}— ${name}`,
-    value: sol ? hspCell(sol) : null,
-    unit: 'MPa^0.5',
+  return HSP_PARTS.map((part) => ({
+    key: `${key}${part.suffix}`,
+    label: `${part.row}— ${name}`,
+    value: sol ? sol[part.k] : null,
+    unit: HSP_UNIT,
     status: sol ? (c?.hsp?.method === 'sp2008' ? '估算值' : '文獻值') : 'missing',
     ...(sol ? {} : { reason: r.solvent.reason ?? '溶劑的溶解度參數算不出' }),
     ...(sol ? { methodId: c?.hsp?.methodId ?? idFor('hsp', c?.hsp?.method ?? 'literature', 'small') } : {}),
     details: [
       c?.hsp?.source ? `來源：${c.hsp.source}` : '出處：Hansen 溶解度參數手冊（2007），25 °C',
       c?.hsp?.method === 'sp2008' ? `${c.label}：不在溶劑資料表，HSP 用 Stefanis–Panayiotou（2008）基團貢獻估算` : null,
-      sol ? `總和 δ：${sig(sol.delta)} MPa^0.5` : null,
+      sol ? `總和 δ：${sig(sol.delta)} ${HSP_UNIT}` : null,
     ],
-  };
+  }));
 }
 
 /**
@@ -351,11 +375,13 @@ export function SolubilityPublisher({ formulation, outcome }: Props) {
     for (const p of polymers) {
       const name = p.name.trim() || '（未命名）';
       const { body, error } = replyBody(hspReplies[p.id] ?? null);
-      const item: ResultItem = body
-        ? polymerHspItem(`hsp-${p.id}`, name, { polymer: body as unknown as SolubilityReply['polymer'] }, acidFlags[p.id] === true)
-        : { key: `hsp-${p.id}`, label: `${HSP_ROW}— ${name}`, value: null, status: 'missing', reason: plainText(error ?? '算不出') };
-      const e = mainCell('solvent', cols, p.id, HSP_ROW, 10, item);
-      if (e) detail.push(e);
+      const items: ResultItem[] = body
+        ? polymerHspItems(`hsp-${p.id}`, name, { polymer: body as unknown as SolubilityReply['polymer'] }, acidFlags[p.id] === true)
+        : HSP_PARTS.map((part) => ({ key: `hsp-${p.id}${part.suffix}`, label: `${part.row}— ${name}`, value: null, status: 'missing', reason: plainText(error ?? '算不出') }));
+      HSP_PARTS.forEach((part, i) => {
+        const e = mainCell('solvent', cols, p.id, part.row, part.order, items[i]);
+        if (e) detail.push(e);
+      });
     }
     const solventHspDone = new Set<string>();
     plans.forEach((x) => {
@@ -371,11 +397,17 @@ export function SolubilityPublisher({ formulation, outcome }: Props) {
       }
       const item = judgementItem(`sol-${x.key}`, `溶解性— ${name}／${x.c.label}`, r, x.p.id, acidFlags[x.p.id] === true);
       detail.push({ group: 'solvent', table: 'solubility', tableTitle: '溶解性（列是聚合物、欄是溶劑）', tableOrder: 10, row: name, rowOrder: polymers.indexOf(x.p), col: x.c.key, colLabel: x.c.label, colOrder: choices.indexOf(x.c), item });
-      if (mixture) formula.push({ place: 'solubility', sub: polymers.indexOf(x.p), item: { ...item, key: `sol-f-${x.p.id}`, label: polymers.length > 1 ? `溶解性— ${name}` : '溶解性' } });
+      // 任務 P8-40：溶解性下方的小字（樹脂與溶劑的 δD／δP／δH；混合溶劑用混合後的值）
+      const q = r.polymer.quantities;
+      const sub = hspSubText({ deltaD: q.deltaD.value, deltaP: q.deltaP.value, deltaH: q.deltaH.value }, r.solvent.hsp ?? null);
+      if (mixture) formula.push({ place: 'solubility', sub: polymers.indexOf(x.p), item: { ...item, key: `sol-f-${x.p.id}`, label: polymers.length > 1 ? `溶解性— ${name}` : '溶解性', subText: sub } });
       if (x.c.choice.kind === 'component' && !solventHspDone.has(x.c.key)) {
         solventHspDone.add(x.c.key);
-        const e = mainCell('solvent', cols, x.c.key, HSP_ROW, 10, solventHspItem(`hsp-${x.c.key}`, x.c.label, r));
-        if (e) detail.push(e);
+        const sItems = solventHspItems(`hsp-${x.c.key}`, x.c.label, r);
+        HSP_PARTS.forEach((part, i) => {
+          const e = mainCell('solvent', cols, x.c.key, part.row, part.order, sItems[i]);
+          if (e) detail.push(e);
+        });
       }
     });
     return { formula, detail };

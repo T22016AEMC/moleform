@@ -50,7 +50,7 @@ def test_td_conjugated_phenylene_value_hand_calc() -> None:
     code, body = engine.handle_td({"smiles": "[*:1]NC(=O)c1ccc(cc1)C(=O)Nc1ccc(cc1)[*:2]"})
     assert code == 200 and body["quantity"]["status"] == "predicted", body
     assert body["sumYd"] == pytest.approx(189.0)
-    assert body["quantity"]["value"] == pytest.approx(793.3, abs=0.1)
+    assert body["quantity"]["t0K"] == pytest.approx(793.3, abs=0.1)  # 任務 P8-40：起點 Td,1/2；quantity 是 Td95
 
 
 # ---------------- compare_measured.py ----------------

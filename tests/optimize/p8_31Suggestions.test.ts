@@ -90,6 +90,16 @@ describe("A6 固化溫度接近 Td", () => {
     expect(rules(input([], [td(300 + 273.15)], { cureTempText: "200" }))).toEqual(["A6"]);
     expect(rules(input([], [td(300 + 273.15)], { cureTempText: "250" }))).toEqual(["A6"]);
   });
+  it("說明文字寫出用的是哪一個 TdX；名稱不含 TdX 時只寫「分解溫度」", () => {
+    const named = detail({ key: "p1-td", label: "分解溫度 Td95（失重 5 %）— 樹脂", value: 300 + 273.15, unit: "K" }, "p1", "樹脂");
+    const out = evaluateRules(input([], [named], { cureTempText: "250" }));
+    expect(out[0].problem).toContain("分解溫度 Td95（失重 5 %）");
+    expect(out[0].basis.text).toContain("分解溫度 Td95（失重 5 %） 300");
+    expect(out[0].advice).toContain("Td95（失重 5 %）");
+    expect(out[0].note).toContain("分解溫度 Td95（失重 5 %） − 100");
+    const plain = evaluateRules(input([], [td(300 + 273.15)], { cureTempText: "250" }));
+    expect(plain[0].problem).toContain("的分解溫度");
+  });
   it("離 Td 夠遠、沒設固化溫度、或不是 Solid 成分不觸發", () => {
     expect(rules(input([], [td(300 + 273.15)], { cureTempText: "150" }))).toEqual([]);
     expect(rules(input([], [td(300 + 273.15)], { cureTempText: "" }))).toEqual([]);

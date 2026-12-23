@@ -230,6 +230,19 @@ function moistureRow(replies: UnitReplies, polymer: boolean): PropertyRow {
   );
 }
 
+/** 任務 P8-40：分解溫度說明裡的「五個值」與起點（引擎 /td 的 quantity.levels、t0K；沒有時回傳空字串） */
+export function tdLevelsText(quantity: unknown): string {
+  if (!isObj(quantity) || !isObj(quantity.levels)) return '';
+  const lv = quantity.levels;
+  const parts = [99, 98, 95, 90, 50].flatMap((x) => {
+    const e = lv[String(x)];
+    return isObj(e) && typeof e.tdC === 'number' && Number.isFinite(e.tdC) ? [`Td${x} ${Number(e.tdC.toFixed(1))} °C`] : [];
+  });
+  if (parts.length === 0) return '';
+  const t0 = typeof quantity.t0K === 'number' && Number.isFinite(quantity.t0K) ? `；換算的起點是書的半分解溫度 Td,1/2 ${Number((quantity.t0K - 273.15).toFixed(1))} °C（書的數據約 3 K/min）` : '';
+  return `各失重點（TdX：升溫到剩下 X % 重量時的溫度，氮氣，10 °C/min）：${parts.join('、')}${t0}`;
+}
+
 /** Tm、Td、吸濕性、體積／彈性模數（任務 P6B）。小分子的 Tm、Td、模數顯示不適用與原因，不隱藏；吸濕量小分子也算（任務 P8-27） */
 function p6bRows(replies: UnitReplies, polymer: boolean): PropertyRow[] {
   if (!polymer) {
@@ -241,7 +254,7 @@ function p6bRows(replies: UnitReplies, polymer: boolean): PropertyRow[] {
     });
     return [
       na('tm', 'Tm（結晶熔點）', 'K', '不適用：小分子的熔點見 Tf（Joback，D56）'),
-      na('td', 'Td,1/2（半分解溫度）', 'K', '不適用：只針對聚合物重複單元（Yd,1/2 基團貢獻）'),
+      na('td', '分解溫度 TdX', 'K', '不適用：只針對聚合物重複單元（Yd,1/2 基團貢獻）'),
       moistureRow(replies, false),
       na('modulus', '體積模數 K／剪切模數 G／泊松比 ν／楊氏模數 E', 'GPa', '不適用：只針對聚合物重複單元'),
     ];
@@ -257,7 +270,9 @@ function p6bRows(replies: UnitReplies, polymer: boolean): PropertyRow[] {
   rows.push(withNotes(rowFrom('tm', 'Tm（結晶熔點，Ym）', tm.quantity, 'K', get('/tm'), () => bodyReason(tm)), [methodText(tm.method), typeof tm.methodNote === 'string' ? tm.methodNote : '', crText, ...strings(tm.warnings), typeof tm.notes === 'string' ? tm.notes : '']));
 
   const td = of('/td');
-  rows.push(withNotes(rowFrom('td', 'Td,1/2（半分解溫度，Yd,1/2）', td.quantity, 'K', get('/td'), () => bodyReason(td)), [methodText(td.method), typeof td.methodNote === 'string' ? td.methodNote : '', ...strings(td.warnings), typeof td.notes === 'string' ? td.notes : '']));
+  // 任務 P8-40：分解溫度改成 TdX（升溫到剩下 X % 重量時的溫度，氮氣、10 °C/min），名稱依設定；說明一律列出五個值與換算的起點
+  const tdLevel = typeof td.tdLevel === 'number' ? td.tdLevel : 95;
+  rows.push(withNotes(rowFrom('td', `分解溫度 Td${tdLevel}（失重 ${100 - tdLevel} %）`, td.quantity, 'K', get('/td'), () => bodyReason(td)), [tdLevelsText(td.quantity), methodText(td.method), typeof td.methodNote === 'string' ? td.methodNote : '', ...strings(td.warnings), typeof td.notes === 'string' ? td.notes : '']));
 
   rows.push(moistureRow(replies, true));
 

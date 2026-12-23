@@ -3,6 +3,7 @@
 // 合併只改顯示：密度三合一（採用值為主值，書 Va 放說明）、莫耳體積與密度同一來源、熱膨脹（Tg 以下）兩種算法為範圍、
 // 介電（配方）Lichtenecker 為主值、Wiener 上下界為範圍；極化率、各方法的體積模數、混合 Tg 的「部分」收進說明。數值一律沿用引擎回傳的值。
 import type { PropertyRow } from '../engine/propertyRows';
+import { DEFAULT_TD_LEVEL, tdLevelText } from '../engine/propertyRequests';
 import { singlePm } from '../../core/methods/catalog';
 import type { ResultItem } from './ResultList';
 import type { CategoryId } from './vocabulary';
@@ -31,6 +32,8 @@ export interface CatalogInput {
   formulation: PropertyRow[] | null;
   /** 吸濕量的相對濕度（0–1） */
   rh: number;
+  /** 任務 P8-40：分解溫度的定義（99、98、95、90、50；省略＝95）；列名依它寫「分解溫度 Td95（失重 5 %）」 */
+  tdLevel?: number;
   /** 任務 P8-9：「要算哪些」有勾的列才顯示（類別、性質）；省略＝全部顯示 */
   shown?: (cat: CategoryId, prop: string) => boolean;
 }
@@ -103,7 +106,7 @@ function glassyCteItem(key: string, label: string, a: PropertyRow | undefined, b
 }
 
 /** 一個成分在各類的列 */
-function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tgRow: PropertyRow | undefined, rh: number): Partial<Record<CategoryId, Record<string, ResultItem[]>>> {
+function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tgRow: PropertyRow | undefined, rh: number, tdLevel: number): Partial<Record<CategoryId, Record<string, ResultItem[]>>> {
   const n = nameOf(c);
   const k = (s: string) => `${c.id}-${s}`;
   const units = unitNote(c);
@@ -138,7 +141,7 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   if (c.oligomer) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb));
   else if (c.polymer && val(tb) === null) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, { key: 'tb', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '不適用：沸點只算小分子（含連接點 * 的重複單元不計算）' }, { details: [tb?.reason ? `原因：${tb.reason}` : null] }));
   else put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb, { details: firstOnly }));
-  put('thermal', 'td', rowItem(k('td'), `分解溫度（Td，失重一半）— ${n}`, find(rows, 'td'), { details: perUnit }));
+  put('thermal', 'td', rowItem(k('td'), `分解溫度 ${tdLevelText(tdLevel)}— ${n}`, find(rows, 'td'), { details: perUnit }));
   put('thermal', 'cte-rubbery', rowItem(k('cte-r'), `線膨脹係數 CTE（Tg 以上）— ${n}`, find(rows, 'cte-rubbery'), { details: perUnit }));
   put('thermal', 'cte-glassy', glassyCteItem(k('cte-g'), `線膨脹係數 CTE（Tg 以下）— ${n}`, find(rows, 'cte-glassy'), find(rows, 'cte-glassy-tg'), perUnit));
   put('thermal', 'fv', rowItem(k('fv'), `自由體積（Vf）— ${n}`, find(rows, 'fv'), { details: units ? ['共聚物：按莫耳分率加權各單元', units] : [] }));
@@ -227,7 +230,7 @@ function formulationItems(rows: PropertyRow[], rh: number): Partial<Record<Categ
 
 /** 各類的列（只回傳物性相關的五類；配方組成、溶劑、反應由各自的區塊產生） */
 export function catalogItems(input: CatalogInput): Partial<Record<CategoryId, ResultItem[]>> {
-  const per = input.components.map((c) => componentItems(c, input.byComponent[c.id], find(input.formulation ?? undefined, `tg-${c.id}`), input.rh));
+  const per = input.components.map((c) => componentItems(c, input.byComponent[c.id], find(input.formulation ?? undefined, `tg-${c.id}`), input.rh, input.tdLevel ?? DEFAULT_TD_LEVEL));
   const mix = input.formulation ? formulationItems(input.formulation, input.rh) : {};
   const order: Record<string, string[]> = {
     thermal: ['tg', 'tm', 'tb', 'td', 'cte-rubbery', 'cte-glassy', 'fv'],
