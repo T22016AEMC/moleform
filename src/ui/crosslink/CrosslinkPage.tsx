@@ -9,6 +9,8 @@ import { DEFAULT_MARK_COLOR } from '../../core/crosslink/draw';
 import { pairedGroupIds } from '../../core/crosslink/pairedGroups';
 import type { Formulation } from '../../core/formulation/types';
 import { analyzeCrosslinkViaEngine } from '../engine/crosslinkEngine';
+import { cureTimeMinOf } from './cureText';
+import { onsetDetailLines, onsetEntries, onsetText } from './onsetItem';
 import type { ResultItem } from '../results/ResultList';
 import { usePublishResults } from '../results/ResultsLayout';
 import type { FormulaEntry, ResultsBundle } from '../results/layout';
@@ -72,6 +74,8 @@ type State =
 export interface CrosslinkSettings {
   conversionText: string;
   cureTempText: string;
+  /** 任務 P8-39：硬化時間（分鐘）；舊專案檔沒有這欄用 60 */
+  cureTimeText?: string;
   scanOptionIndex: number;
   scanMinText: string;
   scanMaxText: string;
@@ -87,7 +91,10 @@ export interface CrosslinkSettings {
 export function ReactionCategoryContent({ formulation, settings, scanSlot = null, scanSettings, quiet = false }: { formulation: Formulation | null; settings: CrosslinkSettings; scanSlot?: HTMLElement | null; scanSettings: ScanSettingsInput; quiet?: boolean }) {
   const components = useMemo(() => componentsOf(formulation), [formulation]);
   const cureTempC = useMemo(() => cureTempOf(settings.cureTempText), [settings.cureTempText]);
-  const key = useMemo(() => JSON.stringify({ components, cureTempC }), [components, cureTempC]);
+  const cureTimeMin = useMemo(() => cureTimeMinOf(settings.cureTimeText), [settings.cureTimeText]);
+  // 任務 P8-39：催化劑用量修正要用各成分的質量，配方的用量改了也要重算反應判定
+  const amountsKey = useMemo(() => JSON.stringify(formulation === null ? null : [formulation.solid.unit, formulation.solid.components.map((c) => [c.id, c.amount, c.isResin === true])]), [formulation]);
+  const key = useMemo(() => JSON.stringify({ components, cureTempC, cureTimeMin, amountsKey }), [components, cureTempC, cureTimeMin, amountsKey]);
   const [state, setState] = useState<State>({ kind: 'empty' });
 
   useEffect(() => {
@@ -98,7 +105,7 @@ export function ReactionCategoryContent({ formulation, settings, scanSlot = null
     let cancelled = false;
     setState((s) => (s.kind === 'done' ? s : { kind: 'working' }));
     const timer = setTimeout(() => {
-      void analyzeCrosslinkViaEngine(components, accentColor(), cureTempC).then((outcome) => {
+      void analyzeCrosslinkViaEngine(components, accentColor(), cureTempC, { cureTimeMin, formulation }).then((outcome) => {
         if (cancelled) return;
         setState(outcome.ok ? { kind: 'done', result: outcome.value.result, svgs: outcome.value.svgs } : { kind: 'error', message: outcome.error });
       });
@@ -135,6 +142,9 @@ function ReactionParts({ result, svgs, formulation, settings, scanSlot, scanSett
   const verdict = useMemo<ResultsBundle | null>(() => (show(0) ? { formula: [{ place: 'verdict', item: verdictItem(result, svgs) }, ...pairDetailEntries(result)] } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [result, svgs, settings.deselected]);
+  // 任務 P8-39：交聯起始溫度（「要算哪些」有勾才顯示）
+  const onset = useMemo<ResultsBundle | null>(() => ((settings.deselected ?? []).includes('reaction.onset') ? null : { formula: onsetEntries(result) }), [result, settings.deselected]);
+  usePublishResults('onset', onset);
   usePublishResults('verdict', verdict);
   return (
     <>
@@ -189,10 +199,11 @@ function pairDetailItem(p: PairResult, i: number): ResultItem {
   const j = p.judgement!;
   const c = p.catalyst;
   const who = p.b && !p.self ? `${p.a.name} × ${p.b.name}` : `${p.a.name}（自反應）`;
+  const est = j.onsetEstimate ?? null;
   const onset =
     j.onsetC === null
       ? '沒有起始溫度資料'
-      : `${j.onsetKind === 'catalyzed' ? '有催化' : '無催化'}時的起始溫度 ${j.onsetC} °C${j.basis !== '' ? `：${j.basis}` : ''}`;
+      : `${j.onsetKind === 'catalyzed' ? '有催化' : '無催化'}時的起始溫度 ${est ? onsetText(est) : `${j.onsetC} °C`}${j.basis !== '' ? `：${j.basis}` : ''}`;
   const catalyst =
     j.catalystRole === '不需'
       ? '催化劑：這個反應不需要催化劑'
@@ -204,12 +215,14 @@ function pairDetailItem(p: PairResult, i: number): ResultItem {
     status: '換算值',
     methodId: 'reaction.temperature_check',
     // 任務 P8-31：優化頁的建議規則（A1）讀這些欄位
-    meta: { level: j.level, text: j.text, reactionName: j.reactionName, catalystRole: j.catalystRole, catalystClass: j.catalystClass, catalystAdded: j.catalystAdded, onsetC: j.onsetC, cureTempC: j.cureTempC },
+    meta: { level: j.level, text: j.text, reactionName: j.reactionName, catalystRole: j.catalystRole, catalystClass: j.catalystClass, catalystAdded: j.catalystAdded, onsetC: j.onsetC, onsetPmC: j.onsetPmC ?? null, cureTempC: j.cureTempC },
     details: [
       `成分：${who}`,
       `判定：${j.text}`,
       `硬化溫度：${j.cureTempC === null ? '未設定' : `${j.cureTempC} °C`}`,
       `起始溫度：${onset}`,
+      ...(est ? onsetDetailLines(j.reactionName, j) : []).filter((l) => !l.startsWith('起始溫度的出處：')),
+      `硬化時間：${j.cureTimeMin ?? 60} 分鐘`,
       catalyst,
       c.categoryNote ?? null,
       // 不用「出處：」開頭：結果頁的說明會把這種通用開頭的行收進「計算方法」頁，而這裡的出處是每條規則各自的

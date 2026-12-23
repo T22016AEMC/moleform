@@ -1,7 +1,7 @@
 // 「分析」按鈕與結果頁的狀態（任務 P8-5，PLAN 8A.3）：配方頁只放分析前的設定，按「分析」才計算；
 // 分析當下的配方與設定存成一份快照，結果頁只用這份快照計算與顯示。之後設定改了 → 標「已過期」，不自動重算。
 // 純資料與純函式，Node 即可測試；不計算任何化學量。
-import { DEFAULT_CURE_TEMP_TEXT } from '../crosslink/cureText';
+import { DEFAULT_CURE_TEMP_TEXT, DEFAULT_CURE_TIME_TEXT } from '../crosslink/cureText';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { defaultDeselected, deselectedFromSaved } from './selection';
 import { DEFAULT_RH } from '../engine/propertyRequests';
@@ -9,7 +9,7 @@ import { emptyAndrade, emptyPolymerFields, type AndradeFields, type PolymerVisco
 import { emptyGoals, goalsFromSaved, type GoalSettings } from '../optimize/goals';
 
 /**
- * 分析設定（任務 P8-16 第 8–11 點）：只留製程條件三欄（硬化溫度、反應完成度、使用環境濕度）與「要算哪些」；
+ * 分析設定（任務 P8-16 第 8–11 點）：只留製程條件（硬化溫度、硬化時間、反應完成度、使用環境濕度）與「要算哪些」；
  * 找最佳配比的設定也存在這裡（隨配方存檔），但在優化頁編輯、改了不會讓結果過期（不在 analysisInputKey 裡）。
  * 黏度、表面張力、潤濕不再要使用者選成分或溫度；要使用者填材料數字的欄位移到成分設定的進階區（Component.solutionViscosity、Component.andrade）。
  */
@@ -18,6 +18,8 @@ export interface AnalysisSettings {
   conversionText: string;
   /** 硬化溫度（°C）；空白＝不指定 */
   cureTempText: string;
+  /** 硬化時間（分鐘；任務 P8-39）：用來把 DSC 起始溫度換算成恆溫起始溫度；舊專案檔沒有這欄用 60 */
+  cureTimeText: string;
   /** 找最佳配比的目標物性與方向（SCAN_OPTIONS 的索引）與當量比範圍、點數；空白＝自動 */
   scanOptionIndex: number;
   scanMinText: string;
@@ -34,6 +36,7 @@ export interface AnalysisSettings {
 export const defaultAnalysisSettings = (): AnalysisSettings => ({
   conversionText: '100',
   cureTempText: DEFAULT_CURE_TEMP_TEXT,
+  cureTimeText: DEFAULT_CURE_TIME_TEXT,
   scanOptionIndex: 0,
   scanMinText: '',
   scanMaxText: '',
@@ -59,6 +62,7 @@ export function settingsFromSaved(raw: unknown): AnalysisSettings {
   return {
     conversionText: textOr(raw.conversionText, d.conversionText),
     cureTempText: textOr(raw.cureTempText, d.cureTempText),
+    cureTimeText: textOr(raw.cureTimeText, d.cureTimeText),
     scanOptionIndex: typeof raw.scanOptionIndex === 'number' && Number.isInteger(raw.scanOptionIndex) && raw.scanOptionIndex >= 0 ? raw.scanOptionIndex : d.scanOptionIndex,
     scanMinText: textOr(raw.scanMinText, d.scanMinText),
     scanMaxText: textOr(raw.scanMaxText, d.scanMaxText),

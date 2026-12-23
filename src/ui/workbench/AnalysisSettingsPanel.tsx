@@ -15,6 +15,7 @@ export function settingsFieldErrors(s: AnalysisSettings): FieldError[] {
   };
   add('conversion', '分析設定', s.conversionText.trim() === '' ? '反應完成度必填（0–100 %）' : checkField('conversion', s.conversionText));
   add('cureTemp', '分析設定', checkField('cureTemp', s.cureTempText));
+  add('cureTime', '分析設定', checkField('cureTime', s.cureTimeText));
   return out;
 }
 
@@ -87,7 +88,7 @@ export function scanOptionText(i: number): string {
 export const rhText = (v: number) => `${Number((v * 100).toFixed(1))} %`;
 
 /**
- * 分析設定（任務 P8-16 第 8 點）：只留「製程條件」三欄（版面照 P8-9 第 14 點）。
+ * 分析設定（任務 P8-16 第 8 點）：只留「製程條件」四欄（任務 P8-39 起加硬化時間；版面照 P8-9 第 14 點）。
  * 找最佳配比移到優化頁；黏度、表面張力、潤濕不再要選成分或溫度；材料數值移到成分設定的進階區（選填）。
  */
 export function AnalysisSettingsPanel({ settings: s, onChange }: Props) {
@@ -97,11 +98,11 @@ export function AnalysisSettingsPanel({ settings: s, onChange }: Props) {
   const numInput = (id: string, value: string, onValue: (v: string) => void, k: FieldKey) => (
     <input id={id} type="text" inputMode="decimal" value={value} aria-invalid={err(k) !== null} onChange={(e) => onValue(e.target.value)} />
   );
-  const processShown = (['cureTemp', 'conversion', 'rh'] as FieldKey[]).some(shown);
+  const processShown = (['cureTemp', 'cureTime', 'conversion', 'rh'] as FieldKey[]).some(shown);
   return (
     <section className="card" aria-labelledby="analysis-settings-title" id="field-analysis-settings">
       <h2 id="analysis-settings-title">分析設定</h2>
-      <p className="settings-lead">都有預設值，不填也能分析。依你的製程改這三項，結果會更貼近實際。</p>
+      <p className="settings-lead">都有預設值，不填也能分析。依你的製程改這幾項，結果會更貼近實際。</p>
       {!processShown && <p role="status">目前勾選的項目不需要額外設定。</p>}
       {processShown && (
         <div className="settings-group process-card" role="group" aria-label="製程條件">
@@ -115,6 +116,16 @@ export function AnalysisSettingsPanel({ settings: s, onChange }: Props) {
                   <span className="amount-unit">°C</span>
                 </div>
                 <FieldNote k="cureTemp" error={err('cureTemp')} />
+              </div>
+            )}
+            {shown('cureTime') && (
+              <div className="process-field">
+                <label htmlFor="cure-time-input">硬化時間</label>
+                <div className="amount-input">
+                  {numInput('cure-time-input', s.cureTimeText, (v) => onChange({ cureTimeText: v }), 'cureTime')}
+                  <span className="amount-unit">分鐘</span>
+                </div>
+                <FieldNote k="cureTime" error={err('cureTime')} extra="用來換算交聯起始溫度" />
               </div>
             )}
             {shown('conversion') && (

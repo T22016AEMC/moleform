@@ -179,9 +179,9 @@ def test_judge_when_cure_temperature_is_blank() -> None:
 @pytest.mark.parametrize(
     "temp,with_cat,text",
     [
-        (100, False, "可能不反應：未加三級胺或咪唑，無催化時約需 190 °C 以上"),
+        (100, False, "可能不反應：未加三級胺或咪唑，硬化 60 分鐘約需 173 ± 15 °C 以上才開始反應"),
         (200, False, "會反應（未加三級胺或咪唑，速度較慢）"),
-        (100, True, "會反應"),
+        (100, True, "接近起始溫度（約 87 ± 15 °C，60 分鐘），請確認"),
         (200, True, "會反應"),
     ],
 )
@@ -196,16 +196,16 @@ def test_epoxy_anhydride_with_and_without_dmba(temp: float, with_cat: bool, text
 
 def test_epoxy_anhydride_catalyzed_below_catalyzed_onset() -> None:
     p = _judge("epoxy+anhydride", [BADGE, PA, DMBA], 60)
-    assert p["judgement"]["text"] == "可能不反應：硬化溫度低於約 80 °C"
+    assert p["judgement"]["text"] == "可能不反應：硬化 60 分鐘約需 87 ± 15 °C 以上才開始反應"
 
 
 @pytest.mark.parametrize(
     "temp,with_cat,text",
     [
-        (150, False, "可能不反應：未加三級胺、咪唑或膦，無催化時約需 230 °C 以上"),
+        (150, False, "可能不反應：未加三級胺、咪唑或膦，硬化 60 分鐘約需 178 ± 15 °C 以上才開始反應"),
         (250, False, "會反應（未加三級胺、咪唑或膦，速度較慢）"),
-        (150, True, "會反應（未檢查硬化溫度：缺起始溫度資料）"),
-        (250, True, "會反應（未檢查硬化溫度：缺起始溫度資料）"),
+        (150, True, "會反應"),
+        (60, True, "接近起始溫度（約 67 ± 15 °C，60 分鐘），請確認"),
     ],
 )
 def test_epoxy_phenol_with_and_without_phosphine(temp: float, with_cat: bool, text: str) -> None:
@@ -231,7 +231,7 @@ def test_hydrosilylation_with_and_without_platinum() -> None:
 def test_epoxy_aromatic_amine_needs_no_catalyst() -> None:
     p = _judge("epoxy+amine.primary.aromatic", [BADGE, DDM], 150)
     assert p["catalyst"]["status"] == "none" and p["catalyst"]["message"] == "不需催化劑"
-    assert p["judgement"]["text"] == "會反應（未檢查硬化溫度：缺起始溫度資料）"
+    assert p["judgement"]["text"] == "會反應"  # 任務 P8-39：表有 123 °C（DSC）→ 恆溫 61 ± 15 °C
     p = _judge("epoxy+amine.primary.aliphatic", [BADGE, EDA], 150)
     assert p["judgement"]["text"] == "會反應"
     p = _judge("epoxy+amine.primary.aliphatic", [BADGE, EDA], 10)
@@ -257,10 +257,10 @@ def test_reaction_judgement_summary_and_assumed_flag() -> None:
     assert names == {"環氧基＋酚羥基", "環氧基＋一級芳香胺"}
     assert rj["assumed"] is True and rj["cureTempC"] == 150
     # 「可能不反應」的配對排在前面，每個配對前有反應名稱，以「；」分隔
-    assert rj["text"] == "環氧基＋酚羥基：可能不反應：未加三級胺、咪唑或膦，無催化時約需 230 °C 以上；環氧基＋一級芳香胺：會反應（未檢查硬化溫度：缺起始溫度資料）"
+    assert rj["text"] == "環氧基＋酚羥基：可能不反應：未加三級胺、咪唑或膦，硬化 60 分鐘約需 178 ± 15 °C 以上才開始反應；環氧基＋一級芳香胺：會反應"
     # 只有一個配對：直接寫判定文字
     r1 = analyze_crosslink([_comp(0, BADGE), _comp(1, DDM)], cure_temp_c=150)
-    assert r1["reactionJudgement"]["text"] == "會反應（未檢查硬化溫度：缺起始溫度資料）" and r1["reactionJudgement"]["assumed"] is False
+    assert r1["reactionJudgement"]["text"] == "會反應" and r1["reactionJudgement"]["assumed"] is False
     # 沒有配對：沒有這一項
     assert "reactionJudgement" not in analyze_crosslink([_comp(0, "CCO")], cure_temp_c=150)
 

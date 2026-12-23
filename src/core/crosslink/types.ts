@@ -113,6 +113,40 @@ export interface PairJudgement {
   reviewStatus: string;
   /** 判定時用的硬化溫度（°C）；沒設定為 null */
   cureTempC: number | null;
+  /** 任務 P8-39：換算過的起始溫度附的 ±（°C）；沒換算（直接用表中的值）為 null */
+  onsetPmC?: number | null;
+  /** 任務 P8-39：判定時用的硬化時間（分鐘） */
+  cureTimeMin?: number;
+  /** 任務 P8-39：判定用的那個起始溫度的換算過程；沒有用到起始溫度為 null */
+  onsetEstimate?: OnsetEstimate | null;
+}
+
+/** 任務 P8-39：起始溫度（DSC 值）→ 催化劑用量修正 → 恆溫換算的每一步（引擎 catalyst_check.onset_estimate 的結果） */
+export interface OnsetEstimate {
+  /** 判定用的值（°C）：換算過的恆溫值；沒換算時是表中（或用量修正後）的值 */
+  onsetC: number;
+  /** 換算過才有（°C） */
+  pmC: number | null;
+  converted: boolean;
+  kind: 'catalyzed' | 'uncatalyzed';
+  /** 表中起始溫度的基準：DSC 或恆溫 */
+  basisType: string;
+  /** 表中的起始溫度（°C） */
+  dscC: number;
+  rateKMin: number | null;
+  eaKJMol: number | null;
+  /** 催化劑用量修正後的值（°C）；沒修正為 null */
+  correctedC: number | null;
+  catMolPct: number | null;
+  refMolPct: number | null;
+  order: number | null;
+  ratio: number | null;
+  isothermalC: number | null;
+  /** 等效時間 t₀（分鐘） */
+  equivalentTimeMin: number | null;
+  cureTimeMin: number;
+  /** 例如「未依硬化時間換算」「未依催化劑用量修正」「催化劑用量超出適用範圍，以邊界值計」 */
+  notes: string[];
 }
 
 export interface PairResult {

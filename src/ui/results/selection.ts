@@ -23,6 +23,7 @@ export const SELECTION_ITEMS: readonly SelectionItem[] = [
   { id: 'thermal.cte', category: 'thermal', label: '線膨脹係數 CTE' },
   { id: 'thermal.fv', category: 'thermal', label: '自由體積' },
   { id: 'reaction.verdict', category: 'reaction', label: '反應判定' },
+  { id: 'reaction.onset', category: 'reaction', label: '交聯起始溫度' },
   { id: 'reaction.stoich', category: 'reaction', label: '配比（理論配比、找最佳配比）' },
   { id: 'reaction.network', category: 'reaction', label: '凝膠與網路（凝膠點、交聯密度）' },
   { id: 'reaction.cure', category: 'reaction', label: '固化（固化前後 Tg、收縮）' },
@@ -44,6 +45,7 @@ export const SELECTION_ITEMS: readonly SelectionItem[] = [
  * 這份表用來決定畫面上哪些計算區塊要啟動，並列在報告。
  */
 export const DEPENDS: Readonly<Record<string, readonly string[]>> = {
+  'reaction.onset': ['reaction.verdict'],
   'reaction.stoich': ['reaction.verdict'],
   'reaction.network': ['reaction.verdict', 'reaction.stoich'],
   'reaction.cure': ['reaction.verdict', 'reaction.network', 'thermal.tg', 'density.density'],

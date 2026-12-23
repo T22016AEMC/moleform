@@ -405,6 +405,10 @@ SMILES 欄（重複單元與液體結構）是依書的名稱撰寫的結構，�
 | `catalyst_role` | 必需（沒有催化劑幾乎不反應）／加速（不加也會反應，只是慢）／不需 |
 | `catalyst_class` | 催化劑類別名稱，須在 `catalyst_classes.csv` 的 `class` 有定義；角色為「不需」時留空 |
 | `onset_uncatalyzed_c`、`onset_catalyzed_c` | 無催化、有催化時的反應起始溫度（°C）；沒有可用數值就留空，程式改說「缺起始溫度資料」，不推算 |
+| `uncat_basis`、`cat_basis` | 任務 P8-39：該起始溫度的基準，「DSC」或「恆溫」；有起始溫度就一定有值（載入時檢查） |
+| `uncat_rate_k_min`、`cat_rate_k_min` | 任務 P8-39：DSC 升溫速率（K/min） |
+| `uncat_ea_kj_mol`、`cat_ea_kj_mol` | 任務 P8-39：活化能（kJ/mol） |
+| `cat_ref_mol_pct`、`cat_order` | 任務 P8-39：有催化起始溫度對應的催化劑用量（mol%，以環氧基為基準，本專案假設）與反應級數；只有環氧＋酚、環氧＋酸酐有值 |
 | `basis`、`source` | 起始溫度的依據（例如 DSC 起始溫度）與文獻出處 |
 | `review_status`、`notes` | 全部 pending；備註 |
 
@@ -420,3 +424,5 @@ SMILES 欄（重複單元與液體結構）是依書的名稱撰寫的結構，�
 判定一律看**所有成分的結構**，不看成分的分類（Catalyst／Initiator）；SMARTS 命中若碰到聚合物的 `*` 虛擬原子則不算。不修改 `reaction_rules.csv`、`functional_groups.csv`。
 
 程式：`engine/moleform_core/catalyst_check.py`（載入與格式檢查、`mol_in_class`、`judge_reaction`）、`crosslink.py`；測試 `engine/tests/test_p8_21.py`、`tests/crosslink/p8-21.test.ts`。
+
+任務 P8-39：`reaction_temperature.csv` 由 `docs/tasks/P8-39-附件/` 原樣取代（55 列，內容不改，全部 pending）；55 個反應中 22 個有起始溫度，其中 8 個（基準 DSC 且有升溫速率與活化能）可換算成恆溫值，其餘維持原值（不附 ±）或沒有資料。換算方法見 `docs/MODELS.md`「交聯起始溫度」一節。

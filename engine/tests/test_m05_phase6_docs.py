@@ -117,14 +117,14 @@ def _diel_va(s: str) -> float | None:
 
 def _fv(key: str) -> Callable[[str], float | None]:
     def get(s: str) -> float | None:
-        r = free_volume.compute_free_volume(s)
+        r = free_volume.compute_free_volume(s, cut=False)  # 任務 P8-39：文件是舊演算法（不換切點）的輸出
         return r.get(key) if r["status"] == "ok" else None
 
     return get
 
 
 def _fv_va(s: str) -> float | None:
-    r = free_volume.compute_free_volume(s)
+    r = free_volume.compute_free_volume(s, cut=False)
     return r["components"][0]["va"] if r["status"] == "ok" else None
 
 

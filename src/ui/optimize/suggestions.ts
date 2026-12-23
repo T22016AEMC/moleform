@@ -74,7 +74,9 @@ function ruleA1(input: RuleInput): Suggestion[] {
     const role = String(it.meta.catalystRole ?? '');
     const added = it.meta.catalystAdded === true;
     const onset = metaNum(it, 'onsetC');
-    const onsetText = onset === null ? null : `約 ${sig(onset)} °C`;
+    // 任務 P8-39：起始溫度是依硬化時間換算過的值（結果頁「交聯起始溫度」同一個）；換算過的附 ± 15 °C
+    const onsetPm = metaNum(it, 'onsetPmC');
+    const onsetText = onset === null ? null : `約 ${sig(onset)}${onsetPm === null ? '' : ` ± ${sig(onsetPm)}`} °C`;
     const name = String(it.meta.reactionName ?? it.label);
     let advice: string;
     if (role === '必需' && !added) advice = `加入「${cls}」類的成分（這個反應需要它）`;

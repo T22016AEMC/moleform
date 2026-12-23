@@ -9,6 +9,7 @@ import type { Component, Formulation, FormulationOutcome } from '../../core/form
 import { analyzeRepeatUnitInWorker } from '../../worker/client';
 import { analyzeCrosslinkViaEngine, prepareBody, prepareLayer1ViaEngine, setupsAtRatiosViaEngine } from '../engine/crosslinkEngine';
 import { componentsOf, cureTempOf } from '../crosslink/CrosslinkPage';
+import { cureTimeMinOf } from '../crosslink/cureText';
 import type { AnalysisSettings, AnalysisSnapshot } from '../results/analysis';
 import { pointComponent, SCAN_X_PERCENT, scanTargets } from './scanPoints';
 import type { AdjustKind } from './goals';
@@ -43,7 +44,7 @@ export type RatioPrep = Extract<PrepareOutcome, { ok: true }>;
 export async function ratioPrep(snapshot: Pick<AnalysisSnapshot, 'formulation' | 'outcome' | 'settings'>): Promise<Planned<RatioPrep>> {
   const comps = componentsOf(snapshot.formulation);
   if (comps.length === 0) return { ok: false, reason: '配方裡還沒有成分' };
-  const analysis = await analyzeCrosslinkViaEngine(comps, DEFAULT_MARK_COLOR, cureTempOf(snapshot.settings.cureTempText));
+  const analysis = await analyzeCrosslinkViaEngine(comps, DEFAULT_MARK_COLOR, cureTempOf(snapshot.settings.cureTempText), { cureTimeMin: cureTimeMinOf(snapshot.settings.cureTimeText), formulation: snapshot.formulation });
   if (!analysis.ok) return { ok: false, reason: analysis.error };
   const prep = await prepareLayer1ViaEngine(prepareBody(analysis.value.result, snapshot.formulation, snapshot.outcome));
   if (!prep.ok) return { ok: false, reason: prep.error };

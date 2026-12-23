@@ -6,6 +6,7 @@ import type { CrosslinkComponent, CrosslinkResult } from '../../core/crosslink/t
 import type { Layer1Result, Layer1Setup } from '../../core/crosslink/layer1/layer1';
 import type { PrepareOutcome } from '../../core/crosslink/layer1/prepare';
 import type { ScanOption, ScanResult, ScanSettings } from '../../core/crosslink/layer1/stoich';
+import { computeFormulation } from '../../core/formulation/compute';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { averageWeightOf, drawCrosslinkInWorker } from '../../worker/client';
 import { getBridge } from './engineClient';
@@ -55,7 +56,13 @@ async function post(path: string, body: Record<string, unknown>): Promise<{ ok: 
  * 第 0 層請求。小分子的每分子質量由呼叫端傳入（D04；來自 averageWeightOf，與配方換算同一來源）；
  * 引擎只接 SMILES（D03），所以不送 molfile。
  */
-export function analyzeBody(components: readonly CrosslinkComponent[], molarMass: Readonly<Record<string, number | null | undefined>>, cureTempC: number | null = null): Record<string, unknown> {
+export function analyzeBody(
+  components: readonly CrosslinkComponent[],
+  molarMass: Readonly<Record<string, number | null | undefined>>,
+  cureTempC: number | null = null,
+  /** 任務 P8-39：硬化時間（分鐘）與 Solid 區成分的相對質量（催化劑用量修正用；沒有的成分不送） */
+  extra: { cureTimeMin?: number; massRel?: Readonly<Record<string, number | undefined>> } = {},
+): Record<string, unknown> {
   return {
     components: components.map((c) => {
       const m = molarMass[c.id];
@@ -67,11 +74,28 @@ export function analyzeBody(components: readonly CrosslinkComponent[], molarMass
         canonicalSmiles: c.canonicalSmiles,
         ...(c.polymer ? { polymer: c.polymer } : {}),
         ...(!polymer && typeof m === 'number' && Number.isFinite(m) ? { molarMass: m } : {}),
+        ...(typeof extra.massRel?.[c.id] === 'number' && Number.isFinite(extra.massRel[c.id]) ? { massRel: extra.massRel[c.id] } : {}),
       };
     }),
     // 任務 P8-21：硬化溫度（°C）；沒設定不送（引擎判定時不比較溫度）
     ...(cureTempC !== null && Number.isFinite(cureTempC) ? { cureTempC } : {}),
+    // 任務 P8-39：沒給＝引擎用預設 60 分鐘
+    ...(typeof extra.cureTimeMin === 'number' && Number.isFinite(extra.cureTimeMin) && extra.cureTimeMin > 0 ? { cureTimeMin: extra.cureTimeMin } : {}),
   };
+}
+
+/**
+ * 任務 P8-39：Solid 區各成分的相對質量（催化劑用量 ＝ 催化劑分子莫耳數 ÷ 環氧基莫耳數，兩者同一基準）。
+ * 用配方換算的質量百分比；Solid 區算不出（例如用 mol% 但聚合物缺分子量）時回空物件，引擎就不依用量修正。Liquid 區成分不在內。
+ */
+export function solidMassRel(formulation: Formulation | null, molarMass: Readonly<Record<string, number | null | undefined>>): Record<string, number> {
+  if (!formulation) return {};
+  const mw: Record<string, number | undefined> = {};
+  for (const [id, m] of Object.entries(molarMass)) if (typeof m === 'number' && Number.isFinite(m) && m > 0) mw[id] = m;
+  const solid = computeFormulation(formulation, mw).results.solid;
+  const out: Record<string, number> = {};
+  for (const c of solid?.components ?? []) if (typeof c.wtPct.value === 'number' && Number.isFinite(c.wtPct.value)) out[c.id] = c.wtPct.value;
+  return out;
 }
 
 /** 第 1 層輸入整理的請求：第 0 層結果（去掉只供繪圖的原子位點）、Solid 區成分、配方換算出的質量百分比 */
@@ -152,7 +176,13 @@ export interface CrosslinkAnalysis {
 }
 
 /** 交聯第 0 層：小分子每分子質量 → 引擎分析 → Worker 繪反應原子標記圖 */
-export async function analyzeCrosslinkViaEngine(components: readonly CrosslinkComponent[], color: string, cureTempC: number | null = null): Promise<EngineOutcome<CrosslinkAnalysis>> {
+export async function analyzeCrosslinkViaEngine(
+  components: readonly CrosslinkComponent[],
+  color: string,
+  cureTempC: number | null = null,
+  /** 任務 P8-39：硬化時間（分鐘）與配方（算催化劑用量；沒給就不依用量修正） */
+  options: { cureTimeMin?: number; formulation?: Formulation | null } = {},
+): Promise<EngineOutcome<CrosslinkAnalysis>> {
   const molarMass: Record<string, number | null> = {};
   await Promise.all(
     components
@@ -161,7 +191,7 @@ export async function analyzeCrosslinkViaEngine(components: readonly CrosslinkCo
         molarMass[c.id] = await averageWeightOf(c.canonicalSmiles);
       }),
   );
-  const reply = await post('/crosslink/analyze', analyzeBody(components, molarMass, cureTempC));
+  const reply = await post('/crosslink/analyze', analyzeBody(components, molarMass, cureTempC, { cureTimeMin: options.cureTimeMin, massRel: solidMassRel(options.formulation ?? null, molarMass) }));
   if (!reply.ok) return { ok: false, error: reply.error };
   const { ok: _ok, ...rest } = reply.body;
   const result = rest as unknown as CrosslinkResult;

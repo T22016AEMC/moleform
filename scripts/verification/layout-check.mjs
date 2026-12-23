@@ -270,9 +270,26 @@ async function shot(file) {
 }
 // 任務 P8-25 起可選截圖對象：--shot 黏度（預設，配方物性的「溶液黏度（25 °C）」列；任務 P8-36 起）或 --shot 熱膨脹（P8-23）
 const SHOT_KIND = opt('shot', '黏度');
+// 任務 P8-39：--shot 起始溫度（配方物性「反應」類的「交聯起始溫度」列與點開說明）；可加 --cure-temp 150 先把硬化溫度設成 150 °C 再分析
 const SHOT_SPEC = SHOT_KIND === '熱膨脹'
   ? { unit: 'ppm\\/K', label: '線膨脹|熱膨脹', name: '熱膨脹' }
-  : { unit: 'mPa·s', label: '溶液黏度（25', name: '溶液黏度' };
+  : SHOT_KIND === '起始溫度'
+    ? { unit: '°C', label: '交聯起始溫度', name: '交聯起始溫度' }
+    : { unit: 'mPa·s', label: '溶液黏度（25', name: '溶液黏度' };
+const CURE_TEMP = opt('cure-temp', null);
+async function applyCureTemp(value) {
+  await clickByText('nav.top-nav button', '配方');
+  await waitFor(`!!document.getElementById('cure-temp-input')`, '硬化溫度欄位');
+  await ev(`(() => { const i = document.getElementById('cure-temp-input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await sleep(500);
+  await waitFor(`(() => { const b = document.querySelector('.analyze-button'); return !!b && !b.disabled; })()`, '「分析」按鈕可按');
+  await ev(`document.querySelector('.analyze-button').click()`);
+  await clickByText('nav.top-nav button', '結果');
+  await sleep(1500);
+  await waitFor(`document.body.innerText.includes('分析完成') && !document.body.innerText.includes('分析中')`, '重新分析完成', 300000);
+  await clickByText('.results-head button', '成分明細全部展開');
+  await sleep(1500);
+}
 const FIND_CELL = `(() => {
   const unit = new RegExp(${JSON.stringify(SHOT_SPEC.unit)});
   const label = new RegExp(${JSON.stringify(SHOT_SPEC.label)});
@@ -302,6 +319,7 @@ async function takeScreenshots(dir) {
 let exitCode = 0;
 try {
   await prepareRecipe();
+  if (CURE_TEMP !== null) await applyCureTemp(CURE_TEMP);
   if (SHOTS) await takeScreenshots(SHOTS);
   const results = [];
   for (const w of WIDTHS) {

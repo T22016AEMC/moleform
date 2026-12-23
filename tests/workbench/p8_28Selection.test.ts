@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "../../src/ui/results/vocabulary";
 import { allIds, categoryState, deselectedFromSaved, itemsOf, neededItems, SELECTION_ITEMS, setItem, toggleCategory } from "../../src/ui/results/selection";
 
-describe("條列結構：8 個類別列、24 個單項全部攤開", () => {
-  it("八類各有單項，合計 24 項", () => {
+describe("條列結構：8 個類別列、25 個單項全部攤開", () => {
+  it("八類各有單項，合計 25 項", () => {
     expect(CATEGORIES).toHaveLength(8);
-    expect(SELECTION_ITEMS).toHaveLength(24);
-    expect(CATEGORIES.reduce((n, c) => n + itemsOf(c.id).length, 0)).toBe(24);
+    expect(SELECTION_ITEMS).toHaveLength(25);
+    expect(CATEGORIES.reduce((n, c) => n + itemsOf(c.id).length, 0)).toBe(25);
     for (const c of CATEGORIES) expect(itemsOf(c.id).length).toBeGreaterThan(0);
   });
 });
@@ -43,7 +43,7 @@ describe("類別列的三態與整組切換", () => {
   });
 
   it("全選、全不選與類別列結果一致", () => {
-    expect(allIds()).toHaveLength(24);
+    expect(allIds()).toHaveLength(25);
     for (const c of CATEGORIES) expect(categoryState(allIds(), c.id).state).toBe("none");
   });
 });

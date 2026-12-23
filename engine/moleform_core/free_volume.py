@@ -24,6 +24,7 @@ from .copolymer import analyze_polymer_units
 from .csv_reader import js_number, js_trim
 from .js_compat import js_div
 from .mol_graph import MolGraph, mol_from_smiles, read_graph
+from .repeat_cut import best_cut, rows_key, splits_functional_group
 from .tables import TableDataError, make_fail, read_data_file, read_records
 from .vm import compute_molar_volume_density
 from .vw import raw_matches, vw_matches
@@ -412,8 +413,28 @@ def compute_free_volume_unit(
     groups: Sequence[FreeVolumeGroupRow] | None = None,
     corrections: Sequence[FreeVolumeCorrectionRow] | None = None,
     coefficients: Sequence[FreeVolumeCoefficientRow] | None = None,
+    cut: bool = True,
 ) -> dict[str, Any]:
-    """對應 computeFreeVolumeUnit：一個單元（聚合物的重複單元或小分子）的 Vω、係數、Vf。"""
+    """任務 P8-39 起：先試主鏈上所有可能的切點，依「切點沒有拆開官能基 ＞ 基團數最少 ＞ Σ原子數² 最大 ＞ canonical SMILES 最小」取一種
+    （`repeat_cut.best_cut`，規則與 VW 相同），結果與重複單元的寫法無關。使用者的自由體積表與算式不變。
+    `cut=False` 只看畫出來的這一種寫法（與 TypeScript 黃金檔逐位相同）。"""
+    if not cut:
+        return compute_free_volume_unit_raw(smiles, groups, corrections, coefficients)
+    return best_cut(
+        smiles,
+        lambda s: compute_free_volume_unit_raw(s, groups, corrections, coefficients),
+        key=rows_key(groups, "fv", rows_key(corrections, rows_key(coefficients))),
+        penalty=lambda c: 1 if splits_functional_group(c.smiles) else 0,
+    )
+
+
+def compute_free_volume_unit_raw(
+    smiles: str,
+    groups: Sequence[FreeVolumeGroupRow] | None = None,
+    corrections: Sequence[FreeVolumeCorrectionRow] | None = None,
+    coefficients: Sequence[FreeVolumeCoefficientRow] | None = None,
+) -> dict[str, Any]:
+    """對應 computeFreeVolumeUnit：一個單元（聚合物的重複單元或小分子）的 Vω、係數、Vf（只看畫出來的這一種寫法）。"""
     if js_trim(smiles) == "":
         return _invalid(smiles, "沒有結構（SMILES 是空的）")
     try:
@@ -489,8 +510,8 @@ def count_free_volume_groups(groups: Sequence[Mapping[str, Any]]) -> list[dict[s
     return sorted(merged.values(), key=lambda e: e["id"])
 
 
-def _va_of(smiles: str) -> dict[str, Any]:
-    r = compute_molar_volume_density(smiles)
+def _va_of(smiles: str, cut: bool = True) -> dict[str, Any]:
+    r = compute_molar_volume_density(smiles, cut=cut)
     if r["status"] == "ok" and r["amorphous"] is not None:
         return {"va": r["amorphous"]["vm"], "note": None}
     if r["status"] == "missing":
@@ -506,6 +527,7 @@ def compute_free_volume(
     groups: Sequence[FreeVolumeGroupRow] | None = None,
     corrections: Sequence[FreeVolumeCorrectionRow] | None = None,
     coefficients: Sequence[FreeVolumeCoefficientRow] | None = None,
+    cut: bool = True,
 ) -> dict[str, Any]:
     """對應 computeFreeVolume。`spec` 是共聚物組成（units 與 fractionBasis）；沒有 spec 或只有一個單元時視為均聚物／單一分子。
     共聚物按單體莫耳分率加權；任何單元缺基團或結構有誤，整體回報，不略過。"""
@@ -522,10 +544,10 @@ def compute_free_volume(
 
     components: list[dict[str, Any]] = []
     for p in parts:
-        unit = compute_free_volume_unit(p["smiles"], groups, corrections, coefficients)
+        unit = compute_free_volume_unit(p["smiles"], groups, corrections, coefficients, cut=cut)
         if unit["status"] == "invalid":
             return _invalid(smiles, f"單元「{p['smiles']}」：{unit['message']}" if multi else unit["message"])
-        v = _va_of(p["smiles"]) if unit["status"] == "ok" else {"va": None, "note": None}
+        v = _va_of(p["smiles"], cut) if unit["status"] == "ok" else {"va": None, "note": None}
         components.append({"smiles": p["smiles"], "molFraction": p["molFraction"], "unit": unit, "va": v["va"], "vaNote": v["note"]})
     bad = [c for c in components if c["unit"]["status"] == "missing"]
     if bad:

@@ -13,6 +13,7 @@ RDKit 配對：`vw.raw_matches`（與 RDKit.js `get_substruct_matches` 預設參
 
 from __future__ import annotations
 
+import math
 import re
 from functools import lru_cache
 from typing import Any, Mapping, Sequence
@@ -322,6 +323,44 @@ def _has_group(a: Mapping[str, Any], group_id: str) -> bool:
     return any(g["groupId"] == group_id for g in a["groups"])
 
 
+EPOXIDE_GROUP = "ether.epoxide"
+
+
+def _moles_of(c: Mapping[str, Any], a: Mapping[str, Any]) -> float | None:
+    """成分的相對莫耳數（massRel ÷ 每分子質量）；缺質量或分子量回 None。"""
+    mass, mw = c.get("massRel"), a.get("molarMass")
+    if not isinstance(mass, (int, float)) or isinstance(mass, bool) or not isinstance(mw, (int, float)) or isinstance(mw, bool):
+        return None
+    if not (math.isfinite(mass) and math.isfinite(mw)) or mass < 0 or mw <= 0:
+        return None
+    return mass / mw
+
+
+def catalyst_mol_pct(components: Sequence[Mapping[str, Any]], analyses: Sequence[Mapping[str, Any]], hit_ids: Sequence[str]) -> float | None:
+    """催化劑用量（mol%）＝ 該類催化劑分子的莫耳數總和 ÷ 配方中環氧基的莫耳數 × 100。
+    缺分子量或質量、聚合物缺聚合度、配方沒有環氧基時回 None（呼叫端不修正）。"""
+    epoxy = 0.0
+    for c, a in zip(components, analyses):
+        if not _has_group(a, EPOXIDE_GROUP):
+            continue
+        n = _moles_of(c, a)
+        f = _functionality_of(a, EPOXIDE_GROUP, 1)
+        if n is None or f is None:
+            return None
+        epoxy += n * f
+    if not (epoxy > 0):
+        return None
+    cat = 0.0
+    for c, a in zip(components, analyses):
+        if a["id"] not in hit_ids:
+            continue
+        n = _moles_of(c, a)
+        if n is None:
+            return None
+        cat += n
+    return cat / epoxy * 100.0
+
+
 def _temperature_text(rule: Mapping[str, Any]) -> str:
     lo, hi = rule["temp_min_c"], rule["temp_max_c"]
     if lo is None or hi is None:
@@ -335,11 +374,14 @@ def analyze_crosslink(
     reaction_rules: Sequence[Mapping[str, Any]] | None = None,
     cure_temp_c: float | None = None,
     temperature_table: Mapping[str, Mapping[str, Any]] | None = None,
+    cure_time_min: float = cc.DEFAULT_CURE_TIME_MIN,
 ) -> dict[str, Any]:
     """對應 analyzeCrosslink：官能基辨識、配對、網路判定。省略資料表時用專案的 functional_groups.csv、reaction_rules.csv。
 
     任務 P8-21（D26 補註）：催化劑依結構判斷（`catalyst_check`：reaction_temperature.csv 的 catalyst_class 與 catalyst_classes.csv），
     不再看成分分類；每個配對再依硬化溫度 cure_temp_c（°C；None＝沒設定）判定會不會反應，寫在配對的 `judgement`。
+    任務 P8-39：起始溫度依硬化時間 cure_time_min（分鐘）換成恆溫的值，環氧＋酚、環氧＋酸酐再依催化劑用量修正
+    （用量由成分的 `massRel`〔相對質量，同一基準〕與 `molarMass` 算：催化劑分子莫耳數 ÷ 環氧基莫耳數 × 100）。
     規則不在 reaction_temperature.csv（測試用的自訂規則表；或 temperature_table={}，與 TypeScript 黃金基準比對用）時，
     沿用舊做法：看配方有沒有 Catalyst/Initiator 分類的成分，不做溫度判定。"""
     fgroups = load_functional_groups() if functional_groups is None else functional_groups
@@ -451,6 +493,14 @@ def analyze_crosslink(
                 if has_catalyst_category:
                     catalyst["categoryNote"] = f"配方有催化劑類成分，但結構不屬於{class_name}"
 
+        est_unc = est_cat = None
+        if trow is not None:
+            cat_pct = None
+            if trow["cat_ref_mol_pct"] is not None and hits:
+                cat_pct = catalyst_mol_pct(components, analyses, [h["id"] for h in hits])
+            est_unc = cc.onset_estimate(trow, "uncatalyzed", cure_time_min)
+            est_cat = cc.onset_estimate(trow, "catalyzed", cure_time_min, cat_pct)
+
         for i in range(len(analyses)):
             for j in range(i if (self_rule or same_group) else 0, len(analyses)):
                 A = analyses[i]
@@ -496,7 +546,18 @@ def analyze_crosslink(
                             if trow is None
                             else {
                                 "judgement": {
-                                    **cc.judge_reaction(role, class_name, trow["onset_uncatalyzed_c"], trow["onset_catalyzed_c"], catalyst["status"] == "present", cure_temp_c),
+                                    **(judged_now := cc.judge_reaction(
+                                        role,
+                                        class_name,
+                                        None if est_unc is None else est_unc["onsetC"],
+                                        None if est_cat is None else est_cat["onsetC"],
+                                        catalyst["status"] == "present",
+                                        cure_temp_c,
+                                        est_unc,
+                                        est_cat,
+                                    )),
+                                    "onsetEstimate": {"uncatalyzed": est_unc, "catalyzed": est_cat}.get(judged_now["onsetKind"] or ""),
+                                    "cureTimeMin": cure_time_min,
                                     "reactionName": f"{name_a}（自反應）" if name_b is None else f"{name_a}＋{name_b}",
                                     "catalystRole": role,
                                     "catalystClass": class_name,

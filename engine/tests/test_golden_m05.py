@@ -70,7 +70,7 @@ def test_versions(_versions: None) -> None:
 @pytest.mark.parametrize(("case_id", "inp", "out"), _param("freeVolume"))
 def test_free_volume(case_id: str, inp: dict, out: Any) -> None:
     spec = gc.plain(inp["spec"]) if "spec" in inp else None
-    check("freeVolume", case_id, out, lambda: free_volume.compute_free_volume(inp["smiles"], spec))
+    check("freeVolume", case_id, out, lambda: free_volume.compute_free_volume(inp["smiles"], spec, cut=False))  # 任務 P8-39：黃金檔驗與 TypeScript 逐位一致的演算法，不換切點
 
 
 @pytest.mark.parametrize(("case_id", "inp", "out"), _param("joback"))

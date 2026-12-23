@@ -3,7 +3,7 @@
 // custom＝範圍由 Claude Code 依物理意義自訂（卡片沒有指定），報告的表標「Claude Code 自訂」。
 
 export type FieldKey =
-  | 'conversion' | 'cureTemp' | 'scanRange' | 'scanPoints' | 'rh' | 'solubility'
+  | 'conversion' | 'cureTemp' | 'cureTime' | 'scanRange' | 'scanPoints' | 'rh' | 'solubility'
   | 'viscosityTemp' | 'andradeB' | 'andradeE' | 'andradeT' | 'andradeEta' | 'mhK' | 'mhA' | 'sfB' | 'concK' | 'concC' | 'surfaceTemp'
   | 'amount' | 'density' | 'packingK' | 'refTg' | 'refK' | 'mn' | 'pdi' | 'copolymerFractions' | 'target' | 'crystallizable' | 'componentKind';
 
@@ -30,6 +30,7 @@ export interface FieldRule {
 export const FIELD_RULES: Record<FieldKey, FieldRule> = {
   conversion: { items: ['reaction.stoich', 'reaction.network', 'reaction.cure'], label: '反應完成度', unit: '%', defaultText: '100', rangeText: '0–100', min: 0, max: 100, tier: 'common', usedIn: ['凝膠與網路（成鍵數、殘留官能基、溶膠分率、交聯密度）', '找最佳配比', '固化'] },
   cureTemp: { items: ['reaction.cure'], label: '硬化溫度', unit: '°C', defaultText: '留空＝不算這個溫度下的最大轉化率', rangeText: '20–350', min: 20, max: 350, tier: 'common', usedIn: ['在硬化溫度可達到的最大轉化率'] },
+  cureTime: { items: ['reaction.verdict', 'reaction.onset'], label: '硬化時間', unit: '分鐘', defaultText: '60', rangeText: '1–600', min: 1, max: 600, tier: 'common', usedIn: ['用來換算交聯起始溫度', '反應判定'] },
   rh: { items: ['mechanical.moisture'], label: '使用環境濕度', unit: '', defaultText: '70 %', rangeText: '30、50、70、90、100 %（書的吸濕表有的濕度）', tier: 'common', usedIn: ['吸濕量'] },
   solubility: { items: ['solvent.solubility'], label: '溶解性的聚合物與溶劑', unit: '', defaultText: '第一個聚合物成分；配方的溶劑區', rangeText: '選單', tier: 'common', usedIn: ['溶解度參數（溶劑）', '溶解度參數距離 Ra', '相對距離 RED', 'χ', '溶解性判斷'] },
   scanRange: { items: ['reaction.stoich'], label: '找最佳配比的當量比範圍', unit: '', defaultText: '留空＝自動（包含目前配方的當量比）', rangeText: '0.1–10，起點小於終點', min: 0.1, max: 10, tier: 'advanced', usedIn: ['找最佳配比'] },

@@ -1,0 +1,56 @@
+rule_id,catalyst_role,catalyst_class,onset_uncatalyzed_c,uncat_basis,uncat_rate_k_min,uncat_ea_kj_mol,onset_catalyzed_c,cat_basis,cat_rate_k_min,cat_ea_kj_mol,cat_ref_mol_pct,cat_order,basis,source,review_status,notes
+epoxy+phenol,加速,三級胺、咪唑或膦,230,DSC,10,130,123,DSC,10,69,1,1,無催化：DSC 起始溫度；加催化：由 1 mol% 三苯基膦的 DSC 峰溫（10 K/min 時 181 °C）與活化能，以一級反應算 5 % 轉化的溫度,US 2020/0399461 A1（Phenolic epoxy system）Table 2 說明段：standard PF resin-epoxy starts to cure at 230 °C；活化能 130：Density Functional Theory Study on Mechanisms of Epoxy-Phenol Curing Reaction（未催化約 129.6 kJ/mol，理論值）；加催化：Virginia Tech 學位論文 Cresol Novolac/Epoxy Networks 第 4.3.1.6 節（log β ＝ −4084.7/T ＋ 9.9934，E ≈ 69 kJ/mol，70:30 甲酚醛／環氧）https://vtechworks.lib.vt.edu/server/api/core/bitstreams/089d5a91-fbf9-4cdb-bac9-3a5ac39b122a/content,pending,加催化劑時的起始溫度未找到可用值；三苯基膦 0.5 phr 可明顯加速（Virginia Tech 學位論文 Void-Free Flame Retardant Phenolic Networks，引 Soane）；無催化 230 °C 的專利對照組是否完全不含催化劑未能確認；上述論文另記載未催化在 220 °C 仍很慢，方向一致。催化劑 mol% 以環氧基為基準為本專案假設。反應速率與催化劑濃度成正比：同校摘要（ASTM E698，71 ± 3 kJ/mol）
+epoxy+amine.primary.aliphatic,不需,,25,恆溫,,,,,,,,,常溫可固化,"Polymers 2020, 12, 2541（doi:10.3390/polym12112541）Table 3：三乙烯四胺可在常溫固化環氧",pending,"DSC 起始參考：環脂環氧＋TETA 起始 43.8 °C（US 9,068,039 Example 3）"
+epoxy+amine.primary.aromatic,不需,,123,DSC,10,58.8,,,,,,,DSC 起始溫度，10 K/min（DGEBA＋10 % 生物基環氧／DDM，122.9 °C）,PMC10034975 Table 1；活化能 58.8 為該文引用的 DGEBA／DDM 值,pending,樣品含 10 % 生物基環氧，非純 DGEBA；DDS 這類較不活潑的芳香胺會更高
+epoxy+amine.secondary.aliphatic,不需,,,,,,,,,,,,,,pending,未找到二級脂肪胺的獨立來源
+epoxy+amine.secondary.aromatic,不需,,,,,,,,,,,,,,pending,未找到
+epoxy+anhydride,加速,三級胺或咪唑,230,DSC,10,115,139,DSC,10,85,0.69,1,DSC 10 K/min；加催化：二甲基苄胺 0.5 pbw（每 100 份 DGEBA，換算約 0.69 mol%）的起始溫度,"Montserrat et al., Thermochim. Acta 269/270 (1995) 213（DGEBA／甲基四氫苯酐，DMBA 0.25、0.5、1.0、2.2 pbw 起始 152、139、126、117 °C）；活化能 85 為 Claude 以該四點擬合，與 Yang et al. 2014（DGEBF／MeHHPA，0.5 phr 85 kJ/mol、0.2 phr 115 kJ/mol）相符",pending,另一來源：環脂環氧／MHHPA 無催化放熱峰 246 °C（Polymer 2019，S0032386119305749）；無催化的活化能借用 0.2 phr 的 115 kJ/mol，未催化的實際值可能更高；原表 190／80 °C 是放熱區間起點，改用起始溫度
+epoxy+cyanate,加速,銅或鈷金屬錯合物,,,,,,,,,,,,,pending,環氧與氰酸酯的反應發生在比三聚更高的溫度（Catalytic effects of copper oxides on the curing and degradation reactions of cyanate ester resin 摘要），未找到數值
+cyanate.trimerization,加速,銅或鈷金屬錯合物,220,DSC,10,106.7,150,DSC,10,92,,,無催化：DSC 反應開始約 220 °C（AroCy B-30）；加催化：氧化銅催化時三聚起始 150 °C,無催化：Polym. Degrad. Stab.（ScienceDirect S0141391000001944）Material properties 段；加催化：Catalytic effects of copper oxides on the curing and degradation reactions of cyanate ester resin 摘要,pending,加催化值的催化劑是氧化銅，不是表中的 Cu(II) acac；兩者同為銅系；升溫速率原文未確認，假設 10 K/min；活化能：Eur. Polym. J. 2005（10.1016/j.eurpolymj.2005.05.005），2 phr 壬基酚無鈷 106.7、加乙醯丙酮鈷約 92 kJ/mol；催化劑用量不修正
+novolac+hmta,不需,,150,DSC,,,,,,,,,DSC 最大反應速率溫度（不是起始溫度）,"US 6,569,918 Example 15（酚醛＋10 phr HMTA）",pending,起始溫度未找到，暫用最大速率溫度，偏保守（偏高）；升溫速率與活化能未取得，不換算
+resol.methylol+phenol_ring,不需,,60,恆溫,,,,,,,,,沿用 reaction_rules.csv 的 temp_min_c,reaction_rules.csv 該列 source 欄,pending,
+resol.methylol-ether,不需,,,,,,,,,,,,,,pending,未找到
+resol.methylol-methylene,加速,鹼,,,,,,,,,,,,,pending,未找到
+epoxy+pag.cationic,必需,光酸產生劑（需照光）,,,,,,,,,,,,,pending,
+oxetane+pag.cationic,必需,光酸產生劑（需照光）,,,,,,,,,,,,,pending,
+isocyanate+alcohol,加速,錫化合物或三級胺,60,恆溫,,,,,,,,,無催化：60 °C 下 1 小時轉化 21 %（HDI＋丙烯酸羥乙酯）,"US 8,216,962 比較例（無催化劑）",pending,會反應但慢
+isocyanate+phenol,加速,錫化合物或三級胺,,,,,,,,,,,,,pending,未找到
+isocyanate+amine.primary.aliphatic,不需,,25,恆溫,,,,,,,,,常溫、不需催化劑,"Polymers 2023, 15, 3524（MDPI）引言：二胺＋二異氰酸酯在常溫極快反應、不需催化劑",pending,
+isocyanate+amine.primary.aromatic,不需,,25,恆溫,,,,,,,,,同上,同上,pending,
+isocyanate+amine.secondary.aliphatic,不需,,25,恆溫,,,,,,,,,同上,同上,pending,
+isocyanate+amine.secondary.aromatic,不需,,25,恆溫,,,,,,,,,同上,同上,pending,
+melamine.methylol+hydroxyl.phenolic,加速,強酸（磺酸或磷酸）,,,,,,,,,,,,,pending,未找到對酚的值
+melamine.methylol+hydroxyl.alcohol,加速,強酸（磺酸或磷酸）,,,,,82,恆溫,,,,,加催化：對甲苯磺酸，30 分鐘烘烤可明顯交聯的最低溫度（低亞胺基 MF 樹脂＋丙烯酸／聚酯多元醇）,"Hill & Lee, J. Coat. Technol. 1999（Effect of Melamine-Formaldehyde Structure on Cure Response of Thermoset Coatings）摘要",pending,高度甲醚化三聚氰胺在 125–150 °C 烘烤需強酸催化（allnex 胺基交聯劑型錄）
+melamine.methylol+amide.nh,加速,強酸（磺酸或磷酸）,,,,,,,,,,,,,pending,未找到
+melamine.alkoxymethyl+hydroxyl.phenolic,加速,強酸（磺酸或磷酸）,,,,,,,,,,,,,pending,未找到
+melamine.alkoxymethyl+hydroxyl.alcohol,加速,強酸（磺酸或磷酸）,,,,,82,恆溫,,,,,同 melamine.methylol+hydroxyl.alcohol,同上,pending,
+melamine.alkoxymethyl+amide.nh,加速,強酸（磺酸或磷酸）,,,,,,,,,,,,,pending,未找到
+silane.hydrolysis,加速,酸或鹼,,,,,,,,,,,,,pending,未找到
+silanol.condensation-water,不需,,,,,,,,,,,,,,pending,未找到
+silanol+silane.alkoxy,不需,,,,,,,,,,,,,,pending,未找到
+hydrosilylation,必需,鉑,,,,,,,,,,,,,pending,
+maleimide+amine.primary.aliphatic,不需,,,,,,,,,,,,,,pending,未找到
+maleimide+amine.primary.aromatic,不需,,188,DSC,10,108,,,,,,,DSC 起始溫度 10 K/min（BMPM／MDA 3:2）,"Chandran et al., Cure Kinetics and Activation Energy Studies of Modified Bismaleimide Resins (2012), Table 1，https://core.ac.uk/download/35356101.pdf",pending,該體系同時有加成與均聚，起始溫度可能偏高
+maleimide+amine.secondary.aliphatic,不需,,,,,,,,,,,,,,pending,未找到
+maleimide+amine.secondary.aromatic,不需,,,,,,,,,,,,,,pending,未找到
+maleimide+allyl.ene,不需,,200,DSC,10,88,,,,,,,DSC 起始溫度 10 K/min（BMPM／二烯丙基雙酚 A 1:1）,"Chandran et al., Cure Kinetics and Activation Energy Studies of Modified Bismaleimide Resins (2012), Table 1，https://core.ac.uk/download/35356101.pdf",pending,"加自由基起始劑時可低到約 100 °C（US 6,616,984 Example 7），無催化值未找到；活化能 88 為 Claude 由同表 5、20 K/min 起始溫度擬合（原文隨轉化率 55–115）"
+benzoxazine+phenol_ring,加速,酸,160,恆溫,,,,,,,,,沿用 reaction_rules.csv 的 temp_min_c,reaction_rules.csv 該列 source 欄,pending,"另一來源：一般在 220 °C 以上熱開環（Polymers 2018, 10, 239，PMC6415064）"
+benzoxazine.ring_opening,加速,酸,203,DSC,10,81,,,,,,,DSC 起始溫度 10 K/min（BA-a 商品級）,PMC3707310 Table 1；活化能同文 81 kJ/mol,pending,再結晶純化後起始 218 °C、94 kJ/mol；一般在 220 °C 以上熱開環（PMC6415064）
+polyamic.imidization,不需,,150,恆溫,,,,,,,,,醯亞胺化度在 150 °C 開始明顯上升（PMDA／ODA）,先進聚醯亞胺材料：合成、表徵及應用，1.3.1 節 Fig. 1.13,pending,150–250 °C 為醯亞胺化階段
+pbo.cyclization,不需,,300,恆溫,,,,,,,,,環化至少需約 300 °C,"US 5,071,948（加熱至少約 300 °C 至少 1 小時）",pending,聚甲氧基醯胺在 300 °C 以上環化與降解同時發生（FAA 2001 研討會論文）
+acrylate+initiator.thermal,必需,熱自由基起始劑,,,,,,,,,,,,,pending,配對本身需要起始劑才成立
+acrylate+initiator.photo,必需,光自由基起始劑（需照光）,,,,,,,,,,,,,pending,
+methacrylate+initiator.thermal,必需,熱自由基起始劑,,,,,,,,,,,,,pending,
+methacrylate+initiator.photo,必需,光自由基起始劑（需照光）,,,,,,,,,,,,,pending,
+acrylamide+initiator.thermal,必需,熱自由基起始劑,,,,,,,,,,,,,pending,
+acrylamide+initiator.photo,必需,光自由基起始劑（需照光）,,,,,,,,,,,,,pending,
+styrene+initiator.thermal,必需,熱自由基起始劑,,,,,,,,,,,,,pending,"苯乙烯不加起始劑在 120–150 °C 也會熱自聚（US 4,367,320），但本規則的配對需要起始劑才成立；苯乙烯熱自聚另案"
+styrene+initiator.photo,必需,光自由基起始劑（需照光）,,,,,,,,,,,,,pending,
+thiol+alkene.allyl,必需,自由基起始劑（光或熱）,,,,,,,,,,,,,pending,
+thiol+vinyl.ether,必需,自由基起始劑（光或熱）,,,,,,,,,,,,,pending,
+thiol+norbornene,必需,自由基起始劑（光或熱）,,,,,,,,,,,,,pending,
+thiol+acrylate,必需,自由基起始劑（光或熱）,,,,,,,,,,,,,pending,
+maleimide.homopolymerization,加速,熱自由基起始劑,200,DSC,10,100,130,DSC,,,,,無催化：DSC 起始溫度 10 K/min；加催化：固化起始約 130 °C（升溫速率未取得，不換算）,"Chandran et al., Cure Kinetics and Activation Energy Studies of Modified Bismaleimide Resins (2012), Table 1，https://core.ac.uk/download/35356101.pdf；無催化：Polymers 2021（PMC8069175）引言；加催化：Zhu, MSU 學位論文（d.lib.msu.edu/etd/1880）摘要",pending,加催化值的體系含二烯丙基雙酚 A；原值 180 °C 與該文 5 K/min 的起始溫度相同
+maleimide+propenyl.copolymerization,不需,,,,,,,,,,,,,,pending,未找到
+benzoxazine+epoxy,加速,酸,,,,,,,,,,,,,pending,未找到
+isocyanate.deblocking.oxime,不需,,85,恆溫,,,,,,,,,沿用 reaction_rules.csv 的 temp_min_c,reaction_rules.csv 該列 source 欄,pending,

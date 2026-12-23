@@ -1467,6 +1467,8 @@ def _check_crosslink_components(comps: object) -> str | None:
             return f"canonicalSmiles 太長（上限 {MAX_SMILES_CHARS} 字元）"
         if c.get("molarMass") is not None and not _is_number(c["molarMass"]):
             return "molarMass 必須是有限數字"
+        if c.get("massRel") is not None and not (_is_number(c["massRel"]) and c["massRel"] >= 0):
+            return "massRel（相對質量，催化劑用量修正用）必須是 0 以上的有限數字"
         if c.get("polymer") is not None:
             if not isinstance(c["polymer"], dict):
                 return "polymer 必須是物件"
@@ -1478,8 +1480,9 @@ def _check_crosslink_components(comps: object) -> str | None:
 
 def handle_crosslink_analyze(request: object) -> tuple[int, dict]:
     """交聯第 0 層（任務 M05）：官能基辨識、配對、網路判定、催化劑與溫度、審核狀態（可信度「直接計算」）。
-    請求 {"components": [{id, name, category, canonicalSmiles, polymer?, molarMass?}], "cureTempC"?: 硬化溫度（°C）}（molarMass＝小分子的每分子質量，由呼叫端傳入；只接 SMILES，D03）。
+    請求 {"components": [{id, name, category, canonicalSmiles, polymer?, molarMass?, massRel?}], "cureTempC"?: 硬化溫度（°C）, "cureTimeMin"?: 硬化時間（分鐘，預設 60）}（molarMass＝小分子的每分子質量，由呼叫端傳入；只接 SMILES，D03）。
     任務 P8-21：催化劑依結構判斷，每個配對依 cureTempC（沒給＝未設定）判定會不會反應，寫在 pairs[].judgement 與 reactionJudgement。
+    任務 P8-39：起始溫度依 cureTimeMin 換成恆溫的值（附 ± 15 °C）；massRel（成分的相對質量，同一基準）供環氧＋酚、環氧＋酸酐依催化劑用量修正，缺了就不修正。
     200：verdict、pairs、components、markedAtoms、warnings、pendingReview 等（成分的結構問題記在 warnings，不是錯誤）。成分格式不合：400。"""
     if not isinstance(request, dict):
         return 400, {"ok": False, "errors": ["請求需要 JSON 物件"]}
@@ -1489,12 +1492,19 @@ def handle_crosslink_analyze(request: object) -> tuple[int, dict]:
     temp = request.get("cureTempC")
     if temp is not None and not (_is_number(temp) and temp > -273.15):
         return 400, {"ok": False, "errors": ["cureTempC（硬化溫度，°C）必須是高於 −273.15 的有限數字"]}
+    time_min = request.get("cureTimeMin")
+    if time_min is not None and not (_is_number(time_min) and 0 < time_min <= 100000):
+        return 400, {"ok": False, "errors": ["cureTimeMin（硬化時間，分鐘）必須是大於 0 的有限數字"]}
     mods, err = _import_core("crosslink")
     if err is not None:
         return err
     (cl,) = mods
     try:
-        result = cl.analyze_crosslink(request["components"], cure_temp_c=None if temp is None else float(temp))
+        result = cl.analyze_crosslink(
+            request["components"],
+            cure_temp_c=None if temp is None else float(temp),
+            **({} if time_min is None else {"cure_time_min": float(time_min)}),
+        )
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
     if not _json_safe(result):

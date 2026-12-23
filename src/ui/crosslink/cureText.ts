@@ -4,6 +4,18 @@
 /** 硬化溫度欄位的初始文字：空白（沒有預設值） */
 export const DEFAULT_CURE_TEMP_TEXT = '';
 
+/** 硬化時間欄位（分鐘；任務 P8-39）：用來把 DSC 起始溫度換算成恆溫起始溫度。預設 60；舊專案檔沒有這欄用 60 */
+export const DEFAULT_CURE_TIME_TEXT = '60';
+export const DEFAULT_CURE_TIME_MIN = 60;
+export const CURE_TIME_RANGE_MIN = { min: 1, max: 600 } as const;
+
+/** 硬化時間欄位文字 → 分鐘；空白、不是數字或超出 1–600（設定面板另有提示）時用 60 */
+export function cureTimeMinOf(text: string | undefined): number {
+  if (text === undefined || text.trim() === '') return DEFAULT_CURE_TIME_MIN;
+  const v = Number(text.trim().replace(/，/g, ',').replace(/,/g, ''));
+  return Number.isFinite(v) && v >= CURE_TIME_RANGE_MIN.min && v <= CURE_TIME_RANGE_MIN.max ? v : DEFAULT_CURE_TIME_MIN;
+}
+
 /** 欄位空白時，最大轉化率位置顯示的提示 */
 export const CURE_TEMP_REQUIRED_TEXT = '請輸入硬化溫度';
 
