@@ -52,7 +52,7 @@ export function explainItem(it: ResultItem): Explanation {
     const d = formatValue(it.value as number | string, it.unit, it.pm ?? (word === '估算值' ? pmText(undefined, raw) : null), it.range);
     if (d.original) lines.push(`原單位：${d.original}`);
     if (d.rangeText) lines.push(`範圍：${d.rangeText}${d.unit ? ` ${d.unit}` : ''}`);
-    if (it.approx) lines.push(`誤差是倍數，不是加減：約 ${it.approx}${d.unit ? ` ${d.unit}` : ''}（算值除以 2.5 到乘以 2.5）`);
+    if (it.approx) lines.push(`誤差是倍數，不是加減：約 ${it.approx}${d.unit ? ` ${d.unit}` : ''}（算值除以 ${it.approxFactor ?? '2.5'} 到乘以 ${it.approxFactor ?? '2.5'}）`);
   }
   if (!missing && it.reason && !raw.includes(it.reason)) lines.push(it.reason);
   for (const d of raw) if (!lines.includes(d) && !isGeneric(d)) lines.push(d);

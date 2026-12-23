@@ -47,6 +47,7 @@ const ALLOWED_PATHS = Object.freeze([
   // P8-2：黏度、表面張力（Parachor）、界面張力與潤濕
   '/viscosity',
   '/surface-tension',
+  '/surface-gradient',
   '/interfacial',
   '/wetting',
   // P8-8：xtb 路徑設定（選配；沒有時新方法用 RDKit 估算）

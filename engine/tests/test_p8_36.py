@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import math
 import os
 
 import pytest
@@ -102,7 +103,10 @@ def test_solution_matches_hand_calculation() -> None:
     ref = v.solution_eta(1.1, [(c, inh, 1.17)])
     q = out["viscosity"]
     assert q["value"] == pytest.approx(ref["eta"], rel=1e-9) and q["unit"] == "mPa·s" and q["status"] == "predicted"
-    assert q["low"] == pytest.approx(ref["eta"] / 2.5) and q["high"] == pytest.approx(ref["eta"] * 2.5)
+    # 任務 P8-41：範圍倍數 F ＝ exp√[(ln 1.1)² ＋ (ln 2.5)²]（單一溶劑資料表文獻值 f ＝ 1.0；有其餘固體）
+    f = math.exp(math.sqrt(math.log(1.1) ** 2 + math.log(2.5) ** 2))
+    assert q["factor"] == pytest.approx(f)
+    assert q["low"] == pytest.approx(ref["eta"] / f) and q["high"] == pytest.approx(ref["eta"] * f)
     assert out["x"] == pytest.approx(ref["x"]) and out["phi"] == pytest.approx(ref["phi"]) and out["etaS"] == 1.1
     assert out["components"][0]["intrinsic"] == pytest.approx(inh) and out["components"][0]["a"] == 0.7
     assert q["methodId"] == "viscosity.solution" == mc.method_id("solution_viscosity", "estimate")

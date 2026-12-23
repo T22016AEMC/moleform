@@ -12,7 +12,7 @@ import { useReportProgress } from '../results/progress';
 import { plainText } from '../results/vocabulary';
 import type { EngineQuantity, EngineReply } from './engineClient';
 import { engineBusy, replyBody, useEngineStatus } from './SolventBlocks';
-import { liquidComponents, polymerMolarMass, solutionConcentration, surfacePolymers, surfaceTensionRequest, viscosityRequest, wettingRequest, SOLUTION_TEMPERATURE_C } from './viscositySurfaceRequests';
+import { liquidComponents, polymerMolarMass, solutionConcentration, surfaceGradientRequest, surfacePolymers, surfaceTensionRequest, viscosityRequest, wettingRequest, SOLUTION_TEMPERATURE_C } from './viscositySurfaceRequests';
 import type { EngineRequest } from './propertyRequests';
 
 type Quantity = EngineQuantity & { reason?: string; note?: string; temperatureC?: number | null };
@@ -66,6 +66,8 @@ interface SolventReply {
   atTemperature: Quantity & { method?: string };
   andrade: { energyKjMol: Quantity; B: Quantity } | null;
   warnings: string[];
+  /** 任務 P8-41：含（甲基）丙烯酸酯的液體成分不算「純溶劑」 */
+  acrylate?: boolean;
 }
 
 interface ThetaReply {
@@ -86,14 +88,29 @@ interface PolymerViscosityReply {
 }
 
 /** 任務 P8-36：溶液黏度（引擎的 solution）；缺值時 viscosity.value 為 null、reason 寫明原因 */
+interface LiquidPartReply {
+  name: string;
+  zone: 'liquid' | 'solid';
+  moleFraction: number;
+  viscosityMPas: number;
+  method?: string | null;
+  source?: string | null;
+  factor: number;
+}
+
 interface SolutionReply {
+  /** ok／missing／none（Liquid 區只有溶劑、Solid 區沒有成分：不顯示溶液黏度） */
   status: string;
   reason: string | null;
-  viscosity: Quantity & { low?: number; high?: number };
-  x?: number;
-  phi?: number;
+  viscosity: Quantity & { low?: number; high?: number; factor?: number };
+  x?: number | null;
+  phi?: number | null;
   etaS?: number;
   etaSBasis?: string;
+  /** 任務 P8-41：液體混合物的黏度與各成分（莫耳分率、黏度、來源、誤差倍數）；hasRemainingSolids＝有「其餘固體」 */
+  etaLiquid?: number;
+  liquidParts?: LiquidPartReply[];
+  hasRemainingSolids?: boolean;
   warnings?: string[];
   components?: { name: string; kind: 'polymer' | 'solid'; concentration: number; density: number; molarMass?: number; kTheta?: number; kThetaMethod?: string; a?: number; intrinsic: number; basis: string; solubility?: string }[];
 }
@@ -121,14 +138,27 @@ const TEMP_NOTE = `溶液物性一律以 ${SOLUTION_TEMPERATURE_C} °C 計算`;
 /** 兩位有效數字（任務 P8-36：溶液黏度的主值與範圍） */
 const sig2 = (v: number) => Number(v.toPrecision(2));
 
+const VISCOSITY_METHOD_WORDS: Readonly<Record<string, string>> = {
+  literature: '溶劑資料表的文獻值',
+  andrade: '使用者填的 Andrade 參數',
+  monomer_table: '單體文獻表的文獻值',
+  monomer_fit: '單體黏度校準式（估算）',
+  joback: 'Joback 估算',
+  joback_anchor: '文獻值換算（Joback 溫度係數）',
+};
+
 /**
- * 任務 P8-36：溶液黏度一列（配方物性，最顯眼）。主值與範圍都取兩位有效數字；誤差是倍數（算值 ÷ 2.5 到 × 2.5），不是 ±。
- * 缺值（成分缺用量或密度、聚合物沒有分子量）寫明原因；說明列出 ηs、x、φ 與每個固體成分的 c、[η]。
+ * 任務 P8-36、P8-41：溶液黏度一列（配方物性，最顯眼）。主值與範圍都取兩位有效數字；誤差是倍數（算值 ÷ F 到 × F），不是 ±。
+ * 缺值（成分缺用量或密度、聚合物沒有分子量、液體成分缺黏度）寫明原因；說明列出液體混合物各成分的莫耳分率、黏度與來源，
+ * 以及 x、φ 與每個「其餘固體」的 c、[η]。
  */
 export function solutionItem(s: SolutionReply): ResultItem {
   const q = s.viscosity;
   const base = { key: 'fvisc-solution', label: `溶液黏度（${SOLUTION_TEMPERATURE_C} °C）`, headline: true as const };
   if (q.value === null || q.value === undefined) return { ...base, value: null, unit: q.unit, status: 'missing', reason: plainText(s.reason ?? q.reason ?? '算不出') };
+  const liquid = (s.liquidParts ?? []).map(
+    (p) => `${p.name}（${p.zone === 'solid' ? 'Solid 區' : 'Liquid 區'}）：莫耳分率 ${sig(p.moleFraction)}，黏度 ${sig(p.viscosityMPas)} mPa·s（${(p.method && VISCOSITY_METHOD_WORDS[p.method]) || '文獻值'}；誤差倍數 ${sig(p.factor)}）${p.source ? `；來源：${p.source}` : ''}`,
+  );
   const comp = (s.components ?? []).map((c) =>
     c.kind === 'polymer'
       ? `${c.name}：c = ${sig(c.concentration)} g/cm³，[η] = ${sig(c.intrinsic)} cm³/g（${c.basis}${c.kTheta !== undefined ? `；KΘ = ${sig(c.kTheta)}` : ''}${c.molarMass !== undefined ? `；M = ${sig(c.molarMass)}` : ''}）${c.solubility ? `；溶解性：${plainText(c.solubility)}` : ''}`
@@ -140,13 +170,16 @@ export function solutionItem(s: SolutionReply): ResultItem {
     unit: q.unit,
     status: q.status,
     ...(q.low !== undefined && q.high !== undefined ? { approx: `${sig2(q.low)} – ${sig2(q.high)}` } : {}),
+    ...(q.factor !== undefined ? { approxFactor: sig(q.factor, 3) } : {}),
     ...(q.methodId ? { methodId: q.methodId } : {}),
     details: [
-      s.etaS !== undefined ? `溶劑黏度 ηs = ${sig(s.etaS)} mPa·s（${s.etaSBasis ?? ''}）` : null,
-      s.x !== undefined && s.phi !== undefined ? `x = Σ c·[η] = ${sig(s.x)}；固體體積分率 φ = ${sig(s.phi)}` : null,
+      s.etaLiquid !== undefined ? `液體混合物黏度 η液 = ${sig(s.etaLiquid)} mPa·s（${s.etaSBasis ?? ''}；交互作用參數 Gij ＝ 0）${s.hasRemainingSolids ? '，作為其餘固體公式的 ηs' : '；沒有其餘固體，溶液黏度就是 η液'}` : s.etaS !== undefined ? `溶劑黏度 ηs = ${sig(s.etaS)} mPa·s（${s.etaSBasis ?? ''}）` : null,
+      ...liquid,
+      typeof s.x === 'number' && typeof s.phi === 'number' ? `其餘固體：x = Σ c·[η] = ${sig(s.x)}；固體體積分率 φ = ${sig(s.phi)}` : null,
       ...comp,
       ...(s.warnings ?? []).map((w) => plainText(w)),
       '只用結構、分子量、固含量與溶劑，不需要材料常數；分子量取成分的 Mw，沒有才用 Mn',
+      '單體放 Solid 區或 Liquid 區，結果都一樣（液態單體當液體混合）',
       TEMP_NOTE,
     ],
   };
@@ -187,11 +220,11 @@ export function ViscosityPublisher({ formulation, mnById, masses, densities, liq
         if (error) formula.push({ place: 'solution-viscosity', item: { key: `visc-err-${key}`, label: '溶液黏度（25 °C）', value: null, status: 'missing', reason: error } });
         continue;
       }
-      if (r.solution) formula.push({ place: 'solution-viscosity', item: solutionItem(r.solution) });
+      if (r.solution && r.solution.status !== 'none') formula.push({ place: 'solution-viscosity', item: solutionItem(r.solution) });
       if (!solventsDone && r.solvents) {
         solventsDone = true;
         // 任務 P8-25：每種溶劑的黏度（25 °C）放成分明細；配方物性一列：只有一種溶劑顯示它的值，多種顯示混合黏度（Grunberg–Nissan）
-        const items: ResultItem[] = [];
+        const itemAt: (ResultItem | null)[] = [];
         r.solvents.forEach((s, i) => {
           const c = liquids[i];
           if (!c) return;
@@ -200,14 +233,16 @@ export function ViscosityPublisher({ formulation, mnById, masses, densities, liq
             q.method === 'andrade' ? `方法：Andrade 式（成分設定的進階區填的參數），${SOLUTION_TEMPERATURE_C} °C` : null,
             ...s.warnings.map((w) => plainText(w)),
           ]);
+          itemAt[i] = item ?? null;
           if (!item) return;
-          items.push(item);
           push(mainCell('solvent', cols, c.id, `黏度（${SOLUTION_TEMPERATURE_C} °C）`, 20, item));
         });
+        // 任務 P8-41：純溶劑黏度只算 Liquid 區中不含（甲基）丙烯酸酯的成分
+        const pure = r.solvents.map((s, i) => i).filter((i) => !r.solvents![i].acrylate);
         const solventRow = `純溶劑黏度（${SOLUTION_TEMPERATURE_C} °C）`;
-        if (r.solvents.length === 1 && items[0]) {
-          formula.push({ place: 'solvent-viscosity', item: { ...items[0], key: 'fvisc-solvent', label: solventRow } });
-        } else if (r.solvents.length > 1 && r.mixture) {
+        if (pure.length === 1 && itemAt[pure[0]]) {
+          formula.push({ place: 'solvent-viscosity', item: { ...(itemAt[pure[0]] as ResultItem), key: 'fvisc-solvent', label: solventRow } });
+        } else if (pure.length > 1 && r.mixture) {
           const mix = r.mixture;
           const fr = mix.fractions.map((f) => `${f.name} ${sig(f.moleFraction)}`).join('、');
           const item = qItem('fvisc-solvent', solventRow, mix.viscosity, [fr !== '' ? `莫耳分率（由溶劑質量與分子量換算）：${fr}` : null]);
@@ -387,5 +422,123 @@ export function SurfacePublisher({ formulation }: { formulation: Formulation }) 
     return { formula, detail };
   }, [replies, any, formulation, polymers, liquids]);
   usePublishResults('surface', bundle);
+  return null;
+}
+
+// ---------- 任務 P8-41：表面張力梯度 ----------
+
+interface GradientComponentReply {
+  name: string;
+  zone: 'liquid' | 'solid';
+  solvent: boolean;
+  volumeFraction: number;
+  gamma: number;
+  gammaSource: string;
+  dgdt: number;
+  dgdtBasis: string;
+}
+
+interface GradientReply {
+  status: 'ok' | 'missing' | 'none';
+  reason: string | null;
+  temperatureGradient: Quantity & { uncertainty?: { value: number; basis?: string } };
+  concentrationGradient: Quantity;
+  gammaMix?: Quantity;
+  nonSolventWtPct?: number;
+  evaporation?: { nonSolventWtPct: number; gamma: number; current: boolean }[];
+  verdict?: { direction: 'thicker' | 'thinner' | 'none'; text: string; D: number };
+  surfactantNote?: string;
+  components?: GradientComponentReply[];
+}
+
+/** 正負號寫在前面的兩位有效數字（例如「＋0.079」「−0.12」） */
+const signed2 = (v: number) => `${v < 0 ? '−' : '＋'}${sig(Math.abs(v), 2)}`;
+
+/**
+ * 任務 P8-41：表面張力梯度兩列（配方物性「溶液與塗佈」）。
+ * - 「表面張力溫度梯度（dγ/dT）」：值 ± 20 %，單位 mN/m·K；
+ * - 「表面張力濃度梯度」：非溶劑每增加 1 wt% 的 γ混變化；下方一行「溶劑揮發後 現在 → 100 wt% 非溶劑」；判斷文字與界面活性劑提醒放說明。
+ * 沒有溶劑或沒有非溶劑時不顯示；缺值寫明哪個成分缺什麼。
+ */
+export function gradientItems(r: GradientReply): { temperature: ResultItem | null; concentration: ResultItem | null } {
+  const tLabel = '表面張力溫度梯度（dγ/dT）';
+  const cLabel = '表面張力濃度梯度';
+  if (r.status === 'none') return { temperature: null, concentration: null };
+  if (r.status === 'missing') {
+    const why = plainText(r.reason ?? '算不出');
+    return {
+      temperature: { key: 'fsurf-grad-temp', label: tLabel, value: null, unit: 'mN/m·K', status: 'missing', reason: why },
+      concentration: { key: 'fsurf-grad-conc', label: cLabel, value: null, unit: 'mN/m', status: 'missing', reason: why },
+    };
+  }
+  const comps = (r.components ?? []).map(
+    (c) => `${c.name}（${c.zone === 'solid' ? 'Solid 區' : 'Liquid 區'}${c.solvent ? '，溶劑' : ''}）：體積分率 ${sig(c.volumeFraction)}，γ = ${sig(c.gamma)} mN/m（${c.gammaSource}），dγ/dT = ${sig(c.dgdt)} mN/m·K（${c.dgdtBasis}）`,
+  );
+  const evap = (r.evaporation ?? []).map((e) => `非溶劑 ${sig(e.nonSolventWtPct, 3)} wt%${e.current ? '（現在的配方）' : ''}：γ混 = ${sig(e.gamma, 4)} mN/m`);
+  const common = [r.surfactantNote ? `${plainText(r.surfactantNote)}` : null, TEMP_NOTE];
+  const t = r.temperatureGradient;
+  const temperature: ResultItem = {
+    key: 'fsurf-grad-temp',
+    label: tLabel,
+    value: t.value,
+    unit: 'mN/m·K',
+    status: t.status,
+    methodId: 'surface.gradient_temperature',
+    ...(t.uncertainty ? { pm: String(Number(t.uncertainty.value.toPrecision(3))) } : {}),
+    details: [
+      r.gammaMix?.value != null ? `混合液 γ混 = ${sig(r.gammaMix.value, 4)} mN/m（25 °C）；dγ/dT混 = Σ φi·(dγi/dT)` : null,
+      ...comps,
+      t.uncertainty?.basis ? `預估誤差 ±${Number(t.uncertainty.value.toPrecision(3))}（${t.uncertainty.basis}）` : null,
+      ...common,
+    ],
+  };
+  const c = r.concentrationGradient;
+  const fin = r.evaporation && r.evaporation.length > 1 ? r.evaporation[r.evaporation.length - 1] : null;
+  const now = r.evaporation?.[0];
+  const concentration: ResultItem =
+    c.value === null || c.value === undefined
+      ? { key: 'fsurf-grad-conc', label: cLabel, value: null, unit: 'mN/m', status: 'missing', reason: plainText(c.reason ?? r.reason ?? '算不出') }
+      : {
+          key: 'fsurf-grad-conc',
+          label: cLabel,
+          value: `${signed2(c.value)} mN/m（非溶劑每增加 1 wt%）`,
+          status: c.status,
+          methodId: 'surface.gradient_concentration',
+          ...(now && fin ? { subText: `溶劑揮發後 ${sig(now.gamma, 2)} → ${sig(fin.gamma, 2)} mN/m` } : {}),
+          details: [
+            r.verdict ? `判斷：${plainText(r.verdict.text)}（D ＝ γ混（非溶劑 100 wt%）− γ混（現在）＝ ${signed2(r.verdict.D)} mN/m；門檻 4 mN/m）` : null,
+            '溶劑揮發：保持非溶劑成分互相比例不變、只減少溶劑；溶劑 ＝ Liquid 區中不含（甲基）丙烯酸酯的成分',
+            ...evap,
+            ...comps,
+            ...common,
+          ],
+        };
+  return { temperature, concentration };
+}
+
+export function SurfaceGradientPublisher({ formulation, masses, densities }: { formulation: Formulation; masses: Record<string, number | null> | null; densities: Record<string, number | null> | null }) {
+  const { bridge, status } = useEngineStatus();
+  const ready = status?.state === 'ready';
+  const wait = masses !== null && densities === null; // 密度還沒算完
+  const requests = useMemo<Record<string, EngineRequest | null>>(() => (wait ? ({} as Record<string, EngineRequest | null>) : { gradient: surfaceGradientRequest(formulation, masses, densities) }), [wait, formulation, masses, densities]);
+  const replies = useEngineBatch(requests, ready && !wait);
+  const any = Object.values(requests).some((r) => r !== null);
+  useReportProgress('surface-gradient', engineBusy(bridge, status, wait || (any && replies === null)));
+  const bundle = useMemo<ResultsBundle | null>(() => {
+    if (replies === null || !any) return null;
+    const { body, error } = replyBody(replies.gradient ?? null);
+    const formula: FormulaEntry[] = [];
+    if (!body) {
+      const reason = error ?? '算不出';
+      formula.push({ place: 'surface-gradient-temp', item: { key: 'fsurf-grad-temp', label: '表面張力溫度梯度（dγ/dT）', value: null, status: 'missing', reason } });
+      formula.push({ place: 'surface-gradient-conc', item: { key: 'fsurf-grad-conc', label: '表面張力濃度梯度', value: null, status: 'missing', reason } });
+      return { formula, detail: [] };
+    }
+    const { temperature, concentration } = gradientItems(body as unknown as GradientReply);
+    if (temperature) formula.push({ place: 'surface-gradient-temp', item: temperature });
+    if (concentration) formula.push({ place: 'surface-gradient-conc', item: concentration });
+    return { formula, detail: [] };
+  }, [replies, any]);
+  usePublishResults('surface-gradient', bundle);
   return null;
 }

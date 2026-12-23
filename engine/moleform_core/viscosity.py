@@ -271,6 +271,74 @@ def _molar_mass_of(smiles: str | None) -> float | None:
     return None if mol is None else float(Descriptors.MolWt(mol))
 
 
+# ---------- 任務 P8-41：（甲基）丙烯酸酯單體的黏度（單體文獻表、校準式）----------
+
+ACRYLATE_SMARTS = "[CH2]=[C;$([CH1]),$(C[CH3])]C(=O)O"
+_ACRYLATE_PATTERN = Chem.MolFromSmarts(ACRYLATE_SMARTS)
+_ESTER_PATTERN = Chem.MolFromSmarts("C(=O)O[#6]")
+# 校準式：ln η（mPa·s，25 °C）＝ 截距 ＋ 環數 ＋ 芳香環數 ＋ 酯基數 ＋ 氫鍵給體數 × M ÷ 100 ＋ 可旋轉鍵數 ÷ 重原子數（各乘係數）
+MONOMER_FIT_COEFFICIENTS = {"intercept": -2.2754, "rings": 1.0803, "aromaticRings": 0.9551, "esters": 1.5110, "hbdMass": 1.0878, "rotatableFraction": 3.2332}
+MONOMER_FIT_FACTOR = 2.5  # 誤差是倍數：× ÷ 2.5
+MONOMER_FIT_MODEL = (
+    "（甲基）丙烯酸酯單體的黏度校準式：ln η ＝ −2.2754 ＋ 1.0803·環數 ＋ 0.9551·芳香環數 ＋ 1.5110·酯基數 ＋ 1.0878·（氫鍵給體數 × M ÷ 100）"
+    "＋ 3.2332·（可旋轉鍵數 ÷ 重原子數）；25 °C，mPa·s。"
+    "依據：單體文獻表 37 個型錄單體（used_in_fit ＝ yes），留一驗證平均差 1.55 倍、90 % 在 2.5 倍內、最大 4.0 倍（任務 P8-41 附件）"
+)
+MONOMER_TABLE_MODEL = "單體文獻表（src/data/monomer_literature.csv，公開型錄的黏度，25 °C，待使用者審）"
+MONOMER_TEMPERATURE_C = 25.0
+MONOMER_FIT_EVIDENCE = "校準式只適用 25 °C"
+
+
+def is_acrylate(smiles: str | None) -> bool:
+    """小分子含丙烯酸酯或甲基丙烯酸酯（SMARTS：[CH2]=[C;$([CH1]),$(C[CH3])]C(=O)O）。含連接點（*）的重複單元不算。"""
+    if not smiles or "*" in smiles:
+        return False
+    mol = Chem.MolFromSmiles(smiles)
+    return mol is not None and mol.HasSubstructMatch(_ACRYLATE_PATTERN)
+
+
+def monomer_fit_descriptors(smiles: str) -> dict[str, float] | None:
+    from rdkit.Chem import rdMolDescriptors as rd
+
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None or mol.GetNumHeavyAtoms() == 0:
+        return None
+    return {
+        "rings": float(rd.CalcNumRings(mol)),
+        "aromaticRings": float(rd.CalcNumAromaticRings(mol)),
+        "esters": float(len(mol.GetSubstructMatches(_ESTER_PATTERN))),
+        "hbd": float(rd.CalcNumHBD(mol)),
+        "molarMass": float(Descriptors.MolWt(mol)),
+        "rotatableBonds": float(rd.CalcNumRotatableBonds(mol)),
+        "heavyAtoms": float(mol.GetNumHeavyAtoms()),
+    }
+
+
+def monomer_fit_eta(smiles: str) -> float | None:
+    """校準式的黏度（mPa·s，25 °C）；結構無法解析回傳 None。"""
+    d = monomer_fit_descriptors(smiles)
+    if d is None:
+        return None
+    c = MONOMER_FIT_COEFFICIENTS
+    ln_eta = (
+        c["intercept"] + c["rings"] * d["rings"] + c["aromaticRings"] * d["aromaticRings"] + c["esters"] * d["esters"]
+        + c["hbdMass"] * (d["hbd"] * d["molarMass"] / 100.0) + c["rotatableFraction"] * (d["rotatableBonds"] / d["heavyAtoms"])
+    )  # fmt: skip
+    return math.exp(ln_eta)
+
+
+def _monomer_row(smiles: str | None) -> _sv.SolventValue | None:
+    """單體文獻表的黏度，包成跟溶劑資料表一樣的列（沿用溫度換算的程式）。"""
+    from . import monomer_literature as ml
+
+    if not smiles:
+        return None
+    m = ml.lookup(smiles, "viscosity")
+    if m is None:
+        return None
+    return _sv.SolventValue("viscosity", m.value, m.unit, m.temperature_c, "package", m.label, MONOMER_TABLE_MODEL, "", m.review_status, m.notes)
+
+
 def _solvent_for(item: Mapping[str, Any]) -> _sv.Solvent | None:
     if isinstance(item.get("solventId"), str):
         s = _sv.get_solvent(item["solventId"])
@@ -340,9 +408,14 @@ def solvent_viscosity(item: Mapping[str, Any], temperature_c: float | None) -> d
     unit_src = ANDRADE_MODEL
     smiles = s.smiles if s is not None else (item.get("smiles") if isinstance(item.get("smiles"), str) else None)
     out["molarMass"] = _molar_mass_of(smiles)
+    mono = _monomer_row(smiles) if row is None else None  # 任務 P8-41：溶劑資料表沒有黏度時，查單體文獻表（排在使用者填的 Andrade 參數之後）
+    if mono is not None:
+        out["monomerValue"] = _q(mono.value, mono.unit, f"{mono.source}；{mono.source_detail}", "literature", temperatureC=mono.temperature_c)
     if temperature_c is None:
         if row is not None:
             out["atTemperature"] = _q(row.value, row.unit, "溶劑資料表（資料表的溫度）", "literature", temperatureC=row.temperature_c)
+        elif mono is not None:
+            out["atTemperature"] = _q(mono.value, mono.unit, f"{mono.source}；{mono.source_detail}（單體文獻表的溫度）", "literature", temperatureC=mono.temperature_c)
         else:
             out["atTemperature"] = _q(None, ETA_UNIT, unit_src, reason="沒有指定溫度，且溶劑資料表沒有黏度")
         return out
@@ -356,13 +429,38 @@ def solvent_viscosity(item: Mapping[str, Any], temperature_c: float | None) -> d
         if status == "assumed":
             out["atTemperature"]["note"] = "Eη 超出書所述 7–14 kJ/mol，標為 assumed"
         return out
+    anchor_origin = "solvents"
+    if mono is not None:
+        if mono.temperature_c is not None and abs(mono.temperature_c - temperature_c) <= TEMPERATURE_MATCH_TOL_C:
+            out["atTemperature"] = _q(mono.value, mono.unit, f"{mono.source}；{mono.source_detail}", "literature", temperatureC=mono.temperature_c,
+                                      methodId=_mc.method_id("solvent_viscosity", "monomer_table"), method="monomer_table")  # fmt: skip
+            return out
+        row, anchor_origin = mono, "monomer"  # 溫度不同：以單體文獻表的值為基準，走下面的換算
     if row is not None and row.temperature_c is None:
         out["atTemperature"] = _q(row.value, row.unit, f"{row.source}；{row.source_detail}", "literature", methodId=_mc.method_id("solvent_viscosity", "literature"), method="literature",
                                   note="資料表的黏度沒有標溫度，照原值使用，不換算")  # fmt: skip
         return out
 
-    # ---- 任務 P8-25：Joback 式 12（② 以文獻值為基準換算、③ 直接估算）----
+    # ---- 任務 P8-41：（甲基）丙烯酸酯單體，表裡沒有黏度：校準式（取代 Joback）----
     t_k = temperature_c + 273.15
+    if row is None and smiles and is_acrylate(smiles):
+        eta25 = monomer_fit_eta(smiles)
+        if eta25 is not None:
+            note = "誤差是倍數：約 ÷ × 2.5（留一驗證 37 個型錄單體）"
+            if abs(temperature_c - MONOMER_TEMPERATURE_C) <= TEMPERATURE_MATCH_TOL_C:
+                out["atTemperature"] = _q(eta25, ETA_UNIT, MONOMER_FIT_MODEL, "predicted", temperatureC=temperature_c,
+                                          methodId=_mc.method_id("solvent_viscosity", "monomer_fit"), method="monomer_fit", factor=MONOMER_FIT_FACTOR, note=note)  # fmt: skip
+                return out
+            fit_basis = joback_viscosity_basis(smiles)
+            if fit_basis["status"] != "ok":
+                out["atTemperature"] = _q(None, ETA_UNIT, MONOMER_FIT_MODEL, reason=f"校準式只適用 25 °C，換算到 {temperature_c:g} °C 需要 Joback 的溫度係數，但{fit_basis['reason']}", temperatureC=temperature_c)
+                return out
+            eta_t = eta25 * math.exp((fit_basis["sumA"] - JOBACK_ETA_C1) * (1.0 / t_k - 1.0 / (MONOMER_TEMPERATURE_C + 273.15)))
+            out["atTemperature"] = _q(eta_t, ETA_UNIT, MONOMER_FIT_MODEL, "predicted", temperatureC=temperature_c, methodId=_mc.method_id("solvent_viscosity", "monomer_fit"),
+                                      method="monomer_fit", factor=MONOMER_FIT_FACTOR, note=f"{note}；以 25 °C 的校準值為基準，溫度依賴取 Joback 式 12")  # fmt: skip
+            return out
+
+    # ---- 任務 P8-25：Joback 式 12（② 以文獻值為基準換算、③ 直接估算）----
     basis = joback_viscosity_basis(smiles) if smiles else {"status": "missing", "reason": "沒有結構（SMILES）"}
     if basis["status"] != "ok":
         if row is not None:
@@ -381,7 +479,7 @@ def solvent_viscosity(item: Mapping[str, Any], temperature_c: float | None) -> d
         out["atTemperature"] = _q(
             eta, ETA_UNIT, f"{row.source}；{row.source_detail}（基準值）；{JOBACK_ANCHOR_MODEL}", "換算值", temperatureC=temperature_c,
             methodId=_mc.method_id("solvent_viscosity", "joback_anchor"), method="joback_anchor", anchorTemperatureC=row.temperature_c, anchorValue=row.value,
-            note="；".join(notes),
+            anchorOrigin=anchor_origin, note="；".join(notes),
         )  # fmt: skip
         return out
     eta = joback_eta_mpas(basis, t_k)
@@ -634,6 +732,9 @@ SOLUTION_MODEL = (
     "（van Krevelen & te Nijenhuis 4th ed. (2009)，式 9.42、9.45、9.49、9.52，式 16.21、16.32）；非聚合物固體 [η] ＝ 2.5 ÷ ρ（Einstein）"
 )
 SOLUTION_FACTOR = 2.5  # 誤差是倍數：約 η÷2.5 到 η×2.5（公開型錄 65 點的檢驗，見 solution_viscosity_literature.csv）
+LIQUID_MIX_FACTOR = 1.1  # 任務 P8-41：Grunberg–Nissan（Gij ＝ 0）對 18 個實測點的最大差 10 %
+FACTOR_MONOMER_TABLE = 1.3  # 單體文獻表的黏度（型錄值）
+FACTOR_BY_METHOD = {"literature": 1.0, "andrade": 1.0, "joback_anchor": 1.0, "monomer_table": FACTOR_MONOMER_TABLE, "joback": 1.2, "monomer_fit": MONOMER_FIT_FACTOR}
 SOLUTION_HUGGINS = 0.3  # 良溶劑的 Huggins 常數
 SOLUTION_A = 0.7  # Mark–Houwink 指數 a：固定值（2026-12-22 修訂：不用 Δδ，書式 9.43 的 δ 尺度與程式的 HSP 平方和不同，不能代入）
 SOLUTION_PHI_HIGH = 0.6
@@ -720,11 +821,69 @@ def _missing_solution(reason: str, **extra: Any) -> dict[str, Any]:
     return {"status": "missing", "reason": reason, "viscosity": _q(None, ETA_UNIT, SOLUTION_MODEL, reason=reason), **extra}
 
 
-def solution_viscosity(solids: object, solvents: list[Mapping[str, Any]], solvent_out: list[dict[str, Any]], mixture: Mapping[str, Any] | None) -> dict[str, Any]:
-    """任務 P8-36：含固體成分的溶液在 25 °C 的黏度（只用結構、分子量、固含量與溶劑）。
-    solids：[{name, smiles?, units?, fractionBasis?, packingK?, molarMass?, massG, density, userDensity?, markHouwink?: {K, a}}]；
-    solvents：請求的溶劑（smiles、massG、density、userDensity?）；solvent_out／mixture：`solvent_viscosity` 與 `mixture_viscosity` 的結果（ηs 取自這裡）。
-    缺值只有：沒有溶劑（不輸出）、成分缺用量或密度、聚合物沒有分子量；其餘（溶劑黏度或 HSP 算不出）也寫明原因，不猜值。"""
+def liquid_mixture(members: list[dict[str, Any]], has_remaining: bool) -> dict[str, Any]:
+    """任務 P8-41：液體混合物的黏度與誤差倍數。members：[{name, zone, mass, molarMass, eta, factor, ...}]。
+    η液 ＝ exp(Σ xi·ln ηi)（Grunberg–Nissan，莫耳分率，Gij ＝ 0）；
+    ln F ＝ √[ Σ(xi·ln fi)² ＋ (ln 1.1)² ＋（有「其餘固體」時）(ln 2.5)² ]。"""
+    total = 0.0
+    for m in members:
+        m["mol"] = m["mass"] / m["molarMass"]
+        total = total + m["mol"]
+    ln_eta = 0.0
+    sq = 0.0
+    for m in members:
+        m["x"] = m["mol"] / total
+        ln_eta = ln_eta + m["x"] * math.log(m["eta"])
+        sq = sq + (m["x"] * math.log(m["factor"])) ** 2
+    for i in range(len(members)):  # 交互作用項逐對相加；Gij ＝ 0
+        for j in range(i + 1, len(members)):
+            ln_eta = ln_eta + members[i]["x"] * members[j]["x"] * GRUNBERG_G
+    sq = sq + math.log(LIQUID_MIX_FACTOR) ** 2
+    if has_remaining:
+        sq = sq + math.log(SOLUTION_FACTOR) ** 2
+    return {"eta": math.exp(ln_eta), "factor": math.exp(math.sqrt(sq))}
+
+
+def _method_factor(q: Mapping[str, Any]) -> float:
+    """單一液體成分黏度的誤差倍數 fi：使用者填的值、溶劑資料表文獻值與換算值 1.0；單體文獻表 1.3；Joback 1.2；單體校準式 2.5。"""
+    method = q.get("method")
+    if method == "joback_anchor" and q.get("anchorOrigin") == "monomer":
+        return FACTOR_MONOMER_TABLE
+    if method in FACTOR_BY_METHOD:
+        return FACTOR_BY_METHOD[method]
+    if method is None and q.get("status") == "literature":
+        return 1.0
+    raise ValueError(f"黏度的方法「{method}」沒有對應的誤差倍數")
+
+
+def _liquid_member(name: str, zone: str, mass: float, out: Mapping[str, Any], acrylate: bool) -> dict[str, Any] | str:
+    """液體混合物的一個成分；缺分子量或缺黏度時回傳原因（字串）。"""
+    q = out["atTemperature"]
+    if out.get("molarMass") is None:
+        return f"液體成分「{name}」算不出分子量，莫耳分率算不出"
+    if q.get("value") is None:
+        return f"液體成分「{name}」缺黏度：{q.get('reason', '算不出')}"
+    return {
+        "name": name, "zone": zone, "mass": mass, "molarMass": float(out["molarMass"]), "eta": float(q["value"]), "factor": _method_factor(q),
+        "method": q.get("method"), "status": q.get("status"), "source": q.get("source"), "acrylate": acrylate,
+    }  # fmt: skip
+
+
+def _qualifies_as_liquid(s: Mapping[str, Any], smiles: str) -> bool:
+    """Solid 區的小分子算液體成分：含（甲基）丙烯酸酯、單體文獻表有黏度、或使用者填了 Andrade 參數。"""
+    from . import monomer_literature as ml
+
+    return is_acrylate(smiles) or ml.lookup(smiles, "viscosity") is not None or isinstance(s.get("andrade"), Mapping)
+
+
+def solution_viscosity(solids: object, solvents: list[Mapping[str, Any]], solvent_out: list[dict[str, Any]], mixture: Mapping[str, Any] | None = None,
+                       temperature_c: float | None = None) -> dict[str, Any]:
+    """任務 P8-36、P8-41：含固體成分的溶液在 25 °C 的黏度（只用結構、分子量、固含量與溶劑）。兩步：
+    ① 液體混合物（Liquid 區全部有結構的成分，加上 Solid 區中含（甲基）丙烯酸酯、單體文獻表有黏度、使用者填了 Andrade 參數的小分子）→ η液（Grunberg–Nissan）；
+    ② 其餘固體（聚合物、其他小分子固體、沒有結構的填料）照 P8-36 的式子，ηs 改用 η液；沒有其餘固體時溶液黏度 ＝ η液。
+    solids：[{name, smiles?, units?, fractionBasis?, packingK?, molarMass?, massG, density, userDensity?, andrade?, markHouwink?: {K, a}}]；
+    solvents：請求的 Liquid 成分（smiles、massG、density、userDensity?）；solvent_out：`solvent_viscosity` 的結果（與 solvents 同順序）。
+    缺值：成分缺用量或密度、聚合物沒有分子量、液體成分缺黏度；Liquid 區只有溶劑、Solid 區沒有成分時不輸出（status ＝ none）。"""
     from . import hsp as _hsp
     from . import method_resolve as _mr
 
@@ -732,6 +891,7 @@ def solution_viscosity(solids: object, solvents: list[Mapping[str, Any]], solven
         raise ValueError("solids 必須是物件陣列")
     if len(solids) > 40:
         raise ValueError("solids 太多（上限 40）")
+    t_c = 25.0 if temperature_c is None else temperature_c
     problems: list[str] = []
     # ---- 成分的質量與密度（溶液體積 ＝ Σ 質量 ÷ 密度，與 solutionConcentration 同一算法）----
     volume = 0.0
@@ -750,6 +910,7 @@ def solution_viscosity(solids: object, solvents: list[Mapping[str, Any]], solven
             continue
         volume = volume + m / rho
         solid_rows.append({"item": s, "label": label, "mass": m, "rho": rho})
+    liquid_rows: list[dict[str, Any]] = []
     for i, sv in enumerate(solvents):
         label = str(sv.get("name") or (solvent_out[i]["name"] if i < len(solvent_out) else f"第 {i + 1} 個溶劑"))
         m = _num(sv.get("massG"))
@@ -763,6 +924,7 @@ def solution_viscosity(solids: object, solvents: list[Mapping[str, Any]], solven
             problems.append(f"溶劑「{label}」缺密度")
             continue
         volume = volume + m / rho
+        liquid_rows.append({"index": i, "label": label, "mass": m})
     # ---- 聚合物沒有分子量 ----
     for r in solid_rows:
         s = r["item"]
@@ -770,21 +932,41 @@ def solution_viscosity(solids: object, solvents: list[Mapping[str, Any]], solven
         r["polymer"] = "*" in smiles
         if r["polymer"] and (_num(s.get("molarMass")) is None or s["molarMass"] <= 0):
             problems.append(f"請在「{r['label']}」填分子量")
-    if not solid_rows and not problems:
-        return _missing_solution("沒有有用量的固體成分")
     if problems:
         return _missing_solution("；".join(problems))
-    # ---- ηs ----
-    if len(solvent_out) > 1:
-        eta_q = (mixture or {}).get("viscosity") or {}
-        eta_s_src = "混合溶劑（Grunberg–Nissan）"
-    else:
-        eta_q = solvent_out[0]["atTemperature"] if solvent_out else {}
-        eta_s_src = "單一溶劑"
-    eta_s = eta_q.get("value")
-    if eta_s is None:
-        return _missing_solution(f"溶劑黏度算不出：{eta_q.get('reason', '缺值')}")
-    # ---- 聚合物的 Δδ（與溶解性同一組 HSP）、KΘ、[η] ----
+    # ---- ① 液體混合物：Liquid 區的成分＋Solid 區的液態單體 ----
+    members: list[dict[str, Any]] = []
+    remaining: list[dict[str, Any]] = []
+    for lr in liquid_rows:
+        smiles = solvent_out[lr["index"]].get("smiles") or solvents[lr["index"]].get("smiles")
+        got = _liquid_member(lr["label"], "liquid", lr["mass"], solvent_out[lr["index"]], is_acrylate(smiles if isinstance(smiles, str) else None))
+        if isinstance(got, str):
+            return _missing_solution(got)
+        members.append(got)
+    for r in solid_rows:
+        s = r["item"]
+        smiles = s.get("smiles") if isinstance(s.get("smiles"), str) else ""
+        if smiles.strip() != "" and not r["polymer"] and _qualifies_as_liquid(s, smiles):
+            out = solvent_viscosity({"smiles": smiles, **({"andrade": s["andrade"]} if isinstance(s.get("andrade"), Mapping) else {})}, t_c)
+            got = _liquid_member(r["label"], "solid", r["mass"], out, is_acrylate(smiles))
+            if isinstance(got, str):
+                return _missing_solution(got)
+            members.append(got)
+        else:
+            remaining.append(r)
+    extra = [m for m in members if m["zone"] == "solid" or m["acrylate"]]
+    if not remaining and not extra:
+        return {"status": "none", "reason": "Liquid 區只有溶劑、Solid 區沒有成分：沒有溶液黏度（只有純溶劑黏度）", "viscosity": _q(None, ETA_UNIT, SOLUTION_MODEL, reason="不適用")}
+    if not members:
+        return _missing_solution("沒有有用量的液體成分")
+    mix = liquid_mixture(members, bool(remaining))
+    eta_liq = mix["eta"]
+    liquid_parts = [
+        {"name": m["name"], "zone": m["zone"], "moleFraction": m["x"], "viscosityMPas": m["eta"], "method": m["method"], "status": m["status"], "source": m["source"], "factor": m["factor"]}
+        for m in members
+    ]  # fmt: skip
+    eta_s_src = "單一液體成分" if len(members) == 1 else "液體混合物（Grunberg–Nissan）"
+    # ---- ② 其餘固體：聚合物的 Δδ（與溶解性同一組 HSP）、KΘ、[η] ----
     mix_items = [
         {"smiles": sv.get("smiles"), "amount": float(sv["massG"]), **({"name": sv["name"]} if isinstance(sv.get("name"), str) else {}),
          **({"userDensity": sv["userDensity"]} if _num(sv.get("userDensity")) is not None else {}),
@@ -794,7 +976,7 @@ def solution_viscosity(solids: object, solvents: list[Mapping[str, Any]], solven
     parts: list[tuple[float, float, float]] = []
     comps: list[dict[str, Any]] = []
     warnings: list[str] = []
-    for r in solid_rows:
+    for r in remaining:
         s = r["item"]
         c = r["mass"] / volume
         row: dict[str, Any] = {"name": r["label"], "concentration": c, "density": r["rho"], "massG": r["mass"]}
@@ -846,19 +1028,25 @@ def solution_viscosity(solids: object, solvents: list[Mapping[str, Any]], solven
                 warnings.append(CARBONATE_WARNING)
         parts.append((c, row["intrinsic"], r["rho"]))
         comps.append(row)
-    try:
-        res = solution_eta(float(eta_s), parts)
-    except ValueError as e:
-        return _missing_solution(str(e))
-    if res["phi"] > SOLUTION_PHI_HIGH:
-        warnings.append(HIGH_PHI_WARNING)
-    eta = res["eta"]
-    low, high = eta / SOLUTION_FACTOR, eta * SOLUTION_FACTOR
-    q = _q(eta, ETA_UNIT, SOLUTION_MODEL, "predicted", temperatureC=eta_q.get("temperatureC"), methodId=_mc.method_id("solution_viscosity", "estimate"), method="estimate",
-           low=low, high=high, factor=SOLUTION_FACTOR)  # fmt: skip
+    x_val: float | None = None
+    phi_val: float | None = None
+    eta = eta_liq
+    if parts:
+        try:
+            res = solution_eta(float(eta_liq), parts)
+        except ValueError as e:
+            return _missing_solution(str(e))
+        x_val, phi_val, eta = res["x"], res["phi"], res["eta"]
+        if phi_val > SOLUTION_PHI_HIGH:
+            warnings.append(HIGH_PHI_WARNING)
+    factor = mix["factor"]
+    low, high = eta / factor, eta * factor
+    t_q = solvent_out[liquid_rows[0]["index"]]["atTemperature"].get("temperatureC") if liquid_rows else t_c
+    q = _q(eta, ETA_UNIT, SOLUTION_MODEL, "predicted", temperatureC=t_q, methodId=_mc.method_id("solution_viscosity", "estimate"), method="estimate",
+           low=low, high=high, factor=factor)  # fmt: skip
     return {
-        "status": "ok", "viscosity": q, "x": res["x"], "phi": res["phi"], "etaS": float(eta_s), "etaSBasis": eta_s_src, "components": comps,
-        "warnings": list(dict.fromkeys(warnings)), "volumeCm3": volume, "reason": None,
+        "status": "ok", "viscosity": q, "x": x_val, "phi": phi_val, "etaS": float(eta_liq), "etaSBasis": eta_s_src, "etaLiquid": float(eta_liq), "liquidParts": liquid_parts,
+        "hasRemainingSolids": bool(parts), "components": comps, "warnings": list(dict.fromkeys(warnings)), "volumeCm3": volume, "reason": None,
     }  # fmt: skip
 
 
@@ -900,8 +1088,12 @@ def compute_viscosity(request: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(solvents, list) or len(solvents) > 20 or not all(isinstance(x, Mapping) for x in solvents):
             raise ValueError("solvents 必須是物件陣列（上限 20 項）")
         out["solvents"] = [solvent_viscosity(x, temperature_c) for x in solvents]
-        if len(solvents) > 1:
-            out["mixture"] = mixture_viscosity(out["solvents"], solvents, temperature_c)
+        for s_out, item in zip(out["solvents"], solvents):  # 任務 P8-41：含（甲基）丙烯酸酯的不算「溶劑」
+            smi = s_out.get("smiles") or (item.get("smiles") if isinstance(item.get("smiles"), str) else None)
+            s_out["acrylate"] = is_acrylate(smi)
+        pure = [(s_out, item) for s_out, item in zip(out["solvents"], solvents) if not s_out["acrylate"]]
+        if len(pure) > 1:  # 純溶劑黏度只算 Liquid 區中不含（甲基）丙烯酸酯的成分
+            out["mixture"] = mixture_viscosity([a for a, _ in pure], [b for _, b in pure], temperature_c)
     pol = request.get("polymer")
     if pol is not None:
         if not isinstance(pol, Mapping) or not isinstance(pol.get("smiles"), str):
@@ -923,5 +1115,5 @@ def compute_viscosity(request: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError("請求需要 solvents 或 polymer")
     solids = request.get("solids")
     if solids is not None and solvents:  # 任務 P8-36：沒有溶劑時不輸出溶液黏度
-        out["solution"] = solution_viscosity(solids, solvents, out["solvents"], out.get("mixture"))
+        out["solution"] = solution_viscosity(solids, solvents, out["solvents"], out.get("mixture"), temperature_c)
     return out

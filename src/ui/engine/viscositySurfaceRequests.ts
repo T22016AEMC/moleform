@@ -100,6 +100,8 @@ export function solidBody(c: Component, inputs: ViscosityInputs): Record<string,
     density: typeof d === 'number' && Number.isFinite(d) ? d : null,
     ...(polymer && isValidDensity(c.density) ? { userDensity: c.density } : {}),
     ...(polymer && k !== null && k > 0 && a !== null && a > 0 ? { markHouwink: { K: k, a } } : {}),
+    // 任務 P8-41：Solid 區的小分子填了 Andrade 參數時，算成液體混合物的一員（單體放 Solid 區或 Liquid 區結果相同）
+    ...(!polymer ? (() => { const ad = andradeBody(c.andrade ?? emptyAndrade); return ad ? { andrade: ad } : {}; })() : {}),
   };
 }
 
@@ -169,6 +171,39 @@ export function solutionConcentration(polymerId: string, masses: Readonly<Record
     volume += m / d;
   }
   return volume > 0 ? mp / volume : null;
+}
+
+/**
+ * 表面張力梯度（POST /surface-gradient，任務 P8-41）：配方的全部成分（Solid 區與 Liquid 區），每個成分附結構、區別、質量與密度；
+ * 聚合物（含連接點）附單元，引擎取固體表面能 γSV。質量或密度缺值時送 null，引擎回缺值並寫明哪個成分缺。
+ */
+export function surfaceGradientRequest(
+  formulation: Formulation,
+  masses: Readonly<Record<string, number | null | undefined>> | null,
+  densities: Readonly<Record<string, number | null | undefined>> | null,
+): EngineRequest | null {
+  const list = [
+    ...formulation.solid.components.map((c) => ({ c, zone: 'solid' as const })),
+    ...formulation.liquid.components.map((c) => ({ c, zone: 'liquid' as const })),
+  ];
+  if (list.length === 0) return null;
+  const finite = (v: number | null | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  return {
+    path: '/surface-gradient',
+    body: {
+      components: list.map(({ c, zone }) => {
+        const polymer = isPolymerSmiles(c.canonicalSmiles);
+        return {
+          name: nameOf(c),
+          smiles: c.canonicalSmiles,
+          zone,
+          massG: finite(masses?.[c.id]),
+          density: finite(densities?.[c.id]),
+          ...(polymer && (c.polymer?.units?.length ?? 0) > 1 ? { units: c.polymer!.units, ...(c.polymer!.fractionBasis ? { fractionBasis: c.polymer!.fractionBasis } : {}) } : {}),
+        };
+      }),
+    },
+  };
 }
 
 /** 液體的選擇：配方的 Liquid 成分，或書 Table 8.6 的液體（surface_energy.csv 的 id） */

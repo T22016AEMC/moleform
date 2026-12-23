@@ -17,6 +17,7 @@ export const SELECTION_ITEMS: readonly SelectionItem[] = [
   { id: 'solvent.solubility', category: 'solvent', label: '溶解度參數與溶解性（RED、χ）' },
   { id: 'solvent.viscosity', category: 'solvent', label: '黏度' },
   { id: 'solvent.surface', category: 'solvent', label: '表面張力與潤濕' },
+  { id: 'solvent.gradient', category: 'solvent', label: '表面張力梯度' },
   { id: 'thermal.tg', category: 'thermal', label: '玻璃轉移溫度（成分、配方）' },
   { id: 'thermal.tmtb', category: 'thermal', label: '熔點、沸點' },
   { id: 'thermal.td', category: 'thermal', label: '分解溫度' },
@@ -59,6 +60,7 @@ export const DEPENDS: Readonly<Record<string, readonly string[]>> = {
   'electrical.ri': ['density.density'],
   'solvent.solubility': ['density.density'],
   'solvent.surface': ['density.vm'],
+  'solvent.gradient': ['density.density'],
   'solvent.viscosity': ['thermal.tg'],
 };
 

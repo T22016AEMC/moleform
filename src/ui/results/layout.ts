@@ -56,6 +56,9 @@ export const FORMULA_PLACEMENT: Readonly<Record<string, { section: FormulaSectio
   'solvent-viscosity': { section: 'solution', order: 35, label: '純溶劑黏度（25 °C）' },
   'solution-viscosity-conc': { section: 'solution', order: 40, label: '溶液黏度（濃溶液）' },
   'solution-surface': { section: 'solution', order: 50, label: '溶液表面張力' },
+  // 任務 P8-41：表面張力梯度（溫度、濃度）
+  'surface-gradient-temp': { section: 'solution', order: 52, label: '表面張力溫度梯度（dγ/dT）' },
+  'surface-gradient-conc': { section: 'solution', order: 53, label: '表面張力濃度梯度' },
   'wetting': { section: 'solution', order: 60, label: '潤濕' },
   'mix-density': { section: 'film', order: 10, label: '混合密度' },
   'mix-eps': { section: 'film', order: 20, label: '混合介電常數' },

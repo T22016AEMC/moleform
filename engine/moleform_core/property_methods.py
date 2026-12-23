@@ -119,7 +119,7 @@ def _small_literature() -> dict[str, dict[str, tuple[float, str]]]:
 
 
 def small_literature(smiles: str, prop: str) -> tuple[float, str] | None:
-    """小分子的文獻值：溶劑資料表 ＞ small_molecule_benchmark.csv。prop：density、refractive_index、dielectric_constant、
+    """小分子的文獻值：溶劑資料表 ＞ 單體文獻表（只有密度，任務 P8-41）＞ small_molecule_benchmark.csv。prop：density、refractive_index、dielectric_constant、
     solubility_parameter、hsp_d、hsp_p、hsp_h。"""
     from . import solvents as sv
 
@@ -136,6 +136,12 @@ def small_literature(smiles: str, prop: str) -> tuple[float, str] | None:
             parts = [s.pick(k) for k in ("hsp_d", "hsp_p", "hsp_h")]
             if all(p is not None for p in parts):
                 return math.sqrt(sum(float(p.value) ** 2 for p in parts)), f"溶劑資料表（{sid}）：Hansen 三分量合成 √(δD²＋δP²＋δH²)"
+    if prop == "density":  # 任務 P8-41：單體文獻表排在溶劑資料表之後、小分子實測表之前
+        from . import monomer_literature as ml
+
+        m = ml.lookup(smiles, "density")
+        if m is not None:
+            return m.value, m.label
     key = _canon(smiles)
     hit = _small_literature().get(key or "", {}).get(prop)
     return hit

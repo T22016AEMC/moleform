@@ -11,7 +11,7 @@ import type { ScanSettingsInput } from '../crosslink/Layer1Cards';
 import { SitePublisher } from '../crosslink/SiteActivityCard';
 import { enginePropertiesNotice, useEngineProperties } from '../engine/EnginePropertiesBlock';
 import { LiquidVolumePublisher, SolubilityPublisher } from '../engine/SolventBlocks';
-import { SurfacePublisher, ViscosityPublisher } from '../engine/ViscositySurfaceBlocks';
+import { SurfaceGradientPublisher, SurfacePublisher, ViscosityPublisher } from '../engine/ViscositySurfaceBlocks';
 import { STATUS_TEXT, type AnalysisSnapshot, type AnalysisStatus } from './analysis';
 import { componentCols, mainCell, rowLabelOf, type DetailEntry, type DetailGroup, type FormulaEntry, type ResultsBundle } from './layout';
 import { ProgressProvider, useProgressStore } from './progress';
@@ -228,6 +228,7 @@ export function AnalysisResults({ snapshot, scanSlot, scanSettings, probe }: { s
       {isSelected(dsel, 'solvent.solubility') && <SolubilityPublisher formulation={formulation} outcome={outcome} />}
       {isSelected(dsel, 'solvent.viscosity') && <ViscosityPublisher formulation={formulation} mnById={mnById} masses={masses} densities={densities} liquidMasses={liquidMasses} />}
       {isSelected(dsel, 'solvent.surface') && <SurfacePublisher formulation={formulation} />}
+      {isSelected(dsel, 'solvent.gradient') && <SurfaceGradientPublisher formulation={formulation} masses={masses} densities={densities} />}
       <ReactionCategoryContent formulation={formulation} settings={settings} scanSlot={scanSlot} scanSettings={scanSettings} />
       <FormulaProperties busy={done < total} />
       <div className="results-head">

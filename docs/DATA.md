@@ -100,6 +100,10 @@ MoleForm 的化學資料放在 `src/data/` 的四個 CSV。**目前 `functional_
 
 `src/data/solution_viscosity_literature.csv`：65 個公開型錄的樹脂溶液黏度點（另有 4 列聚碳酸丙烯酯不計入誤差），原樣收錄自任務附件；`delta_diff` 欄保留但不使用。用途只是 `engine/scripts/p8_36_solution_viscosity_check.py` 重算誤差（幾何平均 1.35 倍、2.5 倍內 64 點、最大 3.03 倍），不在執行時讀取。
 
+### 單體文獻表 monomer_literature.csv（任務 P8-41）
+
+`src/data/monomer_literature.csv`（51 列，任務附件原樣複製，不改值，`review_status` 全部 `pending`）：（甲基）丙烯酸酯單體的 25 °C 黏度 40 列（`used_in_fit` 為 yes 的 37 列是校準式的擬合資料，另 3 列不用於擬合）、密度 8 列（20 或 25 °C）、表面張力 3 列（25 °C）。欄位：`name, smiles, property, value, unit, temperature_c, used_in_fit, source, review_status, notes`；出處逐列寫在 `source`（公開型錄或供應商規格；黏度取型錄單值，或規格範圍／多家牌號取中間值）。結構以「不含立體的 canonical SMILES」對應（雙鍵位置異構物是另一個結構，各一列）；每個結構每個物性最多一列，格式有問題時引擎拒絕載入（`monomer_literature.py`）。用途：單體黏度（使用者填的值 ＞ 溶劑資料表 ＞ 這張表 ＞ 校準式）、密度的文獻來源（排在溶劑資料表之後、小分子實測表之前，現行順序文獻先於使用者填的值，不改）、表面張力梯度的 γ。測試 `engine/tests/test_p8_41.py` 核對這份檔與附件逐位元組相同。
+
 ### 溶劑資料表的內容（任務 P8-1，D72）
 
 `src/data/solvents.csv`（UTF-8 BOM，197 列）：D72 清單的 23 個溶劑（PGMEA、PGME、乳酸乙酯、環己酮、環戊酮、2-庚酮、γ-丁內酯、苯甲醚、NMP、DMAc、DMF、DMSO、丙酮、異丙醇、乙醇、MEK、MIBK、乙酸乙酯、乙酸丁酯、甲苯、二甲苯、THF、水）。現有欄位（每個值一列、各自帶 `temperature_c` 與共用出處欄）已足夠，**沒有擴充欄位**，載入與驗證程式不變。每個值的 `review_status` 一律 `pending`。

@@ -84,7 +84,8 @@ describe("配方物性（第 1 點）", () => {
   });
   it("主畫面的段落與列名沒有表號、式號、英文欄位名稱、pending", () => {
     const labels = [...FORMULA_SECTIONS.map((s) => s[1]), ...DETAIL_GROUPS.map((g) => g[1]), ...Object.values(FORMULA_PLACEMENT).map((p) => p.label)];
-    for (const l of labels) expect(l).not.toMatch(/pending|Table|表\s*\d|式\s*\d|[a-z][A-Z]|_[a-z]/);
+    // 任務 P8-41：「表面張力溫度梯度（dγ/dT）」的 dγ/dT 是任務卡指定的物理符號，不是欄位名稱
+    for (const l of labels) expect(l.replaceAll("dγ/dT", "")).not.toMatch(/pending|Table|表\s*\d|式\s*\d|[a-z][A-Z]|_[a-z]/);
   });
 });
 

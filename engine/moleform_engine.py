@@ -2118,6 +2118,25 @@ def handle_viscosity(request: object) -> tuple[int, dict]:
     return 200, {"ok": True, **result, "disclaimer": vis.VISCOSITY_DISCLAIMER}
 
 
+def handle_surface_gradient(request: object) -> tuple[int, dict]:
+    """表面張力梯度（任務 P8-41）：溫度梯度 dγ/dT 與溶劑揮發時的濃度梯度（25 °C）。請求 {"components": [{"name", "smiles", "units"?, "fractionBasis"?,
+    "zone": "liquid" | "solid", "massG", "density"}]}（配方的全部成分）。各成分的 γ：溶劑資料表或單體文獻表的文獻值，沒有時用 Parachor 三組的平均；聚合物用 γSV。
+    缺結構、用量、密度或 γ 時 status 為 missing 並寫明原因；沒有溶劑或沒有非溶劑時 status 為 none。格式不合：400。"""
+    if not isinstance(request, dict):
+        return 400, {"ok": False, "errors": ["請求必須是 JSON 物件"]}
+    mods, err = _import_core("surface_gradient")
+    if err is not None:
+        return err
+    (sg,) = mods
+    try:
+        result = sg.compute_surface_gradient(request)
+    except Exception as e:  # noqa: BLE001
+        return _p82_table_error(e) or _computation_error(e)
+    if not _json_safe(result):
+        return 400, {"ok": False, "errors": ["結果不是有限數字"]}
+    return 200, {"ok": True, **result}
+
+
 def handle_surface_tension(request: object) -> tuple[int, dict]:
     """表面張力（Parachor，任務 P8-2，PLAN 8.6）。請求 {"smiles": "<小分子或重複單元（含 *）>" 或 "solventId": "<溶劑資料表 id>", "temperatureC"?, "volume"?: cm³/mol, "density"?: g/cm³}。
     Table 8.1 三組（Sugden、Mumford–Phillips、Quayle 兩端）並列，不挑一組；quantities 的 gammaMin／gammaMax 是三組範圍。
@@ -2307,6 +2326,7 @@ POST_ROUTES = {
     "/descriptors/cache-clear": handle_descriptors_cache_clear,
     "/viscosity": handle_viscosity,
     "/surface-tension": handle_surface_tension,
+    "/surface-gradient": handle_surface_gradient,
     "/interfacial": handle_interfacial,
     "/wetting": handle_wetting,
     "/hsp": handle_hsp,
