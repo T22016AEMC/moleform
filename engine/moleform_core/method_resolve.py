@@ -7,7 +7,7 @@
 - HSP（任務 P8-9，D77）：`resolve_hsp`；小分子 文獻值 ＞ SP2008；聚合物 Table 7.8 ＞ 書（Hoftyzer–Van Krevelen，三分量齊全）＞ SP2008。
 - 共聚物（單元數 ≥ 2；任務 P8-30，D77 補註）：ε 與 HSP 都是各單元先各自當均聚物成分、走上面的順序算，再依體積分率 φᵢ ∝ xᵢ·Vm,ᵢ 合併
   （ε 用 Clausius–Mossotti，HSP 三分量線性）；任一單元算不出 → 共聚物缺值並寫明單元。
-書的計算一律經 `book_writing.with_rewrites`（同一結構不同寫法結果相同）。回傳 {value, unit, source, status, method, note, reason?, book?}。
+書的基團計算由核心自動選能保留最大基團的切點（任務 P8-38，`repeat_cut`；同一結構不同寫法結果相同）。回傳 {value, unit, source, status, method, note, reason?, book?}。
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ from __future__ import annotations
 import math
 from typing import Any, Mapping
 
-from . import book_writing as bw
 from . import dielectric as de
 from . import dielectric_bouteloup as bt
 from . import property_methods as pm
@@ -52,7 +51,7 @@ def _new(spec: Mapping[str, Any], prop: str, reason: str | None) -> dict[str, An
 
 
 def book_dielectric(smiles: str) -> dict[str, Any]:
-    return bw.with_rewrites(de.compute_dielectric, smiles)
+    return de.compute_dielectric(smiles)  # 任務 P8-38：核心已自動選能保留最大基團的切點，不再需要 book_writing 的外層換寫法
 
 
 def resolve_epsilon(spec: Mapping[str, Any]) -> dict[str, Any]:
@@ -187,7 +186,7 @@ def resolve_refractive_index(spec: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def book_tg(smiles: str) -> dict[str, Any]:
-    return bw.with_rewrites(tgm.compute_tg, smiles)
+    return tgm.compute_tg(smiles)  # 任務 P8-38：同上
 
 
 def resolve_tg(spec: Mapping[str, Any]) -> dict[str, Any]:
@@ -225,7 +224,7 @@ def hsp_score(r: Any) -> int:
 def book_hsp(smiles: str, volume: float | None = None, density: float | None = None) -> dict[str, Any]:
     from . import hsp
 
-    return bw.with_rewrites(hsp.compute_hsp, smiles, volume, density, score=hsp_score)
+    return hsp.compute_hsp(smiles, volume, density)  # 任務 P8-38：同上
 
 
 def _hq(value: float | None, source: str, status: str, note: str = "", unc: dict[str, Any] | None = None, method: str = "") -> dict[str, Any]:

@@ -44,17 +44,17 @@ def _rows_without(drop_ids: list[str]) -> list[vm.MolarVolumeGroupRow]:
 def test_compute(golden_version_ok: str, case_id: str, inp: dict, out: object) -> None:
     drop = inp["options"].get("dropIds")
     rows = None if drop is None else _rows_without(drop)
-    gc.assert_case(GOLDEN_MODULE, case_id, out, vm.compute_molar_volume_density(inp["smiles"], rows))
+    gc.assert_case(GOLDEN_MODULE, case_id, out, vm.compute_molar_volume_density(inp["smiles"], rows, cut=False))  # 任務 P8-38：黃金檔驗與 TypeScript 逐位一致的演算法，不換切點
 
 
 @pytest.mark.parametrize(("case_id", "inp", "out"), BY_KIND["state"], ids=_ids("state"))
 def test_state(golden_version_ok: str, case_id: str, inp: dict, out: object) -> None:
-    gc.assert_case(GOLDEN_MODULE, case_id, out, vm.judge_state(inp["smiles"]))
+    gc.assert_case(GOLDEN_MODULE, case_id, out, vm.judge_state(inp["smiles"], cut=False))
 
 
 @pytest.mark.parametrize(("case_id", "inp", "out"), BY_KIND["count"], ids=_ids("count"))
 def test_count(golden_version_ok: str, case_id: str, inp: dict, out: object) -> None:
-    result = vm.compute_molar_volume_density(inp["smiles"])
+    result = vm.compute_molar_volume_density(inp["smiles"], cut=False)
     assert result["status"] == "ok"
     gc.assert_case(GOLDEN_MODULE, case_id, out, vm.count_molar_volume_groups(result["groups"]))
 

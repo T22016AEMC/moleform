@@ -31,6 +31,7 @@ from rdkit import Chem
 from .atomic_weights import atomic_weight
 from .csv_reader import CsvError, js_number, js_trim, parse_csv
 from .mol_graph import MolGraph, mol_from_smiles, read_graph
+from .repeat_cut import best_cut, rows_key, splits_functional_group
 
 # ---------- 常數（逐字取自 TS） ----------
 
@@ -333,8 +334,26 @@ def compute_vdw_volume(
     smiles: str,
     rows: tuple[VwGroupRow, ...] | list[VwGroupRow] | None = None,
     supplement: tuple[VwGroupRow, ...] | list[VwGroupRow] | None = None,
+    cut: bool = True,
 ) -> dict[str, Any]:
-    """對應 computeVdwVolume。回傳與 TS 的 VwResult 同樣欄位名稱的 dict（status 為 ok／missing／invalid）。
+    """任務 P8-38 起：先試主鏈上所有可能的切點，依「切點沒有拆開官能基 ＞ 基團數最少 ＞ Σ原子數² 最大 ＞ canonical SMILES 最小」取一種
+    （`repeat_cut.best_cut`），結果與重複單元的寫法無關。`cut=False` 只看畫出來的這一種寫法（與 TypeScript 黃金檔逐位相同）。"""
+    if not cut:
+        return compute_vdw_volume_raw(smiles, rows, supplement)
+    return best_cut(
+        smiles,
+        lambda s: compute_vdw_volume_raw(s, rows, supplement),
+        key=rows_key(rows, "vw", rows_key(supplement)),
+        penalty=lambda c: 1 if splits_functional_group(c.smiles) else 0,
+    )
+
+
+def compute_vdw_volume_raw(
+    smiles: str,
+    rows: tuple[VwGroupRow, ...] | list[VwGroupRow] | None = None,
+    supplement: tuple[VwGroupRow, ...] | list[VwGroupRow] | None = None,
+) -> dict[str, Any]:
+    """對應 computeVdwVolume（只看畫出來的這一種寫法）。回傳與 TS 的 VwResult 同樣欄位名稱的 dict（status 為 ok／missing／invalid）。
 
     rows、supplement 的預設規則與 TS 相同：省略 supplement 時，沒有指定 rows 就用內建 Bondi 補充表，指定了 rows 就不補充。
     """

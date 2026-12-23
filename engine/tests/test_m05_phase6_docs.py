@@ -104,14 +104,14 @@ def _tpsa(key: str) -> Callable[[str], float | None]:
 
 def _diel(group: str, key: str) -> Callable[[str], float | None]:
     def get(s: str) -> float | None:
-        r = dielectric.compute_dielectric_refraction(s)[group]
+        r = dielectric.compute_dielectric_refraction(s, cut=False)[group]  # 任務 P8-38：文件是舊演算法（不換切點）的輸出
         return r.get(key) if r["status"] == "ok" else None
 
     return get
 
 
 def _diel_va(s: str) -> float | None:
-    r = dielectric.compute_dielectric(s)
+    r = dielectric.compute_dielectric(s, cut=False)
     return r["volume"]["va"] if (r["status"] == "ok" and r["volume"]["status"] == "ok") else None
 
 

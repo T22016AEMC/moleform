@@ -379,6 +379,8 @@ def handle_moisture(request: object) -> tuple[int, dict]:
     warnings: list[str] = []
     if result["uncovered"]:
         warnings.append(f"有 {len(result['uncovered'])} 個原子不在 Table 18.14 涵蓋的基團內，視為無貢獻（見 uncovered）")
+    if result.get("approximate"):
+        warnings.append(moisture.APPROX_NOTE)
     if result["status"] == "missing":
         quantity = {"value": None, "unit": moisture.WATER_UNIT, "source": moisture.WATER_MODEL, "status": "missing"}
         body = {k: result[k] for k in ("polymer", "rh", "groups", "missingValues", "uncovered", "units") if k in result}
@@ -430,6 +432,8 @@ def handle_mixture_moisture(request: object) -> tuple[int, dict]:
     else:
         body["reason"] = result["reason"]
     warnings = list(result["uncoveredNotes"])
+    if any(c.get("approximate") for c in result["components"]):
+        warnings.append(moisture.APPROX_NOTE)
     warnings.append("以硬化前的結構計算，未計入反應生成的基團")
     if any(c.get("uncertainGroups") for c in result["components"]):
         names = [c["name"] for c in result["components"] if c.get("uncertainGroups")]
@@ -583,9 +587,7 @@ def handle_vm(request: object) -> tuple[int, dict]:
     except ImportError as e:
         return 503, {"ok": False, "errors": [f"引擎無法載入 Vm 模組（RDKit 沒有安裝？）：{e}"]}
     try:
-        from moleform_core import book_writing as bw
-
-        result = bw.with_rewrites(vm.compute_molar_volume_density, smiles)  # 任務 P8-8：同一結構不同寫法結果相同（書 Va 只作對照）
+        result = vm.compute_molar_volume_density(smiles)  # 任務 P8-38：核心已自動選能保留最大基團的切點，同一結構不同寫法結果相同（書 Va 只作對照）
     except (vm.MolarVolumeDataError, ValueError, OSError) as e:
         return 500, {"ok": False, "errors": [f"Vm 資料表或 SMARTS 錯誤：{e}"]}
     status = result["status"]
@@ -1238,17 +1240,14 @@ def handle_dielectric(request: object) -> tuple[int, dict]:
     problem = _check_spec(request)
     if problem is not None:
         return 400, {"ok": False, "errors": [problem]}
-    mods, err = _import_core("dielectric", "book_writing", "method_resolve")
+    mods, err = _import_core("dielectric", "method_resolve")
     if err is not None:
         return err
-    de, bw, mr = mods
+    de, mr = mods
     spec = {"smiles": smiles, **{k: request[k] for k in ("units", "fractionBasis") if request.get(k) is not None}, **_copolymer_density_fields(request)}
 
-    def parts_ok(x: object) -> int:
-        return sum(1 for k in ("dielectric", "refraction") if isinstance(x, dict) and x[k]["status"] == "ok")
-
     try:
-        both = bw.with_rewrites(de.compute_dielectric_refraction, smiles, score=parts_ok, groups=lambda x: len(x["dielectric"].get("groups") or []))
+        both = de.compute_dielectric_refraction(smiles)  # 任務 P8-38：極化表與折射表各自選能保留最大基團的切點
         d, r = both["dielectric"], both["refraction"]
         if d["status"] == "invalid":
             return 400, {"ok": False, "errors": [d["message"]]}

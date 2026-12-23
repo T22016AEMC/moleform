@@ -41,9 +41,10 @@ def test_different_writings_give_same_book_result(writings) -> None:
 
 
 def test_book_writing_rule_is_fixed_and_nylon_is_now_computed() -> None:
-    assert tg.compute_tg("*NCCCCCC(*)=O")["status"] == "missing"  # 核心模組不改（與 TypeScript 黃金檔一致）
+    # 任務 P8-38：核心自己會試所有切點（`repeat_cut`），不再需要外層換寫法；cut=False 才是只看畫出來那一種寫法的舊行為（與 TypeScript 黃金檔一致）
+    assert tg.compute_tg("*NCCCCCC(*)=O", cut=False)["status"] == "missing"
     r = method_resolve.book_tg("*NCCCCCC(*)=O")
-    assert r["status"] == "ok" and r["bookWriting"]["smiles"] in bw.rotations("*NCCCCCC(*)=O")
+    assert r["status"] == "ok" and r["smiles"] == "*NCCCCCC(*)=O" and "bookWriting" not in r
 
 
 def test_small_molecule_uses_literature_first() -> None:

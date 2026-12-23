@@ -80,7 +80,7 @@ def test_joback(case_id: str, inp: dict, out: Any) -> None:
 
 @pytest.mark.parametrize(("case_id", "inp", "out"), _param("dielectric"))
 def test_dielectric(case_id: str, inp: dict, out: Any) -> None:
-    check("dielectric", case_id, out, lambda: dielectric.compute_dielectric_refraction(inp["smiles"]))
+    check("dielectric", case_id, out, lambda: dielectric.compute_dielectric_refraction(inp["smiles"], cut=False))  # 任務 P8-38：黃金檔驗與 TypeScript 逐位一致的演算法，不換切點
 
 
 @pytest.mark.parametrize(("case_id", "inp", "out"), _param("tpsaLogp"))

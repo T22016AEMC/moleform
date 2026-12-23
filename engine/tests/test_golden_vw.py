@@ -44,7 +44,7 @@ def _ids(kind: str) -> list[str]:
 
 @pytest.mark.parametrize(("case_id", "inp", "out"), BY_KIND["compute"], ids=_ids("compute"))
 def test_compute(golden_version_ok: str, case_id: str, inp: dict, out: object) -> None:
-    gc.assert_case(GOLDEN_MODULE, case_id, out, compute_vdw_volume(inp["smiles"]))
+    gc.assert_case(GOLDEN_MODULE, case_id, out, compute_vdw_volume(inp["smiles"], cut=False))
 
 
 @pytest.mark.parametrize(("case_id", "inp", "out"), BY_KIND["rawMatches"], ids=_ids("rawMatches"))

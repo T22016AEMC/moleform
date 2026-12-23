@@ -199,8 +199,10 @@ def test_missing_reports_hints() -> None:
     assert r["status"] == "missing"
     assert any(m["reason"] and "酯基" in m["reason"] for m in r["missing"])
     assert vm.compute_molar_volume_density("*CCOCC*")["status"] == "ok"  # 兩側都是飽和碳的醚：M09
-    r = vm.compute_molar_volume_density("[*:1]CCO[*:2]")
-    assert r["status"] == "missing" and any(m["reason"] and "醚" in m["reason"] for m in r["missing"])  # 醚接連接點：不配對
+    # 醚接連接點：只看畫出來的這一種寫法時不配對（附說明）；任務 P8-38 起會換到醚兩側都是碳的切點，算得出
+    r = vm.compute_molar_volume_density_raw("[*:1]CCO[*:2]")
+    assert r["status"] == "missing" and any(m["reason"] and "醚" in m["reason"] for m in r["missing"])
+    assert vm.compute_molar_volume_density("[*:1]CCO[*:2]")["status"] == "ok"
 
 
 # ---------- CTE ----------

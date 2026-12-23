@@ -53,7 +53,7 @@ def _compute(inp: dict) -> dict:
         kwargs["partition"] = opts["partition"]
     if "calibrated" in opts:
         kwargs["calibrated"] = opts["calibrated"]
-    return tg.compute_tg(inp["smiles"], **kwargs)
+    return tg.compute_tg(inp["smiles"], cut=False, **kwargs)  # 任務 P8-38：黃金檔驗的是與 TypeScript 逐位一致的演算法，不換切點
 
 
 # ---------- compute ----------
@@ -93,7 +93,7 @@ def test_r5_rebuild(golden_version_ok: str, case_id: str, inp: dict, out: dict, 
         return outcome
 
     monkeypatch.setattr(tg, "strip_outcome", spy)
-    actual = {"result": tg.compute_tg(inp["smiles"]), "rebuilds": [_describe_rebuild(o) for o in recorded]}
+    actual = {"result": tg.compute_tg(inp["smiles"], cut=False), "rebuilds": [_describe_rebuild(o) for o in recorded]}
     gc.assert_case(GOLDEN_MODULE, case_id, out, actual)
 
 

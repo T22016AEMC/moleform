@@ -18,6 +18,7 @@ from rdkit import Chem
 
 from . import vm as _vm
 from .mol_graph import mol_from_smiles, read_graph
+from .repeat_cut import all_cuts, best_cut
 from .tg import _describe_atom, _symbol_of
 from .y_tables import WATER_RH, WaterGroup, load_water_groups
 
@@ -78,8 +79,42 @@ def _invalid(smiles: str, message: str) -> dict[str, Any]:
     return {"status": "invalid", "smiles": smiles, "message": message}
 
 
+def _moisture_score(result: dict[str, Any]) -> tuple[int, int, int]:
+    """（未涵蓋的原子數，基團數，－Σ 原子數²）：同一種基團出現幾次就算幾個（groups 內每一項的 atoms 是各次出現的原子索引）。
+    Table 18.14 允許缺基團，只比基團數會獎勵丟掉基團的切法，所以未涵蓋的原子數排最前面（任務 P8-38 補充決定）。"""
+    n = 0
+    sq = 0
+    for g in result.get("groups") or []:
+        for match in g.get("atoms") or []:
+            n += 1
+            sq += len(match) ** 2
+    return len(result.get("uncovered") or []), n, -sq
+
+
+_APPROX_SMARTS = [Chem.MolFromSmarts(s) for s in ("[OX2][CX3](=[OX1])[OX2]", "[OX2][CX3](=[OX1])[NX3]")]  # 碳酸酯、胺酯
+APPROX_NOTE = "表中沒有碳酸酯與胺酯，以相近基團估算"
+
+
+def has_carbonate_or_urethane(smiles: str) -> bool:
+    """結構（依使用者寫法）含碳酸酯或胺酯：Table 18.14 沒有這兩種基團，結果是以酯、醚、醯胺的值近似（任務 P8-38 補充決定）。"""
+    for cut in all_cuts(smiles) if isinstance(smiles, str) else []:  # 畫在連接點上的碳酸酯、胺酯要換一種切法才看得到完整基團
+        mol = mol_from_smiles(cut.smiles)
+        if mol is not None and any(mol.HasSubstructMatch(q) for q in _APPROX_SMARTS):
+            return True
+    return False
+
+
 def compute_moisture(smiles: str, rh: float, crystallinity: float | None = None) -> dict[str, Any]:
-    """聚合物重複單元的吸濕量。rh、crystallinity 請先用 check_rh、check_crystallinity 檢查。status：ok／missing／invalid。"""
+    """聚合物重複單元的吸濕量。rh、crystallinity 請先用 check_rh、check_crystallinity 檢查。status：ok／missing／invalid。
+    任務 P8-38 起：先試主鏈上所有可能的切點，取能保留最大基團的一種（`repeat_cut.best_cut`），結果與重複單元的寫法無關。"""
+    result = best_cut(smiles, lambda s: compute_moisture_raw(s, rh, crystallinity), key=("moisture", rh, crystallinity), score=_moisture_score)
+    if isinstance(result, dict) and result.get("status") in ("ok", "missing"):
+        result["approximate"] = has_carbonate_or_urethane(smiles)
+    return result
+
+
+def compute_moisture_raw(smiles: str, rh: float, crystallinity: float | None = None) -> dict[str, Any]:
+    """只看畫出來的這一種寫法，不換切點。"""
     rh_index = WATER_RH.index(rh)
     mol = mol_from_smiles(smiles)
     if mol is None:
@@ -203,7 +238,7 @@ def compute_moisture_units(
         if r["status"] == "invalid":
             return _invalid(smiles, f"單元 {i}：{r['message']}")
         w = p["molFraction"] * p["mUnit"] / mass_total
-        row: dict[str, Any] = {"index": i, "smiles": p["smiles"], "massFraction": w, "status": r["status"], "uncovered": r["uncovered"]}
+        row: dict[str, Any] = {"index": i, "smiles": p["smiles"], "massFraction": w, "status": r["status"], "uncovered": r["uncovered"], "approximate": r.get("approximate", False)}
         if r["status"] == "missing":
             reasons.append(f"單元 {i}：" + "；".join(m["reason"] for m in r["missingValues"]))
         else:
@@ -211,7 +246,8 @@ def compute_moisture_units(
                        groups=r["groups"], uncertainGroups=r["uncertainGroups"], sources=r["sources"])  # fmt: skip
         rows.append(row)
     uncovered = [{**u, "unit": row["index"]} for row in rows for u in row["uncovered"]]
-    base = {"smiles": smiles, "polymer": True, "rh": rh, "crystallinity": crystallinity, "units": rows, "uncovered": uncovered}
+    base = {"smiles": smiles, "polymer": True, "rh": rh, "crystallinity": crystallinity, "units": rows, "uncovered": uncovered,
+            "approximate": any(row["approximate"] for row in rows)}
     if reasons:
         return {"status": "missing", **base, "missingValues": [{"reason": x} for x in reasons]}
     value = sum(row["massFraction"] * row["value"] for row in rows)
@@ -254,6 +290,7 @@ def compute_moisture_mixture(components: list[dict[str, Any]], rh: float, crysta
         r = compute_moisture_units(smiles, units if isinstance(units, list) else None, c.get("fractionBasis"), rh, crystallinity)
         row["status"] = r["status"]
         row["uncovered"] = r.get("uncovered", [])
+        row["approximate"] = bool(r.get("approximate"))
         if r["status"] == "invalid":
             row.update(status="missing", reason=r["message"])
             reasons.append(f"「{name}」{r['message']}")

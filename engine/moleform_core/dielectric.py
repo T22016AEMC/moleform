@@ -20,6 +20,7 @@ from typing import Any, Sequence
 from .csv_reader import js_number, js_trim
 from .js_compat import js_div, js_number_to_string
 from .mol_graph import MolGraph, mol_from_smiles, read_graph
+from .repeat_cut import best_cut
 from .tables import TableDataError, make_fail, read_data_file, read_records
 from .vm import compute_molar_volume_density, unit_mass_of
 from .vw import must_query, vw_matches
@@ -262,7 +263,16 @@ def epsilon_from_pv(sum_pv: float, mass: float) -> float:
     return q * q
 
 
-def compute_dielectric(smiles: str) -> dict[str, Any]:
+def compute_dielectric(smiles: str, cut: bool = True) -> dict[str, Any]:
+    """介電常數（Table 11.1 極化基團）。任務 P8-38 起：先試主鏈上所有可能的切點，取能保留最大基團的一種（`repeat_cut.best_cut`），
+    結果與重複單元的寫法無關；沒有切點可選時與 `compute_dielectric_raw` 相同。cut=False：不換切點（含莫耳體積，測試用）。"""
+    if not cut:
+        return compute_dielectric_raw(smiles, False)
+    return best_cut(smiles, compute_dielectric_raw, key=("dielectric",))
+
+
+def compute_dielectric_raw(smiles: str, cut: bool = True) -> dict[str, Any]:
+    """只看畫出來的這一種寫法，不換切點（cut 只決定莫耳體積是否選最佳切點）。"""
     parsed = _parse_unit(smiles)
     if isinstance(parsed, dict):
         return parsed
@@ -292,7 +302,7 @@ def compute_dielectric(smiles: str) -> dict[str, Any]:
     sum_pv = 0.0
     for h in groups:
         sum_pv = sum_pv + h["pV"]
-    vd = compute_molar_volume_density(smiles)
+    vd = compute_molar_volume_density(smiles, None, cut)
     volume: dict[str, Any]
     if vd["status"] == "ok" and vd["amorphous"] is not None:
         volume = {"status": "ok", "va": vd["amorphous"]["vm"]}
@@ -344,7 +354,13 @@ def alpha_si_from_r(sum_r: float) -> float:
     return (3 * EPSILON_0 * sum_r * 1e-6) / N_A
 
 
-def compute_refraction(smiles: str) -> dict[str, Any]:
+def compute_refraction(smiles: str, cut: bool = True) -> dict[str, Any]:
+    """莫耳折射（Table 10.4）。任務 P8-38 起：與 `compute_dielectric` 同樣各自選最佳切點（這張基團表自己選自己的）。"""
+    return best_cut(smiles, compute_refraction_raw, key=("refraction",)) if cut else compute_refraction_raw(smiles)
+
+
+def compute_refraction_raw(smiles: str) -> dict[str, Any]:
+    """只看畫出來的這一種寫法，不換切點。"""
     parsed = _parse_unit(smiles)
     if isinstance(parsed, dict):
         return parsed
@@ -369,9 +385,9 @@ def compute_refraction(smiles: str) -> dict[str, Any]:
     }
 
 
-def compute_dielectric_refraction(smiles: str) -> dict[str, Any]:
+def compute_dielectric_refraction(smiles: str, cut: bool = True) -> dict[str, Any]:
     """一次回傳 ε 與 ΣR／α（兩者各自切分、各自回報缺基團）。"""
-    return {"dielectric": compute_dielectric(smiles), "refraction": compute_refraction(smiles)}
+    return {"dielectric": compute_dielectric(smiles, cut), "refraction": compute_refraction(smiles, cut)}
 
 
 def count_groups(groups: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:

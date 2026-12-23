@@ -65,11 +65,12 @@ def glass_alpha_from_tg(vw: float, tg_k: float) -> dict[str, float]:
     return {"vg298": vg298, "alpha": alpha, "beta": _js_div(alpha, 3)}
 
 
-def compute_cte(smiles: str, tg_k: float | None = None) -> dict[str, Any]:
+def compute_cte(smiles: str, tg_k: float | None = None, cut: bool = True) -> dict[str, Any]:
     """對應 computeCte。回傳與 TS 的 CteResult 同樣欄位名稱的 dict（status 為 ok／notApplicable／missing／invalid）。
 
-    任務 P8-21：tg_k（K）是呼叫端給的成分採用 Tg（結果頁成分明細顯示的值），式 4.27 用它；沒給（None）時照舊用書的基團加成（tg.compute_tg，黃金比對的行為）。"""
-    vwr = compute_vdw_volume(smiles)
+    任務 P8-21：tg_k（K）是呼叫端給的成分採用 Tg（結果頁成分明細顯示的值），式 4.27 用它；沒給（None）時照舊用書的基團加成（tg.compute_tg，黃金比對的行為）。
+    任務 P8-38：Tg 的基團加成會先選最佳切點；cut=False 為舊行為（測試用，與黃金檔一致）。VW（Table 4.2）依補充決定也先選切點（官能基優先）。"""
+    vwr = compute_vdw_volume(smiles, cut=cut)
     if vwr["status"] == "invalid":
         return vwr
     if not vwr["polymer"]:
@@ -87,7 +88,7 @@ def compute_cte(smiles: str, tg_k: float | None = None) -> dict[str, Any]:
     if tg_k is not None:
         tg = {"status": "ok", "tgK": tg_k, "containsCalibrated": False, "adopted": True}
     else:
-        tg = _tg.compute_tg(smiles)  # 預設選項（含校準基團），與 TS `computeTg(RDKit, smiles)` 相同
+        tg = _tg.compute_tg(smiles, cut=cut)  # 預設選項（含校準基團），與 TS `computeTg(RDKit, smiles)` 相同
     if tg["status"] == "ok":
         g = glass_alpha_from_tg(vwr["vw"], tg["tgK"])
         glassy_from_tg: dict[str, Any] = {

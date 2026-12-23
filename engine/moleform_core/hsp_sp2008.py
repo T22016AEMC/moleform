@@ -154,14 +154,29 @@ def _oligomer(unit: Chem.Mol, n: int) -> Chem.Mol:
     return build_oligomer(unit, n)[0]
 
 
+def _in_atom_order(mol: Chem.Mol, counts: dict[str, int], table: tuple[Group, ...]) -> dict[str, int]:
+    """基團依「在這個寫法中出現的最小原子索引」排序（任務 P8-38 第 9 點：說明文字的順序固定，不隨引擎啟動變）。
+    在寫法裡找不到（只在連接多個單元時才形成）的基團排在最後，彼此依代號排序。"""
+    first_atom: dict[str, int] = {}
+    for g in table:
+        if g.key not in counts:
+            continue
+        lows = [min(m) for m in mol.GetSubstructMatches(_pattern(g.smarts), uniquify=True, maxMatches=100000) if all(mol.GetAtomWithIdx(a).GetAtomicNum() != 0 for a in m)]
+        if lows:
+            first_atom[g.key] = min(lows)
+    return {k: counts[k] for k in sorted(counts, key=lambda k: (first_atom.get(k, 1 << 30), k))}
+
+
 def counts_for(smiles: str) -> dict[str, Any]:
     """小分子：整個分子的基團數；重複單元（兩個 *）：三單元 − 兩單元。ValueError：結構無法解析。"""
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         raise ValueError("RDKit 無法解析這個 SMILES")
     nd = sum(1 for a in mol.GetAtoms() if a.GetAtomicNum() == 0)
+    tables = load_groups()
     if nd == 0:
         f = fragment(mol)
+        f = {**f, "first": _in_atom_order(mol, f["first"], tables["T3"]), "second": _in_atom_order(mol, f["second"], tables["T4"])}
         return {**f, "kind": "molecule", "uncoveredText": _uncovered_text(mol, f["uncovered"])}
     if nd != 2:
         raise ValueError("重複單元需要恰好兩個連接點 *")
@@ -173,7 +188,8 @@ def counts_for(smiles: str) -> dict[str, Any]:
     second = {k: ft["second"].get(k, 0) - fd["second"].get(k, 0) for k in keys2}
     unc = ft["uncovered"] or fd["uncovered"]
     return {
-        "first": {k: v for k, v in first.items() if v != 0}, "second": {k: v for k, v in second.items() if v != 0},
+        "first": _in_atom_order(mol, {k: v for k, v in first.items() if v != 0}, tables["T3"]),
+        "second": _in_atom_order(mol, {k: v for k, v in second.items() if v != 0}, tables["T4"]),
         "uncovered": unc, "kind": "repeat-unit", "uncoveredText": _uncovered_text(tri if ft["uncovered"] else di, unc),
     }  # fmt: skip
 

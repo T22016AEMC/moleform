@@ -32,7 +32,7 @@ def _ids(kind: str) -> list[str]:
 
 @pytest.mark.parametrize(("case_id", "inp", "out"), BY_KIND["compute"], ids=_ids("compute"))
 def test_compute(golden_version_ok: str, case_id: str, inp: dict, out: object) -> None:
-    gc.assert_case(GOLDEN_MODULE, case_id, out, cte.compute_cte(inp["smiles"]))
+    gc.assert_case(GOLDEN_MODULE, case_id, out, cte.compute_cte(inp["smiles"], cut=False))  # 任務 P8-38：黃金檔驗與 TypeScript 逐位一致的演算法，不換切點
 
 
 @pytest.mark.parametrize(("case_id", "inp", "out"), BY_KIND["cteFromVw"], ids=_ids("cteFromVw"))

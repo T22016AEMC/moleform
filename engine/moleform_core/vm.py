@@ -36,6 +36,7 @@ from . import tg as _tg
 from .atomic_weights import atomic_weight
 from .csv_reader import CsvError, js_number, js_trim, parse_csv
 from .mol_graph import MolGraph, mol_from_smiles, read_graph
+from .repeat_cut import best_cut, rows_key
 from .vw import DATA_DIR, vw_matches
 
 # ---------- 常數（逐字取自 TS） ----------
@@ -262,9 +263,10 @@ def unit_mass_of(g: MolGraph) -> float | None:
 # ---------- 298 K 的狀態判斷 ----------
 
 
-def judge_state(smiles: str) -> dict[str, Any]:
-    """對應 judgeState：需要 Tg（任務 026 的基團加成，不含校準基團）；Tg 算不出來或剛好 25 °C 就是「狀態未定」。"""
-    tg = _tg.compute_tg(smiles, calibrated=False)  # 維持任務 029 的行為（TS 同樣 calibrated: false）
+def judge_state(smiles: str, cut: bool = True) -> dict[str, Any]:
+    """對應 judgeState：需要 Tg（任務 026 的基團加成，不含校準基團）；Tg 算不出來或剛好 25 °C 就是「狀態未定」。
+    cut：Tg 是否先選最佳切點（任務 P8-38；False 為與 TypeScript 黃金檔一致的舊行為，測試用）。"""
+    tg = _tg.compute_tg(smiles, calibrated=False) if cut else _tg.compute_tg(smiles, calibrated=False, cut=False)  # 維持任務 029 的行為（TS 同樣 calibrated: false）
     if tg["status"] != "ok":
         return {
             "state": "undetermined",
@@ -303,8 +305,17 @@ def _invalid(smiles: str, message: str) -> dict[str, Any]:
     return {"status": "invalid", "smiles": smiles, "message": message}
 
 
-def compute_molar_volume_density(smiles: str, rows: Sequence[MolarVolumeGroupRow] | None = None) -> dict[str, Any]:
-    """對應 computeMolarVolumeDensity。回傳與 TS 的 MolarVolumeResult 同樣欄位名稱的 dict
+def compute_molar_volume_density(smiles: str, rows: Sequence[MolarVolumeGroupRow] | None = None, cut: bool = True) -> dict[str, Any]:
+    """莫耳體積（Table 4.10）。任務 P8-38 起：先試主鏈上所有可能的切點，取能保留最大基團的一種（`repeat_cut.best_cut`），
+    結果與重複單元的寫法無關；沒有切點可選（不是兩個連接點、或所有切法都算不出）時與 `compute_molar_volume_density_raw` 相同。
+    cut=False：不換切點（與 TypeScript 黃金檔逐位一致的舊行為，測試用）。"""
+    if not cut:
+        return compute_molar_volume_density_raw(smiles, rows, cut=False)
+    return best_cut(smiles, lambda s: compute_molar_volume_density_raw(s, rows), key=rows_key(rows, "vm"))
+
+
+def compute_molar_volume_density_raw(smiles: str, rows: Sequence[MolarVolumeGroupRow] | None = None, cut: bool = True) -> dict[str, Any]:
+    """對應 computeMolarVolumeDensity：只看畫出來的這一種寫法，不換切點。回傳與 TS 的 MolarVolumeResult 同樣欄位名稱的 dict
     （status 為 ok／missing／unsupported／invalid）。"""
     if js_trim(smiles) == "":
         return _invalid(smiles, "沒有結構（SMILES 是空的）")
@@ -377,7 +388,7 @@ def compute_molar_volume_density(smiles: str, rows: Sequence[MolarVolumeGroupRow
         vm_c = vm_c + h["vc"]
     mass = unit_mass_of(g)
     amorphous = _volume_and_density(vm_a, mass)
-    state = judge_state(smiles)
+    state = judge_state(smiles, cut)
     return {
         "status": "ok",
         "smiles": smiles,

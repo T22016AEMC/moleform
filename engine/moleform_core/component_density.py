@@ -20,7 +20,6 @@ import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from . import book_writing as _bw
 from . import property_methods as _pm
 from . import vm as _vm
 from .copolymer import analyze_polymer_units
@@ -95,8 +94,8 @@ def _mass_over(smiles: str, density: float) -> float | None:
 
 
 def _book_va(smiles: str) -> dict[str, Any]:
-    """書 Va（莫耳體積基團表；同一結構不同寫法結果相同，`book_writing`）。"""
-    return _bw.with_rewrites(_vm.compute_molar_volume_density, smiles)
+    """書 Va（莫耳體積基團表；同一結構不同寫法結果相同，`repeat_cut`）。"""
+    return _vm.compute_molar_volume_density(smiles)  # 任務 P8-38：核心已自動選能保留最大基團的切點
 
 
 def _book_note(smiles_list: Sequence[str]) -> str | None:

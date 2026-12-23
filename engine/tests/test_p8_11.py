@@ -95,7 +95,7 @@ def test_endpoint_reports_method_and_missing_reason_when_inputs_lacking():
 
 
 def test_rubbery_cte_for_polymers_missing_book_vw():
-    code, body = R["/cte"]({"smiles": PAA})
+    code, body = R["/cte"]({"smiles": "*O[Si](*)(C)C"})  # 任務 P8-38：聚醯胺酸換切點後書的 VW 算得出，改用任何切法都缺 VW 的 PDMS
     q = body["quantities"]
     assert q["rubberyAlpha"]["value"] == pytest.approx(1.0e-3 / 1.6)  # 式 4.17 ÷ 式 4.24（式 4.29：0.625×10⁻³）
     assert q["rubberyBeta"]["value"] == pytest.approx(q["rubberyAlpha"]["value"] / 3)

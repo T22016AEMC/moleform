@@ -189,13 +189,16 @@ def test_structure_counts_z_rule():
 # ---------------------------------------------------------------- 熱膨脹（第 7 點）、凡德瓦體積
 
 
+PDMS_VW_MISSING = "*O[Si](*)(C)C"  # 任務 P8-38：聚醯胺酸換切點後書的 VW 算得出，改用任何切法都缺 VW 的 PDMS 測 3D 備援
+
+
 def test_cte_fallback_uses_eq_4_27_with_3d_vw():
-    code, body = R["/cte"]({"smiles": PAA})
+    code, body = R["/cte"]({"smiles": PDMS_VW_MISSING})
     q = body["quantities"]
     # 任務 P8-11：Tg 以上（橡膠態）用式 4.17、4.24 與 3D 凡德瓦體積，書缺 VW 基團時也有值（α ＝ 1.00e-3/1.60，與 VW 無關）
     assert q["rubberyAlpha"]["value"] == pytest.approx(1.0e-3 / 1.6) and q["glassyFromTgAlpha"]["value"] is not None
-    tg = mr.resolve_tg({"smiles": PAA})["value"]
-    vw3 = float(pm.descriptors_for(PAA)["descriptors"]["vdwVolume3d"]["value"]) * 0.602214076
+    tg = mr.resolve_tg({"smiles": PDMS_VW_MISSING})["value"]
+    vw3 = float(pm.descriptors_for(PDMS_VW_MISSING)["descriptors"]["vdwVolume3d"]["value"]) * 0.602214076
     assert q["glassyFromTgAlpha"]["value"] == pytest.approx(0.45e-3 * vw3 / ((1.43 + 0.55e-3 * tg) * vw3))
     assert "3D" in q["glassyFromTgAlpha"]["source"]
 

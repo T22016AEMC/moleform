@@ -22,6 +22,7 @@ PET_CUT = "[*:1]CCOC(=O)c1ccc(cc1)C(=O)O[*:2]"
 PS = "[*:1]CC([*:2])c1ccccc1"
 KETONE = "[*:1]CC(=O)CC[*:2]"
 ALIPHATIC_ESTER = "[*:1]CCCCOC(=O)CC[*:2]"
+PHOSPHINE_OXIDE = "[*:1]CCP(=O)(C)CC[*:2]"  # 任務 P8-38：Td 表沒有磷的基團，任何切法都配不完
 
 
 def test_tables_load_and_sources_present() -> None:
@@ -106,9 +107,11 @@ def test_tm_td_report_missing_groups() -> None:
     assert _tm.compute_tm(KETONE)["status"] == "missing" and len(_tm.compute_tm(KETONE)["missing"]) > 0
     code, body = engine.handle_tm({"smiles": KETONE, "crystallizable": True})
     assert code == 200 and body["quantity"]["status"] == "predicted" and body["method"] == "newMethod" and body["quantity"]["uncertainty"]
-    code, body = engine.handle_td({"smiles": ALIPHATIC_ESTER})
+    # 任務 P8-38：脂肪族酯的 –C(=O)–O– 在 Table 21.2 有兩個值卻沒說明條件，原寫法配不到；現在會試所有切點，把酯拆成 –C(=O)– 與 –O– 的切法配得完，Td 算得出
+    assert _td.compute_td(ALIPHATIC_ESTER)["status"] == "ok"
+    code, body = engine.handle_td({"smiles": PHOSPHINE_OXIDE})
     assert code == 200 and body["quantity"]["status"] == "predicted" and body["method"] == "newMethod"
-    assert len(body["missing"]) > 0 and _td.compute_td(ALIPHATIC_ESTER)["status"] == "missing"
+    assert len(body["missing"]) > 0 and _td.compute_td(PHOSPHINE_OXIDE)["status"] == "missing"
 
 
 def test_td_ok_reports_half_decomposition_note() -> None:

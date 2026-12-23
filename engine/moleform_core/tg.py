@@ -31,6 +31,7 @@ from rdkit import Chem
 from .atomic_weights import atomic_weight
 from .csv_reader import CsvError, js_number, js_trim, parse_csv
 from .mol_graph import MolGraph, mol_from_smiles, read_graph
+from .repeat_cut import best_cut, rows_key
 from .vw import DATA_DIR, raw_matches
 
 # ---------- 常數（逐字取自 TS） ----------
@@ -509,9 +510,20 @@ def _invalid(smiles: str, message: str) -> dict[str, Any]:
 
 
 def compute_tg_book(
+    smiles: str, rows: Sequence[YgGroupRow] | None = None, partition: str = "greedy", cut: bool = True
+) -> dict[str, Any]:
+    """書的基團切分（含 `rows` 指定的任何基團表）。任務 P8-38 起：先試主鏈上所有可能的切點，取能保留最大基團的一種
+    （`repeat_cut.best_cut`），結果與重複單元的寫法無關；輸出的 smiles 與基團 atoms 仍以使用者的寫法為準。
+    沒有切點可選（不是兩個連接點、或所有切法都算不出）時，與 `compute_tg_book_raw` 相同。cut=False：不換切點（與 TypeScript 黃金檔逐位一致的舊行為，測試用）。"""
+    if not cut:
+        return compute_tg_book_raw(smiles, rows, partition)
+    return best_cut(smiles, lambda s: compute_tg_book_raw(s, rows, partition), key=rows_key(rows, "book", partition))
+
+
+def compute_tg_book_raw(
     smiles: str, rows: Sequence[YgGroupRow] | None = None, partition: str = "greedy"
 ) -> dict[str, Any]:
-    """對應 computeTgBook（任務 026 起的規則，D54 之後不變）。"""
+    """對應 computeTgBook（任務 026 起的規則，D54 之後不變）：只看畫出來的這一種寫法，不換切點。"""
     try:
         mol = mol_from_smiles(smiles)
     except Exception:  # noqa: BLE001 - 對應 TS 的 try/catch：任何解析例外都視為無法解析
@@ -831,13 +843,17 @@ class StripOutcome:
     """重建分子成功（對應 TS 的 get_mol 回傳有效分子）"""
     smiles: str | None
     """canonical SMILES（`Chem.MolToSmiles`，沒有任何字串後處理）；重建失敗為 None"""
+    output_order: list[int] | None = None
+    """新 SMILES 的第 j 個原子 ＝ 重建分子（保持原順序、已移除 drop）的第 output_order[j] 個原子；任務 P8-38 用，TS 沒有；重建失敗為 None"""
 
 
 def strip_outcome(mol: Chem.Mol, drop: set[int]) -> StripOutcome:
     atoms, bonds = rewrite_without_atoms(mol, drop)
     try:
         out = rebuild_molecule(atoms, bonds)
-        return StripOutcome(atoms, bonds, True, Chem.MolToSmiles(out))
+        text = Chem.MolToSmiles(out)
+        order = [int(x) for x in out.GetProp("_smilesAtomOutputOrder").strip("[]").replace(" ", "").split(",") if x != ""]
+        return StripOutcome(atoms, bonds, True, text, order)
     except Exception:  # noqa: BLE001 - 對應 TS：get_mol 回傳 null／拋例外 → null
         return StripOutcome(atoms, bonds, False, None)
 
@@ -856,48 +872,37 @@ def increment_sites(mol: Chem.Mol, row: YgCalibratedRow) -> list[int]:
 # ---------- 含校準基團的完整計算 ----------
 
 
-def compute_tg(
-    smiles: str,
-    *,
-    rows: Sequence[YgGroupRow] | None = None,
-    partition: str = "greedy",
-    calibrated: bool = True,
-    calibrated_rows: Sequence[YgCalibratedRow] | None = None,
+def _calibrated_stage(
+    smiles: str, book_rows: Sequence[YgGroupRow], whole_rows: Sequence[YgGroupRow], inc_rows: Sequence[YgCalibratedRow], partition: str,
+    atoms_of_writing: bool = True,
 ) -> dict[str, Any]:
-    """對應 computeTg（任務 026；含校準基團，任務 033、D54）。回傳與 TS 的 TgResult 同樣欄位名稱的 dict（status 為 ok／missing／invalid）。
-
-    書中基團先配對：只用書中基團就能完整切分時，結果與 compute_tg_book 完全相同。書中基團配不到（缺基團）時才試校準基團：
-    整體基團與書中基團一起參加切分；「H 換成 X」增量先把取代基換回氫（Table 6.20 的做法），用書中基團切分，再加上 n × ΔYg、n × ΔM。
-    加上校準基團仍然配不完時，回傳只用書中基團的缺基團結果。
-    """
-    book = compute_tg_book(smiles, rows, partition)
-    if book["status"] != "missing" or calibrated is False:
-        return book
-    cal_rows = tuple(load_yg_calibrated() if calibrated_rows is None else calibrated_rows)
-    if len(cal_rows) == 0:
-        return book
-    whole_rows = [calibrated_as_yg_row(r) for r in cal_rows if r.kind == "整體基團"]
-    inc_rows = [r for r in cal_rows if r.kind == "H 換成 X 增量"]
+    """校準基團階段，只看畫出來的這一種寫法（不換切點）。算不出回傳 status 不是 ok 的 dict。
+    atoms_of_writing：基團 atoms 換成這個寫法的原子索引（任務 P8-38）；False 為舊行為（書中基團的 atoms 是移除取代基後 SMILES 的索引，測試用）。"""
     try:
         mol = mol_from_smiles(smiles)
     except Exception:  # noqa: BLE001
         mol = None
     if mol is None:
-        return book
+        return {"status": "invalid"}
     sites: list[tuple[YgCalibratedRow, int]] = []
     for r in inc_rows:
         for atom in increment_sites(mol, r):
             sites.append((r, atom))
     work = smiles
+    back: list[int] | None = None
     if len(sites) > 0:
-        stripped = strip_substituents(mol, {atom for _, atom in sites})
-        if stripped is None:
-            return book
-        work = stripped
-    book_rows = load_yg_groups() if rows is None else rows
-    second = compute_tg_book(work, [*book_rows, *whole_rows], partition)
+        drop = {atom for _, atom in sites}
+        outcome = strip_outcome(mol, drop)
+        if outcome.smiles is None or outcome.output_order is None:
+            return {"status": "missing"}
+        work = outcome.smiles
+        kept = [i for i in range(mol.GetNumAtoms()) if i not in drop]
+        back = [kept[k] for k in outcome.output_order]
+    second = compute_tg_book_raw(work, [*book_rows, *whole_rows], partition)
     if second["status"] != "ok":
-        return book
+        return {"status": "missing"}
+    if back is not None and atoms_of_writing:  # 基團 atoms 原本是移除取代基後的 SMILES 的索引，換回這個寫法的索引
+        second = {**second, "groups": [{**x, "atoms": [back[a] for a in x["atoms"]]} for x in second["groups"]]}
     add_yg = 0.0
     for r, _ in sites:
         add_yg = add_yg + r.ygi
@@ -943,3 +948,42 @@ def compute_tg(
         "groups": groups,
         "sources": list(dict.fromkeys(x["source"] for x in groups)),
     }
+
+
+def compute_tg(
+    smiles: str,
+    *,
+    rows: Sequence[YgGroupRow] | None = None,
+    partition: str = "greedy",
+    calibrated: bool = True,
+    calibrated_rows: Sequence[YgCalibratedRow] | None = None,
+    cut: bool = True,
+) -> dict[str, Any]:
+    """對應 computeTg（任務 026；含校準基團，任務 033、D54）。回傳與 TS 的 TgResult 同樣欄位名稱的 dict（status 為 ok／missing／invalid）。
+
+    書中基團先配對：只用書中基團就能完整切分時，結果與 compute_tg_book 完全相同。書中基團配不到（缺基團）時才試校準基團：
+    整體基團與書中基團一起參加切分；「H 換成 X」增量先把取代基換回氫（Table 6.20 的做法），用書中基團切分，再加上 n × ΔYg、n × ΔM。
+    加上校準基團仍然配不完時，回傳只用書中基團的缺基團結果。
+
+    任務 P8-38：書基團與「書＋校準基團」兩個階段各自試主鏈上所有可能的切點，取能保留最大基團的一種（`repeat_cut.best_cut`）。
+    """
+    book = compute_tg_book(smiles, rows, partition, cut)
+    if book["status"] != "missing" or calibrated is False:
+        return book
+    cal_rows = tuple(load_yg_calibrated() if calibrated_rows is None else calibrated_rows)
+    if len(cal_rows) == 0:
+        return book
+    whole_rows = [calibrated_as_yg_row(r) for r in cal_rows if r.kind == "整體基團"]
+    inc_rows = [r for r in cal_rows if r.kind == "H 換成 X 增量"]
+    book_rows = load_yg_groups() if rows is None else rows
+    if cut:
+        result = best_cut(
+            smiles,
+            lambda s: _calibrated_stage(s, book_rows, whole_rows, inc_rows, partition),
+            key=rows_key(rows, "calibrated", partition, hash(cal_rows)),
+        )
+    else:
+        result = _calibrated_stage(smiles, book_rows, whole_rows, inc_rows, partition, atoms_of_writing=False)
+    if result["status"] != "ok":
+        return book
+    return result
