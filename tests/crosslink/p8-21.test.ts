@@ -119,7 +119,7 @@ describe("假設反應會進行", () => {
     expect(out.formula![1].item.details).toBeUndefined();
     expect(withAssumption(bundle, false, ASSUMED_LAYER1_PLACES)).toBe(bundle);
     expect(ASSUMED_LAYER1_PLACES).toEqual(["gel", "xlink", "mc"]);
-    expect(ASSUMED_CURE_PLACES).toEqual(["cure-tg", "max-conv"]);
+    expect(ASSUMED_CURE_PLACES).toEqual(["cure-tg", "cure-conv", "cure-gel", "cure-tg-after", "cure-t95"]);
     expect(withAssumption(null, true, ASSUMED_CURE_PLACES)).toBeNull();
   });
 });

@@ -9,7 +9,7 @@ import { DEFAULT_MARK_COLOR } from '../../core/crosslink/draw';
 import { pairedGroupIds } from '../../core/crosslink/pairedGroups';
 import type { Formulation } from '../../core/formulation/types';
 import { analyzeCrosslinkViaEngine, crosslinkComponentsOf } from '../engine/crosslinkEngine';
-import { cureTimeMinOf, dscCalibrationOf } from './cureText';
+import { cureTimeLabelOfMin, cureTimeMinOf, dscCalibrationOf } from './cureText';
 import { onsetDetailLines, onsetEntries, onsetText } from './onsetItem';
 import type { ResultItem } from '../results/ResultList';
 import { usePublishResults } from '../results/ResultsLayout';
@@ -17,6 +17,7 @@ import type { FormulaEntry, ResultsBundle } from '../results/layout';
 import { useReportProgress } from '../results/progress';
 import { NO_REACTION_TEXT, plainText, unsupportedKind } from '../results/vocabulary';
 import { CurePublisher } from './CureCard';
+import { conversionGapNote } from './kineticsItems';
 import { layer1Problem, Layer1Publisher, parseNumber, ScanSection, useLayer1, type ScanSettingsInput } from './Layer1Cards';
 import { setLatestCrosslinkResult } from './latestCrosslink';
 import './crosslink.css';
@@ -62,12 +63,15 @@ type State =
 export interface CrosslinkSettings {
   conversionText: string;
   cureTempText: string;
-  /** 任務 P8-39：硬化時間（分鐘）；舊專案檔沒有這欄用 60 */
-  cureTimeText?: string;
+  /** 任務 P8-45：硬化時間（秒；原本是分鐘）；舊專案檔沒有這欄用 3600（升級前的 60 分鐘） */
+  cureTimeSecText?: string;
   /** 任務 P8-44 B5：實測 DSC 校正（選填）；舊專案檔沒有這三欄＝不校正 */
   dscOnsetText?: string;
   dscRateText?: string;
   dscRuleId?: string;
+  /** 任務 P8-45：第二組 DSC（選填） */
+  dscOnset2Text?: string;
+  dscRate2Text?: string;
   /** 任務 P8-40：分解溫度的定義（99、98、95、90、50）；舊專案檔沒有這欄用 95 */
   tdLevel?: number;
   scanOptionIndex: number;
@@ -85,10 +89,10 @@ export interface CrosslinkSettings {
 export function ReactionCategoryContent({ formulation, settings, scanSlot = null, scanSettings, quiet = false }: { formulation: Formulation | null; settings: CrosslinkSettings; scanSlot?: HTMLElement | null; scanSettings: ScanSettingsInput; quiet?: boolean }) {
   const components = useMemo(() => componentsOf(formulation), [formulation]);
   const cureTempC = useMemo(() => cureTempOf(settings.cureTempText), [settings.cureTempText]);
-  const cureTimeMin = useMemo(() => cureTimeMinOf(settings.cureTimeText), [settings.cureTimeText]);
+  const cureTimeMin = useMemo(() => cureTimeMinOf(settings.cureTimeSecText), [settings.cureTimeSecText]);
   // 任務 P8-39：催化劑用量修正要用各成分的質量，配方的用量改了也要重算反應判定
   const amountsKey = useMemo(() => JSON.stringify(formulation === null ? null : [formulation.solid.unit, formulation.solid.components.map((c) => [c.id, c.amount, c.isResin === true])]), [formulation]);
-  const dscOnset = useMemo(() => dscCalibrationOf(settings.dscOnsetText, settings.dscRateText, settings.dscRuleId), [settings.dscOnsetText, settings.dscRateText, settings.dscRuleId]);
+  const dscOnset = useMemo(() => dscCalibrationOf(settings.dscOnsetText, settings.dscRateText, settings.dscRuleId, settings.dscOnset2Text, settings.dscRate2Text), [settings.dscOnsetText, settings.dscRateText, settings.dscRuleId, settings.dscOnset2Text, settings.dscRate2Text]);
   const key = useMemo(() => JSON.stringify({ components, cureTempC, cureTimeMin, amountsKey, dscOnset }), [components, cureTempC, cureTimeMin, amountsKey, dscOnset]);
   const [state, setState] = useState<State>({ kind: 'empty' });
 
@@ -133,6 +137,9 @@ function ReactionParts({ result, svgs, formulation, settings, scanSlot, scanSett
   const problem = layer1Problem(l);
   const waiting = l.prepState !== null && l.prepState.kind === 'working';
   const assumed = result.reactionJudgement?.assumed === true;
+  // 任務 P8-45：硬化動力學估算的反應程度與「反應完成度」設定差超過 5 個百分點時，凝膠與網路的說明加一行
+  const [estimatedPct, setEstimatedPct] = useState<number | null>(null);
+  const conversionNote = useMemo(() => (l.convValid ? conversionGapNote(l.conv, estimatedPct) : null), [l.convValid, l.conv, estimatedPct]);
   const show = (i: number) => !(settings.deselected ?? []).includes(REACTION_SEGMENT_ITEMS[i]);
   const verdict = useMemo<ResultsBundle | null>(() => (show(0) ? { formula: [{ place: 'verdict', item: verdictItem(result, svgs) }, ...pairDetailEntries(result)] } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -143,8 +150,8 @@ function ReactionParts({ result, svgs, formulation, settings, scanSlot, scanSett
   usePublishResults('verdict', verdict);
   return (
     <>
-      {!waiting && (show(1) || show(2)) && <Layer1Publisher l={l} problem={problem} formulation={formulation} showStoich={show(1)} showNetwork={show(2)} assumed={assumed} />}
-      {show(3) && <CurePublisher result={result} formulation={formulation} tempText={settings.cureTempText} tdLevel={settings.tdLevel} assumed={assumed} />}
+      {!waiting && (show(1) || show(2)) && <Layer1Publisher l={l} problem={problem} formulation={formulation} showStoich={show(1)} showNetwork={show(2)} assumed={assumed} conversionNote={conversionNote} />}
+      {show(3) && <CurePublisher result={result} formulation={formulation} tempText={settings.cureTempText} tdLevel={settings.tdLevel} assumed={assumed} onEstimate={setEstimatedPct} />}
       {scanSlot && show(1) && createPortal(waiting ? <p role="status">計算中…</p> : problem !== null ? <p className="structure-notice">{unsupportedKind(problem) === 'data' ? `無法計算：${problem}` : '此反應體系不計算配比，沒有最佳配比可找。'}</p> : <ScanSection l={l} s={scanSettings} />, scanSlot)}
     </>
   );
@@ -217,7 +224,7 @@ function pairDetailItem(p: PairResult, i: number): ResultItem {
       `硬化溫度：${j.cureTempC === null ? '未設定' : `${j.cureTempC} °C`}`,
       `起始溫度：${onset}`,
       ...(est ? onsetDetailLines(j.reactionName, j) : []).filter((l) => !l.startsWith('起始溫度的出處：')),
-      `硬化時間：${j.cureTimeMin ?? 60} 分鐘`,
+      `硬化時間：${cureTimeLabelOfMin(j.cureTimeMin ?? 60)}`,
       catalyst,
       c.categoryNote ?? null,
       // 不用「出處：」開頭：結果頁的說明會把這種通用開頭的行收進「計算方法」頁，而這裡的出處是每條規則各自的

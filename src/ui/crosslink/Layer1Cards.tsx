@@ -36,7 +36,7 @@ import { componentCols, type DetailEntry, type FormulaEntry, type ResultsBundle 
 import { sig } from '../results/numberFormat';
 import { GEL_NOT_COMPUTED, NO_REACTION_TEXT, unsupportedKind } from '../results/vocabulary';
 import { useReportProgress } from '../results/progress';
-import { ASSUMED_LAYER1_PLACES, withAssumption } from './assumption';
+import { ASSUMED_LAYER1_PLACES, CONVERSION_NOTE_PLACES, withAssumption, withNote } from './assumption';
 import type { CrosslinkSettings } from './CrosslinkPage';
 import { computeLayer1ViaEngine, prepareBody, prepareLayer1ViaEngine, scanLayer1ViaEngine, type Layer1Computed } from '../engine/crosslinkEngine';
 
@@ -163,7 +163,7 @@ function notComputedItem(key: string, label: string, reason: string, systemText:
  * 凝膠與網路、配比（任務 P8-16：交給結果頁版面）。配方物性：凝膠點轉化率、交聯密度、網目分子量、過量百分比、殘留官能基；
  * 其餘（官能基比、限量官能基、成鍵數、溶膠分率、連入網路的分子數）放「其他」；理論配比的各成分用量放成分明細「其他」。
  */
-export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwork, assumed = false }: { l: Layer1State; problem: string | null; formulation: Formulation | null; showStoich: boolean; showNetwork: boolean; assumed?: boolean }) {
+export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwork, assumed = false, conversionNote = null }: { l: Layer1State; problem: string | null; formulation: Formulation | null; showStoich: boolean; showNetwork: boolean; assumed?: boolean; conversionNote?: string | null }) {
   const { prep, conv, convValid, layer1State: state } = l;
   const stoich = useMemo(() => {
     const st = state !== null && state.kind === 'done' ? state.value.stoichiometric : null;
@@ -221,7 +221,7 @@ export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwo
     }
     return { formula, detail };
   }, [problem, convValid, prep, state, conv, stoich, formulation, showStoich, showNetwork]);
-  const shown = useMemo(() => withAssumption(bundle, assumed, ASSUMED_LAYER1_PLACES), [bundle, assumed]);
+  const shown = useMemo(() => withNote(withAssumption(bundle, assumed, ASSUMED_LAYER1_PLACES), conversionNote, CONVERSION_NOTE_PLACES), [bundle, assumed, conversionNote]);
   usePublishResults('layer1', shown);
   return null;
 }

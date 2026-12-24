@@ -4,8 +4,9 @@ import { CARBOXYL_A2_ADVICE, CARBOXYL_SOLUBILITY_NOTE } from '../../core/polymer
 import type { DetailEntry, FormulaEntry } from '../results/layout';
 import type { ResultItem } from '../results/ResultList';
 import { sig } from '../results/numberFormat';
+import { durationText } from '../crosslink/kineticsItems';
 
-export type RuleId = 'A1' | 'A2' | 'A3' | 'A4' | 'A5' | 'A6' | 'A7';
+export type RuleId = 'A1' | 'A2' | 'A3' | 'A4' | 'A5' | 'A6' | 'A7' | 'A8';
 
 /** 經驗門檻（程式的規則，不是文獻值）；改這裡就改了規則 */
 export const THRESHOLDS = {
@@ -17,6 +18,8 @@ export const THRESHOLDS = {
   tdMarginC: 100,
   /** A7：± 超過值的這個比例 */
   uncertaintyRatio: 0.2,
+  /** A8（任務 P8-45）：估算的硬化後反應程度低於這個值（%） */
+  conversionLowPct: 80,
 } as const;
 
 export const EMPIRICAL_NOTE = '經驗門檻：這是程式的經驗規則，不是文獻依據';
@@ -278,9 +281,42 @@ function ruleA7(input: RuleInput): Suggestion[] {
   return out;
 }
 
+/**
+ * A8 硬化條件（任務 P8-45）：估算的硬化後反應程度低於 80 %。已玻璃化（Tg 追上硬化溫度）就建議把硬化溫度提高到完全固化 Tg 以上，
+ * 否則建議提高硬化溫度，或把硬化時間延長到反應到 95 % 所需的時間（36,000 秒內到不了就只建議提高溫度）。數字取自結果頁「硬化後反應程度」與「反應到 95 % 約需」兩列。
+ */
+function ruleA8(input: RuleInput): Suggestion[] {
+  const it = formulaItems(input, 'cure-conv')[0];
+  if (!it || it.value === null) return [];
+  const pct = metaNum(it, 'conversionPct');
+  if (pct === null || !(pct < THRESHOLDS.conversionLowPct)) return [];
+  const lo = metaNum(it, 'fullCureLowC');
+  const hi = metaNum(it, 'fullCureHighC');
+  const t95 = formulaItems(input, 'cure-t95')[0];
+  const t95Sec = t95 ? metaNum(t95, 't95Sec') : null;
+  let advice: string;
+  if (it.meta?.vitrified === true) {
+    advice = lo !== null && hi !== null ? `已玻璃化，延長時間幫助很小：把硬化溫度提高到完全固化 Tg 以上（約 ${Math.round(lo)}–${Math.round(hi)} °C 以上）` : '已玻璃化，延長時間幫助很小：把硬化溫度提高到完全固化 Tg 以上';
+  } else if (t95Sec !== null) {
+    advice = `提高硬化溫度，或把硬化時間延長到反應到 95 % 所需的時間（約 ${durationText(t95Sec)}）`;
+  } else {
+    advice = '提高硬化溫度（目前溫度下 36,000 秒內到不了 95 %）';
+  }
+  return [
+    {
+      rule: 'A8',
+      id: `A8-${it.key}`,
+      problem: `依硬化條件估計只反應到約 ${sig(pct)} %`,
+      basis: { label: it.label, text: String(it.value), key: it.key },
+      advice,
+      note: `${EMPIRICAL_NOTE}（估算的反應程度低於 ${THRESHOLDS.conversionLowPct} %）`,
+    },
+  ];
+}
+
 /** 全部規則；沒有觸發任何規則時回傳空陣列 */
 export function evaluateRules(input: RuleInput): Suggestion[] {
-  return [...ruleA1(input), ...ruleA2(input), ...ruleA3(input), ...ruleA4(input), ...ruleA5(input), ...ruleA6(input), ...ruleA7(input)];
+  return [...ruleA1(input), ...ruleA2(input), ...ruleA3(input), ...ruleA4(input), ...ruleA5(input), ...ruleA6(input), ...ruleA7(input), ...ruleA8(input)];
 }
 
 export const NO_ISSUE_TEXT = '沒有發現需要處理的問題';

@@ -1,6 +1,6 @@
 // 固化（任務 P7-3；P8-6 併入反應區；任務 P8-16 改為交給結果頁版面：配方物性只留「完全固化 Tg」與「在硬化溫度最多反應到多少」，
 // 轉化率 50、80、90、100% 的 Tg 改成點開說明後的一張曲線圖）。計算由 Python 引擎完成（`/crosslink/cure`），這裡只送請求、整理結果，不計算任何化學量。
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { CrosslinkResult } from '../../core/crosslink/types';
 import { computeFormulation } from '../../core/formulation/compute';
 import type { Formulation } from '../../core/formulation/types';
@@ -9,10 +9,11 @@ import { useReportProgress } from '../results/progress';
 import { usePublishResults } from '../results/ResultsLayout';
 import type { FormulaEntry, ResultsBundle } from '../results/layout';
 import { sig, withPm } from '../results/numberFormat';
-import { computeCureViaEngine, cureBody, type CureData, type CureOutcome, type CureShrinkage, type CureTdCured, type CureTemperatureRanges } from '../engine/crosslinkEngine';
+import { computeCureViaEngine, cureBody, type CureData, type CureKinetics, type CureOutcome, type CureShrinkage, type CureTdCured, type CureTemperatureRanges } from '../engine/crosslinkEngine';
 import { plainText, unsupportedKind } from '../results/vocabulary';
-import { CURE_TEMP_REQUIRED_TEXT, SHRINKAGE_EXCLUDED_TEXT, SHRINKAGE_KIND_DIRECT, SHRINKAGE_SIGN_TEXT, TEMP_NO_RANGE_TEXT } from './cureText';
+import { SHRINKAGE_EXCLUDED_TEXT, SHRINKAGE_KIND_DIRECT, SHRINKAGE_SIGN_TEXT, TEMP_NO_RANGE_TEXT } from './cureText';
 import { ASSUMED_CURE_PLACES, withAssumption } from './assumption';
+import { estimatedConversionPct, kineticsEntries } from './kineticsItems';
 import { parseNumber, round, useEngineCall } from './Layer1Cards';
 
 interface Props {
@@ -24,10 +25,12 @@ interface Props {
   tdLevel?: number;
   /** 任務 P8-21：有配對判為「可能不反應」或「請確認」時，說明多一行「假設反應會進行」 */
   assumed?: boolean;
+  /** 任務 P8-45：硬化動力學估算出的反應程度（%；算不出為 null）。凝膠與網路的說明用它與「反應完成度」設定比對 */
+  onEstimate?: (pct: number | null) => void;
 }
 
 /** 固化的引擎請求與結果；交給結果頁版面 */
-export function CurePublisher({ result, formulation, tempText, tdLevel, assumed = false }: Props) {
+export function CurePublisher({ result, formulation, tempText, tdLevel, assumed = false, onEstimate }: Props) {
   const temp = parseNumber(tempText);
   const tempBlank = tempText.trim() === '';
   const tempValid = tempBlank || (Number.isFinite(temp) && temp > -273.15 && temp <= 2000);
@@ -44,6 +47,11 @@ export function CurePublisher({ result, formulation, tempText, tdLevel, assumed 
   const key = useMemo(() => (body === null ? null : JSON.stringify(body)), [body]);
   const state = useEngineCall<CureOutcome>(key, () => computeCureViaEngine(body as Record<string, unknown>));
   useReportProgress('cure', state !== null && state.kind === 'working');
+  const kinetics = useMemo<CureKinetics | null>(() => (state !== null && state.kind === 'done' ? state.value.kinetics ?? null : null), [state]);
+  const estimatePct = useMemo(() => estimatedConversionPct(kinetics), [kinetics]);
+  useEffect(() => {
+    onEstimate?.(estimatePct);
+  }, [estimatePct, onEstimate]);
   const bundle = useMemo<ResultsBundle | null>(() => {
     if (state === null || state.kind === 'working') return null;
     if (state.kind === 'error') return { formula: [{ place: 'cure-tg', item: { key: 'cure-tg', label: '完全固化 Tg', value: null, status: 'missing', reason: `無法計算：${state.message}` } }] };
@@ -63,12 +71,13 @@ export function CurePublisher({ result, formulation, tempText, tdLevel, assumed 
               details: [`原因：${v.reason}`],
             },
           },
+          ...kineticsEntries(v.kinetics ?? null),
           ...(v.temperatureRanges ? temperatureEntries(v.temperatureRanges) : []),
           ...curedTdEntries(v.tdCured),
         ],
       };
     }
-    return { formula: [...cureEntries(v), ...curedTdEntries(v.tdCured), ...temperatureEntries(v.temperatureRanges), ...shrinkageEntries(v.shrinkage)] };
+    return { formula: [...cureEntries(v), ...kineticsEntries(v.kinetics ?? null, maxConversionInfo(v)), ...curedTdEntries(v.tdCured), ...temperatureEntries(v.temperatureRanges), ...shrinkageEntries(v.shrinkage)] };
   }, [state]);
   const shown = useMemo(() => withAssumption(bundle, assumed, ASSUMED_CURE_PLACES), [bundle, assumed]);
   usePublishResults('cure', shown);
@@ -185,6 +194,13 @@ function networkBaseLines(tg0: CureData['tg0']): string[] {
   ];
 }
 
+/** 「在 X °C 最多反應到多少」（玻璃化限制）：任務 P8-45 起不再獨立一列，併入硬化後反應程度的說明 */
+function maxConversionInfo(data: CureData): { cureTempC: number; low: number; high: number; note: string } | null {
+  const pc = data.postCure;
+  if (pc.status !== 'predicted' || pc.maxConversion === null) return null;
+  return { cureTempC: pc.maxConversion.cureTempC, low: pc.maxConversion.high, high: pc.maxConversion.low, note: data.notes.maxConversion };
+}
+
 function cureEntries(data: CureData): FormulaEntry[] {
   const { tg0, mCrl, tgInf, postCure, td, notes } = data;
   const out: FormulaEntry[] = [];
@@ -222,23 +238,6 @@ function cureEntries(data: CureData): FormulaEntry[] {
     });
   } else {
     out.push({ place: 'cure-tg', item: { key: 'cure-tg', label: '完全固化 Tg', value: null, status: '缺值', reason: tgInf.reason, details: [`DiBenedetto 對照值（書式 6.14）：缺值（${data.eq614.reason}）`] } });
-  }
-  if (postCure.status === 'predicted') {
-    out.push({
-      place: 'max-conv',
-      item:
-        postCure.maxConversion === null
-          ? { key: 'max-conv', label: '在硬化溫度最多反應到多少', value: null, status: '缺值', reason: `${CURE_TEMP_REQUIRED_TEXT}（在配方頁的分析設定填寫硬化溫度）` }
-          : {
-              key: 'max-conv',
-              label: `在 ${sig(postCure.maxConversion.cureTempC)} °C 最多反應到多少`,
-              value: `${postCure.maxConversion.high * 100}～${postCure.maxConversion.low * 100}`,
-              unit: '%',
-              status: est,
-              methodId: 'cure.max_conversion',
-              details: ['範圍對應完全固化 Tg 的上限至下限', notes.maxConversion],
-            },
-    });
   }
   const tdRows = [
     ...(td.cured ? [`${td.cured.name}：${sig(td.cured.tdC)} °C（${round(td.cured.tdK, 4)} K，±${round(td.cured.uncertainty.value, 3)} K；${td.cured.methodLabel}）——比較時改拿這一行，不用下面各成分的值`] : []),

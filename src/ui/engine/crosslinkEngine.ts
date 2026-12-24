@@ -80,7 +80,7 @@ export function analyzeBody(
     }),
     // 任務 P8-21：硬化溫度（°C）；沒設定不送（引擎判定時不比較溫度）
     ...(cureTempC !== null && Number.isFinite(cureTempC) ? { cureTempC } : {}),
-    // 任務 P8-39：沒給＝引擎用預設 60 分鐘
+    // 任務 P8-39：沒給＝引擎用預設 60 分鐘（任務 P8-45 起介面以秒輸入，這裡換成分鐘〔可為小數〕送出）
     ...(typeof extra.cureTimeMin === 'number' && Number.isFinite(extra.cureTimeMin) && extra.cureTimeMin > 0 ? { cureTimeMin: extra.cureTimeMin } : {}),
     // 任務 P8-44 B5：使用者填的實測 DSC 起始溫度（選填）；沒填不送
     ...(extra.dscOnset ? { dscOnset: extra.dscOnset } : {}),
@@ -520,8 +520,47 @@ export type CureShrinkage = {
   | { status: 'predicted'; density: { gPerCm3: number; model: string; note: string; components?: CureDensityComponent[] }; table: CureShrinkRow[] }
   | { status: 'missing'; reason: string }
 );
+/** 任務 P8-45：硬化動力學（引擎 cure_kinetics.compute_kinetics；status：ok＝完整、no-glass＝缺 Tg 只算速率、missing＝缺硬化溫度／活化能／催化劑、na＝第 1 層不支援） */
+export interface KineticsRange {
+  value: number | null;
+  low: number | null;
+  high: number | null;
+}
+export type CureKineticsGel =
+  | { state: 'no-gel'; text: string }
+  | { state: 'within' | 'after' | 'never'; sec: number | null; lowSec: number | null; highSec: number | null; conversion: number };
+export interface CureKinetics {
+  status: 'ok' | 'no-glass' | 'missing' | 'na';
+  reason?: string | null;
+  needs?: string;
+  ruleId?: string;
+  reactionName?: string;
+  onlyMainNote?: string | null;
+  otherReactions?: string[];
+  cureTempC?: number;
+  cureTimeSec?: number;
+  isothermalC?: number;
+  pmC?: number;
+  eaKJMol?: number;
+  rateConstantPerSec?: number;
+  glass?: boolean;
+  conversion?: KineticsRange;
+  tgAfterC?: KineticsRange | null;
+  tgInfUsedC?: number | null;
+  gel?: CureKineticsGel;
+  t95?: { state: 'ok' | 'unreachable'; sec: number | null; lowSec: number | null; highSec: number | null };
+  kRatio?: number;
+  vitrified?: boolean;
+  curve?: { sec: number; x: number; low: number; high: number }[];
+  startNote?: string;
+  fullCureC?: [number, number] | null;
+  userDsc?: boolean;
+  kas?: { eKJMol: number | null; reason: string | null; onsetC2: number; rateKMin2: number } | null;
+}
 export interface CureData {
   supported: true;
+  /** 任務 P8-45 */
+  kinetics?: CureKinetics | null;
   ruleId: string;
   tg0: CureTg0;
   mCrl: CureMCrl;
@@ -536,7 +575,7 @@ export interface CureData {
   models: { tg0: string; tgInf: string; eq614: string; postCure: string };
   notes: { tgInf: string; kUnit: string; mCrl: string; lambda: string; fullCure: string; maxConversion: string; td: string; temperature: string; shrinkage: string };
 }
-export type CureOutcome = { supported: false; reason: string; temperatureRanges: CureTemperatureRanges | null; tdCured?: CureTdCured | null } | CureData;
+export type CureOutcome = { supported: false; reason: string; temperatureRanges: CureTemperatureRanges | null; tdCured?: CureTdCured | null; kinetics?: CureKinetics | null } | CureData;
 
 /** 固化預測（body 由 cureBody 產生）：第 1 層不支援的體系回 supported: false 並附同一個原因（不是呼叫錯誤） */
 export async function computeCureViaEngine(body: Record<string, unknown>): Promise<EngineOutcome<CureOutcome>> {
@@ -550,6 +589,7 @@ export async function computeCureViaEngine(body: Record<string, unknown>): Promi
         reason: String(reply.body.reason ?? ''),
         temperatureRanges: (reply.body.temperatureRanges as CureTemperatureRanges | undefined) ?? null,
         tdCured: (reply.body.tdCured as CureTdCured | null | undefined) ?? null,
+        kinetics: (reply.body.kinetics as CureKinetics | null | undefined) ?? null,
       },
     };
   }

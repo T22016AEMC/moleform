@@ -1488,10 +1488,11 @@ def _check_crosslink_components(comps: object) -> str | None:
 
 def handle_crosslink_analyze(request: object) -> tuple[int, dict]:
     """交聯第 0 層（任務 M05）：官能基辨識、配對、網路判定、催化劑與溫度、審核狀態（可信度「直接計算」）。
-    請求 {"components": [{id, name, category, canonicalSmiles, polymer?, molarMass?, massRel?}], "cureTempC"?: 硬化溫度（°C）, "cureTimeMin"?: 硬化時間（分鐘，預設 60）}（molarMass＝小分子的每分子質量，由呼叫端傳入；只接 SMILES，D03）。
+    請求 {"components": [{id, name, category, canonicalSmiles, polymer?, molarMass?, massRel?}], "cureTempC"?: 硬化溫度（°C）, "cureTimeMin"?: 硬化時間（分鐘，可為小數，預設 60；任務 P8-45 起介面以秒輸入再換算）}（molarMass＝小分子的每分子質量，由呼叫端傳入；只接 SMILES，D03）。
     任務 P8-21：催化劑依結構判斷，每個配對依 cureTempC（沒給＝未設定）判定會不會反應，寫在 pairs[].judgement 與 reactionJudgement。
     任務 P8-44：換算過的起始溫度附 ± 30 °C（未加催化劑）或 ± 20 °C（加催化劑）、另附反應達 95 % 的溫度；環氧＋酚未加催化劑依鄰位被取代的酚 OH 比例修正；
-    "dscOnset"?: {ruleId?, onsetC（30–400 °C）, rateKMin（0.5–50 °C/min）} 是使用者填的實測 DSC 起始溫度，取代該反應表中的起始溫度（± 10 °C）。
+    "dscOnset"?: {ruleId?, onsetC（30–400 °C）, rateKMin（0.5–50 °C/min）, onsetC2?, rateKMin2?} 是使用者填的實測 DSC 起始溫度，取代該反應表中的起始溫度（± 10 °C）；
+    任務 P8-45：onsetC2、rateKMin2（第二組，選填，要一起給）→ 以 Kissinger–Akahira–Sunose 算活化能，取代表中活化能（檢查不符就用表中的，原因在 onsetEstimate.kas.reason）。
     任務 P8-39：起始溫度依 cureTimeMin 換成恆溫的值（附 ± 15 °C，P8-44 起改）；massRel（成分的相對質量，同一基準）供環氧＋酚、環氧＋酸酐依催化劑用量修正，缺了就不修正。
     200：verdict、pairs、components、markedAtoms、warnings、pendingReview 等（成分的結構問題記在 warnings，不是錯誤）。成分格式不合：400。"""
     if not isinstance(request, dict):
@@ -1524,7 +1525,8 @@ def handle_crosslink_analyze(request: object) -> tuple[int, dict]:
             request["components"],
             cure_temp_c=None if temp is None else float(temp),
             **({} if time_min is None else {"cure_time_min": float(time_min)}),
-            **({} if dsc is None else {"user_dsc": {"ruleId": dsc.get("ruleId"), "onsetC": float(dsc["onsetC"]), "rateKMin": float(dsc["rateKMin"])}}),
+            **({} if dsc is None else {"user_dsc": {"ruleId": dsc.get("ruleId"), "onsetC": float(dsc["onsetC"]), "rateKMin": float(dsc["rateKMin"]),
+                                                    **({"onsetC2": float(dsc["onsetC2"]), "rateKMin2": float(dsc["rateKMin2"])} if dsc.get("onsetC2") is not None else {})}}),
         )
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
@@ -1753,7 +1755,7 @@ def handle_crosslink_cure(request: object) -> tuple[int, dict]:
     if not _json_safe(out):
         return 400, {"ok": False, "errors": ["結果不是有限數字"]}
     if not out["supported"]:
-        return 200, {"ok": True, "supported": False, "reason": out["reason"], "temperatureRanges": out["temperatureRanges"], "tdCured": out.get("tdCured")}
+        return 200, {"ok": True, "supported": False, "reason": out["reason"], "temperatureRanges": out["temperatureRanges"], "tdCured": out.get("tdCured"), "kinetics": out.get("kinetics")}
     tg0, m_crl, tg_inf = out["tg0"], out["mCrl"], out["tgInf"]
     quantities = {
         "tg0": _q(tg0.get("tgK"), TEMPERATURE_UNIT, out["models"]["tg0"]),

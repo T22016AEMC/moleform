@@ -484,6 +484,58 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
     return out
 
 
+def _kinetics_na(reason: str, **extra: Any) -> dict[str, Any]:
+    return {"status": "na", "reason": reason, **extra}
+
+
+def compute_cure_kinetics(
+    result: Mapping[str, Any],
+    prep: Mapping[str, Any],
+    tg0: Mapping[str, Any] | None,
+    tg_inf: Mapping[str, Any] | None,
+    cure_temp_c: float | None,
+) -> dict[str, Any]:
+    """任務 P8-45：硬化動力學（反應程度、凝膠時間、烤完 Tg、95 % 所需時間）。公式見 `cure_kinetics`。
+
+    用第 1 層採用的那條規則（`prepare_layer1` 的 ruleId）及其判定實際採用的 `onsetEstimate`；同規則有多個配對時取恆溫起始溫度最低的。
+    第 1 層不支援（`prep` 不 ok）→ status 'na'（不適用，附第 1 層的原因）；硬化溫度空白、缺活化能 → 'missing'；必需的催化劑沒加 → 'missing'（沿用既有判定文字，不給數值）；
+    缺固化前或完全固化 Tg → 'no-glass'（只算速率）。"""
+    from . import cure_kinetics as ck
+
+    if not prep["ok"]:
+        return _kinetics_na(prep["reason"])
+    rule_id = prep["ruleId"]
+    same = [p for p in result["pairs"] if p["ruleId"] == rule_id and p.get("judgement")]
+    others = sorted({p["judgement"]["reactionName"] for p in result["pairs"] if p["ruleId"] != rule_id and p.get("judgement")})
+    if not same:
+        return {"status": "missing", "reason": ck.NOT_APPLICABLE_NEEDS_EA, "needs": "ea", "ruleId": rule_id}
+    if cure_temp_c is None:
+        return {"status": "missing", "reason": ck.NOT_APPLICABLE_NEEDS_TEMP, "needs": "cureTemp", "ruleId": rule_id, "reactionName": same[0]["judgement"]["reactionName"]}
+    j0 = same[0]["judgement"]
+    if j0["catalystRole"] == "必需" and not j0["catalystAdded"]:
+        return {"status": "missing", "reason": j0["text"], "needs": "catalyst", "ruleId": rule_id, "reactionName": j0["reactionName"]}
+    with_est = [p for p in same if p["judgement"].get("onsetEstimate")]
+    pool = [p for p in with_est if p["judgement"]["onsetEstimate"].get("isothermalC") is not None] or with_est
+    chosen = min(pool, key=lambda p: p["judgement"]["onsetEstimate"].get("isothermalC") if p["judgement"]["onsetEstimate"].get("isothermalC") is not None else float("inf")) if pool else None
+    j = (chosen or same[0])["judgement"]
+    est = j.get("onsetEstimate")
+    tg0_k = tg0["tgK"] if tg0 is not None and tg0.get("status") == "predicted" else None
+    tg_inf_range = (tg_inf["low"]["tgK"], tg_inf["high"]["tgK"]) if tg_inf is not None and tg_inf.get("status") == "predicted" else None
+    layer1 = compute_layer1(prep["setup"], FULL_CONVERSION)
+    gel_q = None if layer1 is None else layer1["gelConversion"]
+    out = ck.compute_kinetics(est, cure_temp_c, tg0_k, tg_inf_range, gel_q, gel_possible=layer1 is not None)
+    out.update(
+        ruleId=rule_id,
+        reactionName=j["reactionName"],
+        onlyMainNote=f"{ck.NOTE_ONLY_MAIN}：{j['reactionName']}" if others else None,
+        otherReactions=others,
+        fullCureC=None if tg_inf_range is None else [tg_inf_range[0] - 273.15, tg_inf_range[1] - 273.15],
+        userDsc=bool(est and est.get("userDsc")),
+        kas=None if not est else est.get("kas"),
+    )
+    return out
+
+
 def compute_cure_prediction(
     result: Mapping[str, Any],
     solid: Mapping[str, Any],
@@ -502,7 +554,7 @@ def compute_cure_prediction(
     prep = prepare_layer1(result, solid["components"], solid["unit"], wt_pct)
     cured = compute_td_cured(result, solid, wt_pct, td_level)  # 任務 P8-44 C3
     if not prep["ok"]:
-        return {"supported": False, "reason": prep["reason"], "temperatureRanges": temperature_ranges, "tdCured": cured}
+        return {"supported": False, "reason": prep["reason"], "temperatureRanges": temperature_ranges, "tdCured": cured, "kinetics": compute_cure_kinetics(result, prep, None, None, cure_temp_c)}
     assert wt_pct is not None  # prepare_layer1 在 wt_pct 為 None 時已回報 ok = False
     tg0 = compute_tg0(solid["components"], wt_pct, mn_by_id)
     m_crl = compute_m_crl(prep["setup"])
@@ -510,6 +562,7 @@ def compute_cure_prediction(
     return {
         "supported": True,
         "ruleId": prep["ruleId"],
+        "kinetics": compute_cure_kinetics(result, prep, tg0, tg_inf, cure_temp_c),
         "tg0": tg0,
         "mCrl": m_crl,
         "tgInf": tg_inf,

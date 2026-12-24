@@ -44,7 +44,7 @@ export type RatioPrep = Extract<PrepareOutcome, { ok: true }>;
 export async function ratioPrep(snapshot: Pick<AnalysisSnapshot, 'formulation' | 'outcome' | 'settings'>): Promise<Planned<RatioPrep>> {
   const comps = componentsOf(snapshot.formulation);
   if (comps.length === 0) return { ok: false, reason: '配方裡還沒有成分' };
-  const analysis = await analyzeCrosslinkViaEngine(comps, DEFAULT_MARK_COLOR, cureTempOf(snapshot.settings.cureTempText), { cureTimeMin: cureTimeMinOf(snapshot.settings.cureTimeText), formulation: snapshot.formulation });
+  const analysis = await analyzeCrosslinkViaEngine(comps, DEFAULT_MARK_COLOR, cureTempOf(snapshot.settings.cureTempText), { cureTimeMin: cureTimeMinOf(snapshot.settings.cureTimeSecText), formulation: snapshot.formulation });
   if (!analysis.ok) return { ok: false, reason: analysis.error };
   const prep = await prepareLayer1ViaEngine(prepareBody(analysis.value.result, snapshot.formulation, snapshot.outcome));
   if (!prep.ok) return { ok: false, reason: prep.error };

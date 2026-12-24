@@ -2,7 +2,7 @@
 // 任務 P8-39：硬化時間設定、送進引擎的欄位、結果頁「交聯起始溫度」一列與點開的說明、要算哪些、方法目錄。只檢查程式與資料結構（D17）。
 import { describe, expect, it } from "vitest";
 import type { CrosslinkResult, OnsetEstimate, PairResult } from "../../src/core/crosslink/types";
-import { cureTimeMinOf, DEFAULT_CURE_TIME_TEXT } from "../../src/ui/crosslink/cureText";
+import { cureTimeMinOf, cureTimeSecOf, DEFAULT_CURE_TIME_SEC_TEXT } from "../../src/ui/crosslink/cureText";
 import { ONSET_CONVERSION_NOTE, ONSET_NOT_FULL_CURE, ONSET_PKA_NOTE, onsetItem, onsetText } from "../../src/ui/crosslink/onsetItem";
 import { pairDetailEntries } from "../../src/ui/crosslink/CrosslinkPage";
 import { analyzeBody, compositionMassRel } from "../../src/ui/engine/crosslinkEngine";
@@ -86,22 +86,30 @@ function result(pairs: PairResult[]): CrosslinkResult {
 }
 
 describe("硬化時間設定（第 6 點）", () => {
-  it("預設 60、範圍 1–600；舊專案檔沒有這欄用 60", () => {
-    expect(DEFAULT_CURE_TIME_TEXT).toBe("60");
-    expect(defaultAnalysisSettings().cureTimeText).toBe("60");
-    expect(settingsFromSaved({ conversionText: "90", cureTempText: "150" }).cureTimeText).toBe("60");
-    expect(settingsFromSaved({ cureTimeText: "120" }).cureTimeText).toBe("120");
-    expect(settingsFromSaved({ cureTimeText: 5 }).cureTimeText).toBe("60");
+  // 任務 P8-45：單位改為秒（原：預設 60 分鐘、範圍 1–600 分鐘；舊專案檔沒有這欄用 60 分鐘）。舊專案檔的分鐘換成秒（60 → 3600），結果與升級前相同
+  it("預設 180 秒、範圍 1–36,000 秒；舊專案檔的分鐘換成秒，沒有這欄用 3600 秒（升級前的 60 分鐘）", () => {
+    expect(DEFAULT_CURE_TIME_SEC_TEXT).toBe("180");
+    expect(defaultAnalysisSettings().cureTimeSecText).toBe("180");
+    expect(settingsFromSaved({ conversionText: "90", cureTempText: "150" }).cureTimeSecText).toBe("3600");
+    expect(settingsFromSaved({ cureTimeText: "120" }).cureTimeSecText).toBe("7200");
+    expect(settingsFromSaved({ cureTimeText: "60" }).cureTimeSecText).toBe("3600");
+    expect(settingsFromSaved({ cureTimeText: "0.5" }).cureTimeSecText).toBe("30");
+    expect(settingsFromSaved({ cureTimeSecText: "90", cureTimeText: "60" }).cureTimeSecText).toBe("90");
+    expect(settingsFromSaved({ cureTimeText: 5 }).cureTimeSecText).toBe("3600");
+    // 之後只存新欄位
+    expect(Object.keys(settingsFromSaved({ cureTimeText: "60" }))).not.toContain("cureTimeText");
     expect(checkField("cureTime", "1")).toBeNull();
-    expect(checkField("cureTime", "600")).toBeNull();
+    expect(checkField("cureTime", "36000")).toBeNull();
     expect(checkField("cureTime", "0.5")).toContain("超出範圍");
-    expect(checkField("cureTime", "601")).toContain("超出範圍");
+    expect(checkField("cureTime", "36001")).toContain("超出範圍");
     expect(checkField("cureTime", "abc")).toContain("必須是數字");
   });
-  it("文字轉分鐘：空白、不是數字、超出範圍都用 60", () => {
-    expect(cureTimeMinOf("90")).toBe(90);
-    expect(cureTimeMinOf(" 1,0 ")).toBe(10);
-    for (const t of [undefined, "", "  ", "x", "0", "601", "-5"]) expect(cureTimeMinOf(t)).toBe(60);
+  it("文字轉秒與引擎的分鐘：空白、不是數字、超出範圍都用 180 秒", () => {
+    expect(cureTimeSecOf("90")).toBe(90);
+    expect(cureTimeSecOf(" 1,0 ")).toBe(10);
+    expect(cureTimeMinOf("180")).toBe(3);
+    expect(cureTimeMinOf("3600")).toBe(60);
+    for (const t of [undefined, "", "  ", "x", "0", "36001", "-5"]) expect(cureTimeSecOf(t)).toBe(180);
   });
 });
 
@@ -137,7 +145,7 @@ describe("送進引擎的欄位", () => {
 describe("結果頁「交聯起始溫度」（第 9、10 點）", () => {
   it("一個反應：值是「約 T ± 15 °C（硬化 t 分鐘）」；說明依序列 DSC、修正、換算、活化能、出處，最後一句不等於固化完全", () => {
     const item = onsetItem(result([pair("環氧基＋酚羥基", est())]));
-    expect(item.label).toBe("交聯起始溫度");
+    expect(item.label).toBe("交聯起始溫度（約 5 % 反應）"); // 任務 P8-45：原為「交聯起始溫度」，值不變
     expect(item.value).toBe("約 178 ± 15 °C（硬化 60 分鐘）");
     expect(item.methodId).toBe("reaction.onset_temperature");
     expect(item.status).toBe("估算值"); // 有 ± 15 °C 的模型誤差，不能標「換算值（沒有模型誤差）」

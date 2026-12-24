@@ -115,7 +115,7 @@ export interface PairJudgement {
   cureTempC: number | null;
   /** 任務 P8-39：換算過的起始溫度附的 ±（°C）；沒換算（直接用表中的值）為 null */
   onsetPmC?: number | null;
-  /** 任務 P8-39：判定時用的硬化時間（分鐘） */
+  /** 任務 P8-39：判定時用的硬化時間（分鐘；任務 P8-45 起介面以秒顯示） */
   cureTimeMin?: number;
   /** 任務 P8-39：判定用的那個起始溫度的換算過程；沒有用到起始溫度為 null */
   onsetEstimate?: OnsetEstimate | null;
@@ -162,6 +162,8 @@ export interface OnsetEstimate {
   isothermalBeforeOrthoC?: number | null;
   /** 任務 P8-44 B5：表中的起始溫度（°C；使用者填實測值時，用來對照） */
   tableOnsetC?: number | null;
+  /** 任務 P8-45：使用者填第二組 DSC 時，兩種升溫速率算出的活化能（kJ/mol）與檢查結果；沒填第二組為 null */
+  kas?: { eKJMol: number | null; reason: string | null; onsetC2: number; rateKMin2: number } | null;
 }
 
 export interface PairResult {

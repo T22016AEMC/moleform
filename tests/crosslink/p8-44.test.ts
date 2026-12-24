@@ -55,14 +55,16 @@ describe("B5 DSC 校正欄", () => {
 });
 
 describe("B4、B6 起始溫度與 95 %", () => {
-  it("± 用引擎給的值；反應達 95 % 另列一列，放在起始溫度旁", () => {
+  // 任務 P8-45：原本「反應達 95 % 約需 X °C」是獨立的一列（place onset95），改為併入起始溫度的說明；起始溫度的列名加「（約 5 % 反應）」，值不變
+  it("± 用引擎給的值；反應達 95 % 約需 X °C 併入起始溫度的說明（不再獨立一列）", () => {
     expect(onsetText({ onsetC: 177.6, pmC: 30, cureTimeMin: 60 })).toBe("約 178 ± 30 °C（硬化 60 分鐘）");
+    expect(onsetText({ onsetC: 177.6, pmC: 30, cureTimeMin: 3 })).toBe("約 178 ± 30 °C（硬化 180 秒）");
     const entries = onsetEntries(result(est()));
-    expect(entries.map((e) => e.place)).toEqual(["onset", "onset95"]);
-    expect(entries[1].item.value).toContain("238");
-    expect(entries[1].item.label).toBe("反應達 95 % 約需");
-    expect(FORMULA_PLACEMENT.onset95.order).toBeGreaterThan(FORMULA_PLACEMENT.onset.order);
-    expect(FORMULA_PLACEMENT.onset95.section).toBe(FORMULA_PLACEMENT.onset.section);
+    expect(entries.map((e) => e.place)).toEqual(["onset"]);
+    expect(entries[0].item.label).toBe("交聯起始溫度（約 5 % 反應）");
+    expect(entries[0].item.details?.some((l) => typeof l === "string" && l.startsWith("反應達 95 % 約需 238 ± 30 °C"))).toBe(true);
+    expect("onset95" in FORMULA_PLACEMENT).toBe(false);
+    expect(FORMULA_PLACEMENT.onset.label).toBe("交聯起始溫度（約 5 % 反應）");
   });
   it("沒換算 95 % 時不列這一列；說明寫出鄰位修正與實測值", () => {
     expect(onsetEntries(result(est({ t95C: null, converted: false, pmC: null }))).map((e) => e.place)).toEqual(["onset"]);

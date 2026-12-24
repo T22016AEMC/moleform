@@ -32,7 +32,7 @@ export function Suggestions({ snapshot, status, published, onJump, jumpMessage }
       <h2 id="suggest-title">問題提示</h2>
       <p className="settings-lead">
         依上次按「分析」時結果頁算好的數值，列出可能需要處理的問題。每一列的「依據」按下去會跳到結果頁那一列。
-        門檻（當量比偏離 {THRESHOLDS.ratioDeviation * 100} %、RED {THRESHOLDS.redBoundary[0]}–{THRESHOLDS.redBoundary[1]}、硬化溫度離 Td 不到 {THRESHOLDS.tdMarginC} °C、± 超過值的 {THRESHOLDS.uncertaintyRatio * 100} %）是程式的經驗門檻，不是文獻依據。
+        門檻（當量比偏離 {THRESHOLDS.ratioDeviation * 100} %、RED {THRESHOLDS.redBoundary[0]}–{THRESHOLDS.redBoundary[1]}、硬化溫度離 Td 不到 {THRESHOLDS.tdMarginC} °C、± 超過值的 {THRESHOLDS.uncertaintyRatio * 100} %、估算的硬化後反應程度低於 {THRESHOLDS.conversionLowPct} %）是程式的經驗門檻，不是文獻依據。
       </p>
       {status === 'stale' && <p className="form-warning" role="status">配方在上次分析之後改過：下面是改之前的配方，請到配方頁重新分析。</p>}
       {snapshot === null ? (

@@ -529,6 +529,24 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 
 驗證：`engine/tests/test_p8_39.py`（八個單元測試、用量限制、判定文字、配方①三個溫度、自由體積各切法）、`tests/crosslink/p8-39.test.ts`。
 
+## 硬化後反應程度、凝膠時間、烤完 Tg（任務 P8-45；DECISIONS D83；`engine/moleform_core/cure_kinetics.py`、`catalyst_check.kas_activation_energy`、`cure_prediction.compute_cure_kinetics`）
+
+模型：反應進行 → 凝膠 → Tg 升高 → 接近硬化溫度時玻璃化 → 擴散變慢 → 反應幾乎停住。變慢只由玻璃化造成；凝膠點只標示從何時開始不溶，不另外讓反應變慢。溫度用 K，R ＝ 8.314 J/(mol·K)，時間用秒。
+
+| 步驟 | 算式 |
+|---|---|
+| 化學速率 k(T) | ln(1/0.95) ÷ t × exp[(E/R)(1/T_iso − 1/T)]；t ＝ 硬化時間，T_iso ＝ 交聯起始溫度（5 % 反應）換算到恆溫 t 的值，E ＝ 表中活化能（或 KAS 算出的值） |
+| 玻璃化 | k_eff ＝ k ÷ {1 ＋ exp[−40.2 (T − Tg) ÷ (51.6 ＋ \|T − Tg\|)]}（WLF 通用參數）；Tg(x) 用 Pascault & Williams 式 4、11（`tg_at_conversion`），Tg0 ＝ 固化前 Tg，Tg∞ ＝ 完全固化 Tg 下限與上限的平均 |
+| 積分 | dx/dt ＝ k_eff (1 − x)；改以 y ＝ −ln(1 − x)、s ＝ ln t 做四階 Runge–Kutta，每十倍時間 100 步（步長減半，結果差 < 0.05 個百分點），積分到 36,000 秒 |
+| 凝膠時間、95 % 時間 | x 達第 1 層的凝膠點轉化率、0.95 的時間；36,000 秒內到不了標「未凝膠」「此溫度達不到」；理論上無凝膠點標「此溫度下不會凝膠」 |
+| 範圍 | T_iso 加減該列的 ±（未加催化劑 30、加催化劑 20、實測 DSC 10 °C）各算一次，k(T) 用同一個 t |
+| 已玻璃化 | 終點 k_eff ÷ k < 0.1 |
+| KAS 活化能 | E ＝ R ln[(β₂/T₂²) ÷ (β₁/T₁²)] ÷ (1/T₁ − 1/T₂)；兩速率相差 ≥ 2 倍、速率高的起始溫度較高、E 在 30–300 kJ/mol，不符改用表中活化能並說明原因 |
+
+只計入第 1 層採用的規則（同規則有多個配對取恆溫起始溫度最低的）。限制：一級反應、玻璃化用通用參數（Tg ＝ T 時擴散與化學速率相等是本程式的假設）、沒計入升溫時間、膜厚、溶劑殘留與副反應；未加催化劑時 ± 30 °C 讓範圍很寬，填實測 DSC 可縮小。
+
+驗證：`engine/tests/test_p8_45.py`（卡片 a–f 六案例、三個範圍、三組 KAS、步長收斂與速度、文獻核對、不能算的情況）、`tests/crosslink/p8-45.test.ts`。
+
 ## 分解溫度 TdX 與 HSP 三列顯示（任務 P8-40；DECISIONS D80；`engine/moleform_core/td.py`、`fill_p8_10.td_level_quantity`、`cure_prediction.compute_td_comparison`、`engine/scripts/p8_40_td_check.py`）
 
 **定義**：TdX ＝ 升溫到剩下 X % 重量時的溫度（氮氣，10 °C/min）；Td95 ＝ 失重 5 %，Td98 ＝ 失重 2 %。結果頁的「分解溫度」依分析設定「分解溫度定義」（Td99、Td98、Td95、Td90、Td50，預設 Td95，舊專案檔沒有這欄用 Td95）顯示其中一個，點開的說明一律列出五個值與起點。

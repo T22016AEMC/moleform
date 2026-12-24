@@ -7,6 +7,7 @@ import { crosslinkComponentsOf, reactionChoicesViaEngine } from '../engine/cross
 import { MOISTURE_RH, TD_LEVELS, tdLevelText } from '../engine/propertyRequests';
 import { emptyAndrade, emptyPolymerFields } from '../engine/viscositySurfaceRequests';
 import type { AnalysisSettings } from '../results/analysis';
+import { dscPairError, kasCheckOfFields } from '../crosslink/cureText';
 import { checkField, checkScanRange, FIELD_RULES, fieldShown, usedInText, type FieldError, type FieldKey } from './fieldRules';
 
 /** 分析設定的欄位錯誤（任務 P8-9：超出範圍時「分析」停用，並寫出是哪一欄；任務 P8-16 起只有製程條件） */
@@ -17,10 +18,13 @@ export function settingsFieldErrors(s: AnalysisSettings): FieldError[] {
   };
   add('conversion', '分析設定', s.conversionText.trim() === '' ? '反應完成度必填（0–100 %）' : checkField('conversion', s.conversionText));
   add('cureTemp', '分析設定', checkField('cureTemp', s.cureTempText));
-  add('cureTime', '分析設定', checkField('cureTime', s.cureTimeText));
+  add('cureTime', '分析設定', checkField('cureTime', s.cureTimeSecText));
   // 任務 P8-44 B5：實測 DSC 校正（選填）；兩欄各自檢查範圍
   add('dscOnset', '分析設定', checkField('dscOnset', s.dscOnsetText));
   add('dscRate', '分析設定', checkField('dscRate', s.dscRateText));
+  // 任務 P8-45：第二組（選填，兩格一起填）
+  add('dscOnset2', '分析設定', checkField('dscOnset2', s.dscOnset2Text) ?? dscPairError(s.dscOnset2Text, s.dscRate2Text));
+  add('dscRate2', '分析設定', checkField('dscRate2', s.dscRate2Text));
   return out;
 }
 
@@ -85,7 +89,7 @@ interface Props {
 const REACTION_LIST_DELAY_MS = 600;
 
 /**
- * 用實測 DSC 校正（任務 P8-44 B5，選填，預設收合）：DSC 起始溫度、升溫速率；配方有一種以上有起始溫度資料的反應時，多一個選單，選這個值屬於哪個反應（預設第一個）。
+ * 用實測 DSC 校正（任務 P8-44 B5，選填，預設收合）：DSC 起始溫度、升溫速率（任務 P8-45：另有選填的第二組，兩種升溫速率算出活化能）；配方有一種以上有起始溫度資料的反應時，多一個選單，選這個值屬於哪個反應（預設第一個）。
  * 有填時，該反應的起始溫度以此取代資料表的值（活化能照表），不再做催化劑用量修正與鄰位取代修正，± 10 °C。
  * 展開時才向引擎查配方裡有哪些反應。
  */
@@ -113,6 +117,7 @@ export function DscCalibrationSection({ settings: s, onChange, formulation = nul
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, compKey]);
   const filled = s.dscOnsetText.trim() !== '';
+  const kas = kasCheckOfFields(s.dscOnsetText, s.dscRateText, s.dscOnset2Text, s.dscRate2Text);
   const selected = reactions.some((r) => r.ruleId === s.dscRuleId) ? s.dscRuleId : '';
   return (
     <details className="dsc-calibration" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
@@ -134,6 +139,28 @@ export function DscCalibrationSection({ settings: s, onChange, formulation = nul
           </div>
           <FieldNote k="dscRate" error={error('dscRate')} />
         </div>
+        <div className="process-field">
+          <label htmlFor="dsc-onset2-input">第二個 DSC 起始溫度（選填）</label>
+          <div className="amount-input">
+            <input id="dsc-onset2-input" type="text" inputMode="decimal" value={s.dscOnset2Text} aria-invalid={error('dscOnset2') !== null} onChange={(e) => onChange({ dscOnset2Text: e.target.value })} />
+            <span className="amount-unit">°C</span>
+          </div>
+          <FieldNote k="dscOnset2" error={error('dscOnset2')} />
+        </div>
+        <div className="process-field">
+          <label htmlFor="dsc-rate2-input">第二個升溫速率（選填）</label>
+          <div className="amount-input">
+            <input id="dsc-rate2-input" type="text" inputMode="decimal" value={s.dscRate2Text} aria-invalid={error('dscRate2') !== null} onChange={(e) => onChange({ dscRate2Text: e.target.value })} />
+            <span className="amount-unit">°C/min</span>
+          </div>
+          <FieldNote k="dscRate2" error={error('dscRate2')} />
+          {kas !== null && kas.reason !== null && (
+            <p className="form-error field-error" role="alert">
+              {kas.reason}；活化能改用資料表的值
+            </p>
+          )}
+          {kas !== null && kas.eKJMol !== null && <small className="field-range">由兩種升溫速率算出的活化能約 {Number(kas.eKJMol.toPrecision(3))} kJ/mol</small>}
+        </div>
         {reactions.length > 1 && (
           <div className="process-field">
             <label htmlFor="dsc-rule-select">這個值屬於哪個反應</label>
@@ -148,6 +175,7 @@ export function DscCalibrationSection({ settings: s, onChange, formulation = nul
         )}
       </div>
       <small className="field-range">填了之後，該反應的起始溫度改用你的實測值（活化能照資料表），不再做催化劑用量修正與鄰位取代修正，± 10 °C；沒填就用資料表的值。</small>
+      <small className="field-range">填兩種升溫速率，程式就能算出你這個配方自己的活化能。起始溫度高的配方，活化能大時在高溫反而可能更快。</small>
     </details>
   );
 }
@@ -199,10 +227,10 @@ export function AnalysisSettingsPanel({ settings: s, onChange, formulation = nul
               <div className="process-field">
                 <label htmlFor="cure-time-input">硬化時間</label>
                 <div className="amount-input">
-                  {numInput('cure-time-input', s.cureTimeText, (v) => onChange({ cureTimeText: v }), 'cureTime')}
-                  <span className="amount-unit">分鐘</span>
+                  {numInput('cure-time-input', s.cureTimeSecText, (v) => onChange({ cureTimeSecText: v }), 'cureTime')}
+                  <span className="amount-unit">秒</span>
                 </div>
-                <FieldNote k="cureTime" error={err('cureTime')} extra="用來換算交聯起始溫度" />
+                <FieldNote k="cureTime" error={err('cureTime')} extra="從膜到達硬化溫度開始算，不含升溫時間" />
               </div>
             )}
             {shown('dscOnset') && (

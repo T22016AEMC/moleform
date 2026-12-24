@@ -1,7 +1,7 @@
 // 「分析」按鈕與結果頁的狀態（任務 P8-5，PLAN 8A.3）：配方頁只放分析前的設定，按「分析」才計算；
 // 分析當下的配方與設定存成一份快照，結果頁只用這份快照計算與顯示。之後設定改了 → 標「已過期」，不自動重算。
 // 純資料與純函式，Node 即可測試；不計算任何化學量。
-import { DEFAULT_CURE_TEMP_TEXT, DEFAULT_CURE_TIME_TEXT, DEFAULT_DSC_RATE_TEXT } from '../crosslink/cureText';
+import { cureTimeSecTextFromSaved, DEFAULT_CURE_TEMP_TEXT, DEFAULT_CURE_TIME_SEC_TEXT, DEFAULT_DSC_RATE_TEXT } from '../crosslink/cureText';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { defaultDeselected, deselectedFromSaved } from './selection';
 import { DEFAULT_RH, DEFAULT_TD_LEVEL, isTdLevel, type TdLevel } from '../engine/propertyRequests';
@@ -18,12 +18,15 @@ export interface AnalysisSettings {
   conversionText: string;
   /** 硬化溫度（°C）；空白＝不指定 */
   cureTempText: string;
-  /** 硬化時間（分鐘；任務 P8-39）：用來把 DSC 起始溫度換算成恆溫起始溫度；舊專案檔沒有這欄用 60 */
-  cureTimeText: string;
+  /** 硬化時間（秒；任務 P8-45，原本是分鐘的 cureTimeText）：換算恆溫起始溫度、算反應程度與凝膠時間；舊專案檔只有分鐘欄位時讀檔換成秒，之後只存這一欄 */
+  cureTimeSecText: string;
   /** 實測 DSC 校正（任務 P8-44 B5，選填）：DSC 起始溫度（°C；空白＝不校正）、升溫速率（°C/min，預設 10）、屬於哪個反應（反應規則 id；空白＝第一個反應）。舊專案檔沒有這三欄用預設值 */
   dscOnsetText: string;
   dscRateText: string;
   dscRuleId: string;
+  /** 任務 P8-45：第二個 DSC 起始溫度與升溫速率（選填，兩格一起填）：由兩種升溫速率算出這個配方自己的活化能；舊專案檔沒有這兩欄＝空白 */
+  dscOnset2Text: string;
+  dscRate2Text: string;
   /** 找最佳配比的目標物性與方向（SCAN_OPTIONS 的索引）與當量比範圍、點數；空白＝自動 */
   scanOptionIndex: number;
   scanMinText: string;
@@ -42,10 +45,12 @@ export interface AnalysisSettings {
 export const defaultAnalysisSettings = (): AnalysisSettings => ({
   conversionText: '100',
   cureTempText: DEFAULT_CURE_TEMP_TEXT,
-  cureTimeText: DEFAULT_CURE_TIME_TEXT,
+  cureTimeSecText: DEFAULT_CURE_TIME_SEC_TEXT,
   dscOnsetText: '',
   dscRateText: DEFAULT_DSC_RATE_TEXT,
   dscRuleId: '',
+  dscOnset2Text: '',
+  dscRate2Text: '',
   scanOptionIndex: 0,
   scanMinText: '',
   scanMaxText: '',
@@ -72,10 +77,12 @@ export function settingsFromSaved(raw: unknown): AnalysisSettings {
   return {
     conversionText: textOr(raw.conversionText, d.conversionText),
     cureTempText: textOr(raw.cureTempText, d.cureTempText),
-    cureTimeText: textOr(raw.cureTimeText, d.cureTimeText),
+    cureTimeSecText: cureTimeSecTextFromSaved(raw),
     dscOnsetText: textOr(raw.dscOnsetText, d.dscOnsetText),
     dscRateText: textOr(raw.dscRateText, d.dscRateText),
     dscRuleId: textOr(raw.dscRuleId, d.dscRuleId),
+    dscOnset2Text: textOr(raw.dscOnset2Text, d.dscOnset2Text),
+    dscRate2Text: textOr(raw.dscRate2Text, d.dscRate2Text),
     scanOptionIndex: typeof raw.scanOptionIndex === 'number' && Number.isInteger(raw.scanOptionIndex) && raw.scanOptionIndex >= 0 ? raw.scanOptionIndex : d.scanOptionIndex,
     scanMinText: textOr(raw.scanMinText, d.scanMinText),
     scanMaxText: textOr(raw.scanMaxText, d.scanMaxText),

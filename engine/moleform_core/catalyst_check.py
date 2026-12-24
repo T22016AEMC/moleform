@@ -12,6 +12,9 @@
 
 任務 P8-44：± 改為未加催化劑 30 °C、加催化劑 20 °C、使用者填實測 DSC 值 10 °C（B4、B5）；環氧＋酚未加催化劑且酚的兩個鄰位都被取代時，
 速率係數乘 f（B2）；另算反應達 95 % 的溫度（B6）。公式與係數都來自任務卡 docs/tasks/P8-44-reaction-onset-and-phenolic-td.md。
+
+任務 P8-45：硬化時間改用秒（引擎仍收分鐘 cureTimeMin，可為小數）；判定文字依時間長短寫「180 秒」或「10 分鐘」（`cure_time_text`）；
+實測 DSC 可再填第二組（起始溫度、升溫速率），以 Kissinger–Akahira–Sunose 算出活化能（`kas_activation_energy`）。
 """
 
 from __future__ import annotations
@@ -190,6 +193,9 @@ DSC_ONSET_RANGE = (30.0, 400.0)  # B5 範圍（°C）
 NOTE_USER_DSC = "依你的實測值"
 CAT_RATIO_MIN, CAT_RATIO_MAX = 0.1, 10.0
 DEFAULT_CURE_TIME_MIN = 60.0
+KAS_RATE_RATIO_MIN = 2.0  # 任務 P8-45：兩個升溫速率至少相差 2 倍
+KAS_EA_RANGE_KJ = (30.0, 300.0)  # 任務 P8-45：算出的活化能範圍（kJ/mol）
+NOTE_KAS_USED = "活化能由你填的兩種升溫速率算出（Kissinger–Akahira–Sunose）"
 NOTE_NO_TIME_CONVERSION = "未依硬化時間換算"
 NOTE_NO_CATALYST_CORRECTION = "未依催化劑用量修正"
 NOTE_RATIO_CLAMPED = "催化劑用量超出適用範圍，以邊界值計"
@@ -212,6 +218,30 @@ def time_to_95_c(isothermal_c: float, ea_j_mol: float) -> float:
     return 1.0 / (1.0 / _kelvin(isothermal_c) - (GAS_CONSTANT / ea_j_mol) * ratio) - 273.15
 
 
+def kas_activation_energy(onset1_c: float, rate1: float, onset2_c: float, rate2: float) -> tuple[float | None, str | None]:
+    """任務 P8-45：Kissinger–Akahira–Sunose（起始溫度視為等轉化率）：E ＝ R × ln[(β₂/T₂²) ÷ (β₁/T₁²)] ÷ (1/T₁ − 1/T₂)。
+    回傳（E，單位 kJ/mol；原因）。檢查：兩個升溫速率至少相差 2 倍；速率高的起始溫度必須較高；E 在 30–300 kJ/mol。不符回（None, 原因）。"""
+    if min(rate1, rate2) <= 0 or max(rate1, rate2) / min(rate1, rate2) < KAS_RATE_RATIO_MIN:
+        return None, f"兩個升溫速率要相差至少 {KAS_RATE_RATIO_MIN:g} 倍"
+    (t_lo, b_lo), (t_hi, b_hi) = sorted([(_kelvin(onset1_c), rate1), (_kelvin(onset2_c), rate2)], key=lambda p: p[1])
+    if t_hi <= t_lo:
+        return None, "升溫速率高的起始溫度必須比較高"
+    e = GAS_CONSTANT * math.log((b_hi / (t_hi * t_hi)) / (b_lo / (t_lo * t_lo))) / (1.0 / t_lo - 1.0 / t_hi) / 1000.0
+    if not KAS_EA_RANGE_KJ[0] <= e <= KAS_EA_RANGE_KJ[1]:
+        return None, f"算出的活化能 {e:.0f} kJ/mol 不在 {KAS_EA_RANGE_KJ[0]:g}–{KAS_EA_RANGE_KJ[1]:g} kJ/mol 的範圍"
+    return e, None
+
+
+def _num1(v: float) -> str:
+    return str(int(round(v))) if abs(v - round(v)) < 1e-9 else f"{v:.1f}"
+
+
+def cure_time_text(minutes: float) -> str:
+    """任務 P8-45：硬化時間的寫法。小於 600 秒寫「180 秒」；600 秒以上寫「10 分鐘」（非整數取一位小數）。"""
+    sec = round(minutes * 60.0, 9)
+    return f"{_num1(sec)} 秒" if sec < 600.0 else f"{_num1(sec / 60.0)} 分鐘"
+
+
 def valid_user_dsc(dsc: Mapping[str, Any] | None) -> str | None:
     """任務 P8-44 B5：使用者填的 DSC 起始溫度（°C）與升溫速率（°C/min）的範圍檢查；合格回 None，否則回原因。"""
     if dsc is None:
@@ -222,6 +252,14 @@ def valid_user_dsc(dsc: Mapping[str, Any] | None) -> str | None:
         return f"DSC 起始溫度必須是 {DSC_ONSET_RANGE[0]:g}–{DSC_ONSET_RANGE[1]:g} °C 的數字"
     if not ok_num(rate) or not DSC_RATE_RANGE[0] <= rate <= DSC_RATE_RANGE[1]:
         return f"升溫速率必須是 {DSC_RATE_RANGE[0]:g}–{DSC_RATE_RANGE[1]:g} °C/min 的數字"
+    # 任務 P8-45：第二組（選填，兩格要一起填）
+    onset2, rate2 = dsc.get("onsetC2"), dsc.get("rateKMin2")
+    if onset2 is None and rate2 is None:
+        return None
+    if not ok_num(onset2) or not DSC_ONSET_RANGE[0] <= onset2 <= DSC_ONSET_RANGE[1]:
+        return f"第二個 DSC 起始溫度必須是 {DSC_ONSET_RANGE[0]:g}–{DSC_ONSET_RANGE[1]:g} °C 的數字（兩格要一起填）"
+    if not ok_num(rate2) or not DSC_RATE_RANGE[0] <= rate2 <= DSC_RATE_RANGE[1]:
+        return f"第二個升溫速率必須是 {DSC_RATE_RANGE[0]:g}–{DSC_RATE_RANGE[1]:g} °C/min 的數字（兩格要一起填）"
     return None
 
 
@@ -254,8 +292,16 @@ def onset_estimate(
             return None
         onset, basis, beta = table_onset, row[f"{pre}_basis"], row[f"{pre}_rate_k_min"]
     ea_kj = row[f"{pre}_ea_kj_mol"]
-    ea = None if ea_kj is None else ea_kj * 1000.0
     notes: list[str] = []
+    kas: dict[str, Any] | None = None
+    if user and user_dsc.get("onsetC2") is not None and user_dsc.get("rateKMin2") is not None:  # type: ignore[union-attr]
+        # 任務 P8-45：兩種升溫速率 → 活化能（取代表中活化能；表沒有活化能時也能算）；不符檢查時改用表中活化能，原因記在 kas.reason
+        e_kas, why = kas_activation_energy(float(user_dsc["onsetC"]), float(user_dsc["rateKMin"]), float(user_dsc["onsetC2"]), float(user_dsc["rateKMin2"]))  # type: ignore[index]
+        kas = {"eKJMol": e_kas, "reason": why, "onsetC2": float(user_dsc["onsetC2"]), "rateKMin2": float(user_dsc["rateKMin2"])}  # type: ignore[index]
+        if e_kas is not None:
+            ea_kj = e_kas
+            notes.append(NOTE_KAS_USED)
+    ea = None if ea_kj is None else ea_kj * 1000.0
     if user:
         notes.append(NOTE_USER_DSC)
     t1 = _kelvin(onset)
@@ -314,6 +360,7 @@ def onset_estimate(
         "orthoFactor": factor if factor is not None and factor < 1.0 else None,
         "isothermalBeforeOrthoC": isothermal_before_ortho,
         "tableOnsetC": table_onset,
+        "kas": kas,
     }
 
 
@@ -357,8 +404,8 @@ def judge_reaction(
     def pm_of(est: Mapping[str, Any] | None) -> float | None:
         return None if est is None else est.get("pmC")
 
-    def minutes_of(est: Mapping[str, Any] | None) -> str:
-        return _minutes(est["cureTimeMin"]) if est is not None else ""
+    def time_of(est: Mapping[str, Any] | None) -> str:
+        return cure_time_text(est["cureTimeMin"]) if est is not None else ""
 
     def by_onset(onset: float | None, kind: str, est: Mapping[str, Any] | None, not_added: str = "") -> dict[str, Any]:
         """not_added：加速類沒加催化劑時的類別名稱（空字串＝不標）。"""
@@ -373,8 +420,8 @@ def judge_reaction(
                 return out(f"會反應（未加{not_added}，速度較慢）" if not_added else "會反應", OK, onset, kind, pm)
             if cure_temp_c >= onset - pm:
                 tail = f"（未加{not_added}）" if not_added else ""
-                return out(f"接近起始溫度（約 {_x(onset)} ± {_x(pm)} °C，{minutes_of(est)} 分鐘），請確認{tail}", CONFIRM, onset, kind, pm)
-            return out(f"可能不反應：{lead}硬化 {minutes_of(est)} 分鐘約需 {_x(onset)} ± {_x(pm)} °C 以上才開始反應", WARN, onset, kind, pm)
+                return out(f"接近起始溫度（約 {_x(onset)} ± {_x(pm)} °C，{time_of(est)}），請確認{tail}", CONFIRM, onset, kind, pm)
+            return out(f"可能不反應：{lead}硬化 {time_of(est)}約需 {_x(onset)} ± {_x(pm)} °C 以上才開始反應", WARN, onset, kind, pm)
         if cure_temp_c >= onset:
             return out(f"會反應（未加{not_added}，速度較慢）" if not_added else "會反應", OK, onset, kind)
         if not_added:
