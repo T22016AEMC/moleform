@@ -95,10 +95,12 @@ def test_novolac_k_found_through_other_writing() -> None:
 
 def test_oligomer_without_literature_not_counted_with_reason(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ck, "literature", lambda s, p: None)  # 任務 P8-18 起 DGEBA 有文獻 Tg；這裡測沒有文獻值的情況
-    _, body = e.handle_tg_mixing({"components": SOLID, "wtPct": WT, "mn": MN})
+    # 任務 P8-42：沒有文獻 Tg 的縮水甘油基環氧改用環氧系列式（見 test_p8_42.py），所以「不計入」的例子由 DGEBA 改為沒有文獻值、也不是環氧的 TMPTA
+    solid = [{"id": "dgeba", "name": "TMPTA", "category": "Resin", "canonicalSmiles": "C=CC(=O)OCC(COC(=O)C=C)(COC(=O)C=C)CC"}, SOLID[1]]
+    _, body = e.handle_tg_mixing({"components": solid, "wtPct": WT, "mn": MN})
     dg = next(c for c in body["components"] if c["id"] == "dgeba")
     assert dg["kind"] == "oligomer" and dg["status"] == "not-applicable" and dg["missingReason"] == ck.NO_LIT_TG
-    assert any("DGEBA" in m and "寡聚物路徑" in m for m in body["messages"])
+    assert any("TMPTA" in m and "寡聚物路徑" in m for m in body["messages"])
     # 只有酚醛參與混合
     nov = next(c for c in body["components"] if c["id"] == "nov")
     assert body["quantity"]["value"] == pytest.approx(nov["tgK"])

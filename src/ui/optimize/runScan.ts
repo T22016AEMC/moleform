@@ -1,5 +1,6 @@
 // 共聚物組成掃描的執行（任務 P8-28）：逐點送現有的引擎端點（與結果頁成分明細相同的請求），不改引擎、不另寫計算。
 import type { Component } from '../../core/formulation/types';
+import { withEstimatedPdi } from '../../core/polymer/novolacMn';
 import { analyzeRepeatUnitInWorker } from '../../worker/client';
 import { getBridge, type EngineReply } from '../engine/engineClient';
 import { isSelected } from '../results/selection';
@@ -37,7 +38,9 @@ async function onePoint(point: Component, rh: number, area: 'solid' | 'liquid', 
   // Mn 修正：與配方頁換算相同（Workbench 的 mnById）
   const analysis = await analyzeRepeatUnitInWorker(point.canonicalSmiles, point.polymer);
   const { mn } = polymerMn(point.polymer, analysis);
-  const { tgMixing, others } = pointRequests(point, mn, rh, area);
+  // 任務 P8-42 A：這個組成若符合酚醛條件，PDI 同樣由 Mw 補成估計值（與配方頁相同的函式）
+  const spec = withEstimatedPdi(point.polymer, analysis);
+  const { tgMixing, others } = pointRequests(spec === point.polymer ? point : { ...point, polymer: spec }, mn, rh, area);
   const wanted = (path: string) => (path === '/dielectric' ? propSelected(deselected, 'epsilon') : path === '/moisture' ? propSelected(deselected, 'moisture') : propSelected(deselected, 'density'));
   const byPath: Record<string, EngineReply> = {};
   await Promise.all([

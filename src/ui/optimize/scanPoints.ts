@@ -3,6 +3,7 @@
 // （成分 Tg 的算法與參考材料、Mn 修正、k 表、文獻值優先、新方法與 ±），不另寫計算。
 import type { Component } from '../../core/formulation/types';
 import { resolvePolymer } from '../../core/polymer/convert';
+import { withEstimatedPdi } from '../../core/polymer/novolacMn';
 import type { PolymerSpec, RepeatUnitAnalysis } from '../../core/polymer/types';
 import type { EngineReply } from '../engine/engineClient';
 import { componentDensityRequest, isPolymerSmiles, tgMixingComponent, thermalRequests, unitRequests, type EngineRequest } from '../engine/propertyRequests';
@@ -35,7 +36,9 @@ export function scanTargets(components: readonly Component[]): { scannable: Comp
 
 /** 聚合物成分的 Mn（Mn 修正的輸入）與重複單元質量：與配方頁換算（Workbench）同一個函式 */
 export function polymerMn(polymer: PolymerSpec | undefined, unit: RepeatUnitAnalysis | null | undefined): { mn: number | undefined; unitWeight: number | undefined } {
-  const resolved = polymer && unit?.ok ? resolvePolymer(polymer, unit.mUnit, { mEnds: unit.mEnds ?? 0, filled: unit.endsFilled ?? [false, false] }) : null;
+  // 任務 P8-42 A：酚醛沒填 PDI 時，PDI 先由 Mw 補成估計值（withEstimatedPdi），Mn、mol%、交聯、Tg 用同一個值
+  const spec = withEstimatedPdi(polymer, unit);
+  const resolved = spec && unit?.ok ? resolvePolymer(spec, unit.mUnit, { mEnds: unit.mEnds ?? 0, filled: unit.endsFilled ?? [false, false] }) : null;
   return { mn: resolved?.ok ? resolved.mn : undefined, unitWeight: resolved?.ok && unit?.ok ? unit.mUnit : undefined };
 }
 

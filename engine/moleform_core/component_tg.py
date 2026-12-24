@@ -41,6 +41,7 @@ SOURCE_LABELS = {
     "book": "書的基團加成",
     "newMethod": "新方法（書的基團加成算不出）",
     COPOLYMER_SOURCE: "共聚物各單元的 Tg 以 Fox 式合併",
+    "epoxySeries": "環氧系列估算",
 }
 BOOK_NO_A_LABEL = "書的基團加成（未指定參考材料 A）"
 BOOK_COMPARISON_LABEL = "書的基團加成（對照）"
@@ -350,6 +351,69 @@ def mn_range_note(r: dict[str, Any]) -> dict[str, Any]:
     return {**r, "mnRangeNote": note, "tgNote": "；".join(x for x in (note, r.get("tgNote")) if x)}
 
 
+BOOK_GENERIC_K_LABEL = "書的基團加成（簡易；分子量修正用通用 K）"
+
+
+def _with_estimated_mn(out: dict[str, Any], k: float, mn: float, polymer: Any) -> dict[str, Any]:
+    """任務 P8-42 A：Mn 由 Mw 估算（誤差 ×÷1.25）時，成分 Tg 的 ± 以 √(原 ±² ＋ (K/Mn × 0.25)²) 合併，並加旗標。原本沒有 ± 的不加。"""
+    from . import uncured_tg as ut
+
+    flags = [*(out.get("flags") or []), *(f for f in ut.estimated_flags(polymer) if f not in (out.get("flags") or []))]
+    res = {**out, "flags": flags}
+    unc = out.get("tgUncertainty")
+    if isinstance(unc, Mapping) and unc.get("value") is not None:
+        term = ut.mn_error_term(k, mn)
+        res["tgUncertainty"] = {**unc, "value": ut.combine_uncertainty(float(unc["value"]), term), "basis": f"{unc.get('basis') or '原預估誤差'}；併入 Mn 由 Mw 估算的誤差（×÷1.25：K/Mn × 0.25 ＝ {term:.3g} K）"}
+    return res
+
+
+def _epoxy_series_unit_result(c: Mapping[str, Any], out: dict[str, Any], tr: Mapping[str, Any] | None, mn: float, estimated: bool) -> dict[str, Any]:
+    """任務 P8-42 B（含 *）：Tg ＝ 371.3 − 39,971 ÷ Mn；± 20 K（本程式設定值）。"""
+    from . import uncured_tg as ut
+
+    tg = ut.epoxy_series_tg_k(mn)
+    unc = ut.combine_uncertainty(ut.EPOXY_TG_ERROR_K, *( [ut.mn_error_term(ut.EPOXY_TG_B, mn)] if estimated else [] ))
+    basis = "± 20 K 是本程式設定值，不是統計值" + (f"；併入 Mn 由 Mw 估算的誤差（K/Mn × 0.25 ＝ {ut.mn_error_term(ut.EPOXY_TG_B, mn):.3g} K）" if estimated else "")
+    flags = [x for x in (out.get("flags") or []) if x]
+    flags += [f for f in (ut.FLAG_EPOXY, *ut.estimated_flags(c.get("polymer"))) if f not in flags]
+    out.update({
+        "status": "ok", "tgK": tg, "missingReason": None, "flags": flags, "tgSource": "epoxySeries", "tgSourceLabel": ut.EPOXY_SERIES_LABEL,
+        "tgModel": ut.EPOXY_SERIES_MODEL, "mn": mn, "kUsed": ut.EPOXY_TG_B,
+        "tgNote": f"{ut.EPOXY_SERIES_LABEL}：M ＝ Mn ＝ {mn:.4g} g/mol，Tg ＝ 371.3 − 39,971 ÷ M ＝ {tg - KELVIN_OFFSET:.1f} °C；預估誤差 ±{unc:.3g} K（{basis}）",
+        "tgUncertainty": {"value": unc, "unit": "K", "n": None, "basis": basis},
+    })
+    if tr is not None and tr.get("method") == "book" and tr.get("value") is not None:
+        out["tgInfGroupK"] = tr["value"]
+    return out
+
+
+def _generic_k_result(c: Mapping[str, Any], out: dict[str, Any], r: Mapping[str, Any], tr: Mapping[str, Any], mn: float, estimated: bool, flags: list[str]) -> dict[str, Any]:
+    """任務 P8-42 C：Tg ＝ 無限分子量 Tg − K ÷ Mn（修正量上限為無限分子量 Tg 的 30 %）；K 依結構取 42,065（酚醛）或 93,000（其他，×÷1.7 併入 ±）。"""
+    from . import uncured_tg as ut
+
+    k, kind, factor = ut.generic_k_for_unit(c["canonicalSmiles"])
+    inf = float(tr["value"])
+    res = ut.generic_k_correction(inf, mn, k)
+    terms: list[float] = []
+    if factor > 1.0:
+        terms.append(res["correction"] * (factor - 1.0))
+    if estimated:
+        terms.append(ut.mn_error_term(k, mn))
+    base = (tr.get("uncertainty") or {}).get("value")
+    unc = None
+    if base is not None:
+        unc = {**tr["uncertainty"], "value": ut.combine_uncertainty(float(base), *terms),
+               "basis": f"{tr['uncertainty'].get('basis') or '書的基團加成的預估誤差'}" + (f"；併入通用 K 的不確定度（×÷{factor:g}）" if factor > 1.0 else "") + ("；併入 Mn 由 Mw 估算的誤差（×÷1.25）" if estimated else "")}
+    cap_note = f"修正量 {res['raw']:.1f} K 超過無限分子量 Tg 的 30 %，以上限 {res['correction']:.1f} K 計" if res["capped"] else ""
+    note = "；".join(x for x in (
+        f"分子量修正用通用 K（此重複單元沒有自己的 K）：{kind}", f"Tg ＝ {inf - KELVIN_OFFSET:.1f} °C − {k:g}/{mn:.4g} K ＝ {res['tgK'] - KELVIN_OFFSET:.1f} °C", cap_note,
+        r.get("missingReason"), tr.get("note")) if x)  # fmt: skip
+    out.update({"status": "ok", "tgK": res["tgK"], "tgInfGroupK": inf, "kUsed": k, "mn": mn, "missingReason": None,
+                "flags": [*flags, ut.FLAG_GENERIC_K, *ut.estimated_flags(c.get("polymer"))], "tgSourceLabel": BOOK_GENERIC_K_LABEL, "tgNote": note,
+                **({"tgUncertainty": unc} if unc is not None else {})})
+    return out
+
+
 def _simple(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     return mn_range_note(_simple_inner(c, r))
 
@@ -360,12 +424,17 @@ def _simple_inner(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     缺 K 或 Mn 時用書的 Tg∞（標「未做分子量修正」）；共聚物用書的 Yg 加成；書算不出時用新方法補，標參考趨勢。"""
     from . import method_resolve as mr
 
+    from . import uncured_tg as ut
+
     r = _k_from_other_writing(c, r)
     out = {**r, "tgSource": "book", "tgSourceLabel": BOOK_SIMPLE_LABEL}
     try:
         tr = mr.resolve_tg(_spec_of(c))
     except Exception:  # noqa: BLE001
         tr = None
+    mn = c.get("_mn")
+    mn = float(mn) if isinstance(mn, (int, float)) and not isinstance(mn, bool) and mn > 0 else None
+    estimated = ut.mn_is_estimated(c.get("polymer"))
     if r.get("status") == "ok":
         inf = r.get("tgInfGroupK")
         if tr is not None and tr["method"] == "book" and inf is not None and r.get("tgK") is not None:
@@ -375,12 +444,20 @@ def _simple_inner(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
             out["tgNote"] = tr["note"]  # 任務 P8-9：預估誤差（說明文字，不影響數值）
         if tr is not None and tr["method"] == "book" and tr.get("uncertainty"):
             out["tgUncertainty"] = tr["uncertainty"]  # 任務 P8-10：混合 Tg 的誤差傳遞用
+        if estimated and mn is not None and r.get("kUsed") is not None:
+            out = _with_estimated_mn(out, float(r["kUsed"]), mn, c.get("polymer"))  # 任務 P8-42：Mn 由 Mw 估算
         return out
+    # 任務 P8-42 B：含縮水甘油基的重複單元或 dgeba 類別，有 Mn 時用環氧系列式（取代原本未修正的無限分子量 Tg）
+    if mn is not None and ut.is_epoxy_series_unit(c["canonicalSmiles"]):
+        return _epoxy_series_unit_result(c, out, tr, mn, estimated)
     if tr is None or tr["value"] is None:
         out["hint"] = HINT_SIMPLE
         return out
     flags = [x for x in (r.get("flags") or []) if x]
     if tr["method"] == "book":
+        # 任務 P8-42 C：沒有 K 的重複單元，有 Mn 且無限分子量 Tg ≥ 300 K 時用通用 K 做分子量修正
+        if mn is not None and tr["value"] >= ut.MIN_TG_INF_K and str(r.get("missingReason") or "").startswith("缺 K："):
+            return _generic_k_result(c, out, r, tr, mn, estimated, flags)
         out.update({"status": "ok", "tgK": tr["value"], "tgInfGroupK": tr["value"], "missingReason": None, "flags": [*flags, FLAG_NO_MN],
                     "tgSourceLabel": BOOK_INF_LABEL, "tgNote": "；".join(x for x in (r.get("missingReason"), tr.get("note")) if x),
                     **({"tgUncertainty": tr["uncertainty"]} if tr.get("uncertainty") else {})})
@@ -543,4 +620,25 @@ def compute_panel_tg(solid: Any, wt_pct_by_id: Any, mn_by_id: Any, *, error_mess
         except KeyError:
             return comp
 
-    return {**out, "components": [with_id(c) for c in out.get("components", [])], "componentSources": sources}
+    return {**out, "components": [with_id(c) for c in out.get("components", [])], "componentSources": sources, **unaccounted_fields(out.get("components", []), wt_pct_by_id)}
+
+
+UNACCOUNTED_LIMIT_WT_PCT = 5.0
+
+
+def unaccounted_fields(components: Any, wt_pct_by_id: Any) -> dict[str, Any]:
+    """任務 P8-42 D：固體中沒有算進混合 Tg 的成分（Tg 不適用或缺值；催化劑與標記為揮發的本來就不在成分清單裡）。
+    合計 ≥ 5 wt% 時 belowOnly ＝ True，畫面把未固化 Tg 寫成「約 X °C 以下」，小字列出名稱與 wt%（實際會更低）。"""
+    rows: list[dict[str, Any]] = []
+    if not isinstance(wt_pct_by_id, Mapping):
+        return {"unaccounted": rows, "unaccountedWtPct": 0.0, "belowOnly": False}
+    for comp in components:
+        if comp.get("status") not in ("not-applicable", "missing"):
+            continue
+        w = wt_pct_by_id.get(comp["id"])
+        if isinstance(w, (int, float)) and not isinstance(w, bool) and w > 0:
+            rows.append({"id": comp["id"], "name": comp["name"], "wtPct": float(w)})
+    total = 0.0
+    for x in rows:
+        total = total + x["wtPct"]
+    return {"unaccounted": rows, "unaccountedWtPct": total, "belowOnly": total >= UNACCOUNTED_LIMIT_WT_PCT}

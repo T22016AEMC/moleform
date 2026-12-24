@@ -6,6 +6,7 @@ import { BACKBONE_TEMPLATES, type BackboneTemplateRow } from '../../core/data/ba
 import { END_GROUP_PRESETS } from '../../core/data/endGroups';
 import { DEFAULT_PDI, type RepeatUnitAnalysis } from '../../core/polymer/types';
 import { MESSAGE_PDI_DEFAULT, MESSAGE_PDI_RANGE, resolvePolymer, type PolymerBasis } from '../../core/polymer/convert';
+import { NOVOLAC_MW_MAX, NOVOLAC_MW_MIN, withEstimatedPdi } from '../../core/polymer/novolacMn';
 import { FRACTION_TOLERANCE } from '../../core/polymer/copolymer';
 import { StructureImage } from '../workbench/StructureImage';
 import { STAR_UNIT_HELP } from './starText';
@@ -34,9 +35,23 @@ const BASIS_LABEL: Record<PolymerBasis, string> = { mw: 'Mw（g/mol）', mn: 'Mn
 const BASIS_SHORT: Record<PolymerBasis, string> = { mw: 'Mw', mn: 'Mn', dp: 'DP' };
 const int = (v: number) => Math.round(v).toLocaleString('en-US');
 
-function pdiHelper(edit: PolymerEdit): string {
+/** 任務 P8-42 A：酚醛沒填 PDI 時由 Mw 估出的 PDI（顯示與換算用同一個值）；不適用回傳 null */
+export function estimatedPdi(edit: PolymerEdit, analysis: RepeatUnitAnalysis | null, firstSmiles: string | undefined): { pdi: number; extrapolated: boolean } | null {
+  const spec = specFromEdit(edit, firstSmiles);
+  const eff = spec ? withEstimatedPdi(spec, analysis) : undefined;
+  return eff?.pdiEstimated && eff.pdiInput !== undefined ? { pdi: eff.pdiInput, extrapolated: eff.pdiExtrapolated === true } : null;
+}
+
+/** 這項估算在方法目錄的 id（沒有引擎代號；只在介面標示用）：欄位提示與「Mn 由 Mw 估算」標註對應此條 */
+export const MN_FROM_MW_METHOD_ID = 'tg.mn_from_mw';
+
+/** 欄位提示：「選填；未填時依 Mw 估算約 3.4」（數字隨 Mw 變動） */
+export const estimatedPdiText = (e: { pdi: number; extrapolated: boolean }) =>
+  `選填；未填時依 Mw 估算約 ${e.pdi.toFixed(1)}${e.extrapolated ? `（Mw 在 ${NOVOLAC_MW_MIN.toLocaleString('en-US')}–${NOVOLAC_MW_MAX.toLocaleString('en-US')} 之外，外推）` : ''}`;
+
+function pdiHelper(edit: PolymerEdit, estimated: { pdi: number; extrapolated: boolean } | null): string {
   const text = edit.pdiText.trim();
-  if (text === '') return MESSAGE_PDI_DEFAULT;
+  if (text === '') return estimated ? estimatedPdiText(estimated) : MESSAGE_PDI_DEFAULT;
   const value = Number(text);
   if (!Number.isFinite(value)) return '請輸入數字';
   return value < 1 ? MESSAGE_PDI_RANGE : '';
@@ -48,7 +63,7 @@ function helper(edit: PolymerEdit, analysis: RepeatUnitAnalysis | null, firstSmi
   if (!spec) return Number.isFinite(Number(edit.text.trim())) && Number(edit.text.trim()) > 0 ? '' : '請輸入大於 0 的數字';
   if (!analysis) return '計算中…';
   if (!analysis.ok) return '';
-  const resolved = resolvePolymer(spec, analysis.mUnit, { mEnds: analysis.mEnds ?? 0, filled: analysis.endsFilled ?? [false, false] });
+  const resolved = resolvePolymer(withEstimatedPdi(spec, analysis) ?? spec, analysis.mUnit, { mEnds: analysis.mEnds ?? 0, filled: analysis.endsFilled ?? [false, false] });
   if (!resolved.ok) return resolved.error === MESSAGE_PDI_RANGE ? '' : resolved.error;
   const parts: string[] = [];
   if (edit.basis !== 'mw') parts.push(`Mw ≈ ${int(resolved.mw)} g/mol`);
@@ -252,13 +267,14 @@ export function BackboneTemplatePicker({ idPrefix, edit, firstSmiles, onApply }:
 function mnProblem(edit: PolymerEdit, analysis: RepeatUnitAnalysis | null, firstSmiles: string | undefined): string | null {
   const spec = specFromEdit(edit, firstSmiles);
   if (!spec || !analysis || !analysis.ok) return null;
-  const resolved = resolvePolymer(spec, analysis.mUnit, { mEnds: analysis.mEnds ?? 0, filled: analysis.endsFilled ?? [false, false] });
+  const resolved = resolvePolymer(withEstimatedPdi(spec, analysis) ?? spec, analysis.mUnit, { mEnds: analysis.mEnds ?? 0, filled: analysis.endsFilled ?? [false, false] });
   return resolved.ok ? checkMn(resolved.mn, analysis.mUnit) : null;
 }
 
 export function PolymerFields({ idPrefix, edit, onChange, analysis, firstSmiles, onReplaceFirst, onDrawUnit, onApplyTemplate }: Props) {
   const name = `${idPrefix}-basis`;
-  const pdiMessage = pdiHelper(edit);
+  const estimated = estimatedPdi(edit, analysis, firstSmiles);
+  const pdiMessage = pdiHelper(edit, estimated);
   const mnError = mnProblem(edit, analysis, firstSmiles);
   const extras = edit.extraUnits ?? [];
   return (
@@ -306,8 +322,8 @@ export function PolymerFields({ idPrefix, edit, onChange, analysis, firstSmiles,
             id={`${idPrefix}-pdi`}
             type="text"
             inputMode="decimal"
-            aria-label="PDI（選填，預設 2）"
-            placeholder={`選填，預設 ${DEFAULT_PDI}`}
+            aria-label={estimated ? 'PDI（選填，未填時依 Mw 估算）' : 'PDI（選填，預設 2）'}
+            placeholder={estimated ? `選填；未填時依 Mw 估算約 ${estimated.pdi.toFixed(1)}` : `選填，預設 ${DEFAULT_PDI}`}
             value={edit.pdiText}
             onChange={(e) => onChange({ ...edit, pdiText: e.target.value })}
           />

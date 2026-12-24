@@ -124,6 +124,21 @@ def oligomer_component_tg(c: dict[str, Any], base: dict[str, Any]) -> dict[str, 
     if mp is not None:
         out["tmK"] = mp["value"] + 273.15
     if lit is None:
+        # 任務 P8-42 B：沒有文獻 Tg 的縮水甘油基環氧（≥ 2 個縮水甘油基、≥ 1 個芳香環）用環氧系列式；M 用結構分子量
+        from . import uncured_tg as ut
+
+        if ut.is_glycidyl_oligomer(c["canonicalSmiles"]):
+            mol = Chem.MolFromSmiles(c["canonicalSmiles"])
+            m = float(Descriptors.MolWt(mol))
+            tg = ut.epoxy_series_tg_k(m)
+            unc = ut.EPOXY_TG_ERROR_K
+            basis = "± 20 K 是本程式設定值，不是統計值（檢驗點只有一個，四官能與胺基型環氧沒有公開檢驗點）"
+            return {
+                **out, "status": "ok", "tgK": tg, "missingReason": None, "flags": [ut.FLAG_EPOXY], "tgSource": "epoxySeries", "tgSourceLabel": ut.EPOXY_SERIES_LABEL,
+                "tgModel": ut.EPOXY_SERIES_MODEL,
+                "tgNote": f"{ut.EPOXY_SERIES_LABEL}：M ＝ {m:.1f} g/mol（結構分子量），Tg ＝ 371.3 − 39,971 ÷ M ＝ {tg - 273.15:.1f} °C；預估誤差 ±{unc:g} K（{basis}）",
+                "tgUncertainty": {"value": unc, "unit": "K", "n": None, "basis": basis},
+            }  # fmt: skip
         return {**out, "status": "not-applicable", "tgK": None, "missingReason": NO_LIT_TG}
     detail = "；".join(x for x in (lit["出處"], f"方法：{lit['方法']}" if lit["方法"] else "", f"升溫速率：{lit['升溫速率']}" if lit["升溫速率"] else "") if x)
     return {

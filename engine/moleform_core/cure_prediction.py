@@ -297,7 +297,7 @@ def network_base(components: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
                          "series": {k: series[k] for k in ("seriesId", "seriesName", "n", "source")}})
             continue
         k, mn = c.get("kUsed"), c.get("mn")
-        corrected = c.get("tgSource", "book") == "book" and k is not None and mn is not None and mn > 0 and FLAG_NO_MN not in (c.get("flags") or [])
+        corrected = c.get("tgSource", "book") in ("book", "epoxySeries") and k is not None and mn is not None and mn > 0 and FLAG_NO_MN not in (c.get("flags") or [])
         tg_inf = c["tgK"] + k / mn if corrected else c["tgK"]
         used.append({**c, "tgK": tg_inf})
         rows.append({"id": c["id"], "name": c["name"], "tg0K": c["tgK"], "tgInfK": tg_inf, "kUsed": k if corrected else None, "mn": mn if corrected else None,

@@ -1426,7 +1426,7 @@ def handle_tg_mixing(request: object) -> tuple[int, dict]:
     extra = _fox_uncertainty(result)
     if extra.get("uncertainty") and quantity["value"] is not None:
         quantity["uncertainty"] = extra["uncertainty"]
-    return 200, {"ok": True, "quantity": quantity, **extra, **{k: result[k] for k in ("status", "confidence", "tgC", "components", "notCounted", "missing", "partial", "excluded", "messages", "notes", "componentSources") if k in result}}
+    return 200, {"ok": True, "quantity": quantity, **extra, **{k: result[k] for k in ("status", "confidence", "tgC", "components", "notCounted", "missing", "partial", "excluded", "messages", "notes", "componentSources", "unaccounted", "unaccountedWtPct", "belowOnly") if k in result}}
 
 
 def _fox_uncertainty(result: dict) -> dict:

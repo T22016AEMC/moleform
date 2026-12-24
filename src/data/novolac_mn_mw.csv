@@ -1,0 +1,17 @@
+id,material,Mw,Mn,use,source,review_status,notes
+NM01,phenol novolac (Ex 1-A),813,583,fit,US 4755543,pending,not fractionated
+NM02,phenol novolac (Ex 7-A),1044,700,fit,US 4755543,pending,not fractionated
+NM03,phenol novolac (Ex 8-A),1098,714,fit,US 4755543,pending,not fractionated
+NM04,phenol novolac (Ex 9-A),1168,753,fit,US 4755543,pending,not fractionated
+NM05,phenol novolac (Ex 10-A),1729,927,fit,US 4755543,pending,not fractionated
+NM06,novolac type phenolic resin,2223,718,fit,EP 1751200 A1,pending,modified phenolic; monomer to be checked against the original
+NM07,novolac type phenolic resin,595,334,fit,EP 1751200 A1,pending,modified phenolic; monomer to be checked against the original
+NM08,novolac type phenolic resin,979,425,fit,EP 1751200 A1,pending,modified phenolic; monomer to be checked against the original
+NM09,novolac phenol resin 3-d,10984,2733,fit,US 10047186,pending,from phenolic trinuclear compounds
+NM10,novolac phenol resin 3-b,11421,2529,fit,US 10047186,pending,from phenolic trinuclear compounds
+NM11,cresol novolac A1,19738,2715,fit,US 2014/0023969,pending,
+NM12,epoxy phenol novolac D.E.N. 438 (Ex 1-F),1123,618,check,US 4755543,pending,independent check
+NM13,epoxy phenol novolac (Ex 9-I),1531,729,check,US 4755543,pending,independent check
+NM14,cresol epoxy novolac (EP.ECN853),2767,853,check,EP 3874001 A1 (tg_mn_points.csv),pending,independent check
+NM15,phenol novolac B1,14940,6601,exclude,US 2014/0023969,pending,excluded after seeing data: narrow PDI 2.26 at high Mw; fractionation not confirmed
+NM16,phenol novolac B2,2763,1917,exclude,US 2014/0023969,pending,excluded after seeing data: narrow PDI 1.44; fractionation not confirmed

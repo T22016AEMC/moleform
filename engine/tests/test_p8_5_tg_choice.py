@@ -39,7 +39,9 @@ def test_simple_equals_book_only_and_no_table_hit() -> None:
         else:
             # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
             # 缺 K 或 Mn：改用書的 Tg∞（標「未做分子量修正」），不再缺值
-            assert simple["status"] == "ok" and simple["tgK"] == book["tgInfGroupK"] and "未做分子量修正" in simple["flags"]
+            # 任務 P8-42 C：Mn ＝ 50,000 時改用通用 K 修正（Tg ＝ Tg∞ − 93,000/Mn），標「分子量修正用通用 K」
+            assert simple["status"] == "ok" and simple["tgInfGroupK"] == book["tgInfGroupK"] and "分子量修正用通用 K" in simple["flags"]
+            assert simple["tgK"] == pytest.approx(book["tgInfGroupK"] - 93000.0 / 50000.0, rel=1e-12)
     # 沒有 tgChoice（P8-4 的請求）：PMMA 仍命中 k／Tg 表，不受影響
     assert _tg(_comp(PMMA))["tgSource"] == "table"
 

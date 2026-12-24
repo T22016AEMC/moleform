@@ -77,9 +77,13 @@ def test_formula_1_network_base_uses_tg_inf_not_mn_corrected() -> None:
 def test_without_mn_correction_base_equals_tg0() -> None:
     """沒有做分子量修正的成分（例如缺 K 的聚苯乙烯，用書的 Tg∞），網路基準＝固化前 Tg：這類體系的完全固化 Tg 不變。"""
     solid = [{"id": "P", "name": "PS", "category": "Resin", "canonicalSmiles": PS, "polymer": {"mnInput": 5000}, "tgChoice": "simple"}]
-    tg0 = cp.compute_tg0(solid, {"P": 100.0}, {"P": 5000.0})
+    # 任務 P8-42：有 Mn 時沒有 K 的聚苯乙烯改用通用 K 做分子量修正（網路基準會加回），所以「沒有做分子量修正」的例子改成沒有 Mn
+    tg0 = cp.compute_tg0(solid, {"P": 100.0}, {"P": None})
     nb = tg0["networkBase"]
     assert nb["status"] == "predicted" and nb["tgK"] == pytest.approx(tg0["tgK"], rel=1e-12) and nb["components"][0]["addedBackK"] == 0.0
+    corrected = cp.compute_tg0(solid, {"P": 100.0}, {"P": 5000.0})
+    assert corrected["networkBase"]["components"][0]["addedBackK"] == pytest.approx(93000.0 / 5000.0)  # 通用 K 的修正量加回，基準是 Tg∞
+    assert corrected["networkBase"]["tgK"] == pytest.approx(tg0["tgK"], rel=1e-12)
 
 
 def test_old_direct_call_without_network_base_falls_back_to_tg0() -> None:

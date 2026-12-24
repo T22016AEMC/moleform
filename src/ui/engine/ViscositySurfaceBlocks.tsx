@@ -449,6 +449,8 @@ interface GradientReply {
   verdict?: { direction: 'thicker' | 'thinner' | 'none'; text: string; D: number };
   surfactantNote?: string;
   components?: GradientComponentReply[];
+  /** 任務 P8-42：沒有結構而略過的成分名稱（其餘照算） */
+  skipped?: string[];
 }
 
 /** 正負號寫在前面的兩位有效數字（例如「＋0.079」「−0.12」） */
@@ -465,7 +467,7 @@ export function gradientItems(r: GradientReply): { temperature: ResultItem | nul
   const cLabel = '表面張力濃度梯度';
   if (r.status === 'none') return { temperature: null, concentration: null };
   if (r.status === 'missing') {
-    const why = plainText(r.reason ?? '算不出');
+    const why = plainText(r.reason ?? '算不出') + (r.skipped && r.skipped.length > 0 ? `（未計入：${r.skipped.join('、')}）` : '');
     return {
       temperature: { key: 'fsurf-grad-temp', label: tLabel, value: null, unit: 'mN/m·K', status: 'missing', reason: why },
       concentration: { key: 'fsurf-grad-conc', label: cLabel, value: null, unit: 'mN/m', status: 'missing', reason: why },
@@ -475,7 +477,8 @@ export function gradientItems(r: GradientReply): { temperature: ResultItem | nul
     (c) => `${c.name}（${c.zone === 'solid' ? 'Solid 區' : 'Liquid 區'}${c.solvent ? '，溶劑' : ''}）：體積分率 ${sig(c.volumeFraction)}，γ = ${sig(c.gamma)} mN/m（${c.gammaSource}），dγ/dT = ${sig(c.dgdt)} mN/m·K（${c.dgdtBasis}）`,
   );
   const evap = (r.evaporation ?? []).map((e) => `非溶劑 ${sig(e.nonSolventWtPct, 3)} wt%${e.current ? '（現在的配方）' : ''}：γ混 = ${sig(e.gamma, 4)} mN/m`);
-  const common = [r.surfactantNote ? `${plainText(r.surfactantNote)}` : null, TEMP_NOTE];
+  const skippedNote = r.skipped && r.skipped.length > 0 ? `未計入：${r.skipped.join('、')}（沒有結構，表面張力無法計算；其餘成分照算）` : null;
+  const common = [skippedNote, r.surfactantNote ? `${plainText(r.surfactantNote)}` : null, TEMP_NOTE];
   const t = r.temperatureGradient;
   const temperature: ResultItem = {
     key: 'fsurf-grad-temp',

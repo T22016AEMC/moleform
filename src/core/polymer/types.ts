@@ -20,6 +20,12 @@ export interface PolymerSpec {
   /** 多分散指數 PDI = Mw／Mn（≥ 1）；省略時使用 DEFAULT_PDI */
   pdiInput?: number;
   /**
+   * 任務 P8-42：PDI 是程式由 Mw 估出來補上的（酚醛與酚醛環氧，使用者沒填 PDI）。只存在於計算用的快照，不存檔、不顯示成使用者填的值；
+   * 引擎看到它時，成分 Tg 的 ± 併入 Mn 估算的誤差（×÷1.25）。pdiExtrapolated：Mw 在擬合範圍 595–19,738 之外。
+   */
+  pdiEstimated?: boolean;
+  pdiExtrapolated?: boolean;
+  /**
    * Random 共聚物（任務 020，D04）：所有重複單元與比例（含第一種單元，其 smiles 與成分的 canonicalSmiles 相同）。
    * 省略＝均聚物（只有成分的 canonicalSmiles 一種單元，100 mol%）；只有一種單元的共聚物與均聚物結果完全相同。
    */
@@ -109,4 +115,6 @@ export type RepeatUnitAnalysis = ({
   mEnds?: number;
   /** 端基 1、端基 2 是否有填 */
   endsFilled?: [boolean, boolean];
+  /** 任務 P8-42：每一個重複單元都符合酚醛條件（只依結構；novolacMn.ts）。只用來決定沒填 PDI 時是否由 Mw 估 Mn */
+  novolacLike?: boolean;
 } & RepeatUnitInfo) | { ok: false; problem: RepeatUnitProblem };

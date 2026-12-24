@@ -175,6 +175,8 @@ def test_recipes_1_and_2_component_tg_are_unchanged() -> None:
     assert code == 200 and body["components"][0]["tgSource"] == "newMethod"
     assert body["components"][0]["tgK"] == pytest.approx(GOLDEN["paa"], rel=0.05)
     pmma = _tg(_comp([(MMA, 100)], tgChoice="simple"))
-    assert pmma["tgK"] == pytest.approx(GOLDEN["pmma"], rel=1e-12)
+    # 任務 P8-42 C：沒有 K 的重複單元有 Mn 時，Tg ＝ 無限分子量 Tg − 93,000/Mn（舊值 377.62 K ＝ 未做分子量修正的無限分子量 Tg）
+    assert pmma["tgInfGroupK"] == pytest.approx(GOLDEN["pmma"], rel=1e-12)
+    assert pmma["tgK"] == pytest.approx(GOLDEN["pmma"] - 93000.0 / MN, rel=1e-12)
 
 

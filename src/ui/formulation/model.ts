@@ -1,5 +1,6 @@
 // 配方畫面的編輯狀態與 Formulation 之間的轉換（任務 014）。數值輸入框保留使用者打的原始文字。
 import { newId } from '../../core/library/library';
+import { withoutEstimatedPdi } from '../../core/polymer/novolacMn';
 import type { PolymerSpec } from '../../core/polymer/types';
 import { editFromSpec, specFromEdit, type PolymerEdit } from '../polymer/model';
 import { referenceChoice } from '../../core/data/packingCoefficientKSmiles';
@@ -197,7 +198,7 @@ function toRow(component: Component): Row {
     ...(density !== undefined ? { densityText: textOf(density) } : {}),
     ...(packingK !== undefined ? { packingKText: textOf(packingK) } : {}),
     ...(refEdit ? { refEdit } : {}),
-    ...(polymer ? { polymerEdit: editFromSpec(polymer) } : {}),
+    ...(polymer ? { polymerEdit: editFromSpec(withoutEstimatedPdi(polymer)) } : {}), // 任務 P8-42：程式補的 PDI 不寫回編輯狀態
   };
 }
 

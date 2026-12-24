@@ -173,9 +173,9 @@ def _verdict(d: float) -> dict[str, Any]:
     return {"direction": "none", "text": VERDICT_NONE}
 
 
-def _unavailable(status: str, reason: str) -> dict[str, Any]:
+def _unavailable(status: str, reason: str, skipped: list[str] | None = None) -> dict[str, Any]:
     return {
-        "status": status, "reason": reason,
+        "status": status, "reason": reason, "skipped": list(skipped or []),
         "temperatureGradient": _q(None, COEFF_UNIT, MODEL_TEMPERATURE, reason=reason),
         "concentrationGradient": _q(None, GAMMA_UNIT, MODEL_MIX, reason=reason),
     }  # fmt: skip
@@ -191,17 +191,18 @@ def compute_surface_gradient(request: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError("components 太多（上限 60）")
     rows: list[dict[str, Any]] = []
     problems: list[str] = []
+    skipped: list[str] = []  # 任務 P8-42 F：沒有結構的成分略過、其餘照算（與「表面張力」列同一規則），並註明未計入
     for i, c in enumerate(comps):
         name = c.get("name") if isinstance(c.get("name"), str) and c["name"].strip() != "" else f"第 {i + 1} 個成分"
+        smiles = c.get("smiles")
+        if not isinstance(smiles, str) or smiles.strip() == "":
+            skipped.append(name)
+            continue
         m = _num(c.get("massG"))
         if m is None or m < 0:
             problems.append(f"「{name}」缺用量")
             continue
         if m == 0:
-            continue
-        smiles = c.get("smiles")
-        if not isinstance(smiles, str) or smiles.strip() == "":
-            problems.append(f"「{name}」沒有結構（SMILES），表面張力算不出")
             continue
         rho = _num(c.get("density"))
         if rho is None or rho <= 0:
@@ -213,16 +214,16 @@ def compute_surface_gradient(request: Mapping[str, Any]) -> dict[str, Any]:
         rows.append({"name": name, "smiles": smiles, "zone": zone, "mass": m, "rho": rho, "spec": c,
                      "solvent": zone == "liquid" and not is_acrylate(smiles)})  # fmt: skip
     if problems:
-        return _unavailable("missing", "；".join(problems))
+        return _unavailable("missing", "；".join(problems), skipped)
     if not rows:
-        return _unavailable("missing", "沒有有用量的成分")
+        return _unavailable("missing", "全部成分都沒有結構（SMILES）" if skipped else "沒有有用量的成分", skipped)
     for r in rows:
         try:
             g = component_gamma({**r["spec"], "smiles": r["smiles"], "density": r["rho"]})
         except ValueError as e:
             g = {"reason": str(e)}
         if "reason" in g:
-            return _unavailable("missing", f"「{r['name']}」的表面張力算不出：{g['reason']}")
+            return _unavailable("missing", f"「{r['name']}」的表面張力算不出：{g['reason']}", skipped)
         r.update(g)
     total_mass = sum(r["mass"] for r in rows)
     solvent_mass = sum(r["mass"] for r in rows if r["solvent"])
@@ -244,6 +245,7 @@ def compute_surface_gradient(request: Mapping[str, Any]) -> dict[str, Any]:
         "components": components, "nonSolventWtPct": w0 * 100.0, "gammaMix": _q(gamma_now, GAMMA_UNIT, MODEL_MIX),
         "temperatureGradient": _q(dgdt, COEFF_UNIT, MODEL_TEMPERATURE, "predicted", uncertainty=unc),
         "surfactantNote": SURFACTANT_NOTE,
+        "skipped": skipped,
     }  # fmt: skip
     if not solvent_mass > 0:
         return {**base, "status": "none", "reason": "配方沒有溶劑（Liquid 區中不含（甲基）丙烯酸酯的成分）：沒有溶劑揮發，不算濃度梯度",

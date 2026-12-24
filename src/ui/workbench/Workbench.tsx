@@ -518,10 +518,12 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
 
   const ready = needed.every((s) => s in weights) && [...polymerTargets.keys()].every((k) => k in units);
   // 配方換算（用量檢查也用它）；結果只在按「分析」時存成快照、顯示在結果頁
-  const { outcome, mnById } = useMemo<{ outcome: FormulationOutcome | null; mnById: Record<string, number | undefined> }>(() => {
-    if (!ready) return { outcome: null, mnById: {} };
+  const { outcome, mnById, effectiveFormulation } = useMemo<{ outcome: FormulationOutcome | null; mnById: Record<string, number | undefined>; effectiveFormulation: Formulation | null }>(() => {
+    if (!ready) return { outcome: null, mnById: {}, effectiveFormulation: null };
     // 任務 P8-31：換算移到 optimize/pointSnapshot.ts 的 outcomeFor（優化頁的掃描點用同一個函式）；內容不變
-    return outcomeFor(formulation, weights, units);
+    // 任務 P8-42 A：酚醛沒填 PDI 時由 Mw 補成估計值，補好的計算用配方放進分析快照（畫面上的配方與存檔不變）
+    const r = outcomeFor(formulation, weights, units);
+    return { outcome: r.outcome, mnById: r.mnById, effectiveFormulation: r.formulation };
   }, [formulation, weights, ready, units]);
 
   // 新加入、尚未填用量的成分先不顯示數值錯誤（輸入過或離開欄位後才顯示）
@@ -588,7 +590,7 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
   const analyze = () => {
     if (!outcome || engineBlock !== null) return;
     runCounter.current += 1;
-    setSnapshot({ runId: runCounter.current, at: new Date().toISOString(), key: currentKey, formulation, outcome, mnById, settings });
+    setSnapshot({ runId: runCounter.current, at: new Date().toISOString(), key: currentKey, formulation: effectiveFormulation ?? formulation, outcome, mnById, settings });
     onNavigate('results');
   };
 

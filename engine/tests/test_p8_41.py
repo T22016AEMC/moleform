@@ -264,8 +264,9 @@ def test_gradient_none_and_missing_cases() -> None:
     assert r["status"] == "missing" and "「PGMEA」缺密度" in r["reason"]
     r = _gradient([G_DCPA, {**G_PG, "massG": None}])
     assert r["status"] == "missing" and "「PGMEA」缺用量" in r["reason"]
+    # 任務 P8-42 F：沒有結構的成分略過、其餘照算，並註明未計入（原本整個梯度缺值）
     r = _gradient([G_DCPA, G_PG, {"name": "填料", "smiles": "", "zone": "solid", "massG": 5.0, "density": 2.2}])
-    assert r["status"] == "missing" and "「填料」沒有結構" in r["reason"]
+    assert r["status"] == "ok" and r["skipped"] == ["填料"]
     with pytest.raises(ValueError):
         sg.compute_surface_gradient({"components": []})
 

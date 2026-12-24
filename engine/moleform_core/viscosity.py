@@ -419,15 +419,16 @@ def solvent_viscosity(item: Mapping[str, Any], temperature_c: float | None) -> d
         else:
             out["atTemperature"] = _q(None, ETA_UNIT, unit_src, reason="沒有指定溫度，且溶劑資料表沒有黏度")
         return out
-    if row is not None and row.temperature_c is not None and abs(row.temperature_c - temperature_c) <= TEMPERATURE_MATCH_TOL_C:
-        out["atTemperature"] = _q(row.value, row.unit, f"{row.source}；{row.source_detail}", "literature", temperatureC=row.temperature_c, methodId=_mc.method_id("solvent_viscosity", "literature"), method="literature")
-        return out
+    # 任務 P8-42 E：順序是 使用者填的值 ＞ 內建表的同溫度值 ＞ 其他來源（使用者的 Andrade 參數算得出該溫度才用，否則往下找）
     if e_j is not None and b_val is not None:
         eta = andrade_eta(b_val, e_j, temperature_c)
         status = "predicted" if E_LOW_KJ <= e_j / 1000.0 <= E_HIGH_KJ else "assumed"
         out["atTemperature"] = _q(eta, ETA_UNIT, unit_src, status, temperatureC=temperature_c, methodId=_mc.method_id("solvent_viscosity", "andrade"), method="andrade")
         if status == "assumed":
             out["atTemperature"]["note"] = "Eη 超出書所述 7–14 kJ/mol，標為 assumed"
+        return out
+    if row is not None and row.temperature_c is not None and abs(row.temperature_c - temperature_c) <= TEMPERATURE_MATCH_TOL_C:
+        out["atTemperature"] = _q(row.value, row.unit, f"{row.source}；{row.source_detail}", "literature", temperatureC=row.temperature_c, methodId=_mc.method_id("solvent_viscosity", "literature"), method="literature")
         return out
     anchor_origin = "solvents"
     if mono is not None:

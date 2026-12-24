@@ -3,6 +3,7 @@
 // 平均單元質量 M̄_unit = Σ x_i·M_unit,i；分子量只用於計算，不顯示（D09）。
 import type { RDKitModule } from '../rdkit/types';
 import { analyzeEndGroups } from './endGroups';
+import { isNovolacLikeUnit } from './novolacMn';
 import { analyzeRepeatUnit } from './repeatUnit';
 import type { PolymerSpec, PolymerUnit, RepeatUnitAnalysis, RepeatUnitInfo } from './types';
 
@@ -54,9 +55,10 @@ function analyzeUnitsOnly(RDKit: RDKitModule, canonicalSmiles: string, spec?: Pi
     if (!a.ok) return units.length > 1 ? { ok: false, problem: { ...a.problem, message: `單元 ${i + 1}：${a.problem.message}` } } : a;
     infos.push(a);
   }
+  const novolacLike = units.every((u) => isNovolacLikeUnit(RDKit, u.smiles));
   if (single) {
     const a = infos[0];
-    return { ok: true, ...a, units: [{ smiles: units[0].smiles, mUnit: a.mUnit, molFraction: 1 }] };
+    return { ok: true, ...a, units: [{ smiles: units[0].smiles, mUnit: a.mUnit, molFraction: 1 }], novolacLike };
   }
   const basis = spec?.fractionBasis ?? 'mol';
   for (let i = 0; i < units.length; i++) {
@@ -72,5 +74,5 @@ function analyzeUnitsOnly(RDKit: RDKitModule, canonicalSmiles: string, spec?: Pi
   const total = weights.reduce((t, w) => t + w, 0);
   const composition = units.map((u, i) => ({ smiles: u.smiles, mUnit: infos[i].mUnit, molFraction: weights[i] / total }));
   const mAvg = composition.reduce((t, c) => t + c.molFraction * c.mUnit, 0);
-  return { ok: true, ...infos[0], mUnit: mAvg, units: composition };
+  return { ok: true, ...infos[0], mUnit: mAvg, units: composition, novolacLike };
 }

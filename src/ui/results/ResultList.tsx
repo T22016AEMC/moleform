@@ -30,6 +30,8 @@ export interface ResultItem {
   /** 任務 P8-16：成分明細表格的列名（物性名稱，不含成分名）與欄（成分 id） */
   row?: string;
   colId?: string;
+  /** 任務 P8-42 D：這個值只是上限（格子寫「約 X 單位以下」，不顯示 ±） */
+  belowOnly?: boolean;
   /** 任務 P8-40：配方物性的列在數字下方加一行小字（例如溶解性下方的「樹脂 δD／δP／δH …；溶劑 …」） */
   subText?: string;
   /** 任務 P8-16：點開說明時一併顯示的圖（例如固化曲線） */

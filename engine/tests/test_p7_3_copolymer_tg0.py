@@ -18,6 +18,13 @@ P_B = "[*:1]C([*:2])c1ccc2ccccc2c1"  # 萘基亞甲基：缺 Yg 基團
 BADGE = "CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1"
 M_PS = 8 * 12.011 + 8 * 1.008  # C8H8
 M_PE = 3 * 12.011 + 6 * 1.008  # C3H6
+MN = 3000.0
+
+
+def _generic_k(tg_inf: float, mn: float = MN) -> float:
+    """任務 P8-42 C：沒有 K 的單元，無限分子量 Tg ≥ 300 K 時 Tg ＝ Tg∞ − 93,000/Mn（修正量上限 30 %）；< 300 K 不修正。
+    本檔的單元（聚苯乙烯、聚丙烯類）都不是酚醛，K 取 93,000；原本這些單元的 Tg 就是 Tg∞（未做分子量修正）。"""
+    return tg_inf - min(93000.0 / mn, 0.3 * tg_inf) if tg_inf >= 300.0 else tg_inf
 
 
 @pytest.fixture(autouse=True)
@@ -38,11 +45,12 @@ def _cop(units: list[dict], basis: str | None = "mol", smiles: str = PS) -> dict
 def _tg0(component: dict, extra: list[dict] | None = None, wt: dict | None = None) -> dict:
     solid = [component, *(extra or [])]
     wt_pct = wt or {c["id"]: 100.0 / len(solid) for c in solid}
-    return cp.compute_tg0(solid, wt_pct, {c["id"]: 3000.0 for c in solid})
+    return cp.compute_tg0(solid, wt_pct, {c["id"]: MN for c in solid})
 
 
 def test_copolymer_tg0_matches_hand_fox_mol_basis() -> None:
-    tg_ps, tg_pe = compute_tg(PS)["tgK"], compute_tg(PE_LIKE)["tgK"]
+    # 任務 P8-42：各單元的 Tg 先做通用 K 的分子量修正（聚苯乙烯 Tg∞ − 93,000/3000；聚丙烯類 Tg∞ < 300 K 不修正）再 Fox 合併
+    tg_ps, tg_pe = _generic_k(compute_tg(PS)["tgK"]), _generic_k(compute_tg(PE_LIKE)["tgK"])
     x = 0.4
     w_ps, w_pe = x * M_PS, (1 - x) * M_PE
     expected = 1 / (w_ps / (w_ps + w_pe) / tg_ps + w_pe / (w_ps + w_pe) / tg_pe)
@@ -56,12 +64,14 @@ def test_copolymer_tg0_matches_hand_fox_mol_basis() -> None:
 def test_copolymer_tg0_equals_copolymer_scan_at_same_point() -> None:
     scan = mixing.compute_copolymer_scan(PS, PE_LIKE, [0.4])
     scan_tg = scan["rows"][0]["tg"]["value"]
-    out = _tg0(_cop([{"smiles": PS, "fraction": 40}, {"smiles": PE_LIKE, "fraction": 60}]), wt={"C": 100.0})
+    # 任務 P8-42：共聚比例掃描用各單元的 Tg∞；Tg,0 有 Mn 時各單元會做通用 K 修正，所以這裡不給 Mn（缺 Mn ＝ 未做分子量修正）才逐位相同
+    cop = _cop([{"smiles": PS, "fraction": 40}, {"smiles": PE_LIKE, "fraction": 60}])
+    out = cp.compute_tg0([cop], {"C": 100.0}, {"C": None})
     assert out["tgK"] == pytest.approx(scan_tg, rel=1e-12)
 
 
 def test_copolymer_tg0_weight_basis_uses_weight_fractions_directly() -> None:
-    tg_ps, tg_pe = compute_tg(PS)["tgK"], compute_tg(PE_LIKE)["tgK"]
+    tg_ps, tg_pe = _generic_k(compute_tg(PS)["tgK"]), _generic_k(compute_tg(PE_LIKE)["tgK"])  # 任務 P8-42：通用 K 修正
     expected = 1 / (0.5 / tg_ps + 0.5 / tg_pe)
     out = _tg0(_cop([{"smiles": PS, "fraction": 50}, {"smiles": PE_LIKE, "fraction": 50}], basis="wt"), wt={"C": 100.0})
     assert out["tgK"] == pytest.approx(expected, rel=1e-12)
@@ -70,10 +80,11 @@ def test_copolymer_tg0_weight_basis_uses_weight_fractions_directly() -> None:
 def test_small_molecule_next_to_copolymer_is_still_not_counted() -> None:
     cop = _cop([{"smiles": PS, "fraction": 40}, {"smiles": PE_LIKE, "fraction": 60}])
     only = _tg0(cop, wt={"C": 100.0})
-    small = {"id": "B", "name": "BADGE", "category": "Resin", "canonicalSmiles": BADGE}
+    # 任務 P8-42：沒有文獻 Tg 的縮水甘油基環氧（原本用的 BADGE）現在用環氧系列式計入混合 Tg，所以改用沒有文獻值、也不是環氧的多官能丙烯酸酯
+    small = {"id": "B", "name": "TMPTA", "category": "Resin", "canonicalSmiles": "C=CC(=O)OCC(CC)(COC(=O)C=C)COC(=O)C=C"}
     out = _tg0(cop, [small], {"C": 80.0, "B": 20.0})
     assert out["status"] == "predicted" and out["tgK"] == pytest.approx(only["tgK"], rel=1e-12)
-    assert any("未計入：BADGE" in m for m in out["messages"])
+    assert any("未計入：TMPTA" in m for m in out["messages"])
 
 
 def test_missing_or_bad_fractions_are_reported_not_guessed() -> None:
@@ -100,11 +111,17 @@ def test_endpoint_uses_copolymer_tg0_for_tg_inf() -> None:
     solid = {"unit": "wt", "components": [{**c, "amount": a} for c, a in zip(comps, (80, 20))]}
     code, out = eng.handle_crosslink_cure({"result": analysis, "solid": solid, "wtPct": {"C": 80, "B": 20}, "mn": mn})
     assert (code, out["supported"]) == (200, True)
-    tg_a, tg_s = compute_tg(P_A)["tgK"], compute_tg(PS)["tgK"]
+    # 任務 P8-42：mn 是 molarMass（聚合物為 Mn ＝ 3000 以外的值，見上）；各單元 Tg 做通用 K 修正；BADGE（DGEBA）沒有文獻 Tg 時用環氧系列式（M ＝ 結構分子量）計入
+    mn_c = mn["C"]
+    tg_a, tg_s = _generic_k(compute_tg(P_A)["tgK"], mn_c), _generic_k(compute_tg(PS)["tgK"], mn_c)
     units = analyze_polymer_units(P_A, {"units": cop["polymer"]["units"], "fractionBasis": "mol"})["units"]
     w = [u["molFraction"] * u["mUnit"] for u in units]
-    expected = 1 / (w[0] / sum(w) / tg_a + w[1] / sum(w) / tg_s)
-    assert out["tg0"]["status"] == "predicted" and out["tg0"]["tgK"] == pytest.approx(expected, rel=1e-9)
+    tg_cop = 1 / (w[0] / sum(w) / tg_a + w[1] / sum(w) / tg_s)
+    tg_badge = 371.3 - 39971.0 / 340.41  # BADGE 的結構分子量 340.41
+    expected = 1 / (0.8 / tg_cop + 0.2 / tg_badge)
+    assert out["tg0"]["status"] == "predicted" and out["tg0"]["tgK"] == pytest.approx(expected, rel=1e-4)
     assert out["tgInf"]["status"] == "predicted"
-    assert out["tgInf"]["low"]["tgK"] == pytest.approx(out["tg0"]["tgK"] + 3.9e4 / out["mCrl"]["value"])
+    # 網路基準：BADGE 屬 DGEBA 系列，用系列的無限分子量 Tg（P8-19），不是環氧系列式的值；基準與 Tg,0 不同
+    base = out["tg0"]["networkBase"]["tgK"]
+    assert out["tgInf"]["low"]["tgK"] == pytest.approx(base + 3.9e4 / out["mCrl"]["value"])
     assert out["postCure"]["maxConversion"] is None  # 沒有硬化溫度就不算

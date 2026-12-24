@@ -1,6 +1,9 @@
 // 引擎回應 → 面板的列（任務 I01）。每列一定有 value／unit／source／status；算不出的項目為 missing 並附原因，不隱藏。
 import type { EngineQuantity, EngineReply } from './engineClient';
 
+/** 三位有效數字的文字（wt% 顯示用） */
+const sigFigs = (v: number) => String(Number(v.toPrecision(3)));
+
 export interface PropertyRow {
   key: string;
   label: string;
@@ -17,6 +20,10 @@ export interface PropertyRow {
   alpha?: number;
   /** 任務 P8-26：有值時另列在說明的幾行（每個字串一行） */
   notes?: string[];
+  /** 任務 P8-42 D：固體中有沒算進混合 Tg 的成分合計 ≥ 5 wt%，這個值只是上限（畫面寫「約 X °C 以下」） */
+  belowOnly?: boolean;
+  /** 任務 P8-42 D：數字下方的小字（「未計入：名稱（wt%），實際會更低」） */
+  subText?: string;
 }
 
 /** 固定方法的列：有值且引擎沒有帶 methodId 時，指定目錄的 id（缺值的列不指定） */
@@ -360,7 +367,17 @@ export function formulationRows(r: FormulationReplies): PropertyRow[] {
   const partial = isObj(tg.partial) ? tg.partial : null;
   const messages = Array.isArray(tg.messages) ? tg.messages.map(String).join('；') : undefined;
   const mixRow = rowFrom('tg-mix', '混合 Tg（Fox）', tg.quantity, 'K', r.tgMixing, () => [messages ?? '算不出', sourceNote].filter((x) => x !== '').join('；'));
-  rows.push(withId(mixRow.reason === undefined && sourceNote !== '' ? { ...mixRow, reason: sourceNote } : mixRow, 'tg.fox_mix'));
+  // 任務 P8-42 D：固體中沒算進混合 Tg 的成分（催化劑與標記為揮發的除外）合計 ≥ 5 wt% → 只給上限
+  const unaccounted = Array.isArray(tg.unaccounted) ? tg.unaccounted.filter(isObj) : [];
+  const upperOnly = tg.belowOnly === true && mixRow.quantity.value !== null && unaccounted.length > 0;
+  const mixShown: PropertyRow = upperOnly
+    ? {
+        ...mixRow,
+        belowOnly: true,
+        subText: `未計入：${unaccounted.map((x) => `${String(x.name)}（${typeof x.wtPct === 'number' ? sigFigs(x.wtPct) : '?'} wt%）`).join('、')}，實際會更低`,
+      }
+    : mixRow;
+  rows.push(withId(mixShown.reason === undefined && sourceNote !== '' ? { ...mixShown, reason: sourceNote } : mixShown, 'tg.fox_mix'));
   if (partial && typeof partial.tgK === 'number' && isObj(tg.quantity)) {
     rows.push({
       key: 'tg-mix-partial',

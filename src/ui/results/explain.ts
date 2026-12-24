@@ -27,10 +27,11 @@ export function cellText(it: ResultItem): { text: string; word: ReturnType<typeo
   if (word === '不適用') return { text: '—', word, title: `不適用：${(it.reason ?? '').replace(/^不適用[：:]\s*/, '') || '這類成分不算這一項'}` };
   if (missing) return { text: '缺值', word };
   const raw = (it.details ?? []).filter((d): d is string => typeof d === 'string' && d.trim() !== '');
-  const pm = it.pm ?? (word === '估算值' ? pmText(undefined, raw) : null);
+  const pm = it.belowOnly ? null : it.pm ?? (word === '估算值' ? pmText(undefined, raw) : null);
   const d = formatValue(it.value as number | string, it.unit, pm, it.range);
   const unit = d.unit;
   const main = unit ? `${d.text} ${unit}` : d.text;
+  if (it.belowOnly) return { text: `約 ${main} 以下`, word }; // 任務 P8-42 D
   return { text: it.approx ? `${main}（約 ${it.approx}${unit ? ` ${unit}` : ''}）` : main, word };
 }
 
