@@ -705,7 +705,7 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
         <AreaCard area="solid" state={state} setState={setState} issues={issues} units={units} derived={null} onAdd={() => setDialog({ kind: 'add', area: 'solid' })} onOpenDetail={(rowId) => setDialog({ kind: 'detail', rowId })} />
         <AreaCard area="liquid" state={state} setState={setState} issues={issues} units={units} derived={outcome?.liquidFromTarget ?? null} onAdd={() => setDialog({ kind: 'add', area: 'liquid' })} onOpenDetail={(rowId) => setDialog({ kind: 'detail', rowId })} />
 
-        <AnalysisSettingsPanel settings={settings} onChange={(patch) => setSettings((s) => ({ ...s, ...patch }))} />
+        <AnalysisSettingsPanel settings={settings} onChange={(patch) => setSettings((s) => ({ ...s, ...patch }))} formulation={formulation} />
 
         {(otherFormulationIssues.length > 0 || issues.some((i) => i.severity === 'error')) && (
           <div className="issue-summary" id="field-results" tabIndex={-1}>

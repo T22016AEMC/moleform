@@ -3,7 +3,7 @@
 // custom＝範圍由 Claude Code 依物理意義自訂（卡片沒有指定），報告的表標「Claude Code 自訂」。
 
 export type FieldKey =
-  | 'conversion' | 'cureTemp' | 'cureTime' | 'scanRange' | 'scanPoints' | 'rh' | 'tdLevel' | 'solubility'
+  | 'conversion' | 'cureTemp' | 'cureTime' | 'dscOnset' | 'dscRate' | 'scanRange' | 'scanPoints' | 'rh' | 'tdLevel' | 'solubility'
   | 'viscosityTemp' | 'andradeB' | 'andradeE' | 'andradeT' | 'andradeEta' | 'mhK' | 'mhA' | 'sfB' | 'concK' | 'concC' | 'surfaceTemp'
   | 'amount' | 'density' | 'packingK' | 'refTg' | 'refK' | 'mn' | 'pdi' | 'copolymerFractions' | 'target' | 'crystallizable' | 'componentKind';
 
@@ -31,6 +31,9 @@ export const FIELD_RULES: Record<FieldKey, FieldRule> = {
   conversion: { items: ['reaction.stoich', 'reaction.network', 'reaction.cure'], label: '反應完成度', unit: '%', defaultText: '100', rangeText: '0–100', min: 0, max: 100, tier: 'common', usedIn: ['凝膠與網路（成鍵數、殘留官能基、溶膠分率、交聯密度）', '找最佳配比', '固化'] },
   cureTemp: { items: ['reaction.cure'], label: '硬化溫度', unit: '°C', defaultText: '留空＝不算這個溫度下的最大轉化率', rangeText: '20–350', min: 20, max: 350, tier: 'common', usedIn: ['在硬化溫度可達到的最大轉化率'] },
   cureTime: { items: ['reaction.verdict', 'reaction.onset'], label: '硬化時間', unit: '分鐘', defaultText: '60', rangeText: '1–600', min: 1, max: 600, tier: 'common', usedIn: ['用來換算交聯起始溫度', '反應判定'] },
+  // 任務 P8-44 B5：實測 DSC 校正（選填，預設收合）；起始溫度空白＝不校正，升溫速率空白用 10
+  dscOnset: { items: ['reaction.verdict', 'reaction.onset'], label: 'DSC 起始溫度', unit: '°C', defaultText: '留空＝不校正（用資料表的起始溫度）', rangeText: '30–400', min: 30, max: 400, tier: 'advanced', usedIn: ['交聯起始溫度', '反應達 95 % 的溫度', '反應判定'] },
+  dscRate: { items: ['reaction.verdict', 'reaction.onset'], label: 'DSC 升溫速率', unit: '°C/min', defaultText: '10', rangeText: '0.5–50', min: 0.5, max: 50, tier: 'advanced', usedIn: ['交聯起始溫度', '反應達 95 % 的溫度', '反應判定'] },
   rh: { items: ['mechanical.moisture'], label: '使用環境濕度', unit: '', defaultText: '70 %', rangeText: '30、50、70、90、100 %（書的吸濕表有的濕度）', tier: 'common', usedIn: ['吸濕量'] },
   tdLevel: { items: ['thermal.td', 'reaction.cure'], label: '分解溫度定義', unit: '', defaultText: 'Td95（失重 5 %）', rangeText: 'Td99、Td98、Td95、Td90、Td50', tier: 'common', usedIn: ['分解溫度', '完全固化 Tg 與分解溫度比較'] },
   solubility: { items: ['solvent.solubility'], label: '溶解性的聚合物與溶劑', unit: '', defaultText: '第一個聚合物成分；配方的溶劑區', rangeText: '選單', tier: 'common', usedIn: ['溶解度參數（溶劑）', '溶解度參數距離 Ra', '相對距離 RED', 'χ', '溶解性判斷'] },

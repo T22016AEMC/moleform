@@ -11,6 +11,16 @@ import moleform_engine as eng
 from moleform_core import cure_prediction as cp
 from moleform_core import crosslink, layer1
 
+
+@pytest.fixture(autouse=True)
+def _book_only_td(monkeypatch: pytest.MonkeyPatch) -> None:
+    """任務 P8-44 C1：PMMA、PS 等在公開實測表（FAA 報告）裡，TdX 會直接用實測值。本檔檢查的是書的基團加成與 TdX 換算，所以繞過公開實測值；
+    公開實測值的行為在 test_p8_44.py。"""
+    from moleform_core import td_public
+
+    monkeypatch.setattr(td_public, "tga_match", lambda _smiles: None)
+
+
 BADGE = "CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1"
 BPA = "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1"
 PHTHALIC_ANHYDRIDE = "O=C1OC(=O)c2ccccc12"
@@ -197,7 +207,7 @@ def test_td_comparison_skips_catalysts_and_lists_missing_components() -> None:
     solid.append({"id": "cat", "name": "cat", "category": "Catalyst/Initiator", "canonicalSmiles": PE_LIKE})
     out = cp.compute_td_comparison(solid, _tg_inf(700.0))
     assert [e["name"] for e in out["excluded"]] == ["cat"]
-    # 任務 P8-10：書缺基團的成分改用新方法補 Td（不再列為不比較）
+    # 任務 P8-10：書缺基團的成分改用新方法補 Td（不再列為不比較）；任務 P8-44 C2：單獨的酚醛改用公開值（Td95 265 °C），仍不是不比較
     nov = next(r for r in out["components"] if r["name"] == "nov")
-    assert nov["status"] == "ok" and nov["method"] == "newMethod"
+    assert nov["status"] == "ok" and nov["method"] == "phenolicPublic"
     assert out["warning"]["status"] == "triggered" and out["lowest"]["tdK"] == min(r["tdK"] for r in out["components"] if r["status"] == "ok")

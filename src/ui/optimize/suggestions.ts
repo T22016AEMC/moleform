@@ -207,6 +207,24 @@ function ruleA6(input: RuleInput): Suggestion[] {
   const cure = parseCureTemp(input.cureTempText);
   if (cure === null) return [];
   const out: Suggestion[] = [];
+  // 任務 P8-44 C3：有「固化後（環氧網路）」的分解溫度時改用它，沒有時照舊（比各固體成分）
+  const cured = input.formula.find((e) => e.place === 'td-cured')?.item;
+  const curedC = cured ? metaNum(cured, 'tdC') : null;
+  if (cured && curedC !== null) {
+    if (!(cure >= curedC - THRESHOLDS.tdMarginC)) return [];
+    const tdName = typeof cured.meta?.levelLabel === 'string' ? cured.meta.levelLabel : '';
+    const tdText = tdName === '' ? '分解溫度' : `分解溫度 ${tdName}`;
+    return [
+      {
+        rule: 'A6',
+        id: 'A6-td-cured',
+        problem: `固化溫度接近「固化後（環氧網路）」的${tdText}`,
+        basis: { label: cured.label, text: `${tdText} ${sig(curedC)} °C，硬化溫度 ${sig(cure)} °C`, key: cured.key },
+        advice: `固化溫度接近固化後環氧網路的${tdText}，建議降低固化溫度，或確認網路在固化溫度下是否穩定`,
+        note: `${EMPIRICAL_NOTE}（固化溫度 ≥ ${tdText} − ${THRESHOLDS.tdMarginC} °C）`,
+      },
+    ];
+  }
   for (const d of input.detail) {
     if (!d.item.key.endsWith('-td') || !input.solidIds.has(d.col)) continue;
     const v = num(d.item.value);

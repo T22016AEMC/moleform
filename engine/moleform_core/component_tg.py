@@ -42,6 +42,7 @@ SOURCE_LABELS = {
     "newMethod": "新方法（書的基團加成算不出）",
     COPOLYMER_SOURCE: "共聚物各單元的 Tg 以 Fox 式合併",
     "epoxySeries": "環氧系列估算",
+    "cresolAverage": "以鄰、對甲酚酚醛平均估算",
 }
 BOOK_NO_A_LABEL = "書的基團加成（未指定參考材料 A）"
 BOOK_COMPARISON_LABEL = "書的基團加成（對照）"
@@ -387,8 +388,9 @@ def _epoxy_series_unit_result(c: Mapping[str, Any], out: dict[str, Any], tr: Map
     return out
 
 
-def _generic_k_result(c: Mapping[str, Any], out: dict[str, Any], r: Mapping[str, Any], tr: Mapping[str, Any], mn: float, estimated: bool, flags: list[str]) -> dict[str, Any]:
-    """任務 P8-42 C：Tg ＝ 無限分子量 Tg − K ÷ Mn（修正量上限為無限分子量 Tg 的 30 %）；K 依結構取 42,065（酚醛）或 93,000（其他，×÷1.7 併入 ±）。"""
+def _generic_k_result(c: Mapping[str, Any], out: dict[str, Any], r: Mapping[str, Any], tr: Mapping[str, Any], mn: float, estimated: bool, flags: list[str], new_method: bool = False) -> dict[str, Any]:
+    """任務 P8-42 C：Tg ＝ 無限分子量 Tg − K ÷ Mn（修正量上限為無限分子量 Tg 的 30 %）；K 依結構取 42,065（酚醛）或 93,000（其他，×÷1.7 併入 ±）。
+    任務 P8-44 A2.2：沒有 K 的酚醛，無限分子量 Tg 來自新方法時也做同樣的修正（new_method = True：來源仍標新方法、參考趨勢，網路基準照樣加回 K/Mn）。"""
     from . import uncured_tg as ut
 
     k, kind, factor = ut.generic_k_for_unit(c["canonicalSmiles"])
@@ -408,9 +410,36 @@ def _generic_k_result(c: Mapping[str, Any], out: dict[str, Any], r: Mapping[str,
     note = "；".join(x for x in (
         f"分子量修正用通用 K（此重複單元沒有自己的 K）：{kind}", f"Tg ＝ {inf - KELVIN_OFFSET:.1f} °C − {k:g}/{mn:.4g} K ＝ {res['tgK'] - KELVIN_OFFSET:.1f} °C", cap_note,
         r.get("missingReason"), tr.get("note")) if x)  # fmt: skip
+    if new_method:
+        out.update({"status": "ok", "tgK": res["tgK"], "tgInfGroupK": inf, "kUsed": k, "mn": mn, "missingReason": None, "kAddBack": True,
+                    "flags": [*flags, FLAG_TREND, FLAG_NEW, ut.FLAG_GENERIC_K, *ut.estimated_flags(c.get("polymer"))], "tgSource": "newMethod", "tgSourceLabel": NEW_LABEL,
+                    "tgModel": tr["source"], "tgNote": note, "bookMissingReason": r.get("missingReason"),
+                    **({"tgUncertainty": unc} if unc is not None else {})})
+        return out
     out.update({"status": "ok", "tgK": res["tgK"], "tgInfGroupK": inf, "kUsed": k, "mn": mn, "missingReason": None,
                 "flags": [*flags, ut.FLAG_GENERIC_K, *ut.estimated_flags(c.get("polymer"))], "tgSourceLabel": BOOK_GENERIC_K_LABEL, "tgNote": note,
                 **({"tgUncertainty": unc} if unc is not None else {})})
+    return out
+
+
+def _cresol_average_result(c: Mapping[str, Any], out: dict[str, Any], r: Mapping[str, Any], tr: Mapping[str, Any] | None, mn: float, estimated: bool) -> dict[str, Any]:
+    """任務 P8-44 A2.1：沒有 K、分子式 C8H8O 的酚醛單元（例如間甲酚）：Tg ＝ 397.2 − 42,065 ÷ Mn（K），± 25 K（本程式設定值）。
+    397.2 與 42,065 是鄰、對甲酚酚醛兩組 Tg 與 K 的平均；沒有 30 % 上限（這個單元的 Tg∞ 不是推出來的，是兩組實測擬合的平均）。"""
+    from . import uncured_tg as ut
+
+    tg = ut.cresol_average_tg_k(mn)
+    term = ut.mn_error_term(ut.K_NOVOLAC_GENERIC, mn) if estimated else None
+    unc = ut.combine_uncertainty(ut.CRESOL_AVG_ERROR_K, *([term] if term is not None else []))
+    basis = "± 25 K 是本程式設定值，不是統計值" + (f"；併入 Mn 由 Mw 估算的誤差（K/Mn × 0.25 ＝ {term:.3g} K）" if term is not None else "")
+    flags = [x for x in (out.get("flags") or []) if x and x not in (FLAG_TREND, FLAG_NEW)]
+    flags += [f for f in (ut.FLAG_CRESOL_AVG, *ut.estimated_flags(c.get("polymer"))) if f not in flags]
+    out.update({
+        "status": "ok", "tgK": tg, "tgInfGroupK": ut.CRESOL_AVG_TG_INF_K, "missingReason": None, "flags": flags, "tgSource": "cresolAverage", "tgSourceLabel": ut.CRESOL_AVG_LABEL,
+        "tgModel": ut.CRESOL_AVG_MODEL, "mn": mn, "kUsed": ut.K_NOVOLAC_GENERIC, "kAddBack": True,
+        "tgNote": f"{ut.CRESOL_AVG_LABEL}：Tg ＝ 397.2 − 42,065 ÷ Mn ＝ {ut.CRESOL_AVG_TG_INF_K - KELVIN_OFFSET:.1f} °C − {ut.K_NOVOLAC_GENERIC:g}/{mn:.4g} K ＝ {tg - KELVIN_OFFSET:.1f} °C；預估誤差 ±{unc:.3g} K（{basis}）；書的基團加成沒有這個單元的 K",
+        "tgUncertainty": {"value": unc, "unit": "K", "n": None, "basis": basis},
+    })
+    out.pop("hint", None)
     return out
 
 
@@ -450,10 +479,17 @@ def _simple_inner(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     # 任務 P8-42 B：含縮水甘油基的重複單元或 dgeba 類別，有 Mn 時用環氧系列式（取代原本未修正的無限分子量 Tg）
     if mn is not None and ut.is_epoxy_series_unit(c["canonicalSmiles"]):
         return _epoxy_series_unit_result(c, out, tr, mn, estimated)
+    # 任務 P8-44 A2.1：沒有 K、分子式 C8H8O 的酚醛單元（例如間甲酚）：397.2 − 42,065 ÷ Mn
+    if mn is not None and ut.is_cresol_isomer_unit(c["canonicalSmiles"]):
+        return _cresol_average_result(c, out, r, tr, mn, estimated)
     if tr is None or tr["value"] is None:
         out["hint"] = HINT_SIMPLE
         return out
     flags = [x for x in (r.get("flags") or []) if x]
+    # 任務 P8-44 A2.2：沒有 K 的酚醛（不含縮水甘油基），無限分子量 Tg 來自新方法時也做 − 42,065 ÷ Mn（P8-42 只修正書算得出的單元）
+    if (mn is not None and tr["method"] != "book" and tr["value"] >= ut.MIN_TG_INF_K and ut.is_novolac_like_unit(c["canonicalSmiles"])
+            and ut.glycidyl_count(c["canonicalSmiles"]) == 0):
+        return _generic_k_result(c, out, r, tr, mn, estimated, flags, new_method=True)
     if tr["method"] == "book":
         # 任務 P8-42 C：沒有 K 的重複單元，有 Mn 且無限分子量 Tg ≥ 300 K 時用通用 K 做分子量修正
         if mn is not None and tr["value"] >= ut.MIN_TG_INF_K and str(r.get("missingReason") or "").startswith("缺 K："):

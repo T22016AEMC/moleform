@@ -297,7 +297,7 @@ def network_base(components: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
                          "series": {k: series[k] for k in ("seriesId", "seriesName", "n", "source")}})
             continue
         k, mn = c.get("kUsed"), c.get("mn")
-        corrected = c.get("tgSource", "book") in ("book", "epoxySeries") and k is not None and mn is not None and mn > 0 and FLAG_NO_MN not in (c.get("flags") or [])
+        corrected = (c.get("tgSource", "book") in ("book", "epoxySeries") or c.get("kAddBack") is True) and k is not None and mn is not None and mn > 0 and FLAG_NO_MN not in (c.get("flags") or [])
         tg_inf = c["tgK"] + k / mn if corrected else c["tgK"]
         used.append({**c, "tgK": tg_inf})
         rows.append({"id": c["id"], "name": c["name"], "tg0K": c["tgK"], "tgInfK": tg_inf, "kUsed": k if corrected else None, "mn": mn if corrected else None,
@@ -377,11 +377,47 @@ def compute_post_cure(tg0: Mapping[str, Any], tg_inf: Mapping[str, Any], convers
 NEAR_TEXT = "接近分解溫度"
 
 
-def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[str, Any], td_level: int = DEFAULT_TD_LEVEL) -> dict[str, Any]:
+CURED_EPOXY_MIN_WT_PCT = 20.0  # 任務 P8-44 C3：環氧占固體的最低質量百分比
+EPOXIDE_GROUP_ID = "ether.epoxide"
+CURED_TD_NAME = "固化後（環氧網路）"
+
+
+def compute_td_cured(result: Mapping[str, Any], solid: Mapping[str, Any], wt_pct: Mapping[str, float | None] | None, td_level: int = DEFAULT_TD_LEVEL) -> dict[str, Any]:
+    """任務 P8-44 C3：配方有環氧、交聯判定中環氧參與反應（有以環氧基為一方的配對），且環氧占固體 ≥ 20 wt% 時，給「固化後（環氧網路）」的 TdX
+    （Td95 ＝ 358 °C，± 30 °C；其他等級依原算法由反求的起點算出）。環氧占固體的質量百分比 ＝ 參與反應的含環氧基成分的 wtPct 加總 ÷ 全部成分 wtPct 加總。
+    不符合時回 {"status": "none", "reason": …}（沒有這一行）。"""
+    from . import td_public
+
+    epoxy_ids: list[str] = []
+    for p in result.get("pairs") or []:
+        for side in (p.get("a"), p.get("b")):
+            if side is not None and side.get("groupId") == EPOXIDE_GROUP_ID and side["componentId"] not in epoxy_ids:
+                epoxy_ids.append(side["componentId"])
+    if not epoxy_ids:
+        return {"status": "none", "reason": "配方沒有參與反應的環氧基"}
+    if wt_pct is None:
+        return {"status": "none", "reason": "沒有各成分的質量百分比，無法判斷環氧占固體的比例"}
+    values = {k: v for k, v in wt_pct.items() if isinstance(v, (int, float)) and v > 0}
+    total = sum(values.values())
+    epoxy = sum(values.get(i, 0.0) for i in epoxy_ids)
+    if not total > 0:
+        return {"status": "none", "reason": "沒有各成分的質量百分比，無法判斷環氧占固體的比例"}
+    share = epoxy / total * 100.0
+    names = [c["name"] for c in solid["components"] if c["id"] in epoxy_ids]
+    if share < CURED_EPOXY_MIN_WT_PCT:
+        return {"status": "none", "reason": f"環氧占固體 {share:.1f} wt%，低於 {CURED_EPOXY_MIN_WT_PCT:g} wt%", "epoxyWtPct": share}
+    q = td_public.cured_td(td_level)
+    return {"status": "ok", "name": CURED_TD_NAME, "tdK": q["value"], "tdC": q["value"] - 273.15, "level": td_level, "levelLabel": f"Td{td_level}（失重 {100 - td_level} %）",
+            "uncertainty": q["uncertainty"], "note": q["note"], "levels": q["levels"], "t0K": q["t0K"], "method": q["method"], "methodLabel": q["methodLabel"],
+            "epoxyWtPct": share, "epoxyNames": names, "minWtPct": CURED_EPOXY_MIN_WT_PCT}
+
+
+def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[str, Any], td_level: int = DEFAULT_TD_LEVEL, cured: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """7.7：Tg∞（上限）高於最低的成分 TdX 時警示。任務 P8-10：成分 Td 用 fill_p8_10.resolve_temperature（書 ＞ 新方法；共聚物依 Yd 可加成）；
     Tg∞（上限）落在 Td − ΔTd 以內（ΔTd ＝ 該 Td 的預估誤差）時寫「接近分解溫度」（使用者 2026-12-14 決定）。
-    任務 P8-40：X 用分析設定的「分解溫度定義」（td_level：99、98、95、90、50），成分 Td,1/2 先換算成 10 K/min 的 TdX，ΔTd 用 TdX 的預估誤差。"""
-    from . import fill_p8_10 as fill
+    任務 P8-40：X 用分析設定的「分解溫度定義」（td_level：99、98、95、90、50），成分 Td,1/2 先換算成 10 K/min 的 TdX，ΔTd 用 TdX 的預估誤差。
+    任務 P8-44：成分的 TdX 用公開實測值（C1）、單獨的酚醛用 265 °C（C2）；有「固化後（環氧網路）」值（cured，C3）時，警示改拿它比較，沒有時照舊。"""
+    from . import td_public
 
     label = f"Td{td_level}"
     rows: list[dict[str, Any]] = []
@@ -406,7 +442,7 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
             if poly.get("fractionBasis"):
                 spec["fractionBasis"] = poly["fractionBasis"]
         try:
-            q = fill.td_level_quantity(fill.resolve_temperature("td", spec), td_level)
+            q = td_public.td_level_for_spec(spec, td_level)
         except ValueError as e:
             row["reason"] = str(e)
             continue
@@ -414,6 +450,10 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
                    uncertainty=q.get("uncertainty"), note=q.get("note", ""), t0K=q["t0K"])
     ok = [r for r in rows if r["status"] == "ok"]
     lowest = min(ok, key=lambda r: r["tdK"]) if ok else None
+    use_cured = cured is not None and cured.get("status") == "ok"
+    if use_cured:
+        assert cured is not None
+        lowest = {"name": cured["name"], "tdK": cured["tdK"], "tdC": cured["tdC"], "method": cured["method"], "uncertainty": cured["uncertainty"]}
     not_compared = [{"name": r["name"], "reason": r["reason"]} for r in rows if r["status"] != "ok"]
     out: dict[str, Any] = {
         "model": TD_MODEL_NOTE,
@@ -424,6 +464,7 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
                                                 "uncertainty": lowest.get("uncertainty")},
         "notCompared": not_compared,
         "excluded": excluded,
+        **({"cured": dict(cured)} if cured is not None and cured.get("status") == "ok" else {}),
     }
     if tg_inf["status"] != "predicted":
         out["warning"] = {"status": "cannot-judge", "text": f"無法判斷：完全固化 Tg 缺值（{tg_inf['reason']}）"}
@@ -459,8 +500,9 @@ def compute_cure_prediction(
     rules = load_reaction_rules() if reaction_rules is None else reaction_rules
     temperature_ranges = compute_temperature_ranges(result["pairs"], rules)
     prep = prepare_layer1(result, solid["components"], solid["unit"], wt_pct)
+    cured = compute_td_cured(result, solid, wt_pct, td_level)  # 任務 P8-44 C3
     if not prep["ok"]:
-        return {"supported": False, "reason": prep["reason"], "temperatureRanges": temperature_ranges}
+        return {"supported": False, "reason": prep["reason"], "temperatureRanges": temperature_ranges, "tdCured": cured}
     assert wt_pct is not None  # prepare_layer1 在 wt_pct 為 None 時已回報 ok = False
     tg0 = compute_tg0(solid["components"], wt_pct, mn_by_id)
     m_crl = compute_m_crl(prep["setup"])
@@ -473,7 +515,8 @@ def compute_cure_prediction(
         "tgInf": tg_inf,
         "eq614": _missing(EQ614_MISSING_REASON, model=EQ614_MODEL),
         "postCure": compute_post_cure(tg0, tg_inf, conversions, cure_temp_c),
-        "td": compute_td_comparison(solid["components"], tg_inf, td_level),
+        "td": compute_td_comparison(solid["components"], tg_inf, td_level, cured),
+        "tdCured": cured,
         "temperatureRanges": temperature_ranges,
         "shrinkage": compute_shrinkage(prep, solid["components"], wt_pct, conversions, rules, result["pairs"]),
         "models": {"tg0": tg0.get("model"), "tgInf": TG_INF_MODEL, "eq614": EQ614_MODEL, "postCure": POST_CURE_MODEL},

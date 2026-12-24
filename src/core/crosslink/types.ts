@@ -119,6 +119,10 @@ export interface PairJudgement {
   cureTimeMin?: number;
   /** 任務 P8-39：判定用的那個起始溫度的換算過程；沒有用到起始溫度為 null */
   onsetEstimate?: OnsetEstimate | null;
+  /** 任務 P8-44：這個配對的反應規則 id（實測 DSC 校正選單用） */
+  ruleId?: string;
+  /** 任務 P8-44 B2：配方中酚 OH 的位點計數（兩個鄰位都被取代的比例 y）；不是環氧＋酚、或沒有酚 OH、或算不出比例時為 null */
+  orthoPhenol?: { y: number; perComponent: { id: string; name: string; ohTotal: number; ohBlocked: number }[] } | null;
 }
 
 /** 任務 P8-39：起始溫度（DSC 值）→ 催化劑用量修正 → 恆溫換算的每一步（引擎 catalyst_check.onset_estimate 的結果） */
@@ -145,8 +149,19 @@ export interface OnsetEstimate {
   /** 等效時間 t₀（分鐘） */
   equivalentTimeMin: number | null;
   cureTimeMin: number;
-  /** 例如「未依硬化時間換算」「未依催化劑用量修正」「催化劑用量超出適用範圍，以邊界值計」 */
+  /** 例如「未依硬化時間換算」「未依催化劑用量修正」「催化劑用量超出適用範圍，以邊界值計」「依你的實測值」 */
   notes: string[];
+  /** 任務 P8-44 B6：反應達 95 %（一級反應）的恆溫溫度（°C）；沒換算為 null */
+  t95C?: number | null;
+  /** 任務 P8-44 B5：這個起始溫度是依使用者填的實測 DSC 值算的 */
+  userDsc?: boolean;
+  /** 任務 P8-44 B2：兩個鄰位都被取代的酚 OH 比例 y 與速率係數 f（沒套用為 null） */
+  orthoShare?: number | null;
+  orthoFactor?: number | null;
+  /** 任務 P8-44 B2：套用前的恆溫值（°C）；沒套用為 null */
+  isothermalBeforeOrthoC?: number | null;
+  /** 任務 P8-44 B5：表中的起始溫度（°C；使用者填實測值時，用來對照） */
+  tableOnsetC?: number | null;
 }
 
 export interface PairResult {

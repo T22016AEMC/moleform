@@ -179,9 +179,10 @@ def test_judge_when_cure_temperature_is_blank() -> None:
 @pytest.mark.parametrize(
     "temp,with_cat,text",
     [
-        (100, False, "可能不反應：未加三級胺或咪唑，硬化 60 分鐘約需 173 ± 15 °C 以上才開始反應"),
-        (200, False, "會反應（未加三級胺或咪唑，速度較慢）"),
-        (100, True, "接近起始溫度（約 87 ± 15 °C，60 分鐘），請確認"),
+        (100, False, "可能不反應：未加三級胺或咪唑，硬化 60 分鐘約需 173 ± 30 °C 以上才開始反應"),  # 任務 P8-44 B4：± 15 → 30（未加催化劑）
+        (250, False, "會反應（未加三級胺或咪唑，速度較慢）"),  # 舊：200 °C；± 30 後 200 落在 143–203 的「請確認」區，改 250 保留原意
+        (200, False, "接近起始溫度（約 173 ± 30 °C，60 分鐘），請確認（未加三級胺或咪唑）"),
+        (100, True, "接近起始溫度（約 87 ± 20 °C，60 分鐘），請確認"),  # B4：加催化劑 ± 20
         (200, True, "會反應"),
     ],
 )
@@ -196,16 +197,17 @@ def test_epoxy_anhydride_with_and_without_dmba(temp: float, with_cat: bool, text
 
 def test_epoxy_anhydride_catalyzed_below_catalyzed_onset() -> None:
     p = _judge("epoxy+anhydride", [BADGE, PA, DMBA], 60)
-    assert p["judgement"]["text"] == "可能不反應：硬化 60 分鐘約需 87 ± 15 °C 以上才開始反應"
+    assert p["judgement"]["text"] == "可能不反應：硬化 60 分鐘約需 87 ± 20 °C 以上才開始反應"
 
 
 @pytest.mark.parametrize(
     "temp,with_cat,text",
     [
-        (150, False, "可能不反應：未加三級胺、咪唑或膦，硬化 60 分鐘約需 178 ± 15 °C 以上才開始反應"),
+        (100, False, "可能不反應：未加三級胺、咪唑或膦，硬化 60 分鐘約需 178 ± 30 °C 以上才開始反應"),  # 舊：150 °C；± 30 後 150 落在請確認區，改 100 保留原意
+        (150, False, "接近起始溫度（約 178 ± 30 °C，60 分鐘），請確認（未加三級胺、咪唑或膦）"),
         (250, False, "會反應（未加三級胺、咪唑或膦，速度較慢）"),
         (150, True, "會反應"),
-        (60, True, "接近起始溫度（約 67 ± 15 °C，60 分鐘），請確認"),
+        (60, True, "接近起始溫度（約 67 ± 20 °C，60 分鐘），請確認"),
     ],
 )
 def test_epoxy_phenol_with_and_without_phosphine(temp: float, with_cat: bool, text: str) -> None:
@@ -240,7 +242,7 @@ def test_epoxy_aromatic_amine_needs_no_catalyst() -> None:
 
 def test_catalyst_is_judged_by_structure_not_category() -> None:
     """標了 Catalyst/Initiator 但結構不是該規則需要的類別（AIBN 不是三級胺、咪唑或膦）：仍算沒加，並多一行說明；分類不是 Catalyst/Initiator 的磷化合物仍算已加入。"""
-    p = _judge("epoxy+phenol", [BADGE, BPA, AIBN], 150, {2: "Catalyst/Initiator"})
+    p = _judge("epoxy+phenol", [BADGE, BPA, AIBN], 100, {2: "Catalyst/Initiator"})  # 任務 P8-44：150 → 100（± 30 後 150 落在請確認區）
     assert p["catalyst"]["status"] == "missing"
     assert p["catalyst"]["categoryNote"] == "配方有催化劑類成分，但結構不屬於三級胺、咪唑或膦"
     assert p["judgement"]["text"].startswith("可能不反應")
@@ -251,13 +253,13 @@ def test_catalyst_is_judged_by_structure_not_category() -> None:
 
 def test_reaction_judgement_summary_and_assumed_flag() -> None:
     comps = [_comp(0, BADGE), _comp(1, BPA), _comp(2, DDM)]
-    r = analyze_crosslink(comps, cure_temp_c=150)
+    r = analyze_crosslink(comps, cure_temp_c=100)  # 任務 P8-44：150 → 100（± 30 後 150 落在請確認區）
     rj = r["reactionJudgement"]
     names = {p["judgement"]["reactionName"] for p in r["pairs"]}
     assert names == {"環氧基＋酚羥基", "環氧基＋一級芳香胺"}
-    assert rj["assumed"] is True and rj["cureTempC"] == 150
+    assert rj["assumed"] is True and rj["cureTempC"] == 100
     # 「可能不反應」的配對排在前面，每個配對前有反應名稱，以「；」分隔
-    assert rj["text"] == "環氧基＋酚羥基：可能不反應：未加三級胺、咪唑或膦，硬化 60 分鐘約需 178 ± 15 °C 以上才開始反應；環氧基＋一級芳香胺：會反應"
+    assert rj["text"] == "環氧基＋酚羥基：可能不反應：未加三級胺、咪唑或膦，硬化 60 分鐘約需 178 ± 30 °C 以上才開始反應；環氧基＋一級芳香胺：會反應"
     # 只有一個配對：直接寫判定文字
     r1 = analyze_crosslink([_comp(0, BADGE), _comp(1, DDM)], cure_temp_c=150)
     assert r1["reactionJudgement"]["text"] == "會反應" and r1["reactionJudgement"]["assumed"] is False
@@ -276,7 +278,7 @@ def test_numbers_of_layer0_do_not_depend_on_temperature() -> None:
 
 def test_analyze_endpoint_takes_cure_temperature() -> None:
     body = {"components": [_comp(0, BADGE), _comp(1, BPA)]}
-    code, out = e.handle_crosslink_analyze({**body, "cureTempC": 150})
+    code, out = e.handle_crosslink_analyze({**body, "cureTempC": 100})  # 任務 P8-44：150 → 100
     assert code == 200 and out["reactionJudgement"]["text"].startswith("可能不反應")
     code, out = e.handle_crosslink_analyze(body)
     assert code == 200 and out["reactionJudgement"]["text"].startswith("請確認：未加三級胺、咪唑或膦；未設定硬化溫度")

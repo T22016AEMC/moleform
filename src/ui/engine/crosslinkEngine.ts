@@ -2,13 +2,14 @@
 // 這裡只做三件事：把介面狀態整理成引擎請求本文、經桌面橋接呼叫引擎、把回應還原成介面用的型別。不計算任何化學量。
 // 引擎不可用（純網頁、啟動失敗、逾時）時回傳原因，由畫面顯示；不退回 TypeScript 計算（沿用 I01）。
 // 配方換算（computeFormulation）、官能基量換回使用者單位（describeAmounts）與輸入欄位的即時驗證仍在 TypeScript（B 類，見 docs/reports/I05-結果.md）。
-import type { CrosslinkComponent, CrosslinkResult } from '../../core/crosslink/types';
+import type { CrosslinkComponent, CrosslinkResult, PairResult } from '../../core/crosslink/types';
 import type { Layer1Result, Layer1Setup } from '../../core/crosslink/layer1/layer1';
 import type { PrepareOutcome } from '../../core/crosslink/layer1/prepare';
 import type { ScanOption, ScanResult, ScanSettings } from '../../core/crosslink/layer1/stoich';
 import { computeFormulation } from '../../core/formulation/compute';
 import type { Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { averageWeightOf, drawCrosslinkInWorker } from '../../worker/client';
+import type { DscCalibration } from '../crosslink/cureText';
 import { getBridge } from './engineClient';
 import { componentKindFields, cureTgChoiceFields, packingKFields, userDensityFields } from './propertyRequests';
 
@@ -61,7 +62,7 @@ export function analyzeBody(
   molarMass: Readonly<Record<string, number | null | undefined>>,
   cureTempC: number | null = null,
   /** 任務 P8-39：硬化時間（分鐘）與各成分的相對質量（催化劑用量修正用；任務 P8-40 起含 Liquid 區；沒有的成分不送） */
-  extra: { cureTimeMin?: number; massRel?: Readonly<Record<string, number | undefined>> } = {},
+  extra: { cureTimeMin?: number; massRel?: Readonly<Record<string, number | undefined>>; dscOnset?: DscCalibration | null } = {},
 ): Record<string, unknown> {
   return {
     components: components.map((c) => {
@@ -81,6 +82,8 @@ export function analyzeBody(
     ...(cureTempC !== null && Number.isFinite(cureTempC) ? { cureTempC } : {}),
     // 任務 P8-39：沒給＝引擎用預設 60 分鐘
     ...(typeof extra.cureTimeMin === 'number' && Number.isFinite(extra.cureTimeMin) && extra.cureTimeMin > 0 ? { cureTimeMin: extra.cureTimeMin } : {}),
+    // 任務 P8-44 B5：使用者填的實測 DSC 起始溫度（選填）；沒填不送
+    ...(extra.dscOnset ? { dscOnset: extra.dscOnset } : {}),
   };
 }
 
@@ -200,7 +203,7 @@ export async function analyzeCrosslinkViaEngine(
   color: string,
   cureTempC: number | null = null,
   /** 任務 P8-39：硬化時間（分鐘）與配方（算催化劑用量；沒給就不依用量修正） */
-  options: { cureTimeMin?: number; formulation?: Formulation | null } = {},
+  options: { cureTimeMin?: number; formulation?: Formulation | null; dscOnset?: DscCalibration | null } = {},
 ): Promise<EngineOutcome<CrosslinkAnalysis>> {
   const molarMass: Record<string, number | null> = {};
   await Promise.all(
@@ -210,7 +213,7 @@ export async function analyzeCrosslinkViaEngine(
         molarMass[c.id] = await averageWeightOf(c.canonicalSmiles);
       }),
   );
-  const reply = await post('/crosslink/analyze', analyzeBody(components, molarMass, cureTempC, { cureTimeMin: options.cureTimeMin, massRel: compositionMassRel(options.formulation ?? null, molarMass) }));
+  const reply = await post('/crosslink/analyze', analyzeBody(components, molarMass, cureTempC, { cureTimeMin: options.cureTimeMin, massRel: compositionMassRel(options.formulation ?? null, molarMass), dscOnset: options.dscOnset ?? null }));
   if (!reply.ok) return { ok: false, error: reply.error };
   const { ok: _ok, ...rest } = reply.body;
   const result = rest as unknown as CrosslinkResult;
@@ -263,6 +266,47 @@ export async function networkResinIds(components: readonly CrosslinkComponent[])
   if (!reply.ok) return new Set<string>();
   const pairs = Array.isArray(reply.body.pairs) ? (reply.body.pairs as ResinPairLike[]) : [];
   return networkResinIdsFromPairs(pairs);
+}
+
+/** 配方的成分（Solid 與 Liquid），只取反應分析需要的欄位 */
+export function crosslinkComponentsOf(f: Formulation | null): CrosslinkComponent[] {
+  if (!f) return [];
+  return [...f.solid.components, ...f.liquid.components]
+    .filter((c) => c.canonicalSmiles.trim() !== '')
+    .map((c) => ({
+      id: c.id,
+      name: c.name.trim() || c.canonicalSmiles,
+      canonicalSmiles: c.canonicalSmiles,
+      ...(c.molfile ? { molfile: c.molfile } : {}),
+      category: c.category,
+      ...(c.polymer ? { polymer: c.polymer } : {}),
+    }));
+}
+
+/** 任務 P8-44 B5：配方裡有起始溫度資料的反應（實測 DSC 校正的選單）：反應規則 id 與名稱，依配對出現的順序，不重複；需照光的不列 */
+export function reactionChoicesFromPairs(pairs: readonly { judgement?: { ruleId?: string; reactionName: string; catalystClass: string } }[]): { ruleId: string; name: string }[] {
+  const out: { ruleId: string; name: string }[] = [];
+  for (const p of pairs) {
+    const j = p.judgement;
+    if (!j || typeof j.ruleId !== 'string' || j.catalystClass.includes('需照光') || out.some((x) => x.ruleId === j.ruleId)) continue;
+    out.push({ ruleId: j.ruleId, name: j.reactionName });
+  }
+  return out;
+}
+
+/** 任務 P8-44 B5：配方裡的反應（不畫圖，只取配對）；算不出時回傳空陣列 */
+export async function reactionChoicesViaEngine(components: readonly CrosslinkComponent[]): Promise<{ ruleId: string; name: string }[]> {
+  const molarMass: Record<string, number | null> = {};
+  await Promise.all(
+    components
+      .filter((c) => !c.canonicalSmiles.includes('*'))
+      .map(async (c) => {
+        molarMass[c.id] = await averageWeightOf(c.canonicalSmiles);
+      }),
+  );
+  const reply = await post('/crosslink/analyze', analyzeBody(components, molarMass));
+  if (!reply.ok) return [];
+  return reactionChoicesFromPairs(Array.isArray(reply.body.pairs) ? (reply.body.pairs as PairResult[]) : []);
 }
 
 /** 第 1 層輸入整理（body 由 prepareBody 產生）：引擎判斷是否支援（不支援時 ok: false 並附原因，這不是呼叫錯誤） */
@@ -381,12 +425,34 @@ export interface CureTdRow {
   tdK: number | null;
   tdC: number | null;
   reason: string | null;
-  /** 任務 P8-10：book＝書的 Yd 基團加成；newMethod＝新方法 */
+  /** 任務 P8-10：book＝書的 Yd 基團加成；newMethod＝新方法；任務 P8-44：publicMeasured＝公開實測值、phenolicPublic＝酚醛公開值 */
   method?: string;
   uncertainty?: { value: number } | null;
 }
+/** 任務 P8-44 C3：固化後（環氧網路）的分解溫度；none＝配方不符合條件，沒有這一行 */
+export type CureTdCured =
+  | {
+      status: 'ok';
+      name: string;
+      tdK: number;
+      tdC: number;
+      level: number;
+      levelLabel: string;
+      uncertainty: { value: number; basis?: string };
+      note: string;
+      levels: Record<string, { tdK: number; tdC: number }>;
+      t0K: number;
+      method: string;
+      methodLabel: string;
+      epoxyWtPct: number;
+      epoxyNames: string[];
+      minWtPct: number;
+    }
+  | { status: 'none'; reason: string; epoxyWtPct?: number };
 export interface CureTd {
   model: string;
+  /** 任務 P8-44 C3：有「固化後（環氧網路）」值時，完全固化 Tg 與分解溫度的比較改拿它比較 */
+  cured?: Extract<CureTdCured, { status: 'ok' }>;
   /** 任務 P8-40：比較用的 TdX（99、98、95、90、50）與名稱「Td95（失重 5 %）」 */
   level?: number;
   levelLabel?: string;
@@ -463,12 +529,14 @@ export interface CureData {
   eq614: { status: 'missing'; reason: string; model: string };
   postCure: CurePostCure;
   td: CureTd;
+  /** 任務 P8-44 C3 */
+  tdCured?: CureTdCured;
   temperatureRanges: CureTemperatureRanges;
   shrinkage: CureShrinkage;
   models: { tg0: string; tgInf: string; eq614: string; postCure: string };
   notes: { tgInf: string; kUnit: string; mCrl: string; lambda: string; fullCure: string; maxConversion: string; td: string; temperature: string; shrinkage: string };
 }
-export type CureOutcome = { supported: false; reason: string; temperatureRanges: CureTemperatureRanges | null } | CureData;
+export type CureOutcome = { supported: false; reason: string; temperatureRanges: CureTemperatureRanges | null; tdCured?: CureTdCured | null } | CureData;
 
 /** 固化預測（body 由 cureBody 產生）：第 1 層不支援的體系回 supported: false 並附同一個原因（不是呼叫錯誤） */
 export async function computeCureViaEngine(body: Record<string, unknown>): Promise<EngineOutcome<CureOutcome>> {
@@ -477,7 +545,12 @@ export async function computeCureViaEngine(body: Record<string, unknown>): Promi
   if (reply.body.supported === false) {
     return {
       ok: true,
-      value: { supported: false, reason: String(reply.body.reason ?? ''), temperatureRanges: (reply.body.temperatureRanges as CureTemperatureRanges | undefined) ?? null },
+      value: {
+        supported: false,
+        reason: String(reply.body.reason ?? ''),
+        temperatureRanges: (reply.body.temperatureRanges as CureTemperatureRanges | undefined) ?? null,
+        tdCured: (reply.body.tdCured as CureTdCured | null | undefined) ?? null,
+      },
     };
   }
   return { ok: true, value: reply.body as unknown as CureData };

@@ -38,9 +38,13 @@ export const FORMULA_PLACEMENT: Readonly<Record<string, { section: FormulaSectio
   'cure-tg': { section: 'thermal', order: 20, label: '完全固化 Tg' },
   'max-conv': { section: 'thermal', order: 30, label: '在硬化溫度最多反應到多少' },
   'tginf-td': { section: 'thermal', order: 40, label: '完全固化 Tg 與分解溫度比較' },
+  // 任務 P8-44 C3：固化後（環氧網路）的分解溫度；只在環氧參與反應且占固體 ≥ 20 wt% 時有這一行
+  'td-cured': { section: 'thermal', order: 45, label: '分解溫度（固化後，環氧網路）' },
   'verdict': { section: 'reaction', order: 0, label: '反應判定' },
   // 任務 P8-39：交聯起始溫度排在反應判定之後
   'onset': { section: 'reaction', order: 5, label: '交聯起始溫度' },
+  // 任務 P8-44 B6
+  'onset95': { section: 'reaction', order: 5.5, label: '反應達 95 % 約需' },
   'gel': { section: 'reaction', order: 10, label: '凝膠點轉化率' },
   'xlink': { section: 'reaction', order: 20, label: '交聯密度' },
   'mc': { section: 'reaction', order: 30, label: '網目分子量（Mc）' },

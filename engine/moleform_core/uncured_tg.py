@@ -6,6 +6,8 @@
   程式在前端 `src/core/polymer/novolacMn.ts`；引擎只收到前端補好的 PDI 與 `pdiEstimated` 旗標）。這裡只有結構判斷
   `is_novolac_like_unit` 與「Mn 為估算值」的誤差合併。
 - B　縮水甘油基環氧：Tg ＝ 371.3 − 39,971 ÷ M（K），M 為結構分子量（不含 *）或 Mn（含 *）；± 20 K（本程式設定值）。
+  任務 P8-44 A1：含 * 的重複單元只有縮水甘油基的 O 或 N 直接接在芳香環上（芳香縮水甘油醚、芳香縮水甘油胺），或屬 dgeba 類別時才用；
+  PGMA 等縮水甘油酯回到 P8-42 之前的做法。
 - C　沒有 K 的重複單元：Tg ＝ 無限分子量 Tg − K ÷ Mn，K 取 42,065（酚醛，不含縮水甘油基）或 93,000（其他）；
   修正量上限為無限分子量 Tg 的 30 %。
 
@@ -43,6 +45,17 @@ FLAG_MN_ESTIMATED = "Mn 由 Mw 估算"
 FLAG_MN_EXTRAPOLATED = "Mn 估算式外推"
 FLAG_EPOXY = "環氧系列估算"
 
+# ---------- 任務 P8-44 A2：沒有 K 的酚醛 ----------
+CRESOL_AVG_TG_INF_K = 397.2  # K：鄰、對甲酚酚醛兩組無限分子量 Tg（393.91、400.48，tg_flory_k.csv）的平均
+CRESOL_AVG_ERROR_K = 25.0  # 本程式設定值
+CRESOL_AVG_FORMULA = (6 + 2, 8, 1)  # C8H8O：甲酚酚醛重複單元的分子式
+CRESOL_AVG_LABEL = "以鄰、對甲酚酚醛平均估算"
+CRESOL_AVG_MODEL = (
+    "以鄰、對甲酚酚醛平均估算：Tg ＝ 397.2 − 42,065 ÷ Mn（K）；397.2 與 42,065 是鄰、對甲酚酚醛兩組（無限分子量 Tg 393.91、400.48 K；K 39,915、44,214）的平均；"
+    "± 25 K 是本程式設定值，不是統計值"
+)
+FLAG_CRESOL_AVG = "以鄰、對甲酚酚醛平均估算"
+
 
 def _novolac_patterns() -> list[str]:
     """苯環上一個連接點直接在芳香碳上、另一個連接點在接著同一個苯環的 sp3 碳（CH2 或 CHR）上，且同一個環上有 O 取代（OH 或 OR）。
@@ -67,6 +80,7 @@ def _novolac_patterns() -> list[str]:
 
 NOVOLAC_SMARTS: tuple[str, ...] = tuple(_novolac_patterns())
 GLYCIDYL_SMARTS = "[OX2,NX3;!R]-[CH2]-[CH]1-[CH2]-[OX2]-1"  # 接在 O 或 N 上的環氧丙基
+AROMATIC_GLYCIDYL_SMARTS = "c-[OX2,NX3;!R]-[CH2]-[CH]1-[CH2]-[OX2]-1"  # 任務 P8-44 A1：O 或 N 直接接在芳香碳上
 
 
 @lru_cache(maxsize=1)
@@ -77,6 +91,13 @@ def _novolac_queries() -> tuple[Chem.Mol, ...]:
 @lru_cache(maxsize=1)
 def _glycidyl_query() -> Chem.Mol:
     q = Chem.MolFromSmarts(GLYCIDYL_SMARTS)
+    assert q is not None
+    return q
+
+
+@lru_cache(maxsize=1)
+def _aromatic_glycidyl_query() -> Chem.Mol:
+    q = Chem.MolFromSmarts(AROMATIC_GLYCIDYL_SMARTS)
     assert q is not None
     return q
 
@@ -102,6 +123,40 @@ def glycidyl_count(smiles: str) -> int:
     return 0 if mol is None else len(mol.GetSubstructMatches(_glycidyl_query(), uniquify=True))
 
 
+def aromatic_glycidyl_count(smiles: str) -> int:
+    """縮水甘油基的 O 或 N 直接接在芳香碳上的個數（芳香縮水甘油醚、芳香縮水甘油胺）。縮水甘油酯（例如 PGMA）不算。"""
+    mol = _mol(smiles)
+    return 0 if mol is None else len(mol.GetSubstructMatches(_aromatic_glycidyl_query(), uniquify=True))
+
+
+def is_cresol_isomer_unit(unit_smiles: str) -> bool:
+    """任務 P8-44 A2.1：符合酚醛條件、不含縮水甘油基、重複單元分子式為 C8H8O（甲酚酚醛的異構物，例如間甲酚）。
+    分子式只數非連接點的原子（連接點 * 不算，氫用總氫數）。"""
+    mol = _mol(unit_smiles)
+    if mol is None or not is_novolac_like_unit(unit_smiles) or glycidyl_count(unit_smiles) != 0:
+        return False
+    c = h = o = other = 0
+    for a in mol.GetAtoms():
+        z = a.GetAtomicNum()
+        if z == 0:
+            continue
+        h += a.GetTotalNumHs()
+        if z == 6:
+            c += 1
+        elif z == 8:
+            o += 1
+        else:
+            other += 1
+    return other == 0 and (c, h, o) == CRESOL_AVG_FORMULA
+
+
+def cresol_average_tg_k(mn: float) -> float:
+    """Tg（K）＝ 397.2 − 42,065 ÷ Mn（任務 P8-44 A2.1）。"""
+    if not mn > 0:
+        raise ValueError("Mn 必須大於 0")
+    return CRESOL_AVG_TG_INF_K - K_NOVOLAC_GENERIC / mn
+
+
 def has_aromatic_ring(smiles: str) -> bool:
     mol = _mol(smiles)
     return mol is not None and any(a.GetIsAromatic() for a in mol.GetAtoms())
@@ -113,10 +168,11 @@ def is_glycidyl_oligomer(smiles: str) -> bool:
 
 
 def is_epoxy_series_unit(unit_smiles: str) -> bool:
-    """B 節第 2 種：含 * 的重複單元含縮水甘油基，或結構屬於 dgeba 類別（tg_flory_k.csv）。"""
+    """B 節第 2 種（任務 P8-44 A1 限縮）：含 * 的重複單元的縮水甘油基直接接在芳香環上（O 或 N 接芳香碳），或結構屬於 dgeba 類別（tg_flory_k.csv）。
+    縮水甘油酯（例如 PGMA）不屬於，回到 P8-42 之前的做法。"""
     from .tg_mixing import find_k_class
 
-    if glycidyl_count(unit_smiles) >= 1:
+    if aromatic_glycidyl_count(unit_smiles) >= 1:
         return True
     cls = find_k_class(unit_smiles)
     return cls is not None and cls.resin_class == "dgeba"

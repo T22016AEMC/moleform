@@ -35,11 +35,19 @@ export function usePublishResults(source: string, bundle: ResultsBundle | null):
   useEffect(() => () => publish?.(source, null), [publish, source]);
 }
 
+/** 任務 P8-44 C3：有「固化後（環氧網路）」的分解溫度時，成分明細原本的分解溫度列標為「固化前各成分」 */
+export const TD_BEFORE_CURE_SUFFIX = '（固化前各成分）';
+export function labelTdBeforeCure(formula: readonly FormulaEntry[], detail: readonly DetailEntry[]): DetailEntry[] {
+  if (!formula.some((e) => e.place === 'td-cured')) return [...detail];
+  return detail.map((e) => (e.group === 'thermal' && e.row.startsWith('分解溫度') && !e.row.endsWith(TD_BEFORE_CURE_SUFFIX) ? { ...e, row: `${e.row}${TD_BEFORE_CURE_SUFFIX}` } : e));
+}
+
 function useAll() {
   const bundles = useContext(Ctx)?.bundles ?? new Map<string, ResultsBundle>();
   return useMemo(() => {
     const list = [...bundles.values()];
-    return { formula: list.flatMap((b) => b.formula ?? []), detail: list.flatMap((b) => b.detail ?? []) };
+    const formula = list.flatMap((b) => b.formula ?? []);
+    return { formula, detail: labelTdBeforeCure(formula, list.flatMap((b) => b.detail ?? [])) };
   }, [bundles]);
 }
 

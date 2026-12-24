@@ -1,0 +1,8 @@
+id,material,state,td5_c,rate_k_min,atmosphere,use,source,review_status,notes
+TP01,phenolic PF,neat phenolic,256,10,N2,anchor_neat,DOT/FAA/AR-05/14 Table A-1,pending,onset Td (about 5 % loss); peak 329 C
+TP02,novolac/resole system,neat phenolic,300,,,anchor_neat,ACS Omega 11(18) 26206,pending,total loss 5.3 % at 300 C; which sample to be checked against the original
+TP03,phenolic resin PR (NBR/PR study),neat phenolic,240,,,anchor_neat,ResearchGate 326241893,pending,first weight-loss step 239.8 C; not strictly 5 %
+TP04,CNE/PN,cured epoxy-phenolic,350,20,N2,anchor_cured,PMC6818113 Table 3,pending,0.2 wt% PPh3
+TP05,DGEBA/epoxy novolac 70/30 amine cured,cured epoxy,355,10,N2,anchor_cured,Chulalongkorn Univ. thesis (chulaetd 1160),pending,
+TP06,Epon 164 / Epikure W,cured epoxy,362,10,N2,anchor_cured,PMC8459366 Table 1,pending,T50 414 C
+TP07,cresol-co-HPM novolac/epoxy networks,cured epoxy-phenolic,364,,,anchor_cured,Virginia Tech thesis Cresol Novolac/Epoxy Networks Table 5.3,pending,midpoint of 340-388 C

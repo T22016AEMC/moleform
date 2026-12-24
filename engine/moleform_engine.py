@@ -301,6 +301,7 @@ def handle_td(request: object) -> tuple[int, dict]:
     """聚合物重複單元的分解溫度 TdX。請求 {"smiles", "units"?, "fractionBasis"?, "tdLevel"?}。
 
     任務 P8-10：起點 Td,1/2＝書（Yd,1/2 基團加成，式 21.4）＞ 新方法（Table 21.1 校準）；共聚物依 Yd 可加成。
+    任務 P8-44：均聚物重複單元與公開實測表（FAA 報告 Table A-1）結構相同時直接用實測值（± 15 °C）；單獨的酚醛 Td95 ＝ 265 °C（± 50 °C）。
     任務 P8-40：tdLevel（99、98、95、90、50；沒給＝95）→ 以 Td,1/2 為起點，依一級反應、固定升溫速率換算成 10 K/min 的 TdX（升溫到剩下 X % 重量時的溫度）；
     quantity 是選定的 TdX，另附 t0K（起點）與 levels（五個值）。SMILES 無法解析或空白、tdLevel 不合法：HTTP 400。
     """
@@ -308,11 +309,11 @@ def handle_td(request: object) -> tuple[int, dict]:
     if error is not None:
         return error
     assert smiles is not None and isinstance(request, dict)
-    loaded, err = _load_core("td", "y_tables", "fill_p8_10")
+    loaded, err = _load_core("td", "y_tables", "fill_p8_10", "td_public")
     if err is not None:
         return err
     assert loaded is not None
-    td, y_tables, fill = loaded
+    td, y_tables, fill, td_public = loaded
     try:
         level = td.check_level(request["tdLevel"]) if "tdLevel" in request and request["tdLevel"] is not None else td.DEFAULT_TD_LEVEL
     except ValueError as e:
@@ -332,7 +333,7 @@ def handle_td(request: object) -> tuple[int, dict]:
                         "levels": {str(x): {"tdK": v, "tdC": v - 273.15} for x, v in levels.items()}}
         return 200, {"ok": True, "quantity": quantity, "warnings": ["輸入沒有連接點 *：Td 的方法針對聚合物重複單元"], "disclaimer": td.TD_DISCLAIMER}
     try:
-        q = fill.td_level_quantity(fill.resolve_temperature("td", spec), level)
+        q = td_public.td_level_for_spec(spec, level)  # 任務 P8-44 C1、C2：公開實測值與單獨的酚醛；其餘照原算法（P8-40）
     except ValueError as e:
         return 400, {"ok": False, "errors": [str(e)]}
     warnings: list[str] = []
@@ -1489,7 +1490,9 @@ def handle_crosslink_analyze(request: object) -> tuple[int, dict]:
     """交聯第 0 層（任務 M05）：官能基辨識、配對、網路判定、催化劑與溫度、審核狀態（可信度「直接計算」）。
     請求 {"components": [{id, name, category, canonicalSmiles, polymer?, molarMass?, massRel?}], "cureTempC"?: 硬化溫度（°C）, "cureTimeMin"?: 硬化時間（分鐘，預設 60）}（molarMass＝小分子的每分子質量，由呼叫端傳入；只接 SMILES，D03）。
     任務 P8-21：催化劑依結構判斷，每個配對依 cureTempC（沒給＝未設定）判定會不會反應，寫在 pairs[].judgement 與 reactionJudgement。
-    任務 P8-39：起始溫度依 cureTimeMin 換成恆溫的值（附 ± 15 °C）；massRel（成分的相對質量，同一基準）供環氧＋酚、環氧＋酸酐依催化劑用量修正，缺了就不修正。
+    任務 P8-44：換算過的起始溫度附 ± 30 °C（未加催化劑）或 ± 20 °C（加催化劑）、另附反應達 95 % 的溫度；環氧＋酚未加催化劑依鄰位被取代的酚 OH 比例修正；
+    "dscOnset"?: {ruleId?, onsetC（30–400 °C）, rateKMin（0.5–50 °C/min）} 是使用者填的實測 DSC 起始溫度，取代該反應表中的起始溫度（± 10 °C）。
+    任務 P8-39：起始溫度依 cureTimeMin 換成恆溫的值（附 ± 15 °C，P8-44 起改）；massRel（成分的相對質量，同一基準）供環氧＋酚、環氧＋酸酐依催化劑用量修正，缺了就不修正。
     200：verdict、pairs、components、markedAtoms、warnings、pendingReview 等（成分的結構問題記在 warnings，不是錯誤）。成分格式不合：400。"""
     if not isinstance(request, dict):
         return 400, {"ok": False, "errors": ["請求需要 JSON 物件"]}
@@ -1502,6 +1505,16 @@ def handle_crosslink_analyze(request: object) -> tuple[int, dict]:
     time_min = request.get("cureTimeMin")
     if time_min is not None and not (_is_number(time_min) and 0 < time_min <= 100000):
         return 400, {"ok": False, "errors": ["cureTimeMin（硬化時間，分鐘）必須是大於 0 的有限數字"]}
+    dsc = request.get("dscOnset")
+    if dsc is not None:
+        # 任務 P8-44 B5：使用者填的實測 DSC 起始溫度（選填）；{ruleId?, onsetC, rateKMin}
+        if not isinstance(dsc, dict) or (dsc.get("ruleId") is not None and not isinstance(dsc.get("ruleId"), str)):
+            return 400, {"ok": False, "errors": ["dscOnset 必須是 {ruleId?, onsetC, rateKMin} 物件"]}
+        from moleform_core import catalyst_check as _cc
+
+        bad = _cc.valid_user_dsc(dsc)
+        if bad is not None:
+            return 400, {"ok": False, "errors": [bad]}
     mods, err = _import_core("crosslink")
     if err is not None:
         return err
@@ -1511,6 +1524,7 @@ def handle_crosslink_analyze(request: object) -> tuple[int, dict]:
             request["components"],
             cure_temp_c=None if temp is None else float(temp),
             **({} if time_min is None else {"cure_time_min": float(time_min)}),
+            **({} if dsc is None else {"user_dsc": {"ruleId": dsc.get("ruleId"), "onsetC": float(dsc["onsetC"]), "rateKMin": float(dsc["rateKMin"])}}),
         )
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
@@ -1739,7 +1753,7 @@ def handle_crosslink_cure(request: object) -> tuple[int, dict]:
     if not _json_safe(out):
         return 400, {"ok": False, "errors": ["結果不是有限數字"]}
     if not out["supported"]:
-        return 200, {"ok": True, "supported": False, "reason": out["reason"], "temperatureRanges": out["temperatureRanges"]}
+        return 200, {"ok": True, "supported": False, "reason": out["reason"], "temperatureRanges": out["temperatureRanges"], "tdCured": out.get("tdCured")}
     tg0, m_crl, tg_inf = out["tg0"], out["mCrl"], out["tgInf"]
     quantities = {
         "tg0": _q(tg0.get("tgK"), TEMPERATURE_UNIT, out["models"]["tg0"]),

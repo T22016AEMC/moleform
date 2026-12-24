@@ -1,7 +1,9 @@
 // 配方頁的「分析設定」（任務 P8-5）：原本放在各結果卡片裡、會改變計算結果的輸入，一律搬到這裡（規則：會改變結果的輸入放配方頁）。
 // 改了任何一項，結果頁就標「已過期」，按「分析」才重新計算。這裡只收輸入，不計算。
 import { SCAN_OPTIONS } from '../../core/crosslink/layer1/stoich';
-import type { Component } from '../../core/formulation/types';
+import { useEffect, useMemo, useState } from 'react';
+import type { Component, Formulation } from '../../core/formulation/types';
+import { crosslinkComponentsOf, reactionChoicesViaEngine } from '../engine/crosslinkEngine';
 import { MOISTURE_RH, TD_LEVELS, tdLevelText } from '../engine/propertyRequests';
 import { emptyAndrade, emptyPolymerFields } from '../engine/viscositySurfaceRequests';
 import type { AnalysisSettings } from '../results/analysis';
@@ -16,6 +18,9 @@ export function settingsFieldErrors(s: AnalysisSettings): FieldError[] {
   add('conversion', '分析設定', s.conversionText.trim() === '' ? '反應完成度必填（0–100 %）' : checkField('conversion', s.conversionText));
   add('cureTemp', '分析設定', checkField('cureTemp', s.cureTempText));
   add('cureTime', '分析設定', checkField('cureTime', s.cureTimeText));
+  // 任務 P8-44 B5：實測 DSC 校正（選填）；兩欄各自檢查範圍
+  add('dscOnset', '分析設定', checkField('dscOnset', s.dscOnsetText));
+  add('dscRate', '分析設定', checkField('dscRate', s.dscRateText));
   return out;
 }
 
@@ -73,6 +78,78 @@ export function FieldNote({ k, error, extra }: { k: FieldKey; error?: string | n
 interface Props {
   settings: AnalysisSettings;
   onChange: (patch: Partial<AnalysisSettings>) => void;
+  /** 目前的配方（實測 DSC 校正的「這個值屬於哪個反應」選單用；沒給＝沒有選單） */
+  formulation?: Formulation | null;
+}
+
+const REACTION_LIST_DELAY_MS = 600;
+
+/**
+ * 用實測 DSC 校正（任務 P8-44 B5，選填，預設收合）：DSC 起始溫度、升溫速率；配方有一種以上有起始溫度資料的反應時，多一個選單，選這個值屬於哪個反應（預設第一個）。
+ * 有填時，該反應的起始溫度以此取代資料表的值（活化能照表），不再做催化劑用量修正與鄰位取代修正，± 10 °C。
+ * 展開時才向引擎查配方裡有哪些反應。
+ */
+export function DscCalibrationSection({ settings: s, onChange, formulation = null, error }: Props & { error: (k: FieldKey) => string | null }) {
+  const [open, setOpen] = useState(false);
+  const components = useMemo(() => crosslinkComponentsOf(formulation), [formulation]);
+  const compKey = useMemo(() => JSON.stringify(components), [components]);
+  const [reactions, setReactions] = useState<{ ruleId: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!open || components.length === 0) {
+      setReactions([]);
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void reactionChoicesViaEngine(components).then((r) => {
+        if (!cancelled) setReactions(r);
+      });
+    }, REACTION_LIST_DELAY_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // components 的內容由 compKey 決定
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, compKey]);
+  const filled = s.dscOnsetText.trim() !== '';
+  const selected = reactions.some((r) => r.ruleId === s.dscRuleId) ? s.dscRuleId : '';
+  return (
+    <details className="dsc-calibration" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary>用實測 DSC 校正（選填）{filled ? '：已填' : ''}</summary>
+      <div className="process-grid">
+        <div className="process-field">
+          <label htmlFor="dsc-onset-input">DSC 起始溫度（°C）</label>
+          <div className="amount-input">
+            <input id="dsc-onset-input" type="text" inputMode="decimal" value={s.dscOnsetText} aria-invalid={error('dscOnset') !== null} onChange={(e) => onChange({ dscOnsetText: e.target.value })} />
+            <span className="amount-unit">°C</span>
+          </div>
+          <FieldNote k="dscOnset" error={error('dscOnset')} />
+        </div>
+        <div className="process-field">
+          <label htmlFor="dsc-rate-input">升溫速率（°C/min，預設 10）</label>
+          <div className="amount-input">
+            <input id="dsc-rate-input" type="text" inputMode="decimal" value={s.dscRateText} aria-invalid={error('dscRate') !== null} onChange={(e) => onChange({ dscRateText: e.target.value })} />
+            <span className="amount-unit">°C/min</span>
+          </div>
+          <FieldNote k="dscRate" error={error('dscRate')} />
+        </div>
+        {reactions.length > 1 && (
+          <div className="process-field">
+            <label htmlFor="dsc-rule-select">這個值屬於哪個反應</label>
+            <select id="dsc-rule-select" value={selected} onChange={(e) => onChange({ dscRuleId: e.target.value })}>
+              {reactions.map((r, i) => (
+                <option key={r.ruleId} value={i === 0 ? '' : r.ruleId}>
+                  {r.name}{i === 0 ? '（預設）' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+      <small className="field-range">填了之後，該反應的起始溫度改用你的實測值（活化能照資料表），不再做催化劑用量修正與鄰位取代修正，± 10 °C；沒填就用資料表的值。</small>
+    </details>
+  );
 }
 
 /** 找最佳配比的目標（白話，第 14 點）；索引同 SCAN_OPTIONS */
@@ -91,14 +168,14 @@ export const rhText = (v: number) => `${Number((v * 100).toFixed(1))} %`;
  * 分析設定（任務 P8-16 第 8 點）：只留「製程條件」五欄（任務 P8-39 起加硬化時間、任務 P8-40 起加分解溫度定義；版面照 P8-9 第 14 點）。
  * 找最佳配比移到優化頁；黏度、表面張力、潤濕不再要選成分或溫度；材料數值移到成分設定的進階區（選填）。
  */
-export function AnalysisSettingsPanel({ settings: s, onChange }: Props) {
+export function AnalysisSettingsPanel({ settings: s, onChange, formulation = null }: Props) {
   const errors = settingsFieldErrors(s);
   const err = (k: FieldKey) => errors.find((e) => e.key === k)?.message ?? null;
   const shown = (k: FieldKey) => fieldShown(k, s.deselected);
   const numInput = (id: string, value: string, onValue: (v: string) => void, k: FieldKey) => (
     <input id={id} type="text" inputMode="decimal" value={value} aria-invalid={err(k) !== null} onChange={(e) => onValue(e.target.value)} />
   );
-  const processShown = (['cureTemp', 'cureTime', 'conversion', 'rh', 'tdLevel'] as FieldKey[]).some(shown);
+  const processShown = (['cureTemp', 'cureTime', 'dscOnset', 'conversion', 'rh', 'tdLevel'] as FieldKey[]).some(shown);
   return (
     <section className="card" aria-labelledby="analysis-settings-title" id="field-analysis-settings">
       <h2 id="analysis-settings-title">分析設定</h2>
@@ -126,6 +203,11 @@ export function AnalysisSettingsPanel({ settings: s, onChange }: Props) {
                   <span className="amount-unit">分鐘</span>
                 </div>
                 <FieldNote k="cureTime" error={err('cureTime')} extra="用來換算交聯起始溫度" />
+              </div>
+            )}
+            {shown('dscOnset') && (
+              <div className="process-field process-field-wide">
+                <DscCalibrationSection settings={s} onChange={onChange} formulation={formulation} error={err} />
               </div>
             )}
             {shown('conversion') && (

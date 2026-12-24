@@ -114,7 +114,7 @@ describe("成分明細（第 2 點）：列是物性、欄是成分", () => {
 describe("設定頁（第 8–11 點）", () => {
   const f: Formulation = { schemaVersion: 1, name: "x", solid: { unit: "g", components: [] }, liquid: { unit: "g", components: [] } };
   it("分析設定只剩製程五欄（任務 P8-39 加硬化時間、任務 P8-40 加分解溫度定義）與要算哪些；找最佳配比的設定不讓結果過期", () => {
-    expect(Object.keys(defaultAnalysisSettings()).sort()).toEqual(["conversionText", "cureTempText", "cureTimeText", "deselected", "goals", "rh", "scanMaxText", "scanMinText", "scanOptionIndex", "scanPointsText", "tdLevel"]);
+    expect(Object.keys(defaultAnalysisSettings()).sort()).toEqual(["conversionText", "cureTempText", "cureTimeText", "deselected", "dscOnsetText", "dscRateText", "dscRuleId", "goals", "rh", "scanMaxText", "scanMinText", "scanOptionIndex", "scanPointsText", "tdLevel"]);
     const s = defaultAnalysisSettings();
     expect(analysisInputKey(f, { ...s, scanMinText: "0.5", scanOptionIndex: 1 })).toBe(analysisInputKey(f, s));
     // 任務 P8-31：目標反推的目標與調整項也不讓結果過期

@@ -9,7 +9,7 @@ import { useReportProgress } from '../results/progress';
 import { usePublishResults } from '../results/ResultsLayout';
 import type { FormulaEntry, ResultsBundle } from '../results/layout';
 import { sig, withPm } from '../results/numberFormat';
-import { computeCureViaEngine, cureBody, type CureData, type CureOutcome, type CureShrinkage, type CureTemperatureRanges } from '../engine/crosslinkEngine';
+import { computeCureViaEngine, cureBody, type CureData, type CureOutcome, type CureShrinkage, type CureTdCured, type CureTemperatureRanges } from '../engine/crosslinkEngine';
 import { plainText, unsupportedKind } from '../results/vocabulary';
 import { CURE_TEMP_REQUIRED_TEXT, SHRINKAGE_EXCLUDED_TEXT, SHRINKAGE_KIND_DIRECT, SHRINKAGE_SIGN_TEXT, TEMP_NO_RANGE_TEXT } from './cureText';
 import { ASSUMED_CURE_PLACES, withAssumption } from './assumption';
@@ -64,14 +64,44 @@ export function CurePublisher({ result, formulation, tempText, tdLevel, assumed 
             },
           },
           ...(v.temperatureRanges ? temperatureEntries(v.temperatureRanges) : []),
+          ...curedTdEntries(v.tdCured),
         ],
       };
     }
-    return { formula: [...cureEntries(v), ...temperatureEntries(v.temperatureRanges), ...shrinkageEntries(v.shrinkage)] };
+    return { formula: [...cureEntries(v), ...curedTdEntries(v.tdCured), ...temperatureEntries(v.temperatureRanges), ...shrinkageEntries(v.shrinkage)] };
   }, [state]);
   const shown = useMemo(() => withAssumption(bundle, assumed, ASSUMED_CURE_PLACES), [bundle, assumed]);
   usePublishResults('cure', shown);
   return null;
+}
+
+/** 任務 P8-44 C3：配方有環氧、環氧參與反應且占固體 ≥ 20 wt% 時，在分解溫度之外多一行「固化後（環氧網路）」；其他情況沒有這一行 */
+export const TD_CURED_KEY = 'td-cured';
+export function curedTdEntries(d: CureTdCured | null | undefined): FormulaEntry[] {
+  if (!d || d.status !== 'ok') return [];
+  const lv = Object.entries(d.levels).sort((a, b) => Number(b[0]) - Number(a[0]));
+  return [
+    {
+      place: TD_CURED_KEY,
+      item: {
+        key: TD_CURED_KEY,
+        label: `分解溫度 ${d.levelLabel}— 固化後（環氧網路）`,
+        value: String(Number(d.tdC.toFixed(1))),
+        unit: '°C',
+        pm: String(Number(d.uncertainty.value.toPrecision(3))),
+        status: '估算值',
+        methodId: 'td.cured_epoxy',
+        meta: { tdC: d.tdC, level: d.level, levelLabel: d.levelLabel },
+        details: [
+          `固化後（環氧網路）：${d.levelLabel} ${sig(d.tdC)} °C ± ${Number(d.uncertainty.value.toPrecision(3))} °C`,
+          `五個等級：${lv.map(([x, v]) => `Td${x} ${sig(v.tdC)} °C`).join('、')}`,
+          `適用條件：環氧參與反應，環氧占固體 ${sig(d.epoxyWtPct)} wt%（門檻 ${d.minWtPct} wt%；${d.epoxyNames.join('、')}）`,
+          plainText(d.note),
+          '原本的成分分解溫度改標為「固化前各成分」；完全固化 Tg 與分解溫度的比較改拿這一行比較',
+        ],
+      },
+    },
+  ];
 }
 
 function temperatureEntries(data: CureTemperatureRanges): FormulaEntry[] {
@@ -125,6 +155,13 @@ function shrinkageEntries(data: CureShrinkage): FormulaEntry[] {
       },
     },
   ];
+}
+
+function tdMethodText(method: string | undefined): string {
+  if (method === 'newMethod') return '新方法';
+  if (method === 'publicMeasured') return '公開實測值';
+  if (method === 'phenolicPublic') return '酚醛公開值';
+  return '書的基團加成';
 }
 
 const uncText = (x: { uncertainty?: { value: number; basis?: string }; uncertaintyReason?: string }) =>
@@ -204,7 +241,8 @@ function cureEntries(data: CureData): FormulaEntry[] {
     });
   }
   const tdRows = [
-    ...td.components.map((c) => `${c.name}：${c.status === 'ok' && c.tdC !== null && c.tdK !== null ? `${sig(c.tdC)} °C（${round(c.tdK, 4)} K${c.uncertainty ? `，±${round(c.uncertainty.value, 3)} K` : ''}；${c.method === 'newMethod' ? '新方法' : '書的基團加成'}）` : `未比較（${c.reason ?? '—'}）`}`),
+    ...(td.cured ? [`${td.cured.name}：${sig(td.cured.tdC)} °C（${round(td.cured.tdK, 4)} K，±${round(td.cured.uncertainty.value, 3)} K；${td.cured.methodLabel}）——比較時改拿這一行，不用下面各成分的值`] : []),
+    ...td.components.map((c) => `${c.name}：${c.status === 'ok' && c.tdC !== null && c.tdK !== null ? `${sig(c.tdC)} °C（${round(c.tdK, 4)} K${c.uncertainty ? `，±${round(c.uncertainty.value, 3)} K` : ''}；${tdMethodText(c.method)}）` : `未比較（${c.reason ?? '—'}）`}`),
     ...td.excluded.map((c) => `${c.name}：未比較（${c.reason}）`),
   ];
   const lv = td.levelLabel ? ` ${td.levelLabel}` : '';

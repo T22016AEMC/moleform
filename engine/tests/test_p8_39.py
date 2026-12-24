@@ -72,7 +72,7 @@ def test_table_has_bases_for_every_onset() -> None:
 )
 def test_card_unit_cases(rule: str, kind: str, minutes: float, pct: float | None, corrected: float | None, isothermal: float) -> None:
     est = _est(rule, kind, minutes, pct)
-    assert est["converted"] is True and est["pmC"] == 15.0
+    assert est["converted"] is True and est["pmC"] == (30.0 if kind == "uncatalyzed" else 20.0)  # 任務 P8-44 B4：± 15 → 30（未加催化劑）／20（加催化劑）
     assert est["isothermalC"] == pytest.approx(isothermal, abs=0.1)
     assert est["onsetC"] == est["isothermalC"]
     if corrected is None:
@@ -126,20 +126,20 @@ def _judge_new(role: str, cls: str, rule: str, kind: str, added: bool, temp: flo
 
 def test_converted_thresholds_and_texts() -> None:
     cls = "三級胺、咪唑或膦"
-    # 無催化 177.6 ± 15：>= 192.6 會反應；162.6–192.6 請確認；< 162.6 可能不反應
-    r = _judge_new("加速", cls, "epoxy+phenol", "uncatalyzed", False, 200)
+    # 任務 P8-44 B4：無催化 177.6 ± 30：>= 207.6 會反應；147.6–207.6 請確認；< 147.6 可能不反應（原 ± 15：192.6／162.6）
+    r = _judge_new("加速", cls, "epoxy+phenol", "uncatalyzed", False, 210)  # 舊：200 °C
     assert (r["text"], r["level"]) == (f"會反應（未加{cls}，速度較慢）", cc.OK)
-    r = _judge_new("加速", cls, "epoxy+phenol", "uncatalyzed", False, 192.5)
-    assert r["level"] == cc.CONFIRM and r["text"] == f"接近起始溫度（約 178 ± 15 °C，60 分鐘），請確認（未加{cls}）"
-    assert _judge_new("加速", cls, "epoxy+phenol", "uncatalyzed", False, 192.7)["level"] == cc.OK
-    assert _judge_new("加速", cls, "epoxy+phenol", "uncatalyzed", False, 162.7)["level"] == cc.CONFIRM
-    r = _judge_new("加速", cls, "epoxy+phenol", "uncatalyzed", False, 150)
-    assert (r["text"], r["level"], r["onsetPmC"]) == (f"可能不反應：未加{cls}，硬化 60 分鐘約需 178 ± 15 °C 以上才開始反應", cc.WARN, 15.0)
+    r = _judge_new("加速", cls, "epoxy+phenol", "uncatalyzed", False, 207.5)  # 舊：192.5
+    assert r["level"] == cc.CONFIRM and r["text"] == f"接近起始溫度（約 178 ± 30 °C，60 分鐘），請確認（未加{cls}）"
+    assert _judge_new("加速", cls, "epoxy+phenol", "uncatalyzed", False, 207.7)["level"] == cc.OK  # 舊：192.7
+    assert _judge_new("加速", cls, "epoxy+phenol", "uncatalyzed", False, 147.7)["level"] == cc.CONFIRM  # 舊：162.7
+    r = _judge_new("加速", cls, "epoxy+phenol", "uncatalyzed", False, 120)  # 舊：150
+    assert (r["text"], r["level"], r["onsetPmC"]) == (f"可能不反應：未加{cls}，硬化 60 分鐘約需 178 ± 30 °C 以上才開始反應", cc.WARN, 30.0)
     # 不需催化劑：沒有「未加」字樣
     r = _judge_new("不需", "", "epoxy+amine.primary.aromatic", "uncatalyzed", False, 30)
-    assert r["text"] == "可能不反應：硬化 60 分鐘約需 61 ± 15 °C 以上才開始反應" and r["level"] == cc.WARN
+    assert r["text"] == "可能不反應：硬化 60 分鐘約需 61 ± 30 °C 以上才開始反應" and r["level"] == cc.WARN
     r = _judge_new("不需", "", "epoxy+amine.primary.aromatic", "uncatalyzed", False, 60)
-    assert r["text"] == "接近起始溫度（約 61 ± 15 °C，60 分鐘），請確認" and r["level"] == cc.CONFIRM
+    assert r["text"] == "接近起始溫度（約 61 ± 30 °C，60 分鐘），請確認" and r["level"] == cc.CONFIRM
     assert _judge_new("不需", "", "epoxy+amine.primary.aromatic", "uncatalyzed", False, 100)["text"] == "會反應"
     # 沒設硬化溫度與缺資料的寫法不變
     r = _judge_new("加速", cls, "epoxy+phenol", "uncatalyzed", False, None)
@@ -169,17 +169,17 @@ def _pair(components: list[dict], rule: str, temp: float | None, minutes: float 
 
 
 def test_recipe_one_three_temperatures() -> None:
-    """配方①（DGEBA＋苯酚酚醛 Mn 700＋MEK，未加催化劑，60 分鐘）：150 可能不反應、170 請確認、200 會反應。"""
+    """配方①（DGEBA＋苯酚酚醛 Mn 700＋MEK，未加催化劑，60 分鐘）：任務 P8-44 起 ± 30：100 可能不反應、170 請確認、220 會反應（原 ± 15：150、170、200）。"""
     comps = [
         {"id": "a", "name": "DGEBA", "canonicalSmiles": BADGE, "category": "Resin", "molarMass": 340.4},
         {"id": "b", "name": "苯酚酚醛", "canonicalSmiles": NOVOLAC_UNIT, "category": "Crosslinker", "polymer": {"mnInput": 700}},
         {"id": "c", "name": "MEK", "canonicalSmiles": "CCC(C)=O", "category": "Solvent", "molarMass": 72.1},
     ]
-    j150 = _pair(comps, "epoxy+phenol", 150)["judgement"]
-    assert j150["level"] == cc.WARN and round(j150["onsetC"]) == 178 and j150["onsetPmC"] == 15.0
-    assert j150["text"].startswith("可能不反應：未加三級胺、咪唑或膦，硬化 60 分鐘約需 178 ± 15 °C")
-    assert _pair(comps, "epoxy+phenol", 170)["judgement"]["text"] == "接近起始溫度（約 178 ± 15 °C，60 分鐘），請確認（未加三級胺、咪唑或膦）"
-    assert _pair(comps, "epoxy+phenol", 200)["judgement"]["level"] == cc.OK
+    j150 = _pair(comps, "epoxy+phenol", 100)["judgement"]
+    assert j150["level"] == cc.WARN and round(j150["onsetC"]) == 178 and j150["onsetPmC"] == 30.0
+    assert j150["text"].startswith("可能不反應：未加三級胺、咪唑或膦，硬化 60 分鐘約需 178 ± 30 °C")
+    assert _pair(comps, "epoxy+phenol", 170)["judgement"]["text"] == "接近起始溫度（約 178 ± 30 °C，60 分鐘），請確認（未加三級胺、咪唑或膦）"
+    assert _pair(comps, "epoxy+phenol", 220)["judgement"]["level"] == cc.OK
     # 硬化時間改變 → 起始溫度與文字改變
     assert _pair(comps, "epoxy+phenol", 150, 120)["judgement"]["onsetC"] == pytest.approx(168.8, abs=0.1)
     assert _pair(comps, "epoxy+phenol", 150, 120)["judgement"]["cureTimeMin"] == 120

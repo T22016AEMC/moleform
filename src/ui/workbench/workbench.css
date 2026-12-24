@@ -213,6 +213,9 @@
 .process-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-gap-lg); }
 .process-field { display: flex; flex-direction: column; gap: 4px; }
 .process-field select, .process-field .amount-input { width: 100%; }
+.process-field-wide { grid-column: 1 / -1; }
+.dsc-calibration > summary { cursor: pointer; font-weight: 600; }
+.dsc-calibration[open] > summary { margin-bottom: var(--space-gap); }
 .field-range { display: block; color: var(--color-text); font-size: var(--font-size-small); }
 @media (max-width: 900px) { .process-grid { grid-template-columns: 1fr; } }
 

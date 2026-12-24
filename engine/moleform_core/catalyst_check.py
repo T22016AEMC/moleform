@@ -9,6 +9,9 @@
 
 任務 P8-39：表裡的起始溫度多半是 DSC 邊升溫邊量的值。`onset_estimate` 依催化劑用量修正（環氧＋酚、環氧＋酸酐），
 再依硬化時間換成恆溫起始溫度，換算過的值附 ± 15 °C；判定（`judge_reaction`）用這個值。
+
+任務 P8-44：± 改為未加催化劑 30 °C、加催化劑 20 °C、使用者填實測 DSC 值 10 °C（B4、B5）；環氧＋酚未加催化劑且酚的兩個鄰位都被取代時，
+速率係數乘 f（B2）；另算反應達 95 % 的溫度（B6）。公式與係數都來自任務卡 docs/tasks/P8-44-reaction-onset-and-phenolic-td.md。
 """
 
 from __future__ import annotations
@@ -175,7 +178,16 @@ def class_leaf_names(class_name: str, classes: Mapping[str, Mapping[str, str]] |
 # ---------- 起始溫度的催化劑用量修正與恆溫換算（任務 P8-39） ----------
 
 GAS_CONSTANT = 8.314  # J/(mol·K)
-ONSET_PM_C = 15.0  # 換算過的值附的 ±（°C）
+ONSET_PM_C = 15.0  # 任務 P8-39 的 ±（°C）；任務 P8-44 起不再使用，保留數值供舊測試與說明對照
+ONSET_PM_UNCAT_C = 30.0  # 任務 P8-44 B4：換算過、未加催化劑
+ONSET_PM_CAT_C = 20.0  # 任務 P8-44 B4：換算過、加催化劑
+ONSET_PM_USER_DSC_C = 10.0  # 任務 P8-44 B5：依使用者填的實測 DSC 起始溫度
+ORTHO_RATE_DROP = 0.72  # 任務 P8-44 B2：f ＝ 1 − 0.72·y（兩個鄰位都被取代的酚，速率約為苯酚的 0.28 倍）
+CONVERSION_ONSET = 0.05  # 起始溫度＝ 5 % 轉化
+CONVERSION_DONE = 0.95  # B6
+DSC_RATE_RANGE = (0.5, 50.0)  # B5 範圍（°C/min）
+DSC_ONSET_RANGE = (30.0, 400.0)  # B5 範圍（°C）
+NOTE_USER_DSC = "依你的實測值"
 CAT_RATIO_MIN, CAT_RATIO_MAX = 0.1, 10.0
 DEFAULT_CURE_TIME_MIN = 60.0
 NOTE_NO_TIME_CONVERSION = "未依硬化時間換算"
@@ -187,26 +199,70 @@ def _kelvin(c: float) -> float:
     return c + 273.15
 
 
-def onset_estimate(row: Mapping[str, Any], kind: str, cure_time_min: float = DEFAULT_CURE_TIME_MIN, catalyst_mol_pct: float | None = None) -> dict[str, Any] | None:
+def ortho_rate_factor(ortho_share: float | None) -> float | None:
+    """任務 P8-44 B2：f ＝ 1 − 0.72·y（y：兩個鄰位都被取代的酚 OH 占全部酚 OH 的莫耳比例，0–1）。沒有 y 回 None。"""
+    if ortho_share is None:
+        return None
+    return 1.0 - ORTHO_RATE_DROP * min(max(ortho_share, 0.0), 1.0)
+
+
+def time_to_95_c(isothermal_c: float, ea_j_mol: float) -> float:
+    """任務 P8-44 B6：1/T₉₅ ＝ 1/T − (R/E)·ln[ln 20 ÷ ln(1/0.95)]（一級反應，5 % 與 95 % 轉化）。T 是同一個硬化時間下 5 % 轉化的恆溫溫度。"""
+    ratio = math.log(-math.log(1.0 - CONVERSION_DONE) / -math.log(1.0 - CONVERSION_ONSET))
+    return 1.0 / (1.0 / _kelvin(isothermal_c) - (GAS_CONSTANT / ea_j_mol) * ratio) - 273.15
+
+
+def valid_user_dsc(dsc: Mapping[str, Any] | None) -> str | None:
+    """任務 P8-44 B5：使用者填的 DSC 起始溫度（°C）與升溫速率（°C/min）的範圍檢查；合格回 None，否則回原因。"""
+    if dsc is None:
+        return None
+    onset, rate = dsc.get("onsetC"), dsc.get("rateKMin")
+    ok_num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)  # noqa: E731
+    if not ok_num(onset) or not DSC_ONSET_RANGE[0] <= onset <= DSC_ONSET_RANGE[1]:
+        return f"DSC 起始溫度必須是 {DSC_ONSET_RANGE[0]:g}–{DSC_ONSET_RANGE[1]:g} °C 的數字"
+    if not ok_num(rate) or not DSC_RATE_RANGE[0] <= rate <= DSC_RATE_RANGE[1]:
+        return f"升溫速率必須是 {DSC_RATE_RANGE[0]:g}–{DSC_RATE_RANGE[1]:g} °C/min 的數字"
+    return None
+
+
+def onset_estimate(
+    row: Mapping[str, Any],
+    kind: str,
+    cure_time_min: float = DEFAULT_CURE_TIME_MIN,
+    catalyst_mol_pct: float | None = None,
+    ortho_share: float | None = None,
+    user_dsc: Mapping[str, Any] | None = None,
+) -> dict[str, Any] | None:
     """一條規則的起始溫度（kind：'uncatalyzed' 或 'catalyzed'）→ 判定用的值。沒有起始溫度回 None。
 
     1. 催化劑用量修正（只在 kind 為 catalyzed、表有 cat_ref_mol_pct 時）：r ＝ 用量 ÷ 參考用量，限制在 0.1–10；
        1/T₁ ＝ 1/T₀ ＋ (R × 級數 ÷ E) × ln r。用量算不出（catalyst_mol_pct 為 None）時不修正。
     2. 換算到恆溫（基準為 DSC、升溫速率與活化能都有值）：t₀ ＝ R·T₁² ÷ (β·E)；1/T恆溫 ＝ 1/T₁ ＋ (R ÷ E) × ln(t ÷ t₀)。
-       換算過的值附 ± 15 °C；其他情況直接用表中（或用量修正後）的值，不附 ±，說明加「未依硬化時間換算」。
+       換算過的值附 ±：未加催化劑 30 °C、加催化劑 20 °C（任務 P8-44 B4）；其他情況直接用表中（或用量修正後）的值，不附 ±，說明加「未依硬化時間換算」。
+    3. 任務 P8-44 B2：kind 為 uncatalyzed 且 ortho_share（y）給了時，1/T′ ＝ 1/T − (R/E)·ln(1/f)，f ＝ 1 − 0.72·y；T 是上一步換算到恆溫的溫度。
+    4. 任務 P8-44 B6：換算到恆溫的值另算反應達 95 % 的溫度 `t95C`（與起始溫度同一個 ±）。
+    5. 任務 P8-44 B5：user_dsc（{onsetC, rateKMin}）有給時，以它取代表中起始溫度與升溫速率，活化能照表（依 kind 取對應欄），
+       不做催化劑用量修正與 B2，± 10 °C，說明標「依你的實測值」；活化能缺值時直接用實測值，不換算。
     溫度用 K、R ＝ 8.314 J/(mol·K)、E 用 J/mol、β 用 K/min、t 用分鐘。"""
     pre = "uncat" if kind == "uncatalyzed" else "cat"
-    onset = row["onset_uncatalyzed_c" if kind == "uncatalyzed" else "onset_catalyzed_c"]
-    if onset is None:
-        return None
-    basis, beta, ea_kj = row[f"{pre}_basis"], row[f"{pre}_rate_k_min"], row[f"{pre}_ea_kj_mol"]
+    table_onset = row["onset_uncatalyzed_c" if kind == "uncatalyzed" else "onset_catalyzed_c"]
+    user = user_dsc is not None
+    if user:
+        onset, basis, beta = float(user_dsc["onsetC"]), "DSC", float(user_dsc["rateKMin"])  # type: ignore[index]
+    else:
+        if table_onset is None:
+            return None
+        onset, basis, beta = table_onset, row[f"{pre}_basis"], row[f"{pre}_rate_k_min"]
+    ea_kj = row[f"{pre}_ea_kj_mol"]
     ea = None if ea_kj is None else ea_kj * 1000.0
     notes: list[str] = []
+    if user:
+        notes.append(NOTE_USER_DSC)
     t1 = _kelvin(onset)
     corrected: float | None = None
     ratio: float | None = None
-    ref = row["cat_ref_mol_pct"] if kind == "catalyzed" else None
-    order = row["cat_order"] if kind == "catalyzed" else None
+    ref = row["cat_ref_mol_pct"] if kind == "catalyzed" and not user else None
+    order = row["cat_order"] if kind == "catalyzed" and not user else None
     if ref is not None:
         if catalyst_mol_pct is None or ea is None or order is None or ref <= 0:
             notes.append(NOTE_NO_CATALYST_CORRECTION)
@@ -218,16 +274,25 @@ def onset_estimate(row: Mapping[str, Any], kind: str, cure_time_min: float = DEF
             t1 = 1.0 / (1.0 / t1 + (GAS_CONSTANT * order / ea) * math.log(ratio))
             corrected = t1 - 273.15
     isothermal: float | None = None
+    isothermal_before_ortho: float | None = None
     t0_min: float | None = None
+    t95: float | None = None
+    factor: float | None = None
     if basis == "DSC" and beta is not None and ea is not None and beta > 0 and ea > 0 and cure_time_min > 0:
         t0_min = GAS_CONSTANT * t1 * t1 / (beta * ea)
         isothermal = 1.0 / (1.0 / t1 + (GAS_CONSTANT / ea) * math.log(cure_time_min / t0_min)) - 273.15
+        factor = None if (user or kind != "uncatalyzed") else ortho_rate_factor(ortho_share)
+        if factor is not None and factor < 1.0:
+            isothermal_before_ortho = isothermal
+            isothermal = 1.0 / (1.0 / _kelvin(isothermal) - (GAS_CONSTANT / ea) * math.log(1.0 / factor)) - 273.15
+        t95 = time_to_95_c(isothermal, ea)
     else:
         notes.append(NOTE_NO_TIME_CONVERSION)
     value = isothermal if isothermal is not None else (corrected if corrected is not None else onset)
+    pm = None if isothermal is None else (ONSET_PM_USER_DSC_C if user else (ONSET_PM_UNCAT_C if kind == "uncatalyzed" else ONSET_PM_CAT_C))
     return {
         "onsetC": value,
-        "pmC": ONSET_PM_C if isothermal is not None else None,
+        "pmC": pm,
         "converted": isothermal is not None,
         "kind": kind,
         "basisType": basis,
@@ -243,6 +308,12 @@ def onset_estimate(row: Mapping[str, Any], kind: str, cure_time_min: float = DEF
         "equivalentTimeMin": t0_min,
         "cureTimeMin": cure_time_min,
         "notes": notes,
+        "t95C": t95,
+        "userDsc": user,
+        "orthoShare": ortho_share if factor is not None and factor < 1.0 else None,
+        "orthoFactor": factor if factor is not None and factor < 1.0 else None,
+        "isothermalBeforeOrthoC": isothermal_before_ortho,
+        "tableOnsetC": table_onset,
     }
 
 

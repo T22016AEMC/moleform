@@ -361,6 +361,78 @@ def catalyst_mol_pct(components: Sequence[Mapping[str, Any]], analyses: Sequence
     return cat / epoxy * 100.0
 
 
+EPOXY_PHENOL_RULE = "epoxy+phenol"
+PHENOL_GROUP = "hydroxyl.phenolic"
+
+
+def _ortho_blocked(mol: Chem.Mol, o_idx: int) -> bool:
+    """酚 OH 的氧（原子編號 o_idx）所接芳香碳，兩側的鄰位碳是否都有取代基（沒有氫，含連接點 *、CH2 橋與稠環的共用碳）。
+    鄰位不是碳（例如吡啶）或沒有兩個芳香鄰位碳時，視為沒被取代。"""
+    ipso = [n for n in mol.GetAtomWithIdx(o_idx).GetNeighbors() if n.GetIsAromatic() and n.GetAtomicNum() == 6]
+    if len(ipso) != 1:
+        return False
+    ortho = [n for n in ipso[0].GetNeighbors() if n.GetIsAromatic() and n.GetIdx() != o_idx]
+    if len(ortho) != 2:
+        return False
+    return all(n.GetAtomicNum() == 6 and n.GetTotalNumHs() == 0 for n in ortho)
+
+
+def _phenol_oh_counts(mol: Chem.Mol | None, groups: Sequence[Mapping[str, Any]]) -> tuple[int, int]:
+    """(酚 OH 位點數, 其中兩個鄰位都被取代的個數)。位點編號對應 mol。"""
+    if mol is None:
+        return 0, 0
+    total = blocked = 0
+    for g in groups:
+        if g["groupId"] != PHENOL_GROUP:
+            continue
+        for site in g["sites"]:
+            total += 1
+            if _ortho_blocked(mol, site[0]):
+                blocked += 1
+    return total, blocked
+
+
+def ortho_blocked_share(components: Sequence[Mapping[str, Any]], analyses: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
+    """任務 P8-44 B2：配方中參與反應的酚 OH，兩個鄰位碳都有取代基的比例 y（以 OH 的莫耳數計）。位點計數：
+    小分子每個酚 OH 位點一個；聚合物用重複單元的位點（連接點 * 與 CH2 橋都算取代基），乘單元莫耳分率與聚合度。
+    只有一種含酚 OH 的成分時直接用位點比例（不需要質量）；多種時需要每個成分的質量與分子量，缺了回 None（不修正）。
+    配方沒有酚 OH 時回 None。回傳 {y, perComponent:[{id, name, ohTotal, ohBlocked}]}。"""
+    rows: list[dict[str, Any]] = []
+    for c, a in zip(components, analyses):
+        if not _has_group(a, PHENOL_GROUP):
+            continue
+        if a["isPolymer"]:
+            units = a.get("units")
+            if not units:
+                continue
+            per_total = per_blocked = 0.0
+            for u in units:
+                t, b = _phenol_oh_counts(parse_structure(u["smiles"]), u["groups"])
+                per_total += u["molFraction"] * t
+                per_blocked += u["molFraction"] * b
+            dp = a.get("dp")
+            if dp is None:
+                continue
+            total, blocked = per_total * dp, per_blocked * dp  # 端基的酚 OH 不計（每條鏈兩個端基，相對 dp 個單元可忽略）
+        else:
+            total, blocked = _phenol_oh_counts(parse_structure(c["canonicalSmiles"]), a["groups"])
+        if total <= 0:
+            continue
+        rows.append({"id": a["id"], "name": a["name"], "ohTotal": total, "ohBlocked": blocked, "moles": _moles_of(c, a)})
+    if not rows:
+        return None
+    if len(rows) == 1:
+        r = rows[0]
+        return {"y": r["ohBlocked"] / r["ohTotal"], "perComponent": [{k: r[k] for k in ("id", "name", "ohTotal", "ohBlocked")}]}
+    if any(r["moles"] is None for r in rows):
+        return None
+    num = sum(r["moles"] * r["ohBlocked"] for r in rows)
+    den = sum(r["moles"] * r["ohTotal"] for r in rows)
+    if not den > 0:
+        return None
+    return {"y": num / den, "perComponent": [{k: r[k] for k in ("id", "name", "ohTotal", "ohBlocked")} for r in rows]}
+
+
 def _temperature_text(rule: Mapping[str, Any]) -> str:
     lo, hi = rule["temp_min_c"], rule["temp_max_c"]
     if lo is None or hi is None:
@@ -375,6 +447,7 @@ def analyze_crosslink(
     cure_temp_c: float | None = None,
     temperature_table: Mapping[str, Mapping[str, Any]] | None = None,
     cure_time_min: float = cc.DEFAULT_CURE_TIME_MIN,
+    user_dsc: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """對應 analyzeCrosslink：官能基辨識、配對、網路判定。省略資料表時用專案的 functional_groups.csv、reaction_rules.csv。
 
@@ -382,6 +455,8 @@ def analyze_crosslink(
     不再看成分分類；每個配對再依硬化溫度 cure_temp_c（°C；None＝沒設定）判定會不會反應，寫在配對的 `judgement`。
     任務 P8-39：起始溫度依硬化時間 cure_time_min（分鐘）換成恆溫的值，環氧＋酚、環氧＋酸酐再依催化劑用量修正
     （用量由成分的 `massRel`〔相對質量，同一基準〕與 `molarMass` 算：催化劑分子莫耳數 ÷ 環氧基莫耳數 × 100）。
+    任務 P8-44：環氧＋酚未加催化劑時，依酚 OH 兩個鄰位都被取代的比例 y 乘速率係數（B2）；user_dsc（{ruleId?, onsetC, rateKMin}）是使用者填的
+    實測 DSC 起始溫度（B5），套用在 ruleId 指定的反應（沒給＝第一個有起始溫度判定的反應）；每個換算過的起始溫度另附反應達 95 % 的溫度（B6）。
     規則不在 reaction_temperature.csv（測試用的自訂規則表；或 temperature_table={}，與 TypeScript 黃金基準比對用）時，
     沿用舊做法：看配方有沒有 Catalyst/Initiator 分類的成分，不做溫度判定。"""
     fgroups = load_functional_groups() if functional_groups is None else functional_groups
@@ -408,6 +483,7 @@ def analyze_crosslink(
     used_rules: set[str] = set()
     used_groups: set[str] = set()
     catalyst_warned: set[str] = set()
+    dsc_rule: list[str | None] = [None]  # 使用者的 DSC 值沒指定反應時用的「第一個反應」
 
     def end(a: Mapping[str, Any], group_id: str, per_group: float) -> dict[str, Any]:
         if a["isPolymer"]:
@@ -494,12 +570,19 @@ def analyze_crosslink(
                     catalyst["categoryNote"] = f"配方有催化劑類成分，但結構不屬於{class_name}"
 
         est_unc = est_cat = None
+        est_unc_dsc = est_cat_dsc = None
+        ortho_info: dict[str, Any] | None = None
         if trow is not None:
             cat_pct = None
             if trow["cat_ref_mol_pct"] is not None and hits:
                 cat_pct = catalyst_mol_pct(components, analyses, [h["id"] for h in hits])
-            est_unc = cc.onset_estimate(trow, "uncatalyzed", cure_time_min)
+            if rule["id"] == EPOXY_PHENOL_RULE:
+                ortho_info = ortho_blocked_share(components, analyses)
+            est_unc = cc.onset_estimate(trow, "uncatalyzed", cure_time_min, ortho_share=None if ortho_info is None else ortho_info["y"])
             est_cat = cc.onset_estimate(trow, "catalyzed", cure_time_min, cat_pct)
+            if user_dsc is not None:
+                est_unc_dsc = cc.onset_estimate(trow, "uncatalyzed", cure_time_min, user_dsc=user_dsc)
+                est_cat_dsc = cc.onset_estimate(trow, "catalyzed", cure_time_min, user_dsc=user_dsc)
 
         for i in range(len(analyses)):
             for j in range(i if (self_rule or same_group) else 0, len(analyses)):
@@ -529,6 +612,14 @@ def analyze_crosslink(
                     kind = judge_pair(end_a["f"], end_a["f"], A["isPolymer"], A["isPolymer"])
                 else:
                     kind = judge_pair(end_a["f"], end_b["f"], A["isPolymer"], B["isPolymer"])
+                # 任務 P8-44 B5：使用者填的實測 DSC 值只套用在選定的反應（沒指定＝第一個有起始溫度判定的反應）
+                use_dsc = False
+                if trow is not None and user_dsc is not None and (est_unc_dsc is not None or est_cat_dsc is not None):
+                    wanted = user_dsc.get("ruleId")
+                    if wanted is None and dsc_rule[0] is None:
+                        dsc_rule[0] = rule["id"]
+                    use_dsc = rule["id"] == (wanted if wanted is not None else dsc_rule[0])
+                eu, ec = (est_unc_dsc, est_cat_dsc) if use_dsc else (est_unc, est_cat)
                 pairs.append(
                     {
                         "ruleId": rule["id"],
@@ -549,14 +640,16 @@ def analyze_crosslink(
                                     **(judged_now := cc.judge_reaction(
                                         role,
                                         class_name,
-                                        None if est_unc is None else est_unc["onsetC"],
-                                        None if est_cat is None else est_cat["onsetC"],
+                                        None if eu is None else eu["onsetC"],
+                                        None if ec is None else ec["onsetC"],
                                         catalyst["status"] == "present",
                                         cure_temp_c,
-                                        est_unc,
-                                        est_cat,
+                                        eu,
+                                        ec,
                                     )),
-                                    "onsetEstimate": {"uncatalyzed": est_unc, "catalyzed": est_cat}.get(judged_now["onsetKind"] or ""),
+                                    "onsetEstimate": {"uncatalyzed": eu, "catalyzed": ec}.get(judged_now["onsetKind"] or ""),
+                                    "ruleId": rule["id"],
+                                    "orthoPhenol": ortho_info,
                                     "cureTimeMin": cure_time_min,
                                     "reactionName": f"{name_a}（自反應）" if name_b is None else f"{name_a}＋{name_b}",
                                     "catalystRole": role,

@@ -8,8 +8,8 @@ import { MESSAGE_PENDING_REVIEW, PAIR_KIND_LABEL, type CrosslinkComponent, type 
 import { DEFAULT_MARK_COLOR } from '../../core/crosslink/draw';
 import { pairedGroupIds } from '../../core/crosslink/pairedGroups';
 import type { Formulation } from '../../core/formulation/types';
-import { analyzeCrosslinkViaEngine } from '../engine/crosslinkEngine';
-import { cureTimeMinOf } from './cureText';
+import { analyzeCrosslinkViaEngine, crosslinkComponentsOf } from '../engine/crosslinkEngine';
+import { cureTimeMinOf, dscCalibrationOf } from './cureText';
 import { onsetDetailLines, onsetEntries, onsetText } from './onsetItem';
 import type { ResultItem } from '../results/ResultList';
 import { usePublishResults } from '../results/ResultsLayout';
@@ -34,19 +34,7 @@ export const VERDICT_TEXT: Record<Verdict, string> = {
 };
 
 /** 配方的成分（Solid 與 Liquid），只取反應分析需要的欄位 */
-export function componentsOf(f: Formulation | null): CrosslinkComponent[] {
-  if (!f) return [];
-  return [...f.solid.components, ...f.liquid.components]
-    .filter((c) => c.canonicalSmiles.trim() !== '')
-    .map((c) => ({
-      id: c.id,
-      name: c.name.trim() || c.canonicalSmiles,
-      canonicalSmiles: c.canonicalSmiles,
-      ...(c.molfile ? { molfile: c.molfile } : {}),
-      category: c.category,
-      ...(c.polymer ? { polymer: c.polymer } : {}),
-    }));
-}
+export const componentsOf: (f: Formulation | null) => CrosslinkComponent[] = crosslinkComponentsOf;
 
 /** 分析設定的硬化溫度（°C）：留空或不合規定（設定面板另有提示）為 null＝沒設定，反應判定不比較溫度（任務 P8-21） */
 export function cureTempOf(text: string): number | null {
@@ -76,6 +64,10 @@ export interface CrosslinkSettings {
   cureTempText: string;
   /** 任務 P8-39：硬化時間（分鐘）；舊專案檔沒有這欄用 60 */
   cureTimeText?: string;
+  /** 任務 P8-44 B5：實測 DSC 校正（選填）；舊專案檔沒有這三欄＝不校正 */
+  dscOnsetText?: string;
+  dscRateText?: string;
+  dscRuleId?: string;
   /** 任務 P8-40：分解溫度的定義（99、98、95、90、50）；舊專案檔沒有這欄用 95 */
   tdLevel?: number;
   scanOptionIndex: number;
@@ -96,7 +88,8 @@ export function ReactionCategoryContent({ formulation, settings, scanSlot = null
   const cureTimeMin = useMemo(() => cureTimeMinOf(settings.cureTimeText), [settings.cureTimeText]);
   // 任務 P8-39：催化劑用量修正要用各成分的質量，配方的用量改了也要重算反應判定
   const amountsKey = useMemo(() => JSON.stringify(formulation === null ? null : [formulation.solid.unit, formulation.solid.components.map((c) => [c.id, c.amount, c.isResin === true])]), [formulation]);
-  const key = useMemo(() => JSON.stringify({ components, cureTempC, cureTimeMin, amountsKey }), [components, cureTempC, cureTimeMin, amountsKey]);
+  const dscOnset = useMemo(() => dscCalibrationOf(settings.dscOnsetText, settings.dscRateText, settings.dscRuleId), [settings.dscOnsetText, settings.dscRateText, settings.dscRuleId]);
+  const key = useMemo(() => JSON.stringify({ components, cureTempC, cureTimeMin, amountsKey, dscOnset }), [components, cureTempC, cureTimeMin, amountsKey, dscOnset]);
   const [state, setState] = useState<State>({ kind: 'empty' });
 
   useEffect(() => {
@@ -107,7 +100,7 @@ export function ReactionCategoryContent({ formulation, settings, scanSlot = null
     let cancelled = false;
     setState((s) => (s.kind === 'done' ? s : { kind: 'working' }));
     const timer = setTimeout(() => {
-      void analyzeCrosslinkViaEngine(components, accentColor(), cureTempC, { cureTimeMin, formulation }).then((outcome) => {
+      void analyzeCrosslinkViaEngine(components, accentColor(), cureTempC, { cureTimeMin, formulation, dscOnset }).then((outcome) => {
         if (cancelled) return;
         setState(outcome.ok ? { kind: 'done', result: outcome.value.result, svgs: outcome.value.svgs } : { kind: 'error', message: outcome.error });
       });

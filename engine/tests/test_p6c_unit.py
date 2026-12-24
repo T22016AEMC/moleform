@@ -21,6 +21,16 @@ import compare_measured as cm  # noqa: E402
 import moleform_engine as engine  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _book_only_td(monkeypatch: pytest.MonkeyPatch) -> None:
+    """任務 P8-44 C1：PMMA、PS 等在公開實測表（FAA 報告）裡，TdX 會直接用實測值。本檔檢查的是書的基團加成與 TdX 換算，所以繞過公開實測值；
+    公開實測值的行為在 test_p8_44.py。"""
+    from moleform_core import td_public
+
+    monkeypatch.setattr(td_public, "tga_match", lambda _smiles: None)
+
+
+
 def _tm(smiles: str) -> dict:
     code, body = engine.handle_tm({"smiles": smiles, "crystallizable": True})
     assert code == 200 and body["quantity"]["status"] == "predicted", body

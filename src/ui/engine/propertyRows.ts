@@ -201,6 +201,10 @@ export function methodText(method: unknown): string {
   if (method === 'book') return '方法：書的方法';
   if (method === 'newMethod') return '方法：RDKit 3D 描述值＋文獻資料校準';
   if (method === 'literature') return '方法：文獻值';
+  // 任務 P8-44：分解溫度的三種公開值
+  if (method === 'publicMeasured') return '方法：公開實測值（FAA 報告 Table A-1，氮氣、10 °C/min）';
+  if (method === 'phenolicPublic') return '方法：酚醛公開值（3 筆公開值的平均，條件不一）';
+  if (method === 'curedEpoxy') return '方法：環氧網路公開值（4 筆公開值的平均，條件不一）';
   if (method === 'bouteloup2019') return '方法：Bouteloup & Mathieu 2019 片段式 Kirkwood–Fröhlich 模型';
   return '';
 }
