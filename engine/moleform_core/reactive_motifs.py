@@ -79,17 +79,74 @@ def recognized_atoms(group_sites: Sequence[Mapping[str, Any]]) -> set[int]:
     return out
 
 
+_ORIG = "_p846_orig"
+_COPY = "_p846_copy"
+
+
+def chain_recognized_atoms(mol: Chem.Mol, groups: Sequence[Mapping[str, Any]] | None = None) -> set[int]:
+    """任務 P8-46 補修：重複單元的連接點把官能基切開時（例如聚醯胺酸的兩個醯胺酸，其中一個醯胺剛好被 * 切開），
+    單元本身認不出它。做法：恰有兩個 * 的重複單元，頭尾相接成三個單元的片段，取中間那個單元；在片段上用官能基表找反應原子
+    （同樣排除 5 個弱官能基），對應回原單元的原子編號。接不起來（不是恰兩個 *、* 不是單鍵連一個原子、鍵型不合、無法整理）回空集合。
+    只取中間單元的原子；片段兩端剩下的 * 不參與（含 * 的比對略過）。"""
+    dummies = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() == 0]
+    if len(dummies) != 2:
+        return set()
+    head, tail = dummies
+    ends = []
+    for d in (head, tail):
+        atom = mol.GetAtomWithIdx(d)
+        if atom.GetDegree() != 1:
+            return set()
+        bond = atom.GetBonds()[0]
+        ends.append((atom.GetNeighbors()[0].GetIdx(), bond.GetBondType()))
+    if ends[0][1] != ends[1][1] or ends[0][1] != Chem.BondType.SINGLE:
+        return set()
+    from .crosslink import find_group_sites, load_functional_groups  # 迴圈引用：crosslink 匯入本模組，所以在函式內匯入
+
+    n = mol.GetNumAtoms()
+    try:
+        combo = Chem.Mol()
+        for k in range(3):
+            copy = Chem.Mol(mol)
+            for a in copy.GetAtoms():
+                a.SetIntProp(_ORIG, a.GetIdx())
+                a.SetIntProp(_COPY, k)
+            combo = Chem.CombineMols(combo, copy)
+        rw = Chem.RWMol(combo)
+        for k in range(2):  # 單元 k 的尾接單元 k+1 的頭
+            rw.AddBond(k * n + ends[1][0], (k + 1) * n + ends[0][0], Chem.BondType.SINGLE)
+        # 被接起來的四個 *（單元 0 的尾、單元 1 的頭與尾、單元 2 的頭）移除；由大到小，編號才不會錯位
+        for idx in sorted([n * 0 + tail, n * 1 + head, n * 1 + tail, n * 2 + head], reverse=True):
+            rw.RemoveAtom(idx)
+        frag = rw.GetMol()
+        Chem.SanitizeMol(frag)
+    except Exception:  # noqa: BLE001
+        return set()
+    found = find_group_sites(frag, load_functional_groups() if groups is None else groups, True)
+    out: set[int] = set()
+    for g in found:
+        if g["groupId"] in NOT_RECOGNIZED:
+            continue
+        for site in g["sites"]:
+            for a in site:
+                atom = frag.GetAtomWithIdx(a)
+                if atom.GetIntProp(_COPY) == 1:
+                    out.add(atom.GetIntProp(_ORIG))
+    return out
+
+
 def find_motif_sites(
     mol: Chem.Mol,
     group_sites: Sequence[Mapping[str, Any]],
     motifs: Sequence[Mapping[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """在一個結構上找每個 motif 的位點。group_sites：同一個結構的官能基辨識結果（`find_group_sites` 的回傳）。
-    回傳只含有位點的 motif：{motifId, sites: [[原子編號…], …]}（原子編號依 reactive_atom_maps 的順序）。"""
+    回傳只含有位點的 motif：{motifId, sites: [[原子編號…], …]}（原子編號依 reactive_atom_maps 的順序）。
+    已認出的原子除了 group_sites，還含「頭尾相接成三個單元後、中間單元上認出的原子」（`chain_recognized_atoms`）。"""
     rows = load_motifs() if motifs is None else motifs
     dummies = {a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() == 0}
     small = not dummies
-    taken = recognized_atoms(group_sites)
+    taken = recognized_atoms(group_sites) | chain_recognized_atoms(mol)
     out: list[dict[str, Any]] = []
     for m in rows:
         if m["applies_to"] == "small" and not small:

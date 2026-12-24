@@ -280,3 +280,43 @@ def test_empty_temperature_table_has_no_new_fields_or_pairs() -> None:
 def test_no_new_keys_in_components() -> None:
     r = analyze_crosslink([_c("a", "DCPA", DCPA_ENE)])
     assert "motifs" not in r["components"][0]
+
+
+# ---------- 補修：連接點把官能基切開的重複單元（聚醯胺酸的羧酸不再被當成尚未支援） ----------
+
+CUT_CASES = [
+    ("聚醯胺酸，醯胺被 * 切開", "*Nc1ccc(cc1)Oc1ccc(cc1)NC(=O)c1cc(C(=O)O)c(cc1C(=O)O)C(*)=O", {}),
+    ("聚醯胺酸，另一種切法", "*c1ccc(cc1)Oc1ccc(cc1)NC(=O)c1cc(C(=O)O)c(cc1C(=O)O)C(=O)N*", {}),
+    ("聚丙烯酸單元", "*CC(*)C(=O)O", {"acid.carboxylic": 1}),
+    ("間位的酸與醯胺（不是醯胺酸）", "*Nc1cc(C(=O)O)cc(c1)NC(=O)c1ccc(cc1)C(*)=O", {"acid.carboxylic": 1}),
+]
+
+
+@pytest.mark.parametrize(("name", "smiles", "expected"), CUT_CASES, ids=[c[0] for c in CUT_CASES])
+def test_cut_repeat_unit_chain_fragment(name: str, smiles: str, expected: dict[str, int]) -> None:
+    mol = parse_structure(smiles)
+    groups = find_group_sites(mol, load_functional_groups(), True)
+    assert {h["motifId"]: len(h["sites"]) for h in rmo.find_motif_sites(mol, groups)} == expected
+
+
+def test_chain_fragment_only_for_exactly_two_attachment_points() -> None:
+    assert rmo.chain_recognized_atoms(parse_structure("OC(=O)CC")) == set()  # 沒有 *
+    assert rmo.chain_recognized_atoms(parse_structure("*CC(C(=O)O)C(*)CC*")) == set()  # 三個 *
+    assert rmo.chain_recognized_atoms(parse_structure("*CC(C(=O)O)C=*")) == set()  # 鍵型不合（雙鍵連接點）
+
+
+def test_polyamic_acid_formulation_back_to_plain_reaction() -> None:
+    paa = "*Nc1ccc(cc1)Oc1ccc(cc1)NC(=O)c1cc(C(=O)O)c(cc1C(=O)O)C(*)=O"
+    r = analyze_crosslink([_c("paa", "聚醯胺酸", paa, "Polymer", polymer={"mw": 60000.0})], cure_temp_c=150.0)
+    assert r["reactionJudgement"]["text"] == "會反應"
+    assert r["reactiveMotifs"] == []
+
+
+def test_copolymer_units_chain_with_themselves() -> None:
+    # 共聚物各單元用自己接自己：聚丙烯酸單元的羧酸仍是 motif、聚醯胺酸單元的不是
+    paa = "*Nc1ccc(cc1)Oc1ccc(cc1)NC(=O)c1cc(C(=O)O)c(cc1C(=O)O)C(*)=O"
+    comp = _c("co", "共聚物", paa, "Polymer", polymer={"smiles": paa, "units": [{"smiles": paa, "fraction": 50}, {"smiles": "*CC(*)C(=O)O", "fraction": 50}], "fractionBasis": "mol", "mwInput": 60000.0})
+    r = analyze_crosslink([comp])
+    assert r["components"][0]["problem"] is None, r["components"][0]["problem"]
+    motifs = {m["motifId"]: m for m in r["reactiveMotifs"][0]["motifs"]}
+    assert [len(s) for s in motifs["acid.carboxylic"]["unitSites"]] == [0, 1]
