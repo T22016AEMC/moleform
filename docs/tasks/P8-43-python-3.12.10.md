@@ -21,7 +21,7 @@
 
 ### 0. 先檢查，不符合就停下來回報
 
-1. `git status` 乾淨，P8-41 已提交。
+1. P8-41 已提交，`git status` 沒有程式碼變更。Claude 新增或更新的文件（`docs/PLAN.md`、`docs/tasks/P8-42*`、本卡）允許未提交，請先單獨提交再開始；P8-42 只提交、不執行。
 2. `engine\.venv\Scripts\python.exe -c "import platform,sys;print(platform.python_version(),sys.base_prefix)"` 印出 **3.12.10**。
    - 印出 3.12.7：代表使用者還沒升級。停下來告訴使用者，**不要自己下載或安裝 Python**。
    - 無法執行：貼出錯誤訊息後停下來，不要刪除或重建 `.venv`。
