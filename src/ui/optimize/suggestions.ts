@@ -67,6 +67,17 @@ function formulaItems(input: RuleInput, place: string): ResultItem[] {
 
 // ---------- 各規則 ----------
 
+/** 反應判定那一列的 meta.missingPartners（JSON 字串，meta 只放純量）；格式不對回空陣列 */
+function parseMissingPartners(v: unknown): { group?: unknown; needs?: unknown }[] {
+  if (typeof v !== 'string') return [];
+  try {
+    const x: unknown = JSON.parse(v);
+    return Array.isArray(x) ? (x as { group?: unknown; needs?: unknown }[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** A1 反應：反應判定「可能不反應」，或催化劑檢查判定缺催化劑；建議用催化劑檢查已有的類別與起始溫度 */
 function ruleA1(input: RuleInput): Suggestion[] {
   const out: Suggestion[] = [];
@@ -93,8 +104,25 @@ function ruleA1(input: RuleInput): Suggestion[] {
       advice,
     });
   }
+  // 任務 P8-46：有已認出、但缺搭配成分的官能基（沒有配對，或有配對但另有一部分沒配到）：建議加入搭配成分；已有同義的建議（同一個搭配）不重複
+  const verdict = formulaItems(input, 'verdict')[0];
+  const missing = parseMissingPartners(verdict?.meta?.missingPartners);
+  const seen = new Set<string>();
+  for (const m of missing) {
+    const group = String(m.group ?? '');
+    const needs = String(m.needs ?? '');
+    if (group === '' || needs === '' || seen.has(group) || out.some((s) => s.advice.includes(needs))) continue;
+    seen.add(group);
+    out.push({
+      rule: 'A1',
+      id: `A1-missing-${group}`,
+      problem: `「${group}」缺少搭配成分，不會進入反應`,
+      basis: { label: '反應判定', text: String(verdict.value ?? ''), key: verdict.key },
+      advice: `加入${needs}`,
+    });
+  }
   if (out.length === 0) {
-    const v = formulaItems(input, 'verdict')[0];
+    const v = verdict;
     if (v && typeof v.value === 'string' && v.value.includes('可能不反應')) {
       out.push({ rule: 'A1', id: 'A1-verdict', problem: '反應判定是「可能不反應」', basis: { label: '反應判定', text: v.value, key: v.key }, advice: '看反應細節裡每個配對的判定，補上缺少的催化劑或調整硬化溫度' });
     }

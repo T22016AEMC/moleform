@@ -10,7 +10,7 @@ import { usePublishResults } from '../results/ResultsLayout';
 import type { FormulaEntry, ResultsBundle } from '../results/layout';
 import { sig, withPm } from '../results/numberFormat';
 import { computeCureViaEngine, cureBody, type CureData, type CureKinetics, type CureOutcome, type CureShrinkage, type CureTdCured, type CureTemperatureRanges } from '../engine/crosslinkEngine';
-import { plainText, unsupportedKind } from '../results/vocabulary';
+import { NO_REACTION_TEXT, plainText, unsupportedKind } from '../results/vocabulary';
 import { SHRINKAGE_EXCLUDED_TEXT, SHRINKAGE_KIND_DIRECT, SHRINKAGE_SIGN_TEXT, TEMP_NO_RANGE_TEXT } from './cureText';
 import { ASSUMED_CURE_PLACES, withAssumption } from './assumption';
 import { estimatedConversionPct, kineticsEntries } from './kineticsItems';
@@ -67,7 +67,7 @@ export function CurePublisher({ result, formulation, tempText, tdLevel, assumed 
               label: '完全固化 Tg',
               value: null,
               status: kind === 'data' ? 'missing' : '不適用',
-              reason: kind === 'system' ? `不適用：此反應體系不計算固化前後的 Tg` : kind === 'none' ? '不適用：配方中沒有會發生的反應' : v.reason,
+              reason: kind === 'system' ? `不適用：此反應體系不計算固化前後的 Tg` : kind === 'none' ? `不適用：${NO_REACTION_TEXT}` : v.reason,
               details: [`原因：${v.reason}`],
             },
           },

@@ -60,8 +60,9 @@ def test_new_rule_hits_and_misses(rule_id: str, hit: tuple[str, ...], miss: tupl
 
 
 def test_maleimide_homopolymerization_needs_initiator_and_leaves_old_pairs_alone() -> None:
-    """自聚規則由起始劑觸發：沒有起始劑時 BMI＋二胺的配對與 P7-1B 完全相同（不多出自反應配對），第 1 層仍可計算。"""
-    assert _rule_ids(PMI) == set() and _rule_ids(BMI) == set()
+    """自聚規則由起始劑觸發：有搭配成分（二胺、烯丙基）時，BMI 的配對與 P7-1B 完全相同（不多出自反應配對），第 1 層仍可計算。
+    任務 P8-46：馬來醯亞胺單獨、也沒有起始劑時，另建自反應配對（用未加催化劑的起始溫度判定）；舊期望值 set() → {"maleimide.homopolymerization"}。"""
+    assert _rule_ids(PMI) == {"maleimide.homopolymerization"} and _rule_ids(BMI) == {"maleimide.homopolymerization"}
     assert _rule_ids(BMI, "NCCN") == {"maleimide+amine.primary.aliphatic"}
     assert _rule_ids(BMI, DABPA) == {"maleimide+allyl.ene"}
     kinds = {p["ruleId"]: p["kind"] for p in _result(PMI, AIBN)["pairs"]}

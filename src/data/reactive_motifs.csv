@@ -1,0 +1,29 @@
+id,name_zh,smarts,reactive_atom_maps,applies_to,role,advice_zh,review_status
+double.ring,環內雙鍵,"[C;R;!$(C=[O,N,S]):1]=[C;R;!$(C=[O,N,S]):2]",1|2,all,reactant,高溫、氧氣或自由基可能使它進一步交聯,pending
+double.chain,雙鍵,"[CX3;!$(C=[O,N,S]):1]=[CX3;!$(C=[O,N,S]):2]",1|2,all,reactant,加入自由基起始劑後可能聚合或交聯,pending
+triple.cc,碳碳三鍵,[CX2:1]#[CX2:2],1|2,all,reactant,高溫可能自行交聯,pending
+acid.carboxylic,羧酸,[CX3:1](=[OX1])[OX2H1:2],2,all,reactant,可能和環氧、氮丙啶、碳二亞胺或噁唑啉反應,pending
+phthalonitrile,鄰苯二甲腈,N#[C:1]c:c[C:2]#N,1|2,all,reactant,高溫並加入胺或酚時可能交聯,pending
+cyclobutene.benzo,苯并環丁烯（BCB）,[CX4;r4:1]1[CX4;r4:2]c:c1,1|2,all,reactant,高溫開環後可能交聯,pending
+azide,疊氮,"[NX2,NX1]=[N+:1]=[NX1-]",1,all,reactant,照光或加熱可能交聯,pending
+diazo,重氮（例如 DNQ）,[#6]=[N+:1]=[NX1-],1,all,reactant,照光會分解改變溶解性,pending
+aziridine,氮丙啶,[NX3;r3:1]1[CX4;r3][CX4;r3]1,1,all,reactant,可能和羧酸反應,pending
+oxazoline,噁唑啉,[CX3;r5:1]1=[NX2;r5][CX4;r5][CX4;r5][OX2;r5]1,1,all,reactant,可能和羧酸或酚反應,pending
+carbodiimide,碳二亞胺,[NX2]=[CX2:1]=[NX2],1,all,reactant,可能和羧酸反應,pending
+carbonate.cyclic,環碳酸酯,[CX3;r5:1]1(=[OX1])[OX2;r5][CX4;r5][CX4;r5][OX2;r5]1,1,all,reactant,可能和胺反應,pending
+nalkoxymethyl.amide,N-烷氧甲基（例如甘脲）,[NX3;$(N-C=O)][CH2:1][OX2][#6;!$(C=O)],1,all,reactant,加入酸後可能和 OH 交聯,pending
+alkoxymethyl.phenol,酚環上的烷氧甲基,[OX2H1]c:c[CH2:1][OX2][CX4],1,all,reactant,加入酸或加熱後可能交聯,pending
+isocyanate.blocked.lactam,己內醯胺封端異氰酸酯,[NX3;H1][CX3:1](=[OX1])[NX3;R][CX3;R](=[OX1]),1,all,reactant,加熱解封後可能和 OH 或胺反應,pending
+isocyanate.blocked.pyrazole,吡唑封端異氰酸酯,[NX3;H1][CX3:1](=[OX1])n:n,1,all,reactant,加熱解封後可能和 OH 或胺反應,pending
+cyanamide,氰胺（例如雙氰胺）,"[NX2,NX3:1][CX2]#N",1,all,reactant,加熱後可能使環氧硬化,pending
+hydrazide,醯肼,[CX3](=[OX1])[NX3;H1][NX3;H2:1],1,all,reactant,加熱後可能使環氧硬化,pending
+acetoacetate,乙醯乙酸酯,[CX3](=[OX1])[CH2:1][CX3](=[OX1])[OX2],1,all,reactant,可能和胺或丙烯酸酯反應,pending
+aldehyde,醛,[CX3H1:1](=[OX1])[#6],1,all,reactant,可能和胺或酚反應,pending
+protect.tertbutyl,叔丁酯或 t-BOC 保護基,[CX3](=[OX1])[OX2:1][CX4;H0]([#6])([#6])[#6],1,all,reactant,遇酸並加熱時可能脫保護,pending
+pi.acylphosphine,光起始劑（醯基膦氧）,[CX3](=[OX1])[PX4:1](=[OX1]),1,small,photoinitiator,照光可產生自由基,pending
+pi.oxime.ester,光起始劑（肟酯）,[CX3]=[NX2][OX2:1][CX3](=[OX1]),1,small,photoinitiator,照光可產生自由基,pending
+pi.benzil.ketal,光起始劑（苯偶醯縮酮）,c[CX3](=[OX1])[CX4:1]([OX2][#6])[OX2][#6],1,small,photoinitiator,照光可產生自由基,pending
+pi.amino.ketone,光起始劑（α-胺基酮）,c[CX3](=[OX1])[CX4;H0:1][NX3],1,small,photoinitiator,照光可產生自由基,pending
+pi.benzophenone,光起始劑（二苯甲酮）,c[CX3:1](=[OX1])c,1,small,photoinitiator,照光並有供氫體時可產生自由基,pending
+pag.triazine,光酸產生劑（三氯甲基三嗪）,"[#6]:,-[CX4:1](Cl)(Cl)Cl",1,small,pag,照光可產生酸,pending
+pag.nonionic.sulfonate,光酸產生劑（N–O 磺酸酯）,[#7][OX2:1][SX4](=[OX1])(=[OX1]),1,small,pag,照光可產生酸,pending

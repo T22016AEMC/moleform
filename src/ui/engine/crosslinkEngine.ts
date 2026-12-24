@@ -74,6 +74,7 @@ export function analyzeBody(
         category: c.category,
         canonicalSmiles: c.canonicalSmiles,
         ...(c.polymer ? { polymer: c.polymer } : {}),
+        ...(c.liquid ? { liquid: true } : {}),
         ...(!polymer && typeof m === 'number' && Number.isFinite(m) ? { molarMass: m } : {}),
         ...(typeof extra.massRel?.[c.id] === 'number' && Number.isFinite(extra.massRel[c.id]) ? { massRel: extra.massRel[c.id] } : {}),
       };
@@ -271,16 +272,20 @@ export async function networkResinIds(components: readonly CrosslinkComponent[])
 /** 配方的成分（Solid 與 Liquid），只取反應分析需要的欄位 */
 export function crosslinkComponentsOf(f: Formulation | null): CrosslinkComponent[] {
   if (!f) return [];
-  return [...f.solid.components, ...f.liquid.components]
-    .filter((c) => c.canonicalSmiles.trim() !== '')
-    .map((c) => ({
-      id: c.id,
-      name: c.name.trim() || c.canonicalSmiles,
-      canonicalSmiles: c.canonicalSmiles,
-      ...(c.molfile ? { molfile: c.molfile } : {}),
-      category: c.category,
-      ...(c.polymer ? { polymer: c.polymer } : {}),
-    }));
+  // 任務 P8-46：Liquid 區的成分標 liquid（引擎不檢查它有沒有「認得但尚未計入」的反應基團）
+  const pick = (list: readonly (typeof f.solid.components)[number][] | readonly (typeof f.liquid.components)[number][], liquid: boolean): CrosslinkComponent[] =>
+    (list as readonly { id: string; name: string; canonicalSmiles: string; molfile?: string; category: string; polymer?: CrosslinkComponent['polymer'] }[])
+      .filter((c) => c.canonicalSmiles.trim() !== '')
+      .map((c) => ({
+        id: c.id,
+        name: c.name.trim() || c.canonicalSmiles,
+        canonicalSmiles: c.canonicalSmiles,
+        ...(c.molfile ? { molfile: c.molfile } : {}),
+        category: c.category,
+        ...(c.polymer ? { polymer: c.polymer } : {}),
+        ...(liquid ? { liquid: true } : {}),
+      }));
+  return [...pick(f.solid.components, false), ...pick(f.liquid.components, true)];
 }
 
 /** 任務 P8-44 B5：配方裡有起始溫度資料的反應（實測 DSC 校正的選單）：反應規則 id 與名稱，依配對出現的順序，不重複；需照光的不列 */

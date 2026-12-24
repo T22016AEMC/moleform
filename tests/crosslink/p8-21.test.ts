@@ -80,13 +80,13 @@ describe("硬化溫度送進反應分析", () => {
 });
 
 describe("反應判定一列與反應細節", () => {
-  it("一列的值是引擎給的一句話；沒有配對時維持「不會反應」", () => {
+  it("一列的值是引擎給的一句話；沒有配對也沒有引擎的判定文字時用備用文字（任務 P8-46：不再寫「不會反應」）", () => {
     const item = verdictItem(result([pair()]), {});
     expect(item.value).toBe("可能不反應：未加三級胺、咪唑或膦，無催化時約需 230 °C 以上");
     expect(item.methodId).toBe("reaction.temperature_check");
     expect(item.status).toBe("換算值"); // 狀態點照原本規則，不新增警示色（使用者 2026-12-16）
     const none = verdictItem(result([], { verdict: "none" }), {});
-    expect(none.value).toBe("不會反應");
+    expect(none.value).toBe("沒有反應配對"); // 舊期望值「不會反應」：只有引擎確認沒有任何反應基團時才寫（見 p8-46.test.ts）
     expect(none.methodId).toBe("reaction.rule_table");
   });
   it("反應細節：每個配對一列，列出判定、起始溫度與代表什麼、出處、備註、催化劑是否已加入", () => {

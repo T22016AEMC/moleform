@@ -14,9 +14,14 @@ function hexToRgba(hex: string, alpha: number): [number, number, number, number]
   return [0, 2, 4].map((k) => parseInt(value.slice(k, k + 2), 16) / 255).concat(alpha) as [number, number, number, number];
 }
 
+/** 任務 P8-46：認得但尚未計入的反應基團用淡灰色底標出（與強調色區分） */
+export const SOFT_MARK_COLOR: [number, number, number, number] = [0.55, 0.55, 0.55, 0.45];
+
 export interface DrawOptions {
   /** 強調色（#rrggbb），來自 theme.css */
   color?: string;
+  /** 任務 P8-46：認得但尚未計入的反應基團的原子（0 起算）；用淡灰色標出並加上編號。已在 marked 裡的原子不重複 */
+  soft?: readonly number[];
   width?: number;
   height?: number;
 }
@@ -29,20 +34,29 @@ export function drawMarkedStructure(RDKit: RDKitModule, source: string, marked: 
     const json = JSON.parse(mol.get_json()) as CommonChemJson;
     const { atoms, bonds } = json.molecules[0];
     const set = new Set(marked);
+    const softOnly = [...new Set(options.soft ?? [])].filter((i) => !set.has(i) && i >= 0 && i < atoms.length);
+    const softSet = new Set(softOnly);
     const atomLabels: Record<string, string> = {};
-    for (const index of marked) {
+    for (const index of [...marked, ...softOnly]) {
       const z = atoms[index]?.z ?? 6;
       atomLabels[String(index)] = `${ELEMENTS[z] ?? '*'}${index + 1}`;
     }
     const markedBonds = bonds.map((b, i) => (set.has(b.atoms[0]) && set.has(b.atoms[1]) ? i : -1)).filter((i) => i >= 0);
+    const softBonds = bonds.map((b, i) => (softSet.has(b.atoms[0]) && softSet.has(b.atoms[1]) ? i : -1)).filter((i) => i >= 0);
     const colour = hexToRgba(options.color ?? DEFAULT_MARK_COLOR, MARK_ALPHA);
     return mol.get_svg_with_highlights(
       JSON.stringify({
         width: options.width ?? 360,
         height: options.height ?? 260,
-        atoms: [...marked],
-        bonds: markedBonds,
+        atoms: [...marked, ...softOnly],
+        bonds: [...markedBonds, ...softBonds],
         highlightColour: colour,
+        ...(softOnly.length > 0
+          ? {
+              highlightAtomColors: Object.fromEntries(softOnly.map((i) => [String(i), SOFT_MARK_COLOR])),
+              highlightBondColors: Object.fromEntries(softBonds.map((i) => [String(i), SOFT_MARK_COLOR])),
+            }
+          : {}),
         atomLabels,
         noFreetype: true,
       }),

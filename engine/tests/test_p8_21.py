@@ -263,8 +263,9 @@ def test_reaction_judgement_summary_and_assumed_flag() -> None:
     # 只有一個配對：直接寫判定文字
     r1 = analyze_crosslink([_comp(0, BADGE), _comp(1, DDM)], cure_temp_c=150)
     assert r1["reactionJudgement"]["text"] == "會反應" and r1["reactionJudgement"]["assumed"] is False
-    # 沒有配對：沒有這一項
-    assert "reactionJudgement" not in analyze_crosslink([_comp(0, "CCO")], cure_temp_c=150)
+    # 沒有配對：任務 P8-46 起也有判定文字（舊：沒有這一項）；乙醇沒有反應基團，才寫「不會反應」
+    none = analyze_crosslink([_comp(0, "CCO")], cure_temp_c=150)
+    assert none["pairs"] == [] and none["reactionJudgement"]["text"] == "沒有反應基團，不會反應" and none["reactionJudgement"]["assumed"] is False
 
 
 def test_numbers_of_layer0_do_not_depend_on_temperature() -> None:

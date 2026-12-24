@@ -4,7 +4,7 @@
 import { REACTION_SEGMENT_ITEMS } from '../results/selection';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MESSAGE_PENDING_REVIEW, PAIR_KIND_LABEL, type CrosslinkComponent, type CrosslinkResult, type PairResult, type Verdict } from '../../core/crosslink/types';
+import { MESSAGE_PENDING_REVIEW, PAIR_KIND_LABEL, type CrosslinkComponent, type CrosslinkResult, type MotifHit, type PairResult, type Verdict } from '../../core/crosslink/types';
 import { DEFAULT_MARK_COLOR } from '../../core/crosslink/draw';
 import { pairedGroupIds } from '../../core/crosslink/pairedGroups';
 import type { Formulation } from '../../core/formulation/types';
@@ -31,8 +31,11 @@ export const VERDICT_TEXT: Record<Verdict, string> = {
   capping: '會反應，具封端／接枝的結構條件（不形成網路）',
   undetermined: '無法判定（聚合物缺少分子量）',
   catalyst: '催化劑觸發的反應（催化劑不計當量，不判定網路）',
-  none: '不會反應',
+  none: '沒有反應配對', // 任務 P8-46：只是引擎沒給判定文字時的備用；「不會反應」只由引擎在真的沒有反應基團時寫
 };
+
+/** 任務 P8-46：反應位置圖上淡色標記的圖說 */
+export const MOTIF_LEGEND = '淡色標記：認得但尚未計入的反應基團。';
 
 /** 配方的成分（Solid 與 Liquid），只取反應分析需要的欄位 */
 export const componentsOf: (f: Formulation | null) => CrosslinkComponent[] = crosslinkComponentsOf;
@@ -164,22 +167,30 @@ export function verdictItem(result: CrosslinkResult, svgs: Record<string, string
   return {
     key: 'verdict',
     label: '反應判定',
-    // 任務 P8-21：有溫度與催化劑判定時，一句話寫判定（每個配對的細節在「反應細節」）；沒有配對時維持「不會反應」
+    // 任務 P8-21：有溫度與催化劑判定時，一句話寫判定（每個配對的細節在「反應細節」）
+    // 任務 P8-46：沒有配對時由引擎依三種情況寫（缺搭配成分／尚未支援的反應基團／沒有反應基團，不會反應）；只有第 3 種可以寫「不會反應」
     value: result.reactionJudgement?.text ?? VERDICT_TEXT[result.verdict],
     status: '換算值',
-    methodId: result.reactionJudgement ? 'reaction.temperature_check' : 'reaction.rule_table',
+    methodId: result.reactionJudgement && result.pairs.length > 0 ? 'reaction.temperature_check' : 'reaction.rule_table',
+    // 優化頁「問題提示」讀這些欄位：沒有配對、或有配對但另有缺搭配的官能基
+    // 只放「缺少搭配成分：…」那一種（已寫成「配方有…但程式還沒支援」或「可能自行聚合」的不再建議）
+    meta: { unpairedKind: result.reactionJudgement?.unpaired?.kind ?? null, missingPartners: JSON.stringify((result.reactionJudgement?.unpaired?.missing ?? []).filter((m) => m.clause.startsWith('缺少搭配成分')).map((m) => ({ group: m.groupName, needs: m.needs, component: m.componentName }))) },
     chart:
       shown.length > 0 ? (
         <div className="verdict-figures">
-          <p className="crosslink-notes">反應位置：以強調色標出參與反應的原子；編號是各單元內的原子編號（與成分詳細視窗一致）。圖上的 * 是重複單元的連接點。</p>
+          <p className="crosslink-notes">
+            反應位置：以強調色標出參與反應的原子；編號是各單元內的原子編號（與成分詳細視窗一致）。圖上的 * 是重複單元的連接點。
+            {(result.reactiveMotifs ?? []).length > 0 ? MOTIF_LEGEND : ''}
+          </p>
           {shown.map((c) => (
-            <ReactionComponent key={c.id} c={c} svgs={svgs} paired={pairedGroupIds(result, c.id)} />
+            <ReactionComponent key={c.id} c={c} svgs={svgs} paired={pairedGroupIds(result, c.id)} motifs={result.reactiveMotifs?.find((m) => m.componentId === c.id)?.motifs ?? []} />
           ))}
         </div>
       ) : undefined,
     details: [
       result.reactionJudgement ? `結構判定：${VERDICT_TEXT[result.verdict]}` : null,
       result.reactionJudgement ? `硬化溫度：${result.reactionJudgement.cureTempC === null ? '未設定（只判斷催化劑，不比較溫度）' : `${result.reactionJudgement.cureTempC} °C`}` : null,
+      ...(result.reactionJudgement?.unpaired?.notes ?? []),
       ...(result.pairs.length === 0
         ? [`${NO_REACTION_TEXT}（沒有可配對的反應官能基）`]
         : result.pairs.map((p) => `會發生的反應：${p.b && !p.self ? `${p.a.name} × ${p.b.name}` : `${p.a.name}（自反應）`}—${p.reactionLabel}：${PAIR_KIND_LABEL[p.kind]}；催化劑：${p.catalyst.message}；溫度：${p.temperature}；反應規則：${p.ruleId}`)),
@@ -237,13 +248,13 @@ function pairDetailItem(p: PairResult, i: number): ResultItem {
 }
 
 /** 一個成分一組：共聚物的各單元在同一組內，標比例；沒有反應位點的單元寫明 */
-function ReactionComponent({ c, svgs, paired }: { c: CrosslinkResult['components'][number]; svgs: Record<string, string>; paired: string[] }) {
+function ReactionComponent({ c, svgs, paired, motifs }: { c: CrosslinkResult['components'][number]; svgs: Record<string, string>; paired: string[]; motifs: MotifHit[] }) {
   const units = c.units && c.units.length > 1 ? c.units : null;
   const count = units ? units.length : 1;
   const title = units ? `${c.name}（共聚物，${count} 個單元）` : c.isPolymer ? `${c.name}（聚合物，重複單元）` : c.name;
   const hasSites = (k: number) => {
     const groups = units ? units[k].groups : c.groups;
-    return groups.some((g) => paired.includes(g.groupId) && g.sites.length > 0);
+    return groups.some((g) => paired.includes(g.groupId) && g.sites.length > 0) || motifs.some((m) => (units ? (m.unitSites?.[k] ?? []).length > 0 : m.sites.length > 0));
   };
   const figures = Array.from({ length: count }, (_, k) => {
     const svg = svgs[k === 0 ? c.id : `${c.id}#${k}`];

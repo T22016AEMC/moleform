@@ -13,7 +13,7 @@ export interface LibraryStorage {
   setLastExport(iso: string): Promise<StorageResult<void>>;
 }
 
-export const STORAGE_FAILED_MESSAGE = '無法使用瀏覽器儲存，化合物不會被保存，請使用匯出功能備份';
+export const STORAGE_FAILED_MESSAGE = '無法使用瀏覽器儲存，化合物不會被儲存，請使用匯出功能備份';
 
 const DB_NAME = 'moleform-library';
 const DB_VERSION = 1;

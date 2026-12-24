@@ -101,7 +101,8 @@ export const missingCountText = (n: number) => (n > 0 ? `${n} 項缺值` : '');
 export const REACTION_SEGMENTS = ['反應判定', '配比', '凝膠與網路', '固化', '位點活性（Fukui 指數、pKa、位阻）'] as const;
 
 export const GEL_NOT_COMPUTED = '此反應體系不計算凝膠點';
-export const NO_REACTION_TEXT = '配方中沒有會發生的反應';
+// 任務 P8-46：只說「沒有可計算的配對」，不說「不會反應」——有沒有反應基團由反應判定那一列說明（只有真的沒有反應基團才寫「不會反應」）
+export const NO_REACTION_TEXT = '配方中沒有可計算的反應配對';
 
 // 引擎回報「第 1 層不支援」時的原因開頭（engine/moleform_core/layer1.py 的訊息；只用來分類，不改訊息）
 const SYSTEM_UNSUPPORTED_MARKERS = ['此體系的凝膠點與當量計算尚未支援', '目前只支援單一反應規則', '自反應或同類官能基', '同時含兩類反應官能基'];

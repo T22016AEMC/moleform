@@ -21,6 +21,7 @@ from typing import Any, Mapping, Sequence
 from rdkit import Chem
 
 from . import catalyst_check as cc
+from . import reactive_motifs as rmo
 from .convert import resolve_polymer
 from .copolymer import analyze_polymer_units
 from .csv_reader import ColumnDef, TableDef, read_table
@@ -41,7 +42,7 @@ VERDICT_LABEL = {
     "capping": "具封端／接枝的結構條件",
     "undetermined": "無法判定（聚合物缺少分子量）",
     "catalyst": "催化劑觸發的反應（催化劑不計當量，不判定網路）",
-    "none": "無反應",
+    "none": "沒有反應配對",
 }
 PAIR_KIND_LABEL = {
     "network": "具形成網路的結構條件",
@@ -540,11 +541,26 @@ def analyze_crosslink(
     for rule in rules:
         per_a = 1 if rule["functionality_a"] is None else rule["functionality_a"]
         per_b = 1 if rule["functionality_b"] is None else rule["functionality_b"]
-        self_rule = rule["group_b"] == ""
-        same_group = rule["group_a"] == rule["group_b"]
-
         trow = temperature_table.get(rule["id"])
         role = None if trow is None else trow["catalyst_role"]
+        # 任務 P8-46：group_b 是起始劑、角色為「加速」的規則（目前只有 maleimide.homopolymerization），配方沒有起始劑時也建立自反應配對，
+        # 用未加催化劑的起始溫度判定。沒有溫度資料的規則（temperature_table={}，黃金比對）維持原狀。
+        # 例外：配方裡已有這個官能基的其他搭配成分（例如馬來醯亞胺＋胺）時不建立：那些配對已經有判定，
+        # 多一個自反應配對會讓凝膠與配比的計算（只支援單一反應規則）變成「不支援」，原本能算的體系就算不出來。
+        no_initiator_self = (
+            trow is not None
+            and role == "加速"
+            and rule["group_b"] in CATALYST_GROUPS
+            and not any(_has_group(B, rule["group_b"]) for B in analyses)
+            and not any(
+                _has_group(B, r2["group_b"])
+                for r2 in rules
+                if r2["group_a"] == rule["group_a"] and r2["group_b"] not in ("", rule["group_b"]) and r2["group_b"] not in CATALYST_GROUPS
+                for B in analyses
+            )
+        )
+        self_rule = rule["group_b"] == "" or no_initiator_self
+        same_group = rule["group_a"] == rule["group_b"]
         class_name = "" if trow is None else trow["catalyst_class"]
         hits: list[dict[str, str]] = []
         if trow is None:
@@ -606,7 +622,9 @@ def analyze_crosslink(
                 else:
                     gb = group_name.get(rule["group_b"])
                     name_b = gb["name_zh"] if gb is not None else rule["group_b"]
-                if rule["group_a"] in CATALYST_GROUPS or rule["group_b"] in CATALYST_GROUPS:
+                if no_initiator_self:
+                    kind = judge_pair(end_a["f"], end_a["f"], A["isPolymer"], A["isPolymer"])
+                elif rule["group_a"] in CATALYST_GROUPS or rule["group_b"] in CATALYST_GROUPS:
                     kind = "catalyst"
                 elif self_rule:
                     kind = judge_pair(end_a["f"], end_a["f"], A["isPolymer"], A["isPolymer"])
@@ -697,6 +715,26 @@ def analyze_crosslink(
     judged = [(p["judgement"]["reactionName"], p["judgement"]) for p in pairs if "judgement" in p]
     # 任一配對「可能不反應」或「請確認」：凝膠點等數值照算，說明加「假設反應會進行」。沒有配對（或舊做法）時沒有這一項
     reaction_judgement = {"text": cc.summarize(judged), "cureTempC": cure_temp_c, "assumed": any(j["level"] != cc.OK for _n, j in judged)} if judged else None
+    # 任務 P8-46：認得但還沒有規則的反應基團、缺搭配成分的官能基；沒有配對時的判定文字。
+    # 只在有溫度資料表時做（temperature_table={} 是與 TypeScript 黃金基準比對的路徑，新欄位不出現在那條路徑）
+    extra: dict[str, Any] = {}
+    if temperature_table:
+        # Liquid 區的溶劑不檢查（例如碳酸乙烯酯會命中環碳酸酯）：呼叫端在成分上標 liquid: true
+        motif_hits = {a["id"]: hits for c, a in zip(components, analyses) if not c.get("liquid") and (hits := rmo.analyze_component_motifs(a, a["groups"]))}
+        unp = rmo.unpaired_judgement(analyses, motif_hits, pairs, marks, unit_marks, end_marks, {g["id"]: g["name_zh"] for g in fgroups}, hits_of)
+        detail = {"kind": unp["kind"], "missing": unp["missing"], "unsupported": unp["unsupported"], "notes": unp["notes"]}
+        if reaction_judgement is not None:
+            if unp["items"]:
+                reaction_judgement["text"] += f"；{rmo.EXTRA_PREFIX}{'、'.join(unp['items'])}"
+            reaction_judgement["unpaired"] = detail
+        elif not pairs:
+            reaction_judgement = {
+                "text": "；".join(unp["clauses"]) if unp["clauses"] else rmo.NO_REACTIVE_GROUP_TEXT,
+                "cureTempC": cure_temp_c,
+                "assumed": False,
+                "unpaired": detail,
+            }
+        extra["reactiveMotifs"] = [{"componentId": a["id"], "name": a["name"], "motifs": motif_hits[a["id"]]} for a in analyses if a["id"] in motif_hits]
     return {
         "modelName": CROSSLINK_MODEL_NAME,
         "confidence": "direct",
@@ -709,6 +747,7 @@ def analyze_crosslink(
         "markedUnitAtoms": marked_unit_atoms,
         "markedEndAtoms": marked_end_atoms,
         "warnings": warnings,
+        **extra,
         "pendingReview": {
             "rules": [r["id"] for r in rules if r["id"] in used_rules and r["review_status"] == "pending"],
             "groups": [g["id"] for g in fgroups if g["id"] in used_groups and g["review_status"] == "pending"],

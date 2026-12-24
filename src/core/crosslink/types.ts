@@ -18,6 +18,8 @@ export interface CrosslinkComponent {
   molfile?: string;
   category: string;
   polymer?: PolymerSpec;
+  /** 任務 P8-46：Liquid 區的成分（溶劑）；引擎不檢查它有沒有「認得但尚未計入」的反應基團（例如碳酸乙烯酯會命中環碳酸酯） */
+  liquid?: boolean;
 }
 
 /** 一種官能基在一個成分上的所有位點；每個位點是「反應原子」的 0 起算索引（依 reactive_atom_maps 的順序） */
@@ -185,11 +187,70 @@ export interface PairResult {
   judgement?: PairJudgement;
 }
 
-/** 任務 P8-21：整個配方的反應判定一句話與是否有配對判為可能不反應／請確認（此時凝膠點等數值照算，說明寫「假設反應會進行」） */
+/** 任務 P8-46：認得但程式還沒有反應規則的反應基團（reactive_motifs.csv）在一個成分上的位點；原子編號 0 起算，依 reactive_atom_maps 的順序 */
+export interface MotifHit {
+  motifId: string;
+  nameZh: string;
+  role: 'reactant' | 'photoinitiator' | 'pag';
+  adviceZh: string;
+  /** 每個平均重複單元的位點數（共聚物為 Σ x_i·位點數） */
+  count: number;
+  /** 小分子與一般聚合物：重複單元結構上的位點；共聚物：第一種單元的位點 */
+  sites: number[][];
+  /** 共聚物各單元的位點；其他為 null */
+  unitSites: number[][][] | null;
+  /** 聚合物兩個端基各自的位點（沒填為 null）；非聚合物為 null */
+  endSites: (number[][] | null)[] | null;
+}
+
+export interface MotifComponent {
+  componentId: string;
+  name: string;
+  motifs: MotifHit[];
+}
+
+/** 任務 P8-46：已認出、但缺搭配成分的官能基（引擎依任務卡第二節的文字） */
+export interface MissingPartner {
+  componentId: string;
+  componentName: string;
+  groupId: string;
+  groupName: string;
+  /** 需要的搭配（白話） */
+  needs: string;
+  /** 缺的是自由基起始劑（radical）或光酸（pag）；其他為 null */
+  tag: 'radical' | 'pag' | null;
+  clause: string;
+  item: string;
+}
+
+export interface UnsupportedMotif {
+  componentId: string;
+  componentName: string;
+  motifId: string;
+  nameZh: string;
+  adviceZh: string;
+  count: number;
+}
+
+/**
+ * 任務 P8-46：沒有被配對的反應基團。kind：missing_partner＝有已認出但缺搭配的官能基（第 1 種）；
+ * unsupported＝只有認得但程式還沒規則的反應基團（第 2 種）；none＝真的沒有反應基團（第 3 種，只有這一種可以寫「不會反應」）。
+ */
+export interface UnpairedInfo {
+  kind: 'missing_partner' | 'unsupported' | 'none';
+  missing: MissingPartner[];
+  unsupported: UnsupportedMotif[];
+  /** 點開的說明（尚未支援的反應基團建議、自行聚合提醒、單獨聚合變長鏈等） */
+  notes: string[];
+}
+
+/** 任務 P8-21：整個配方的反應判定一句話與是否有配對判為可能不反應／請確認（此時凝膠點等數值照算，說明寫「假設反應會進行」）。
+ *  任務 P8-46：沒有配對時也有（缺搭配成分／尚未支援／沒有反應基團，不會反應）；有配對時文字後面可能接「；另有未計入的反應基團：…」 */
 export interface ReactionJudgement {
   text: string;
   cureTempC: number | null;
   assumed: boolean;
+  unpaired?: UnpairedInfo;
 }
 
 export type Verdict = 'network' | 'chain' | 'capping' | 'undetermined' | 'catalyst' | 'none';
@@ -201,6 +262,8 @@ export interface CrosslinkResult {
   /** 任務 P8-21：沒有配對時沒有這一項 */
   reactionJudgement?: ReactionJudgement;
   pairs: PairResult[];
+  /** 任務 P8-46：認得但尚未計入的反應基團（只列有位點的成分；Liquid 區的溶劑不檢查）；沒有溫度資料表的舊路徑沒有這一項 */
+  reactiveMotifs?: MotifComponent[];
   /** 不參與任何反應配對的成分 */
   nonParticipants: { id: string; name: string }[];
   components: ComponentAnalysis[];
@@ -221,7 +284,7 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
   capping: '具封端／接枝的結構條件',
   undetermined: '無法判定（聚合物缺少分子量）',
   catalyst: '催化劑觸發的反應（催化劑不計當量，不判定網路）',
-  none: '無反應',
+  none: '沒有反應配對',
 };
 
 export const PAIR_KIND_LABEL: Record<PairKind, string> = {

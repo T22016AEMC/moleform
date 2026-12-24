@@ -1,0 +1,110 @@
+name,smiles,kind,expected_motifs
+環戊烯環 DCPA,C=CC(=O)OC1CC2CC1C1C=CCC21,reactive,double.ring:1
+雙環戊二烯,C1=CCC2C1C1C=CC2C1,reactive,double.ring:1
+環己烯 CHO,C1=CCCCC1,reactive,double.ring:1
+降冰片烯,OC(=O)C1CC2CC1C=C2,reactive,acid.carboxylic:1
+丙烯酸,C=CC(=O)O,reactive,double.chain:1|acid.carboxylic:1
+甲基丙烯酸,CC(=C)C(=O)O,reactive,double.chain:1|acid.carboxylic:1
+甲基丙烯醯胺,CC(=C)C(=O)NC,reactive,double.chain:1
+α-甲基苯乙烯,CC(=C)c1ccccc1,reactive,double.chain:1
+乙烯基吡啶,C=Cc1ccccn1,reactive,double.chain:1
+乙烯基萘,C=Cc1cccc2ccccc12,reactive,
+苊烯,C1=Cc2cccc3cccc1c23,reactive,double.ring:1
+NVP,C=CN1CCCC1=O,reactive,double.chain:1
+乙酸乙烯酯,CC(=O)OC=C,reactive,double.chain:1
+丙烯腈,C=CC#N,reactive,double.chain:1
+馬來酸酐,O=C1C=CC(=O)O1,reactive,double.ring:1
+衣康酸酐,C=C1CC(=O)OC1=O,reactive,double.chain:1
+富馬酸二酯,CCOC(=O)C=CC(=O)OCC,reactive,double.chain:1
+馬來醯亞胺 NH,O=C1C=CC(=O)N1,reactive,double.ring:1
+檸康醯亞胺,CC1=CC(=O)N(c2ccccc2)C1=O,reactive,double.ring:1
+甲基烯丙基,CC(=C)COCC,reactive,double.chain:1
+烯丙基醚,C=CCOCC,reactive,
+異戊二烯單元,*CC(C)=CC*,reactive,double.chain:1
+"丁二烯1,2單元",*CC(*)C=C,reactive,double.chain:1
+乙烯基醚,C=COCC,reactive,
+乙烯基矽烷,C=C[Si](OC)(OC)OC,reactive,double.chain:1
+炔丙基醚,C#CCOc1ccccc1,reactive,triple.cc:1
+苯乙炔基,C(#Cc1ccccc1)c1ccccc1,reactive,triple.cc:1
+苯并環丁烯 BCB,C1Cc2ccccc12,reactive,cyclobutene.benzo:1
+鄰苯二甲腈,N#Cc1ccccc1C#N,reactive,phthalonitrile:1
+疊氮,CCCN=[N+]=[N-],reactive,azide:1
+環氧環己烷,C1CCC2OC2C1,reactive,
+縮水甘油酯,CC(=O)OCC1CO1,reactive,
+縮水甘油胺,CN(C)CC1CO1,reactive,
+氧雜環丁烷,CCC1(CO)COC1,reactive,
+羧酸,CCC(=O)O,reactive,acid.carboxylic:1
+苯甲酸,O=C(O)c1ccccc1,reactive,acid.carboxylic:1
+聚丙烯酸單元,*CC(*)C(=O)O,reactive,acid.carboxylic:1
+聚羥基苯乙烯單元,*CC(*)c1ccc(O)cc1,reactive,
+酸酐環己,O=C1OC(=O)C2CCCCC12,reactive,
+硫醇,CCCS,reactive,
+芳香硫醇,Sc1ccccc1,reactive,
+咪唑,c1c[nH]cn1,reactive,
+雙氰胺 DICY,N#CNC(N)=N,reactive,cyanamide:1
+醯肼,CC(=O)NN,reactive,hydrazide:1
+磺醯胺,CS(=O)(=O)NC,reactive,
+尿素,CNC(=O)NC,reactive,
+胺基甲酸酯,CNC(=O)OC,reactive,
+甘脲 TMMGU,COCN1C(=O)N(COC)C2C1N(COC)C(=O)N2COC,reactive,nalkoxymethyl.amide:4
+HMMM,COCN(COC)c1nc(N(COC)COC)nc(N(COC)COC)n1,reactive,
+苯酚甲氧甲基,COCc1cc(C)cc(COC)c1O,reactive,alkoxymethyl.phenol:2
+苄醇(非酚),OCc1ccccc1,reactive,
+異氰酸酯封端MEKO,CCC(C)=NOC(=O)NC,reactive,
+封端己內醯胺,O=C1CCCCCN1C(=O)NC,reactive,isocyanate.blocked.lactam:1
+封端 DMP,Cc1cc(C)n(C(=O)NC)n1,reactive,isocyanate.blocked.pyrazole:1
+噁唑啉,CC1=NCCO1,reactive,oxazoline:1
+碳二亞胺,CC(C)N=C=NC(C)C,reactive,carbodiimide:1
+氮丙啶,CN1CC1,reactive,aziridine:1
+環碳酸酯,O=C1OCC(C)O1,reactive,carbonate.cyclic:1
+乙醯乙酸酯,CC(=O)CC(=O)OCC,reactive,acetoacetate:1
+醛,O=Cc1ccccc1,reactive,aldehyde:1
+酮,CC(=O)C,reactive,
+酸保護 tBu酯,CC(C)(C)OC(=O)c1ccccc1,reactive,protect.tertbutyl:1
+tBOC,CC(C)(C)OC(=O)Oc1ccccc1,reactive,protect.tertbutyl:1
+氰酸酯,N#COc1ccccc1,reactive,
+苯并噁嗪,C1N(c2ccccc2)COc2ccccc12,reactive,
+矽醇,C[Si](C)(C)O,reactive,
+DNQ,O=S(=O)(Oc1ccccc1)C1=CC=CC2=C1C=CC(=[N+]=[N-])C2=O,reactive,double.ring:1|diazo:1
+TPO,Cc1cc(C)cc(C)c1C(=O)P(=O)(c1ccccc1)c1ccccc1,reactive,pi.acylphosphine:1
+肟酯 OXE01型,CCCCCCC(=NOC(=O)c1ccccc1)C(=O)c1ccc(Sc2ccccc2)cc1,reactive,pi.oxime.ester:1
+苯偶醯縮酮 651,COC(OC)(c1ccccc1)C(=O)c1ccccc1,reactive,pi.benzil.ketal:1
+α-胺基酮 907,CSc1ccc(cc1)C(=O)C(C)(C)N1CCOCC1,reactive,pi.amino.ketone:1
+二苯甲酮,O=C(c1ccccc1)c1ccccc1,reactive,pi.benzophenone:1
+三嗪PAG,ClC(Cl)(Cl)c1nc(nc(n1)C(Cl)(Cl)Cl)C,reactive,pag.triazine:2
+TPS鋶鹽,c1ccc(cc1)[S+](c1ccccc1)c1ccccc1,reactive,
+DPI碘鎓,c1ccc(cc1)[I+]c1ccccc1,reactive,
+亞胺磺酸酯PAG,O=C1c2cccc3cccc(c23)C(=O)N1OS(=O)(=O)C(F)(F)F,reactive,pag.nonionic.sulfonate:1
+肟磺酸酯PAG,CC(=NOS(=O)(=O)C)c1ccccc1,reactive,pag.nonionic.sulfonate:1
+AIBN,CC(C)(C#N)N=NC(C)(C)C#N,reactive,
+V601,COC(=O)C(C)(C)N=NC(C)(C)C(=O)OC,reactive,
+BPO,O=C(OOC(=O)c1ccccc1)c1ccccc1,reactive,
+PS,*CC(*)c1ccccc1,inert,
+PMMA,*CC(*)(C)C(=O)OC,inert,
+PET,*OCCOC(=O)c1ccc(cc1)C(*)=O,inert,
+PC,*Oc1ccc(cc1)C(C)(C)c1ccc(cc1)OC(*)=O,inert,
+PEEK,*Oc1ccc(Oc2ccc(C(=O)c3ccc(*)cc3)cc2)cc1,inert,
+PI,*N1C(=O)c2cc3c(cc2C1=O)C(=O)N(C3=O)c1ccc(cc1)Oc1ccc(*)cc1,inert,
+PTFE,*C(F)(F)C(*)(F)F,inert,
+PVP,*CC(*)N1CCCC1=O,inert,
+PDMS,*O[Si](C)(C)*,inert,
+甲苯,Cc1ccccc1,inert,
+PGMEA,COCC(C)OC(C)=O,inert,
+環己酮,O=C1CCCCC1,inert,
+NMP,CN1CCCC1=O,inert,
+DMSO,CS(C)=O,inert,
+GBL,O=C1CCCO1,inert,
+EC碳酸乙烯酯,O=C1OCCO1,inert,carbonate.cyclic:1
+乙酸丁酯,CCCCOC(C)=O,inert,
+苯甲醚,COc1ccccc1,inert,
+DMAc,CC(=O)N(C)C,inert,
+PPh3,c1ccc(cc1)P(c1ccccc1)c1ccccc1,inert,
+萘,c1ccc2ccccc2c1,inert,
+飽和DCPA聚合單元,*CC(*)C(=O)OC1CC2CC1C1CCCC21,inert,
+苊烯聚合單元,*C1C(*)c2cccc3cccc1c23,inert,
+BADGE,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,inert,
+酚醛,*Cc1cc(*)ccc1O,inert,
+呋喃,c1ccoc1,inert,
+PVK,*CC(*)n1c2ccccc2c2ccccc21,inert,
+香豆素,O=c1ccc2ccccc2o1,inert,
+Irganox BHT,Cc1cc(C(C)(C)C)c(O)c(C(C)(C)C)c1,inert,

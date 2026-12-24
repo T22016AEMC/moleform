@@ -1,7 +1,7 @@
 // 「成分詳細」彈窗（任務 018，D45）：大的 2D 結構（標出反應原子）、小分子 3D、聚合物的 Mn／DP、用 Ketcher 修改結構、存進資料庫。
 // 任務 P8-5：併入原「分子工具」的 canonical SMILES 複製與 MOL／SDF 下載；存進資料庫有預覽、不需分子量；位點活性（計算結果）移到結果頁。
 // 不顯示分子量、官能基數量與當量（D09）；聚合物顯示重複單元片段的 3D（連接處以甲基代替，D05、任務 024）；不使用瀏覽器對話框。
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { RepeatUnitAnalysis } from '../../core/polymer/types';
 import type { StructureValidation } from '../../core/structure/validate';
 import { analyzeRepeatUnitInWorker, validateInput } from '../../worker/client';
@@ -69,6 +69,7 @@ export function ComponentDetailDialog({ row, area, onChange, onClose }: Props) {
   // 只標這個成分在目前配方中配到對的官能基（P7-1B 修正 2）；編號是 source（Molfile）的原子順序，與下方 3D 畫面相同
   const pairedGroups = usePairedGroups(row.id);
   const latestResult = useLatestCrosslinkResult();
+  const motifNames = useMemo(() => (latestResult?.reactiveMotifs?.find((m) => m.componentId === row.id)?.motifs ?? []).map((m) => m.nameZh), [latestResult, row.id]);
   const drawing = useStructureDrawing({ source, width: 440, height: 300, mark: true, polymer, groupIds: pairedGroups });
 
   // 共聚物：所有單元並排顯示（第一種單元是成分本身的結構）
@@ -180,6 +181,12 @@ export function ComponentDetailDialog({ row, area, onChange, onClose }: Props) {
               : latestResult === null
                 ? `按配方頁的「分析」後，這裡會標出配方中配到的反應原子。${polymer ? '聚合物顯示重複單元。' : ''}`
                 : `最近一次分析中，這個成分沒有配到的反應官能基。${polymer ? '聚合物顯示重複單元。' : ''}`}
+          </small>
+        )}
+        {/* 任務 P8-46：認得、但程式還沒有反應規則的反應基團（標「尚未支援」） */}
+        {motifNames.length > 0 && (
+          <small className="detail-motifs">
+            認得但尚未支援的反應基團（尚未支援）：{motifNames.join('、')}。程式還沒有這些反應的規則，沒有計入凝膠與網路。
           </small>
         )}
       </div>
