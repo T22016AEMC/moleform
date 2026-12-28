@@ -121,8 +121,8 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   const tm = find(rows, 'tm');
   const tf = find(rows, 'tf');
   const lit = (r: PropertyRow | undefined) => r?.quantity.status === 'literature';
-  if (c.polymer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tm, { details: [...perUnit, tf && val(tf) !== null ? `小分子方法（Joback）的熔點：${fmtValue(val(tf) as number)} K（只供參考）` : null] }));
-  else if (c.oligomer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, lit(tf) ? { details: ['多官能反應性單體／樹脂：只用文獻熔點，不用 Joback'] } : {}));
+  if (c.polymer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tm, { details: [...perUnit, tf && val(tf) !== null ? `小分子方法（Joback）的熔點：${fmtValue(val(tf) as number)} K` : null] }));
+  else if (c.oligomer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, {}));
   else put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, {}));
   const tb = find(rows, 'tb');
   if (c.oligomer) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb));
