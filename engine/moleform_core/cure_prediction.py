@@ -380,6 +380,7 @@ NEAR_TEXT = "接近分解溫度"
 CURED_EPOXY_MIN_WT_PCT = 20.0  # 任務 P8-44 C3：環氧占固體的最低質量百分比
 EPOXIDE_GROUP_ID = "ether.epoxide"
 CURED_TD_NAME = "固化後（環氧網路）"
+CURED_TD_NAME_NO_GEL = "固化後（環氧）"  # 任務 P8-49 第四節 2：凝膠判定為「理論上不會凝膠」時不叫「網路」（數值不變）
 
 
 def epoxy_connection_mol_kg(result: Mapping[str, Any], epoxy_ids: Sequence[str], values: Mapping[str, float], total: float) -> float | None:
@@ -401,10 +402,17 @@ def epoxy_connection_mol_kg(result: Mapping[str, Any], epoxy_ids: Sequence[str],
     return moles * 1000.0 / total if total > 0 else None
 
 
-def compute_td_cured(result: Mapping[str, Any], solid: Mapping[str, Any], wt_pct: Mapping[str, float | None] | None, td_level: int = DEFAULT_TD_LEVEL) -> dict[str, Any]:
+def compute_td_cured(
+    result: Mapping[str, Any],
+    solid: Mapping[str, Any],
+    wt_pct: Mapping[str, float | None] | None,
+    td_level: int = DEFAULT_TD_LEVEL,
+    gel_possible: bool | None = None,
+) -> dict[str, Any]:
     """任務 P8-44 C3：配方有環氧、交聯判定中環氧參與反應（有以環氧基為一方的配對），且環氧占固體 ≥ 20 wt% 時，給「固化後（環氧網路）」的 TdX
     （Td95 起點 358 °C 再依環氧連接濃度修正最多 ±20 °C，± 50 °C；其他等級依原算法由反求的起點算出；任務 P8-47）。環氧占固體的質量百分比 ＝ 參與反應的含環氧基成分的 wtPct 加總 ÷ 全部成分 wtPct 加總。
-    不符合時回 {"status": "none", "reason": …}（沒有這一行）。"""
+    不符合時回 {"status": "none", "reason": …}（沒有這一行）。
+    任務 P8-49：gel_possible 為 False（第 1 層算出理論上不會凝膠）時名稱改為「固化後（環氧）」，數值不變；None（第 1 層不支援，不知道）與 True 照舊「固化後（環氧網路）」。"""
     from . import td_public
 
     epoxy_ids: list[str] = []
@@ -426,7 +434,7 @@ def compute_td_cured(result: Mapping[str, Any], solid: Mapping[str, Any], wt_pct
     if share < CURED_EPOXY_MIN_WT_PCT:
         return {"status": "none", "reason": f"環氧占固體 {share:.1f} wt%，低於 {CURED_EPOXY_MIN_WT_PCT:g} wt%", "epoxyWtPct": share}
     q = td_public.cured_td(td_level, epoxy_connection_mol_kg(result, epoxy_ids, values, total))
-    return {"status": "ok", "name": CURED_TD_NAME, "tdK": q["value"], "tdC": q["value"] - 273.15, "level": td_level, "levelLabel": f"Td{td_level}（失重 {100 - td_level} %）",
+    return {"status": "ok", "name": CURED_TD_NAME_NO_GEL if gel_possible is False else CURED_TD_NAME, "tdK": q["value"], "tdC": q["value"] - 273.15, "level": td_level, "levelLabel": f"Td{td_level}（失重 {100 - td_level} %）",
             "uncertainty": q["uncertainty"], "note": q["note"], "levels": q["levels"], "t0K": q["t0K"], "method": q["method"], "methodLabel": q["methodLabel"],
             "epoxyWtPct": share, "epoxyNames": names, "minWtPct": CURED_EPOXY_MIN_WT_PCT, "epoxyMolKg": q["epoxyMolKg"], "tdShiftC": q["tdShiftC"]}
 
@@ -503,6 +511,9 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
     return out
 
 
+PHOTO_ONLY_KINETICS_REASON = "需要照光，沒有計算曝光後的反應程度"  # 任務 P8-49 第二節 5
+
+
 def _kinetics_na(reason: str, **extra: Any) -> dict[str, Any]:
     return {"status": "na", "reason": reason, **extra}
 
@@ -528,6 +539,9 @@ def compute_cure_kinetics(
     others = sorted({p["judgement"]["reactionName"] for p in result["pairs"] if p["ruleId"] != rule_id and p.get("judgement")})
     if not same:
         return {"status": "missing", "reason": ck.NOT_APPLICABLE_NEEDS_EA, "needs": "ea", "ruleId": rule_id}
+    # 任務 P8-49 第二節 5：只有光酸、沒有強酸的配對（判定是「照光後…」）：硬化動力學不適用；凝膠點、當量、完全固化 Tg 照常計算
+    if same[0]["judgement"].get("photoOnly"):
+        return _kinetics_na(PHOTO_ONLY_KINETICS_REASON, ruleId=rule_id, reactionName=same[0]["judgement"]["reactionName"])
     if cure_temp_c is None:
         return {"status": "missing", "reason": ck.NOT_APPLICABLE_NEEDS_TEMP, "needs": "cureTemp", "ruleId": rule_id, "reactionName": same[0]["judgement"]["reactionName"]}
     j0 = same[0]["judgement"]
@@ -571,7 +585,9 @@ def compute_cure_prediction(
     rules = load_all_reaction_rules() if reaction_rules is None else reaction_rules  # 任務 P8-48：含 reaction_rules_extra.csv
     temperature_ranges = compute_temperature_ranges(result["pairs"], rules)
     prep = prepare_layer1(result, solid["components"], solid["unit"], wt_pct)
-    cured = compute_td_cured(result, solid, wt_pct, td_level)  # 任務 P8-44 C3
+    full = compute_layer1(prep["setup"], FULL_CONVERSION) if prep["ok"] else None
+    gel_possible = None if not prep["ok"] else (full is not None and full["gelConversion"] is not None)  # 任務 P8-49 第四節 2：理論上不會凝膠時，固化後 Td 的名稱不寫「網路」
+    cured = compute_td_cured(result, solid, wt_pct, td_level, gel_possible)  # 任務 P8-44 C3
     if not prep["ok"]:
         return {"supported": False, "reason": prep["reason"], "temperatureRanges": temperature_ranges, "tdCured": cured, "kinetics": compute_cure_kinetics(result, prep, None, None, cure_temp_c)}
     assert wt_pct is not None  # prepare_layer1 在 wt_pct 為 None 時已回報 ok = False

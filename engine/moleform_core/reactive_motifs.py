@@ -12,7 +12,7 @@ treat_as_group（任務 P8-48：非空時，這個 motif 的位點在有溫度�
 3. `applies_to` 為 small 的列只用在不含 `*` 的成分。
 4. 共聚物每個單元、聚合物端基各自檢查（用 analyze_component 已拆出的單元與端基結構，與官能基分析同一套做法）。
 
-只做辨識；反應規則、溫度與活化能在 P8-48 才加（`treat_as_group`；新規則在 reaction_rules_extra.csv）。判定文字（缺搭配成分、尚未支援、真的沒有反應基團）見本檔後半的 `unpaired_judgement`。
+只做辨識；反應規則、溫度與活化能在 P8-48、P8-49 才加（`treat_as_group`；新規則在 reaction_rules_extra.csv）：P8-49 把兩類非鎓鹽光酸併入 `pag.onium`，N-烷氧甲基（甘脲）併入 `nalkoxymethyl.amide`。判定文字（缺搭配成分、尚未支援、真的沒有反應基團）見本檔後半的 `unpaired_judgement`。
 """
 
 from __future__ import annotations
@@ -330,6 +330,14 @@ SELF_POLYMERIZE_TEMP_C = 140.0
 SELF_POLYMERIZE_JUDGEMENT = "硬化溫度已達 140 °C，可能自行聚合（沒有計算反應程度）"
 OXIME_HEAT_NOTE = "肟酯加熱也會產生自由基，文獻的起始溫度約 70–198 °C（依結構與單體而異），烘烤時可能提前反應。"
 SELF_POLYMERIZE_GROUPS = ("acrylate", "methacrylate", "acrylic.acid")
+# 任務 P8-49 第三節：非離子型光酸（N–O 磺酸酯）受熱也可能產生酸（RadTech 2008 論文 055，非離子型 i-line 光酸，TGA，N2，10 °C/min）
+NONIONIC_PAG_MOTIF = "pag.nonionic.sulfonate"
+NONIONIC_PAG_TEMP_C = 135.0
+NONIONIC_PAG_JUDGEMENT = "硬化溫度已達 135 °C，光酸可能受熱產生酸"
+NONIONIC_PAG_NOTE = "這類光酸受熱也可能產生酸，文獻的熱分解起始約 135–227 °C（依結構而異），高溫烘烤時可能提前反應。"
+# 光酸與起始劑小分子自己帶的其他反應基團不列入缺搭配、尚未支援與自行聚合提醒（任務 P8-49 第二節 6）
+INITIATOR_LIKE_GROUPS = ("pag.onium", "initiator.thermal", "initiator.photo")
+INITIATOR_LIKE_ROLES = ("photoinitiator", "pag")
 # 第三節 1：自由基配對的單官能與多官能說明
 CHAIN_ONLY_NOTE = "只會變成長鏈，不會交聯；需要兩個以上雙鍵的成分。"
 NETWORK_NOTE = "會形成交聯網路。"
@@ -350,7 +358,8 @@ NEEDS: dict[str, tuple[str, str | None]] = {
     "vinyl.ether": ("硫醇＋起始劑", None),
     "thiol": ("烯丙基、丙烯酸酯、降冰片烯或乙烯基醚，再加起始劑", None),
     "silane.hydride": ("乙烯基化合物＋鉑觸媒", None),
-    "hydroxyl.phenolic": ("環氧、異氰酸酯或三聚氰胺類交聯劑", None),
+    "hydroxyl.phenolic": ("環氧、異氰酸酯、三聚氰胺類或甘脲交聯劑", None),
+    "nalkoxymethyl.amide": ("含 OH 的成分與酸催化劑", None),  # 任務 P8-49（由 motif 併入的官能基）
     "amine.primary.aliphatic": ("環氧、異氰酸酯或馬來醯亞胺", None),
     "amine.primary.aromatic": ("環氧、異氰酸酯或馬來醯亞胺", None),
     "amine.secondary.aliphatic": ("環氧、異氰酸酯或馬來醯亞胺", None),
@@ -364,7 +373,7 @@ NEEDS: dict[str, tuple[str, str | None]] = {
 }
 # 只命中這三個官能基時算「沒有反應基團」，但說明寫「有{名稱}，加入{搭配}才會反應」（搭配依 reaction_rules.csv 裡以它為一方的規則整理）
 WEAK_NEEDS: dict[str, str] = {
-    "hydroxyl.alcohol": "異氰酸酯或三聚氰胺類交聯劑",
+    "hydroxyl.alcohol": "異氰酸酯、三聚氰胺類或甘脲交聯劑",
     "amide.nh": "三聚氰胺類交聯劑",
     "aromatic.ch.phenol.ortho_para": "HMTA、含羥甲基的酚樹脂或苯并㗁嗪",
 }
@@ -388,6 +397,13 @@ def _double_bonds(a: Mapping[str, Any]) -> float | None:
         else:
             total += len(g["sites"])
     return total
+
+
+def is_initiator_like(a: Mapping[str, Any], hits: Sequence[Mapping[str, Any]]) -> bool:
+    """任務 P8-49 第二節 6：光酸或起始劑的小分子（不含 `*`；命中 pag.*、pi.* motif，或 pag.onium、initiator.* 官能基）。聚合物不適用。"""
+    if a["isPolymer"]:
+        return False
+    return any(g["groupId"] in INITIATOR_LIKE_GROUPS for g in a["groups"]) or any(m["role"] in INITIATOR_LIKE_ROLES for m in hits)
 
 
 def short_name(name: str) -> str:
@@ -417,16 +433,20 @@ def unpaired_judgement(
     class_hits: Any,
     cure_temp_c: float | None = None,
     oxime_ester: bool = False,
+    nonionic_pag: bool = False,
 ) -> dict[str, Any]:
     """沒被配對的反應基團與認得但還沒規則的 motif（只描述，不判定整個配方）。
     motif_hits：成分 id → analyze_component_motifs 的結果。marks／unit_marks／end_marks：配對標記的原子（與 crosslink 的標記同一份）。
     class_hits：函式，催化劑類別名稱 → 配方中命中的成分 [{id, name}]。
     任務 P8-48：cure_temp_c（°C，沒填為 None）用於「不加起始劑的自行聚合」；oxime_ester＝配方有肟酯（併入官能基後 motif_hits 已沒有它，由呼叫端告知）。
+    任務 P8-49：nonionic_pag＝配方有非離子型光酸（N–O 磺酸酯，同樣由呼叫端告知）；光酸與起始劑小分子（`is_initiator_like`）自己帶的其他反應基團，
+    不列入缺搭配、尚未支援、單／多官能說明與自行聚合提醒（該成分的詳細視窗仍看得到這些基團）。
     回傳 {missing, unsupported, weak, clauses, items, notes, kind, selfPolymerize}：selfPolymerize＝判定文字要不要接「硬化溫度已達 140 °C，可能自行聚合」。
     missing＝已認出但缺搭配（第 1 種）；unsupported＝尚未支援的 motif（第 2 種，role 為 reactant）；
     clauses＝沒有任何配對時的判定句子（第 1、2 種，依序）；items＝有配對時接在原判定後的條目；notes＝點開的說明；
     kind＝'missing_partner'（有第 1 種）、'unsupported'（只有第 2 種）、'none'（第 3 種：真的沒有反應基團）。"""
     paired = {(p["a"]["componentId"], p["a"]["groupId"]) for p in pairs} | {(p["b"]["componentId"], p["b"]["groupId"]) for p in pairs if p["b"] is not None}
+    initiator_like = {a["id"] for a in analyses if is_initiator_like(a, motif_hits.get(a["id"], []))}
     pi_motifs: list[tuple[str, str, str]] = []  # （role, 中文名, 成分名）
     pi_advice: dict[tuple[str, str], str] = {}  # （成分名, 中文名）→ advice_zh（任務 P8-48：還沒支援的光起始劑，例如二苯甲酮，說明裡寫它需要什麼）
     unsupported: list[dict[str, Any]] = []
@@ -435,6 +455,8 @@ def unpaired_judgement(
             if m["role"] != "reactant":
                 pi_motifs.append((m["role"], m["nameZh"], a["name"]))
                 pi_advice[(a["name"], m["nameZh"])] = m["adviceZh"] if m["role"] == "photoinitiator" else ""
+                continue
+            if a["id"] in initiator_like:
                 continue
             units = m["unitSites"]
             if units is not None:
@@ -455,6 +477,8 @@ def unpaired_judgement(
     missing: list[dict[str, Any]] = []
     weak: list[dict[str, Any]] = []
     for a in analyses:
+        if a["id"] in initiator_like:
+            continue
         for g in a["groups"]:
             gid = g["groupId"]
             if (a["id"], gid) in paired:
@@ -522,8 +546,10 @@ def unpaired_judgement(
             notes.append(CHAIN_ONLY_NOTE)
     if oxime_ester:
         notes.append(OXIME_HEAT_NOTE)
+    if nonionic_pag:
+        notes.append(NONIONIC_PAG_NOTE)
     for a in analyses:
-        if a["isPolymer"]:
+        if a["isPolymer"] or a["id"] in initiator_like:
             continue
         open_radical = sum(len(g["sites"]) for g in a["groups"] if g["groupId"] in RADICAL_PAIR_GROUPS and (a["id"], g["groupId"]) not in paired)
         if open_radical == 0:
@@ -538,7 +564,7 @@ def unpaired_judgement(
         cure_temp_c is not None
         and cure_temp_c >= SELF_POLYMERIZE_TEMP_C
         and not has_initiator
-        and any(g["groupId"] in SELF_POLYMERIZE_GROUPS for a in analyses for g in a["groups"])
+        and any(g["groupId"] in SELF_POLYMERIZE_GROUPS for a in analyses if a["id"] not in initiator_like for g in a["groups"])
     )
     kind = "missing_partner" if missing else ("unsupported" if unsupported else "none")
     if kind == "none" and not pairs:  # 只在整個配方沒有任何配對時才補這一句；有配對的配方不加（酚環空位等在配方裡本來就常見）

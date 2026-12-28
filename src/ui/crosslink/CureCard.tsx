@@ -84,17 +84,18 @@ export function CurePublisher({ result, formulation, tempText, tdLevel, assumed 
   return null;
 }
 
-/** 任務 P8-44 C3：配方有環氧、環氧參與反應且占固體 ≥ 20 wt% 時，在分解溫度之外多一行「固化後（環氧網路）」；其他情況沒有這一行 */
+/** 任務 P8-44 C3：配方有環氧、環氧參與反應且占固體 ≥ 20 wt% 時，在分解溫度之外多一行「固化後（環氧網路）」；其他情況沒有這一行。任務 P8-49：理論上不會凝膠時名稱是「固化後（環氧）」（引擎給的 name） */
 export const TD_CURED_KEY = 'td-cured';
 export function curedTdEntries(d: CureTdCured | null | undefined): FormulaEntry[] {
   if (!d || d.status !== 'ok') return [];
+  const name = d.name !== '' ? d.name : '固化後（環氧網路）';
   const lv = Object.entries(d.levels).sort((a, b) => Number(b[0]) - Number(a[0]));
   return [
     {
       place: TD_CURED_KEY,
       item: {
         key: TD_CURED_KEY,
-        label: `分解溫度 ${d.levelLabel}— 固化後（環氧網路）`,
+        label: `分解溫度 ${d.levelLabel}— ${name}`,
         value: String(Number(d.tdC.toFixed(1))),
         unit: '°C',
         pm: String(Number(d.uncertainty.value.toPrecision(3))),
@@ -102,7 +103,7 @@ export function curedTdEntries(d: CureTdCured | null | undefined): FormulaEntry[
         methodId: 'td.cured_epoxy',
         meta: { tdC: d.tdC, level: d.level, levelLabel: d.levelLabel },
         details: [
-          `固化後（環氧網路）：${d.levelLabel} ${sig(d.tdC)} °C ± ${Number(d.uncertainty.value.toPrecision(3))} °C`,
+          `${name}：${d.levelLabel} ${sig(d.tdC)} °C ± ${Number(d.uncertainty.value.toPrecision(3))} °C`,
           `五個等級：${lv.map(([x, v]) => `Td${x} ${sig(v.tdC)} °C`).join('、')}`,
           `適用條件：環氧參與反應，環氧占固體 ${sig(d.epoxyWtPct)} wt%（門檻 ${d.minWtPct} wt%；${d.epoxyNames.join('、')}）`,
           typeof d.epoxyMolKg === 'number' && typeof d.tdShiftC === 'number'

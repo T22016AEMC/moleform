@@ -35,9 +35,9 @@ def _est(rule_id: str, kind: str, minutes: float = 60.0, pct: float | None = Non
 
 def test_table_has_bases_for_every_onset() -> None:
     table = cc.load_reaction_temperature()
-    assert len(table) == 58 and all(r["review_status"] == "pending" for r in table.values())  # 任務 P8-48：新增 3 列（環氧＋羧酸、丙烯酸＋熱／光起始劑）
+    assert len(table) == 60 and all(r["review_status"] == "pending" for r in table.values())  # 任務 P8-48：新增 3 列（環氧＋羧酸、丙烯酸＋熱／光起始劑）；P8-49：再新增 2 列（甘脲＋酚、甘脲＋醇）
     with_onset = [r for r in table.values() if r["onset_uncatalyzed_c"] is not None or r["onset_catalyzed_c"] is not None]
-    assert len(with_onset) == 23  # 任務 P8-48：環氧＋羧酸有兩個起始溫度
+    assert len(with_onset) == 25  # 任務 P8-48：環氧＋羧酸有兩個起始溫度；P8-49：甘脲兩列有加催化劑的起始溫度 95 °C（恆溫）
     for r in table.values():
         assert (r["onset_uncatalyzed_c"] is None) == (r["uncat_basis"] == "")
         assert (r["onset_catalyzed_c"] is None) == (r["cat_basis"] == "")

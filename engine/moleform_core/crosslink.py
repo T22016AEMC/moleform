@@ -395,6 +395,35 @@ def _epoxy_partner_groups(rules: Sequence[Mapping[str, Any]]) -> set[str]:
     return out
 
 
+NALKOXY_GROUP = "nalkoxymethyl.amide"  # 任務 P8-49：由 reactive_motifs.csv 的 motif 併入的官能基（甘脲等 N-烷氧甲基醯胺）
+GLYCOLURIL_PHOTO_NOTE = "也可以用光酸產生劑"
+
+
+def _glycoluril_plan(components: Sequence[Mapping[str, Any]], analyses: Sequence[Mapping[str, Any]], rules: Sequence[Mapping[str, Any]]) -> tuple[set[str], bool]:
+    """任務 P8-49 第二節 4：甘脲（N-烷氧甲基醯胺）規則的建立條件。回傳（不建立的規則 id，OH 已被其他交聯劑用掉）。
+    - 酚 OH 或醇 OH 已和其他交聯劑（環氧、異氰酸酯、三聚氰胺等；規則表中以該 OH 為一方、另一方官能基也在配方裡的規則）配對時，不建立（第二個值為 True：N-烷氧甲基維持「尚未支援」）；
+    - 配方有酚 OH 時只建立酚規則；沒有酚 OH 才建立醇規則；標了 liquid: true 的成分的醇 OH 不算（溶劑醇不建立配對）。"""
+    gly = [r for r in rules if r["group_a"] == NALKOXY_GROUP and r["group_b"] in (PHENOL_GROUP, ALCOHOL_GROUP)]
+    if not gly:
+        return set(), False
+    phenol = any(_has_group(a, PHENOL_GROUP) for a in analyses)
+    alcohol = any(_has_group(a, ALCOHOL_GROUP) for c, a in zip(components, analyses) if not c.get("liquid"))
+
+    def taken(gid: str) -> bool:
+        for r in rules:
+            pair = {r["group_a"], r["group_b"]}
+            if r["group_a"] == NALKOXY_GROUP or len(pair) != 2 or gid not in pair or pair & CATALYST_GROUPS:
+                continue
+            if any(_has_group(a, (pair - {gid}).pop()) for a in analyses):
+                return True
+        return False
+
+    target = PHENOL_GROUP if phenol else (ALCOHOL_GROUP if alcohol else None)
+    hardened = target is not None and taken(target)
+    blocked = {r["id"] for r in gly if r["group_b"] != target or hardened}
+    return blocked, hardened
+
+
 def _ortho_blocked(mol: Chem.Mol, o_idx: int) -> bool:
     """酚 OH 的氧（原子編號 o_idx）所接芳香碳，兩側的鄰位碳是否都有取代基（沒有氫，含連接點 *、CH2 橋與稠環的共用碳）。
     鄰位不是碳（例如吡啶）或沒有兩個芳香鄰位碳時，視為沒被取代。"""
@@ -541,13 +570,17 @@ def analyze_crosslink(
     treated_names: dict[str, dict[str, str]] = {}
     treated_group_ids: set[str] = set()
     oxime_ester = False
+    nonionic_pag = False
     epoxy_hardened = False
+    glycoluril_blocked: set[str] = set()
     if temperature_table:
         # 環氧已和酚、胺、酸酐、氰酸酯或苯并㗁嗪配對時，不建立環氧＋羧酸（第 1 層只支援單一反應規則），羧酸也維持「尚未支援」（卡片第二節 3）
         partners = _epoxy_partner_groups(rules)
         epoxy_hardened = any(_has_group(a, EPOXIDE_GROUP) for a in analyses) and any(_has_group(a, g) for a in analyses for g in partners)
         rule_groups = {g for r in rules for g in (r["group_a"], r["group_b"]) if g}
-        treat = rmo.treat_map(rule_groups - ({ACID_GROUP} if epoxy_hardened else set()))
+        # 任務 P8-49：酚或醇已和其他交聯劑配對時不建立甘脲配對，N-烷氧甲基也維持「尚未支援」（不併入官能基）
+        glycoluril_blocked, glycoluril_hardened = _glycoluril_plan(components, analyses, rules)
+        treat = rmo.treat_map(rule_groups - ({ACID_GROUP} if epoxy_hardened else set()) - ({NALKOXY_GROUP} if glycoluril_hardened else set()))
         # Liquid 區的溶劑不檢查（例如碳酸乙烯酯會命中環碳酸酯）：呼叫端在成分上標 liquid: true
         for c, a in zip(components, analyses):
             if c.get("liquid"):
@@ -556,6 +589,7 @@ def analyze_crosslink(
             if not hits:
                 continue
             oxime_ester = oxime_ester or any(h["motifId"] == rmo.OXIME_ESTER_MOTIF for h in hits)
+            nonionic_pag = nonionic_pag or any(h["motifId"] == rmo.NONIONIC_PAG_MOTIF for h in hits)
             hits, names = rmo.merge_treated(a, hits, treat)
             if names:
                 treated_names[a["id"]] = names
@@ -647,7 +681,7 @@ def analyze_crosslink(
             unit_marks[a["id"]] = per_unit
 
     for rule in rules:
-        if rule["id"] == EPOXY_CARBOXYLIC_RULE and epoxy_hardened:
+        if (rule["id"] == EPOXY_CARBOXYLIC_RULE and epoxy_hardened) or rule["id"] in glycoluril_blocked:
             continue
         per_a = 1 if rule["functionality_a"] is None else rule["functionality_a"]
         per_b = 1 if rule["functionality_b"] is None else rule["functionality_b"]
@@ -694,6 +728,18 @@ def analyze_crosslink(
                 catalyst = {"status": "missing", "message": f"{verb}{class_name}{suffix}，但配方沒有這一類成分", "role": role, "className": class_name, "hits": []}
                 if has_catalyst_category:
                     catalyst["categoryNote"] = f"配方有催化劑類成分，但結構不屬於{class_name}"
+
+        # 任務 P8-49 第二節 2、3：沒有強酸、但有光酸產生劑（規則的 photo_catalyst_class）時，視為照光後有酸
+        photo_class = "" if trow is None else trow.get("photo_catalyst_class", "")
+        photo_hits = hits_of(photo_class) if photo_class and role != "不需" and not hits else []
+        photo_only = bool(photo_hits)
+        photo_note = bool(photo_class) and role == "必需" and not hits and not photo_hits
+        if photo_only:
+            catalyst["message"] += f"；有{'、'.join(h['name'] for h in photo_hits)}，照光後會產生酸"
+            catalyst["photoOnly"] = True
+            catalyst["photoHits"] = photo_hits
+        elif photo_note:
+            catalyst["message"] += f"；{GLYCOLURIL_PHOTO_NOTE}"
 
         est_unc = est_cat = None
         est_unc_dsc = est_cat_dsc = None
@@ -774,6 +820,7 @@ def analyze_crosslink(
                                         cure_temp_c,
                                         eu,
                                         ec,
+                                        photo_only,
                                     )),
                                     "onsetEstimate": {"uncatalyzed": eu, "catalyzed": ec}.get(judged_now["onsetKind"] or ""),
                                     "ruleId": rule["id"],
@@ -784,6 +831,8 @@ def analyze_crosslink(
                                     "catalystClass": class_name,
                                     "catalystAdded": catalyst["status"] == "present",
                                     "catalystHits": hits,
+                                    **({"photoOnly": True, "photoHits": photo_hits, "photoCatalystClass": photo_class} if photo_only else {}),
+                                    **({"catalystNote": GLYCOLURIL_PHOTO_NOTE} if photo_note else {}),
                                     "basis": trow["basis"],
                                     "source": trow["source"],
                                     "notes": trow["notes"],
@@ -800,7 +849,7 @@ def analyze_crosslink(
                 if not self_rule:
                     used_groups.add(rule["group_b"])
                     mark(B, rule["group_b"])
-                if catalyst["status"] == "missing" and role != "加速" and rule["id"] not in catalyst_warned:
+                if catalyst["status"] == "missing" and role != "加速" and not photo_only and rule["id"] not in catalyst_warned:
                     catalyst_warned.add(rule["id"])
                     warnings.append(f"規則「{rule['id']}」{catalyst['message']}（D26）")
 
@@ -831,7 +880,7 @@ def analyze_crosslink(
     if temperature_table:
         unp = rmo.unpaired_judgement(
             analyses, motif_hits, pairs, marks, unit_marks, end_marks, {k: v["name_zh"] for k, v in group_name.items()}, hits_of,
-            cure_temp_c=cure_temp_c, oxime_ester=oxime_ester,
+            cure_temp_c=cure_temp_c, oxime_ester=oxime_ester, nonionic_pag=nonionic_pag,
         )
         detail = {"kind": unp["kind"], "missing": unp["missing"], "unsupported": unp["unsupported"], "notes": unp["notes"]}
         if reaction_judgement is not None:
@@ -847,6 +896,8 @@ def analyze_crosslink(
             }
         if reaction_judgement is not None and unp["selfPolymerize"]:
             reaction_judgement["text"] += f"；{rmo.SELF_POLYMERIZE_JUDGEMENT}"
+        if reaction_judgement is not None and nonionic_pag and cure_temp_c is not None and cure_temp_c >= rmo.NONIONIC_PAG_TEMP_C:
+            reaction_judgement["text"] += f"；{rmo.NONIONIC_PAG_JUDGEMENT}"  # 任務 P8-49 第三節
         extra["reactiveMotifs"] = [{"componentId": a["id"], "name": a["name"], "motifs": motif_hits[a["id"]]} for a in analyses if a["id"] in motif_hits]
     return {
         "modelName": CROSSLINK_MODEL_NAME,

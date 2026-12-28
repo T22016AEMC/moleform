@@ -94,6 +94,9 @@ export interface PairCatalyst {
   hits?: { id: string; name: string }[];
   /** 配方有 Catalyst/Initiator 分類的成分、但結構不屬於需要的類別時的一行說明 */
   categoryNote?: string;
+  /** 任務 P8-49：沒有規則要的強酸、但有光酸產生劑（視為照光後有酸）；hits 仍是空的 */
+  photoOnly?: boolean;
+  photoHits?: { id: string; name: string }[];
 }
 
 /** 任務 P8-21：一個配對依硬化溫度與催化劑的判定。level：ok＝會反應（含速度較慢、照光後）、warn＝可能不反應、confirm＝請確認 */
@@ -123,6 +126,12 @@ export interface PairJudgement {
   onsetEstimate?: OnsetEstimate | null;
   /** 任務 P8-44：這個配對的反應規則 id（實測 DSC 校正選單用） */
   ruleId?: string;
+  /** 任務 P8-49：只有光酸、沒有強酸（判定文字前面是「照光後」）；hits 與 catalystAdded 仍是沒有強酸 */
+  photoOnly?: boolean;
+  photoHits?: { id: string; name: string }[];
+  photoCatalystClass?: string;
+  /** 任務 P8-49：必需強酸、配方兩者都沒有時的補充（「也可以用光酸產生劑」） */
+  catalystNote?: string;
   /** 任務 P8-44 B2：配方中酚 OH 的位點計數（兩個鄰位都被取代的比例 y）；不是環氧＋酚、或沒有酚 OH、或算不出比例時為 null */
   orthoPhenol?: { y: number; perComponent: { id: string; name: string; ohTotal: number; ohBlocked: number }[] } | null;
 }

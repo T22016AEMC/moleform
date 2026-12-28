@@ -220,7 +220,7 @@ function pairDetailItem(p: PairResult, i: number): ResultItem {
   const catalyst =
     j.catalystRole === '不需'
       ? '催化劑：這個反應不需要催化劑'
-      : `催化劑：${j.catalystRole === '必需' ? '必需' : '可加速'}「${j.catalystClass}」；${j.catalystAdded ? `已加入（${j.catalystHits.map((h) => h.name).join('、')}）` : '配方沒有這一類成分'}`;
+      : `催化劑：${j.catalystRole === '必需' ? '必需' : '可加速'}「${j.catalystClass}」；${j.catalystAdded ? `已加入（${j.catalystHits.map((h) => h.name).join('、')}）` : j.photoOnly ? `配方沒有這一類成分，但有光酸產生劑（${(j.photoHits ?? []).map((h) => h.name).join('、')}），照光後才會產生酸` : `配方沒有這一類成分${j.catalystNote ? `；${j.catalystNote}` : ''}`}`;
   return {
     key: `rxn-pair-${p.ruleId}-${i}`,
     label: `反應配對— ${j.reactionName}`,
@@ -228,7 +228,7 @@ function pairDetailItem(p: PairResult, i: number): ResultItem {
     status: '換算值',
     methodId: 'reaction.temperature_check',
     // 任務 P8-31：優化頁的建議規則（A1）讀這些欄位
-    meta: { level: j.level, text: j.text, reactionName: j.reactionName, catalystRole: j.catalystRole, catalystClass: j.catalystClass, catalystAdded: j.catalystAdded, onsetC: j.onsetC, onsetPmC: j.onsetPmC ?? null, cureTempC: j.cureTempC },
+    meta: { level: j.level, text: j.text, reactionName: j.reactionName, catalystRole: j.catalystRole, catalystClass: j.catalystClass, catalystAdded: j.catalystAdded || j.photoOnly === true, onsetC: j.onsetC, onsetPmC: j.onsetPmC ?? null, cureTempC: j.cureTempC },
     details: [
       `成分：${who}`,
       `判定：${j.text}`,

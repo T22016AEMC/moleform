@@ -182,13 +182,14 @@ def test_tpo_replaces_missing_initiator_text() -> None:
 
 def test_pag_motif_replaces_missing_acid_text() -> None:
     text, _ = _text([_c("a", "BADGE", BADGE), _c("b", "三嗪光酸", TRIAZINE_PAG, "Catalyst/Initiator")])
-    assert "配方有光酸產生劑（三氯甲基三嗪），但程式還沒支援這種光酸" in text
+    # 任務 P8-49：三氯甲基三嗪與 N–O 磺酸酯併入 pag.onium，環氧＋光酸有配對，不再是「還沒支援這種光酸」
+    assert text == "照光後會反應" and "還沒支援這種光酸" not in text
 
 
 def test_weak_groups_only_is_no_reaction_with_note() -> None:
     text, r = _text([_c("a", "己醇", "CCCCCCO")])
     assert text == NO_REACTION
-    assert any("有醇羥基，加入異氰酸酯或三聚氰胺類交聯劑才會反應" in n for n in r["reactionJudgement"]["unpaired"]["notes"])
+    assert any("有醇羥基，加入異氰酸酯、三聚氰胺類或甘脲交聯劑才會反應" in n for n in r["reactionJudgement"]["unpaired"]["notes"])
 
 
 def test_group_with_partner_is_not_listed() -> None:

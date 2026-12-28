@@ -53,9 +53,9 @@ def _judge(rule_id: str, smiles: list[str], temp: float | None, categories: dict
 
 
 def test_temperature_table_matches_rules_exactly() -> None:
-    rules = {r["id"] for r in load_all_reaction_rules()}  # 任務 P8-48：reaction_rules.csv 55 條 ＋ reaction_rules_extra.csv 3 條
+    rules = {r["id"] for r in load_all_reaction_rules()}  # 任務 P8-48、P8-49：reaction_rules.csv 55 條 ＋ reaction_rules_extra.csv 5 條
     table = cc.load_reaction_temperature()
-    assert set(table) == rules and len(table) == 58
+    assert set(table) == rules and len(table) == 60
     assert all(r["review_status"] == "pending" for r in table.values())
 
 

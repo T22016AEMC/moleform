@@ -73,6 +73,10 @@ def test_motif_table_has_new_column_and_rows() -> None:
         "pi.oxime.ester": "initiator.photo",
         "pi.benzil.ketal": "initiator.photo",
         "pi.amino.ketone": "initiator.photo",
+        # 任務 P8-49
+        "pag.triazine": "pag.onium",
+        "pag.nonionic.sulfonate": "pag.onium",
+        "nalkoxymethyl.amide": "nalkoxymethyl.amide",
     }
     by = {r["id"]: r for r in rows}
     assert by["acrylic.acid"]["name_zh"] == "丙烯酸或甲基丙烯酸" and by["acrylic.acid"]["reactive_atom_maps"] == [1, 2]
@@ -122,7 +126,7 @@ def test_acrylic_acid_smarts(smiles: str, expected: int) -> None:
 
 def test_extra_rules_file() -> None:
     extra = cl.load_extra_reaction_rules()
-    assert [r["id"] for r in extra] == ["epoxy+carboxylic", "acrylic.acid+initiator.thermal", "acrylic.acid+initiator.photo"]
+    assert [r["id"] for r in extra] == ["epoxy+carboxylic", "acrylic.acid+initiator.thermal", "acrylic.acid+initiator.photo", "glycoluril+hydroxyl.phenolic", "glycoluril+hydroxyl.alcohol"]  # 任務 P8-49 加後兩條
     assert all(r["review_status"] == "pending" for r in extra)
     ec = extra[0]
     assert (ec["group_a"], ec["group_b"], ec["functionality_a"], ec["functionality_b"], ec["catalyst_required"]) == ("ether.epoxide", "acid.carboxylic", 1, 1, "none")
@@ -135,7 +139,7 @@ def test_extra_rules_file() -> None:
             base[ref]["functionality_a"], base[ref]["functionality_b"], base[ref]["bond_volume_change"], base[ref]["reaction_type"], base[ref]["catalyst_required"])
         assert r["bond_volume_change"] == 22.6
     ids = [r["id"] for r in cl.load_all_reaction_rules()]
-    assert ids[: len(base)] == [r["id"] for r in cl.load_reaction_rules()] and ids[-3:] == [r["id"] for r in extra]
+    assert ids[: len(base)] == [r["id"] for r in cl.load_reaction_rules()] and ids[-len(extra):] == [r["id"] for r in extra]
     assert len(cl.load_reaction_rules()) == 55  # reaction_rules.csv 不改
     assert len(load_functional_groups()) == 39  # functional_groups.csv 不改
 

@@ -4,6 +4,8 @@
 - `reaction_temperature.csv`：每條反應規則一列，`catalyst_role`（必需／加速／不需）、`catalyst_class`、無催化與有催化的起始溫度。
 - `catalyst_classes.csv`：17 種催化劑類別的辨識方式（smarts、element、group、union、smarts_or_element）。
 
+任務 P8-49：`photo_catalyst_class` 欄（光酸產生劑）——配方沒有強酸、但有光酸時視為照光後有酸，判定文字前面加「照光後」（`judge_reaction` 的 photo_only）。
+
 本模組只做表的載入、類別辨識與判定文字；不改 reaction_rules.csv。判定規則照任務卡 P8-21 第 6、7 點；
 使用者 2026-12-16 補充硬化溫度留空時的寫法（見 `judge_reaction`）。
 
@@ -36,6 +38,7 @@ TEMPERATURE_COLUMNS = [
     "rule_id",
     "catalyst_role",
     "catalyst_class",
+    "photo_catalyst_class",  # 任務 P8-49：只有光酸（沒有強酸）時視為「照光後有酸」的類別；其他規則留空
     "onset_uncatalyzed_c",
     "uncat_basis",
     "uncat_rate_k_min",
@@ -99,6 +102,8 @@ def load_reaction_temperature() -> dict[str, dict[str, Any]]:
             raise CatalystTableError(f"{TEMPERATURE_FILE} 的 {row['rule_id']}：catalyst_role 只能是 {'、'.join(ROLES)}")
         if row["rule_id"] in out:
             raise CatalystTableError(f"{TEMPERATURE_FILE} 的 rule_id 重複：{row['rule_id']}")
+        if row["photo_catalyst_class"] != "" and row["photo_catalyst_class"] not in load_catalyst_classes():
+            raise CatalystTableError(f"{TEMPERATURE_FILE} 的 {row['rule_id']}：photo_catalyst_class「{row['photo_catalyst_class']}」不在 {CLASSES_FILE}")
         numbers = {c: _number(row, c, TEMPERATURE_FILE) for c in NUMERIC_COLUMNS}
         # 任務 P8-39：有起始溫度就一定要標「DSC」或「恆溫」
         for onset, basis in (("onset_uncatalyzed_c", "uncat_basis"), ("onset_catalyzed_c", "cat_basis")):
@@ -410,6 +415,7 @@ OK = "ok"
 WARN = "warn"  # 可能不反應
 CONFIRM = "confirm"  # 請確認
 
+PHOTO_PREFIX = "照光後"  # 任務 P8-49：只有光酸時，判定文字前面加這三個字
 NO_ONSET_TEXT = "會反應（未檢查硬化溫度：缺起始溫度資料）"
 NO_TEMP_TEXT = "會反應（未設定硬化溫度，未檢查溫度）"
 
@@ -431,8 +437,12 @@ def judge_reaction(
     cure_temp_c: float | None,
     est_unc: Mapping[str, Any] | None = None,
     est_cat: Mapping[str, Any] | None = None,
+    photo_only: bool = False,
 ) -> dict[str, Any]:
     """回傳 {text, level, onsetC, onsetKind, onsetPmC}。onsetKind：'catalyzed'、'uncatalyzed'、None（沒有用到起始溫度）。
+
+    任務 P8-49：photo_only＝配方沒有規則要的強酸，但有光酸產生劑（視為照光後有酸）。這時用加催化劑的起始溫度判定，
+    文字前面加「照光後」，等級照原判定（角色為「不需」的規則不看催化劑，不適用）。
 
     任務 P8-39：est_unc／est_cat 是 `onset_estimate` 的結果。有換算（pmC 不是 None）時，onset_unc／onset_cat 傳換算後的值，
     門檻是 T ± 15：硬化溫度 ≥ T ＋ 15 會反應；T − 15 ≤ 硬化溫度 ＜ T ＋ 15 請確認；低於 T − 15 可能不反應。
@@ -470,6 +480,9 @@ def judge_reaction(
 
     if role == "不需":
         return by_onset(onset_unc, "uncatalyzed", est_unc)
+    if photo_only and not added:
+        j = by_onset(onset_cat, "catalyzed", est_cat)
+        return {**j, "text": PHOTO_PREFIX + j["text"]}
     if role == "必需":
         if not added:
             return out(f"可能不反應：缺少{class_name}", WARN)

@@ -86,7 +86,7 @@ function rowsOf(result: CrosslinkResult): Row[] {
   const out: Row[] = [];
   for (const p of result.pairs) {
     const j = p.judgement;
-    if (!j || !j.onsetEstimate || j.onsetC === null || j.catalystClass.includes(PHOTO_MARK)) continue;
+    if (!j || !j.onsetEstimate || j.onsetC === null || j.catalystClass.includes(PHOTO_MARK) || j.photoOnly) continue;
     const key = `${j.reactionName}|${j.onsetEstimate.kind}|${j.onsetEstimate.onsetC}`;
     if (seen.has(key)) continue;
     seen.add(key);

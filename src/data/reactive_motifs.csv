@@ -12,7 +12,7 @@ aziridine,氮丙啶,[NX3;r3:1]1[CX4;r3][CX4;r3]1,1,all,reactant,可能和羧酸�
 oxazoline,噁唑啉,[CX3;r5:1]1=[NX2;r5][CX4;r5][CX4;r5][OX2;r5]1,1,all,reactant,可能和羧酸或酚反應,pending,
 carbodiimide,碳二亞胺,[NX2]=[CX2:1]=[NX2],1,all,reactant,可能和羧酸反應,pending,
 carbonate.cyclic,環碳酸酯,[CX3;r5:1]1(=[OX1])[OX2;r5][CX4;r5][CX4;r5][OX2;r5]1,1,all,reactant,可能和胺反應,pending,
-nalkoxymethyl.amide,N-烷氧甲基（例如甘脲）,[NX3;$(N-C=O)][CH2:1][OX2][#6;!$(C=O)],1,all,reactant,加入酸後可能和 OH 交聯,pending,
+nalkoxymethyl.amide,N-烷氧甲基（例如甘脲）,[NX3;$(N-C=O)][CH2:1][OX2][#6;!$(C=O)],1,all,reactant,加入酸後可能和 OH 交聯,pending,nalkoxymethyl.amide
 alkoxymethyl.phenol,酚環上的烷氧甲基,[OX2H1]c:c[CH2:1][OX2][CX4],1,all,reactant,加入酸或加熱後可能交聯,pending,
 isocyanate.blocked.lactam,己內醯胺封端異氰酸酯,[NX3;H1][CX3:1](=[OX1])[NX3;R][CX3;R](=[OX1]),1,all,reactant,加熱解封後可能和 OH 或胺反應,pending,
 isocyanate.blocked.pyrazole,吡唑封端異氰酸酯,[NX3;H1][CX3:1](=[OX1])n:n,1,all,reactant,加熱解封後可能和 OH 或胺反應,pending,
@@ -26,5 +26,5 @@ pi.oxime.ester,光起始劑（肟酯）,[CX3]=[NX2][OX2:1][CX3](=[OX1]),1,small,
 pi.benzil.ketal,光起始劑（苯偶醯縮酮）,c[CX3](=[OX1])[CX4:1]([OX2][#6])[OX2][#6],1,small,photoinitiator,照光可產生自由基,pending,initiator.photo
 pi.amino.ketone,光起始劑（α-胺基酮）,c[CX3](=[OX1])[CX4;H0:1][NX3],1,small,photoinitiator,照光可產生自由基,pending,initiator.photo
 pi.benzophenone,光起始劑（二苯甲酮）,c[CX3:1](=[OX1])c,1,small,photoinitiator,需要搭配胺類等供氫體，程式還沒支援,pending,
-pag.triazine,光酸產生劑（三氯甲基三嗪）,"[#6]:,-[CX4:1](Cl)(Cl)Cl",1,small,pag,照光可產生酸,pending,
-pag.nonionic.sulfonate,光酸產生劑（N–O 磺酸酯）,[#7][OX2:1][SX4](=[OX1])(=[OX1]),1,small,pag,照光可產生酸,pending,
+pag.triazine,光酸產生劑（三氯甲基三嗪）,"[#6]:,-[CX4:1](Cl)(Cl)Cl",1,small,pag,照光可產生酸,pending,pag.onium
+pag.nonionic.sulfonate,光酸產生劑（N–O 磺酸酯）,[#7][OX2:1][SX4](=[OX1])(=[OX1]),1,small,pag,照光可產生酸,pending,pag.onium

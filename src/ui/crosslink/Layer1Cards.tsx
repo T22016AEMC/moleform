@@ -160,7 +160,7 @@ function notComputedItem(key: string, label: string, reason: string, systemText:
 }
 
 /**
- * 凝膠與網路、配比（任務 P8-16：交給結果頁版面）。配方物性：凝膠點轉化率、交聯密度、網目分子量、過量百分比、殘留官能基；
+ * 凝膠與網路、配比（任務 P8-16：交給結果頁版面）。配方物性：凝膠點轉化率、交聯密度、網目分子量、過量百分比、完全反應後殘留；
  * 其餘（官能基比、限量官能基、成鍵數、溶膠分率、連入網路的分子數）放「其他」；理論配比的各成分用量放成分明細「其他」。
  */
 export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwork, assumed = false, conversionNote = null }: { l: Layer1State; problem: string | null; formulation: Formulation | null; showStoich: boolean; showNetwork: boolean; assumed?: boolean; conversionNote?: string | null }) {
@@ -189,8 +189,8 @@ export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwo
         { place: 'gel', item: r.gelConversion === null ? { key: 'gel', label: '凝膠點轉化率', value: MESSAGE_NEVER_GELS, status: '估算值', methodId: 'reaction.miller_macosko', meta: { gelPct: null }, details: ['以限量官能基的轉化率表示', ...notes] } : { ...calcItem('gel', '凝膠點轉化率', calc(r.gelConversion * 100, '%', MM, 'estimate'), '以限量官能基的轉化率表示'), meta: { gelPct: r.gelConversion * 100 }, details: [`模型：${MM}`, '以限量官能基的轉化率表示', ...notes] } },
         { place: 'xlink', item: { ...calcItem('xlink', `交聯密度（轉化率 ${pct}%）`, calc(r.effectiveChainsMolPerKg, 'mol/kg 固體', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '撐住網路的有效網目鏈濃度（彈性有效）'), details: [`模型：${MM}`, '撐住網路的有效網目鏈濃度（彈性有效）', convNote, ...notes] } },
         { place: 'mc', item: { ...calcItem('mc', `網目分子量（Mc，轉化率 ${pct}%）`, calc(r.mcGPerMol, 'g/mol', MM, 'estimate', r.gelled ? undefined : MESSAGE_NOT_GELLED), '數字越小，網越密'), details: [`模型：${MM}`, '交聯點間分子量；數字越小，網越密', convNote, ...notes] } },
-        { place: 'res-a', item: calcItem('res-a', `殘留官能基— ${setup.nameA}`, calc(r.residualAPct, '%（相對初始量）', DIRECT, 'direct'), convNote) },
-        { place: 'res-b', item: calcItem('res-b', `殘留官能基— ${setup.nameB}`, calc(r.residualBPct, '%（相對初始量）', DIRECT, 'direct'), convNote) },
+        { place: 'res-a', item: calcItem('res-a', `完全反應後殘留— ${setup.nameA}`, calc(r.residualAPct, '%（相對初始量）', DIRECT, 'direct'), convNote) },
+        { place: 'res-b', item: calcItem('res-b', `完全反應後殘留— ${setup.nameB}`, calc(r.residualBPct, '%（相對初始量）', DIRECT, 'direct'), convNote) },
         { place: 'max-bonds', item: calcItem('max-bonds', '最多可形成的鍵數', calc(r.maxBondsMolPerKg, 'mol/kg 固體', DIRECT, 'direct'), '限量官能基完全反應時') },
         { place: 'bonds', item: calcItem('bonds', `已形成的鍵數（轉化率 ${pct}%）`, calc(r.bondsFormedMolPerKg, 'mol/kg 固體', DIRECT, 'direct'), convNote) },
         { place: 'sol', item: calcItem('sol', '未連入網路的比例（溶膠分率）', calc(r.solFraction * 100, '%', MM, 'estimate'), convNote) },
@@ -234,6 +234,9 @@ export interface ScanSettingsInput {
   scanPointsText: string;
 }
 
+/** 任務 P8-49 第四節 1：掃描目標的名稱（TypeScript 的 SCAN_OPTIONS 與黃金檔不改）在畫面上也用「完全反應後殘留」 */
+export const scanLabel = (label: string): string => label.replace('殘留官能基', '完全反應後殘留');
+
 /** 找最佳配比（配比掃描）：用上次分析的配方與反應完成度，依優化頁的設定計算 */
 export function ScanSection({ l, s }: { l: Layer1State; s: ScanSettingsInput }) {
   const { prep, conv, convValid } = l;
@@ -260,7 +263,7 @@ export function ScanSection({ l, s }: { l: Layer1State; s: ScanSettingsInput }) 
   return (
     <>
       <p className="crosslink-notes" id="scan-description">
-        目標：{option.label}（{option.description}）；當量比（{prep.setup.nameB}／{prep.setup.nameA}）範圍 {minText} 至 {maxText}，{pointsText} 點{s.scanMinText.trim() === '' && s.scanMaxText.trim() === '' ? '（自動，包含目前配方的當量比）' : ''}。反應完成度用分析設定的值（{round(conv, 4)}%）。狀態：估算值。
+        目標：{scanLabel(option.label)}（{option.description}）；當量比（{prep.setup.nameB}／{prep.setup.nameA}）範圍 {minText} 至 {maxText}，{pointsText} 點{s.scanMinText.trim() === '' && s.scanMaxText.trim() === '' ? '（自動，包含目前配方的當量比）' : ''}。反應完成度用分析設定的值（{round(conv, 4)}%）。狀態：估算值。
       </p>
       {settingsError && (
         <div className="error" role="alert">
@@ -282,7 +285,7 @@ export function ScanSection({ l, s }: { l: Layer1State; s: ScanSettingsInput }) 
                   <td>{sig(scan.points[scan.bestIndex].ratio)}</td>
                 </tr>
                 <tr>
-                  <th scope="row">最佳點的{option.label}</th>
+                  <th scope="row">最佳點的{scanLabel(option.label)}</th>
                   <td>
                     {sig(scan.points[scan.bestIndex].value as number)} {option.unit}
                   </td>
@@ -356,8 +359,8 @@ function ScanChart({ scan, option, nameA, nameB }: { scan: ScanResult; option: (
 
   return (
     <figure className="crosslink-chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${option.label}隨當量比變化的曲線`} preserveAspectRatio="xMidYMid meet">
-        <title>{option.label}隨當量比變化的曲線</title>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${scanLabel(option.label)}隨當量比變化的曲線`} preserveAspectRatio="xMidYMid meet">
+        <title>{scanLabel(option.label)}隨當量比變化的曲線</title>
         <rect x={M.left} y={M.top} width={W - M.left - M.right} height={H - M.top - M.bottom} className="chart-plot" />
         {niceTicks(yMin, yMax).map((v) => (
           <g key={`y${v}`}>
@@ -376,7 +379,7 @@ function ScanChart({ scan, option, nameA, nameB }: { scan: ScanResult; option: (
           當量比（{nameB}／{nameA}）
         </text>
         <text transform={`translate(14 ${(M.top + H - M.bottom) / 2}) rotate(-90)`} textAnchor="middle" className="chart-text">
-          {option.label.replace(/（.*）/, '')}（{option.unit}）
+          {scanLabel(option.label).replace(/（.*）/, '')}（{option.unit}）
         </text>
         {currentInRange && (
           <g>
