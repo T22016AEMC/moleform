@@ -92,11 +92,19 @@ def _path() -> str:
 
 @lru_cache(maxsize=1)
 def _model(path: str | None = None) -> dict[str, Any]:
-    from scipy.sparse import csr_matrix
-
+    # 任務 P8-51：原本用 scipy.sparse 的 csr_matrix 做稀疏矩陣乘向量；scipy.sparse 第一次匯入要約 1.4 秒（拖慢開啟後第一次分析），
+    # 改用 numpy 逐列加總（同一個式子、同一個加總順序，結果與 csr_matrix 相同），不改公式與數字。
     z = np.load(path or _path(), allow_pickle=False)
-    x = csr_matrix((z["data"], z["indices"], z["indptr"]), shape=(len(z["alpha"]), len(z["vocab"])))
-    return {"X": x, "Q": z["Q"], "sd": z["sd"], "alpha": z["alpha"], "b0": float(z["b0"]), "vocab": {int(k): i for i, k in enumerate(z["vocab"])}}
+    indptr = z["indptr"].astype(np.int64)
+    return {"data": z["data"], "indices": z["indices"].astype(np.int64), "indptr": indptr, "empty": np.diff(indptr) == 0, "Q": z["Q"], "sd": z["sd"], "alpha": z["alpha"], "b0": float(z["b0"]), "vocab": {int(k): i for i, k in enumerate(z["vocab"])}}
+
+
+def _similarity(m: dict[str, Any], v: np.ndarray) -> np.ndarray:
+    """各訓練結構與查詢結構的相似度 s ＝ X @ v（X 為列正規化的稀疏矩陣）。"""
+    prod = m["data"] * v[m["indices"]]
+    s = np.add.reduceat(prod, m["indptr"][:-1])
+    s[m["empty"]] = 0.0
+    return s
 
 
 def predict(smiles: str, path: str | None = None) -> dict[str, Any] | None:
@@ -112,7 +120,7 @@ def predict(smiles: str, path: str | None = None) -> dict[str, Any] | None:
         i = m["vocab"].get(k)
         if i is not None:
             v[i] = math.sqrt(x) / norm
-    s = m["X"] @ v
+    s = _similarity(m, v)
     d = (((m["Q"] - q) / m["sd"]) ** 2).sum(axis=1)
     kernel = WEIGHT * s**2 + (1 - WEIGHT) * np.exp(-d / 7)
     sim = float(s.max())
