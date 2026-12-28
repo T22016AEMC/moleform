@@ -32,7 +32,7 @@ export const SELECTION_ITEMS: readonly SelectionItem[] = [
   { id: 'density.vw', category: 'density', label: '凡得瓦體積' },
   { id: 'density.vm', category: 'density', label: '莫耳體積' },
   { id: 'density.density', category: 'density', label: '密度（成分、配方）' },
-  { id: 'mechanical.modulus', category: 'mechanical', label: '模數（體積、剪切、楊氏）與泊松比' },
+  { id: 'mechanical.modulus', category: 'mechanical', label: '模數（剪切、楊氏）與泊松比' },
   { id: 'mechanical.moisture', category: 'mechanical', label: '吸濕量' },
   { id: 'electrical.ri', category: 'electrical', label: '折射率' },
   { id: 'electrical.epsilon', category: 'electrical', label: '介電常數（成分、配方）' },

@@ -29,19 +29,19 @@ def _tg(comp: dict, **request: object) -> dict:
     return body["components"][0]
 
 
-def test_simple_equals_book_only_and_no_table_hit() -> None:
+def test_simple_uses_public_then_book_and_no_table_hit() -> None:
+    # 任務 P8-51：簡易的順序是 公開資料法（相似度 ≥ 0.65）＞ 書的基團加成 ＞ 新方法；PMMA、PS 都在公開資料集內，簡易走公開資料法；
+    # 「只用書的基團加成」（bookOnly）仍是書的方法；兩者都不命中 k／Tg 表
+    from moleform_core import tg_public
+
     for smiles in (PMMA, PS):
         simple = _tg(_comp(smiles, tgChoice="simple", referencePolymer={"tableId": "PK01"}))
         book = _tg(_comp(smiles), bookOnly=True)
-        assert simple["tgSource"] == "book"
-        if book["status"] == "ok":
-            assert simple["tgK"] == book["tgK"] and simple["status"] == book["status"]
-        else:
-            # 任務 P8-8（使用者 2026-12-10、12-11 決定：密度改用新方法、使用者輸入優先、不能缺值）：此處原本綁舊行為，改為新行為
-            # 缺 K 或 Mn：改用書的 Tg∞（標「未做分子量修正」），不再缺值
-            # 任務 P8-42 C：Mn ＝ 50,000 時改用通用 K 修正（Tg ＝ Tg∞ − 93,000/Mn），標「分子量修正用通用 K」
-            assert simple["status"] == "ok" and simple["tgInfGroupK"] == book["tgInfGroupK"] and "分子量修正用通用 K" in simple["flags"]
-            assert simple["tgK"] == pytest.approx(book["tgInfGroupK"] - 93000.0 / 50000.0, rel=1e-12)
+        assert simple["tgSource"] == "publicTg" and book.get("tgSource") != "table"
+        pub = tg_public.predict(smiles)["tgK"]
+        assert simple["status"] == "ok" and simple["tgInfGroupK"] == pytest.approx(pub, rel=1e-12)
+        # Mn ＝ 50,000：沿用同一個 K／Mn 修正量（沒有 K 時用通用 K：Tg ＝ Tg∞ − 93,000/Mn）
+        assert simple["tgK"] == pytest.approx(pub - 93000.0 / 50000.0, rel=1e-12) or simple["tgK"] == pytest.approx(pub - (book["tgInfGroupK"] - book["tgK"]), rel=1e-12)
     # 沒有 tgChoice（P8-4 的請求）：PMMA 仍命中 k／Tg 表，不受影響
     assert _tg(_comp(PMMA))["tgSource"] == "table"
 

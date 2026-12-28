@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { CrosslinkResult, OnsetEstimate } from "../../src/core/crosslink/types";
 import type { Formulation } from "../../src/core/formulation/types";
-import { ONSET_CONC_LIMIT_NOTE, ONSET_PKA_NOTE, onsetDetailLines } from "../../src/ui/crosslink/onsetItem";
+import { onsetDetailLines } from "../../src/ui/crosslink/onsetItem";
 import { curedTdEntries } from "../../src/ui/crosslink/CureCard";
 import { cureBody, type CureTdCured } from "../../src/ui/engine/crosslinkEngine";
 
@@ -14,11 +14,10 @@ const est = (over: Partial<OnsetEstimate> = {}): OnsetEstimate => ({
 });
 
 describe("反應溫度的配方濃度修正說明", () => {
-  it("寫出酚 OH 濃度與修正了幾度，並附限制", () => {
+  it("寫出酚 OH 濃度與修正了幾度（限制句改放計算方法頁）", () => {
     const lines = onsetDetailLines("酚＋環氧", { source: "", onsetEstimate: est({ phenolOhMolKg: 4.711, alcoholOhMolKg: 0, concFactor: 1.88, concShiftC: -9.6 }) });
     expect(lines).toContain("酚 OH 4.71 mol/kg，反應溫度修正 −9.6 °C");
-    expect(lines).toContain(ONSET_CONC_LIMIT_NOTE);
-    expect(ONSET_CONC_LIMIT_NOTE).toBe("酚越多、脂肪族 OH 越多，反應越快；方向有公開數據支持，幅度尚未用樹脂的 DSC 數據驗證。修正最多 ± 25 °C。");
+    expect(lines.some((l) => l.includes("酚越多、脂肪族 OH 越多，反應越快"))).toBe(false);
   });
   it("有脂肪族 OH 時一併寫出；到上限時註明", () => {
     const lines = onsetDetailLines("酚＋環氧", { source: "", onsetEstimate: est({ phenolOhMolKg: 0.471, alcoholOhMolKg: 0.8, concFactor: 0.2, concShiftC: 25 }) });
@@ -29,8 +28,9 @@ describe("反應溫度的配方濃度修正說明", () => {
     expect(lines.some((l) => l.includes("反應溫度修正"))).toBe(false);
     expect(lines).toContain("未依配方濃度修正");
   });
-  it("pKa 的說明改為酸性影響會反過來", () => {
-    expect(ONSET_PKA_NOTE).toBe("酚的 pKa 沒有計入：酸性對速率的影響會隨環境與催化劑反過來（Ishii 等 1963），未加催化劑的樹脂沒有足夠公開數據。");
+  it("pKa 的說明不在點開的說明（改放計算方法頁）", () => {
+    const lines = onsetDetailLines("酚＋環氧", { source: "", onsetEstimate: est() });
+    expect(lines.some((l) => l.includes("pKa"))).toBe(false);
   });
 });
 

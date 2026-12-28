@@ -11,6 +11,7 @@ import moleform_engine as eng
 from moleform_core import cure_prediction as cp
 from moleform_core.component_tg import COPOLYMER_LABEL, COPOLYMER_SOURCE
 from moleform_core.copolymer import analyze_polymer_units
+from moleform_core import tg_public
 from moleform_core.tg_mixing import fox_mix
 
 ACE = "[*:1]C1C([*:2])c2cccc3cccc1c23"  # 苊烯單元（書的 Yg 缺基團 → 新方法）
@@ -81,7 +82,7 @@ def test_value_is_fox_of_unit_homopolymers_with_mass_fractions() -> None:
     assert sum(u["massFraction"] for u in c["copolymerUnits"]) == pytest.approx(1)
     # 說明欄：共聚物算法名稱、各單元的 Tg 與使用的方法
     assert c["tgNote"].startswith(COPOLYMER_LABEL)
-    assert "單元 1" in c["tgNote"] and "單元 2" in c["tgNote"] and "新方法" in c["tgNote"] and "書的基團加成" in c["tgNote"]
+    assert "單元 1" in c["tgNote"] and "單元 2" in c["tgNote"] and c["tgNote"].count("公開資料的相似結構") == 2  # 任務 P8-51：兩個單元都在公開資料集內，各自走公開資料法（改版前：單元 1 新方法、單元 2 書的基團加成）
     assert min(tgs) < c["tgK"] < max(tgs)
 
 
@@ -122,7 +123,7 @@ def test_bad_composition_is_missing_with_reason() -> None:
 def test_homopolymer_and_small_molecule_unchanged_by_unit_path() -> None:
     # 單一單元（沒有 units、或 units 只有一個）不走共聚物路徑
     h = _tg(_comp([(MMA, 100)], tgChoice="simple"))
-    assert h["tgSource"] in ("book", "table", "newMethod") and "copolymerUnits" not in h
+    assert h["tgSource"] in ("book", "table", "newMethod", "publicTg") and "copolymerUnits" not in h
     one = _tg({**_comp([(MMA, 100)], tgChoice="simple"), "polymer": {"mwInput": 30000, "units": [{"smiles": MMA, "fraction": 100}], "fractionBasis": "mol"}})
     assert one["tgK"] == h["tgK"] and "copolymerUnits" not in one
     code, body = eng.handle_tg_mixing({"components": [{"id": "s", "name": "環己酮", "category": "Resin", "canonicalSmiles": "O=C1CCCCC1"}], "wtPct": {"s": 100}, "mn": {}})
@@ -171,12 +172,14 @@ def test_recipes_1_and_2_component_tg_are_unchanged() -> None:
     assert code == 200 and body["components"][0]["tgK"] == pytest.approx(GOLDEN["novolac"], rel=1e-12)
     paa = {"id": "p", "name": "PAA", "category": "Resin", "canonicalSmiles": PAA_UNIT, "polymer": {"mwInput": 60000}, "tgChoice": "simple"}
     code, body = eng.handle_tg_mixing({"components": [paa], "wtPct": {"p": 100}, "mn": {"p": 30000}})
-    # PAA 走新方法（RDKit 3D 描述子），Windows 與 Linux 的 3D 數值略有差異，所以只確認來源與量級；改前改後逐位相同由報告的差異比對確認
-    assert code == 200 and body["components"][0]["tgSource"] == "newMethod"
-    assert body["components"][0]["tgK"] == pytest.approx(GOLDEN["paa"], rel=0.05)
+    # 任務 P8-51：PAA 在公開資料集內（相似度 ≥ 0.65），改走公開資料法（改版前走新方法 GOLDEN["paa"]，差異記在報告）；酚醛的相似度 0.56 維持原方法與原值
+    assert code == 200 and body["components"][0]["tgSource"] == "publicTg"
+    assert body["components"][0]["tgK"] == pytest.approx(tg_public.predict(PAA_UNIT)["tgK"] - 93000.0 / 30000.0, rel=1e-9)  # 沒有 K、Tg ≥ 300 K：通用 K 修正
     pmma = _tg(_comp([(MMA, 100)], tgChoice="simple"))
     # 任務 P8-42 C：沒有 K 的重複單元有 Mn 時，Tg ＝ 無限分子量 Tg − 93,000/Mn（舊值 377.62 K ＝ 未做分子量修正的無限分子量 Tg）
-    assert pmma["tgInfGroupK"] == pytest.approx(GOLDEN["pmma"], rel=1e-12)
-    assert pmma["tgK"] == pytest.approx(GOLDEN["pmma"] - 93000.0 / MN, rel=1e-12)
+    # 任務 P8-51：PMMA 的無限分子量 Tg 改取公開資料法（106.6 °C；改版前書的基團加成 GOLDEN["pmma"] ＝ 377.62 K），扣掉的修正量不變
+    pub = tg_public.predict(MMA)["tgK"]
+    assert pmma["tgInfGroupK"] == pytest.approx(pub, rel=1e-12)
+    assert pmma["tgK"] == pytest.approx(pub - 93000.0 / MN, rel=1e-12)
 
 

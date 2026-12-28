@@ -302,7 +302,9 @@ def test_compute_cte_default_unchanged_and_tg_override() -> None:
 def test_cte_endpoint_uses_adopted_tg_and_falls_back() -> None:
     code, plain = e.handle_cte({"smiles": STYRENE_UNIT})
     assert code == 200
-    assert "成分沒有採用的 Tg" in plain["glassyFromTg"]["note"] and "Tg 用書的基團加成" in plain["glassyFromTg"]["note"]
+    # 任務 P8-51：聚苯乙烯在公開資料集內，沒有採用值時 Tg 先用公開資料的相似結構
+    assert "成分沒有採用的 Tg" in plain["glassyFromTg"]["note"] and "Tg 用公開資料的相似結構" in plain["glassyFromTg"]["note"]
+    assert "參考趨勢" not in plain["glassyFromTg"]["note"]
     code, adopted = e.handle_cte({"smiles": STYRENE_UNIT, "tgK": 380.0, "tgSourceLabel": "k／Tg 表的值"})
     assert code == 200
     gt = adopted["glassyFromTg"]

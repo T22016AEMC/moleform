@@ -178,6 +178,10 @@ def handle_tg(request: object) -> tuple[int, dict]:
         return 500, {"ok": False, "errors": [f"Tg 資料表或 SMARTS 錯誤：{e}"]}
     if result["status"] == "invalid":
         return 400, {"ok": False, "errors": [result["message"]]}
+    pub = mr.public_tg(smiles) if "*" in smiles and result["status"] != "invalid" else None  # 任務 P8-51：公開資料的相似結構（相似度 ≥ 0.65）優先
+    if pub is not None:
+        quantity = {"value": pub["value"], "unit": TG_UNIT, "source": pub["source"], "status": "predicted", "uncertainty": pub["uncertainty"], **_mid("tg", "publicTg")}
+        return 200, {"ok": True, "quantity": quantity, "method": "publicTg", "methodNote": pub["note"], "disclaimer": tg.TG_DISCLAIMER}
     if result["status"] == "missing":
         quantity = {"value": None, "unit": TG_UNIT, "source": tg.TG_MODEL, "status": "missing"}
         body = {k: result[k] for k in ("polymer", "containsCalibrated", "groups", "missing")}
@@ -397,13 +401,76 @@ def handle_moisture(request: object) -> tuple[int, dict]:
         warnings.append("輸入沒有連接點 *：以分子為單位計算（小分子）")
     if result["uncertainGroups"]:
         warnings.append("書中括號值（不確定）：" + "、".join(result["uncertainGroups"]))
-    quantity = {"value": result["value"], "unit": moisture.WATER_UNIT, "source": moisture.WATER_MODEL, "status": "predicted"}
+    from moleform_core import cured_moisture as cm
+
+    scale = cm.SCALE  # 任務 P8-51：書的吸濕量一律除以 4.52（在端點出口做，核心函式不變）
+    quantity = {"value": result["value"] / scale, "unit": moisture.WATER_UNIT, "source": moisture.WATER_MODEL, "status": "predicted"}
+    result = {**result, "amorphousValue": result["amorphousValue"] / scale}
     if copolymer:
+        result["units"] = [{**u, **({"value": u["value"] / scale, "amorphousValue": u["amorphousValue"] / scale} if u.get("value") is not None else {})} for u in result["units"]]
         keys = ("polymer", "rh", "crystallinity", "amorphousValue", "units", "uncovered", "uncertainGroups", "sources")
-        warnings.append(moisture.WATER_COPOLYMER_NOTE)
     else:
         keys = ("polymer", "rh", "crystallinity", "amorphousValue", "molesWaterPerUnit", "unitMass", "groups", "uncovered", "uncertainGroups", "sources")
     return 200, {"ok": True, "quantity": quantity, **{k: result[k] for k in keys}, "warnings": warnings, "notes": moisture.WATER_NOTES, "disclaimer": moisture.WATER_DISCLAIMER}
+
+
+def _eps_from_book_or_literature(eps: dict) -> bool:
+    """任務 P8-51：ε 是書的方法或文獻值（共聚物：每個單元都是）。結果頁的混合介電常數只在每個成分都是這兩種來源時顯示。"""
+    ok = ("book", "literature")
+    if eps.get("value") is None:
+        return False
+    if eps.get("method") in ok:
+        return True
+    units = eps.get("units")
+    return isinstance(units, list) and len(units) > 0 and all(u.get("method") in ok for u in units)
+
+
+def _cured_mixture_value(request: dict, uncured_value: float, rh: float) -> tuple[float, list[dict], int]:
+    """任務 P8-51：配方吸濕量用固化後的結構。request["cure"] ＝ {"components": [{id, name, category, canonicalSmiles, polymer?} …（與 request["components"] 同順序）],
+    "cureTempC"?, "cureTimeMin"?}。官能基莫耳數用 `cured_moisture.group_moles`；配對取 `analyze_crosslink`，同一規則只算一次，
+    有硬化溫度與時間時依起始溫度由低到高（沒有起始溫度的排最後，同值依規則表順序），否則視為完全固化、依規則表順序；
+    沒有配對、或規則不在 cured_moisture_reactions.csv 時吸濕基團不變。回傳（g 水／100 g 已除以 SCALE, 計入的反應, 配對數）。"""
+    from rdkit import Chem
+    from rdkit.Chem import Descriptors
+
+    from moleform_core import crosslink as cl
+    from moleform_core import cured_moisture as cm
+
+    cure = request["cure"]
+    cure_comps = cure["components"]
+    mix = request["components"]
+    if not isinstance(cure_comps, list) or len(cure_comps) != len(mix):
+        raise ValueError("cure.components 要和 components 一一對應")
+    total = sum(float(c["w"]) for c in mix)
+    comps: list[dict] = []
+    for c, m in zip(cure_comps, mix):
+        d = {"id": str(c["id"]), "name": str(c["name"]), "category": str(c["category"]), "canonicalSmiles": str(c["canonicalSmiles"]), "massRel": float(m["w"]) / total}
+        if isinstance(c.get("polymer"), dict):
+            d["polymer"] = c["polymer"]
+        elif "*" not in d["canonicalSmiles"]:
+            mol = Chem.MolFromSmiles(d["canonicalSmiles"])
+            if mol is not None:
+                d["molarMass"] = float(Descriptors.MolWt(mol))
+        comps.append(d)
+    temp, time_min = cure.get("cureTempC"), cure.get("cureTimeMin")
+    timed = _is_number(temp) and _is_number(time_min) and time_min > 0
+    analysis = cl.analyze_crosslink(comps, cure_temp_c=float(temp) if timed else None, **({"cure_time_min": float(time_min)} if timed else {}))
+    analyses = [cl.analyze_component(c, cl.load_functional_groups()) for c in comps]
+    moles = cm.group_moles(comps, analyses)
+    seen: dict[str, tuple] = {}
+    for idx, p in enumerate(analysis["pairs"]):
+        if p["ruleId"] in seen:
+            continue
+        onset = (p.get("judgement") or {}).get("onsetC") if timed else None
+        seen[p["ruleId"]] = (onset is None, onset if onset is not None else 0.0, idx, {"ruleId": p["ruleId"], "groupA": p["a"]["groupId"], "groupB": p["b"]["groupId"] if p.get("b") else "", "label": p.get("reactionLabel")})
+    pairs = [v[3] for v in sorted(seen.values(), key=lambda v: v[:3])]
+    events = cm.reaction_events(pairs, moles)
+    try:
+        value = cm.cured_value(uncured_value, 1.0, events, rh)
+    except ValueError:
+        return uncured_value / cm.SCALE, [], len(analysis["pairs"])
+    label = {p["ruleId"]: p["label"] for p in pairs}
+    return value, [{"ruleId": rid, "label": label.get(rid), "count": n} for rid, n in events], len(analysis["pairs"])
 
 
 def handle_mixture_moisture(request: object) -> tuple[int, dict]:
@@ -433,16 +500,30 @@ def handle_mixture_moisture(request: object) -> tuple[int, dict]:
     except (y_tables.YTableError, OSError) as e:
         return 500, {"ok": False, "errors": [f"吸濕性資料表或 SMARTS 錯誤：{e}"]}
     ok = result["status"] == "ok"
-    quantity = {"value": result["value"] if ok else None, "unit": moisture.WATER_MIXTURE_UNIT, "source": moisture.WATER_MIXTURE_MODEL, "status": "predicted" if ok else "missing"}
-    body = {k: result[k] for k in ("rh", "crystallinity", "components", "uncoveredNotes")}
+    from moleform_core import cured_moisture as cm
+
+    scale = cm.SCALE  # 任務 P8-51：書的吸濕量一律除以 4.52；有 cure 時改用固化後的結構（反應生成與消耗的吸濕基團）
+    cured_value = result["value"] / scale if ok else None
+    reactions: list[dict] = []
+    pair_count: int | None = None
+    if ok and isinstance(request.get("cure"), dict):
+        try:
+            cured_value, reactions, pair_count = _cured_mixture_value(request, result["value"], rh)
+        except (ValueError, KeyError, TypeError) as e:
+            return 400, {"ok": False, "errors": [f"cure（固化後結構）的內容不合：{e}"]}
+    quantity = {"value": cured_value, "unit": moisture.WATER_MIXTURE_UNIT, "source": moisture.WATER_MIXTURE_MODEL, "status": "predicted" if ok else "missing"}
+    comps = [{**c, **({"value": c["value"] / scale, "amorphousValue": c["amorphousValue"] / scale} if c.get("value") is not None else {})} for c in result["components"]]
+    body = {**{k: result[k] for k in ("rh", "crystallinity", "uncoveredNotes")}, "components": comps}
     if ok:
-        body["amorphousValue"] = result["amorphousValue"]
+        body["amorphousValue"] = result["amorphousValue"] / scale
+        body["curedReactions"] = reactions
+        if pair_count is not None:
+            body["pairCount"] = pair_count
     else:
         body["reason"] = result["reason"]
     warnings = list(result["uncoveredNotes"])
     if any(c.get("approximate") for c in result["components"]):
         warnings.append(moisture.APPROX_NOTE)
-    warnings.append("以硬化前的結構計算，未計入反應生成的基團")
     if any(c.get("uncertainGroups") for c in result["components"]):
         names = [c["name"] for c in result["components"] if c.get("uncertainGroups")]
         warnings.append("含書中括號值（不確定）的成分：" + "、".join(names))
@@ -617,6 +698,36 @@ def handle_vm(request: object) -> tuple[int, dict]:
 
 
 def handle_cte(request: object) -> tuple[int, dict]:
+    """任務 P8-51：在 CTE 結果加上 Tg 以下的相似結構值（glassyAlphaSimilar／glassyBetaSimilar）；其餘照 `_handle_cte_base`。"""
+    code, body = _handle_cte_base(request)
+    if code != 200 or not isinstance(body, dict) or body.get("notApplicable") or not isinstance(body.get("quantities"), dict):
+        return code, body
+    req = request if isinstance(request, dict) else {}
+    smiles = req.get("smiles")
+    if not isinstance(smiles, str) or "*" not in smiles:
+        return code, body
+    from moleform_core import fill_p8_10 as fill
+
+    spec = _unit_spec(req, smiles)
+    try:
+        alpha = fill.similar_glassy_alpha(spec)
+    except (ValueError, OSError) as e:
+        alpha, why = None, f"相似結構修正算不出：{e}"
+    else:
+        why = ""
+    src = "相似結構修正（書中實測值的核嶺迴歸）；β ＝ α ÷ 3"
+    unc = {"value": fill.SIMILAR_BETA_UNC, "unit": CTE_UNIT, "n": 32, "basis": "依 32 筆已知聚合物留一法檢驗", "source": "相似結構修正（見計算方法）"}
+    for name, v, u in (("glassyAlphaSimilar", alpha, None), ("glassyBetaSimilar", None if alpha is None else alpha / 3.0, unc)):
+        q = {"value": v, "unit": CTE_UNIT, "source": src, "status": "predicted" if v is not None else "missing"}
+        if u is not None and v is not None:
+            q["uncertainty"] = u
+        if v is None and why:
+            q["reason"] = why
+        body["quantities"][name] = q
+    return code, body
+
+
+def _handle_cte_base(request: object) -> tuple[int, dict]:
     """聚合物重複單元的熱膨脹係數 CTE（任務 M03）。請求 {"smiles": "<含 * 的重複單元 SMILES>"}。
 
     CTE 沒有單一數值（書中橡膠態、玻璃態兩種，玻璃態另有兩種算法），所以 `quantities` 是一組「值、單位、來源、狀態」物件：
@@ -710,7 +821,9 @@ def _cte_tg(req: dict, spec: dict) -> tuple[dict | None, str]:
         return None, ""
     if tr["method"] == "book":
         return tr, "Tg 用書的基團加成（成分沒有採用的 Tg）"
-    return tr, "Tg 用新方法（書的基團加成算不出；參考趨勢；成分沒有採用的 Tg）"
+    if tr["method"] == "publicTg":  # 任務 P8-51
+        return tr, "Tg 用公開資料的相似結構（成分沒有採用的 Tg）"
+    return tr, "Tg 用新方法（書的基團加成算不出；成分沒有採用的 Tg）"
 
 
 def _cte_fill(req: dict, smiles: str, cte) -> dict | None:
@@ -1281,7 +1394,7 @@ def handle_dielectric(request: object) -> tuple[int, dict]:
     }
     body = {
         "ok": True, "quantities": quantities, "dielectric": d, "refraction": r,
-        "epsilonMethod": eps["method"], "epsilonNote": eps.get("note", ""), "refractiveIndexMethod": ri["method"], "refractiveIndexNote": ri.get("note", ""),
+        "epsilonMethod": eps["method"], "epsilonFromBookOrLiterature": _eps_from_book_or_literature(eps), "epsilonNote": eps.get("note", ""), "refractiveIndexMethod": ri["method"], "refractiveIndexNote": ri.get("note", ""),
         "disclaimer": de.DIELECTRIC_DISCLAIMER,
     }  # fmt: skip
     if eps["value"] is None:

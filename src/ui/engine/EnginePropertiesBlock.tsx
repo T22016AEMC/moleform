@@ -5,7 +5,7 @@ import type { Formulation, FormulationOutcome } from '../../core/formulation/typ
 import { getBridge, type EngineReply } from './engineClient';
 import { useBridgeStatus } from './useBridgeStatus';
 import { networkResinIds } from './crosslinkEngine';
-import { DEFAULT_TD_LEVEL, adoptedTgFromReply, componentDensityRequest, formulationRequests, isPolymerSmiles, thermalRequests, unitRequests, type AdoptedTg, type EngineRequest } from './propertyRequests';
+import { DEFAULT_TD_LEVEL, type CureForMoisture, adoptedTgFromReply, componentDensityRequest, formulationRequests, isMixed, isPolymerSmiles, thermalRequests, unitRequests, type AdoptedTg, type EngineRequest } from './propertyRequests';
 import { formulationRows, isOligomerReply, unitRows, type PropertyRow } from './propertyRows';
 import { catalogItems } from '../results/propertyCatalog';
 import type { ResultItem } from '../results/ResultList';
@@ -35,14 +35,16 @@ interface Args {
   rh: number;
   /** 任務 P8-40：分解溫度的定義（99、98、95、90、50；沒給＝95） */
   tdLevel?: number;
+  /** 任務 P8-51：硬化溫度與時間（配方吸濕量用固化後的結構）；沒給＝沒設定 */
+  cure?: CureForMoisture;
   /** 任務 P8-9：「要算哪些」沒勾的項目（只影響顯示；計算照舊，因為相依的中間結果也來自這批請求） */
   deselected?: readonly string[];
 }
 
 /** 分析快照的物性：配方（混合）與每個成分各送一次請求，結果依八類整理 */
-export function useEngineProperties({ formulation, outcome, mnById, rh, tdLevel = DEFAULT_TD_LEVEL, deselected = [] }: Args): EnginePropertiesState {
+export function useEngineProperties({ formulation, outcome, mnById, rh, tdLevel = DEFAULT_TD_LEVEL, cure, deselected = [] }: Args): EnginePropertiesState {
   const { bridge, status } = useBridgeStatus();
-  const [data, setData] = useState<{ byComponent: Record<string, PropertyRow[]>; formulation: PropertyRow[]; oligomers: Set<string> } | null>(null);
+  const [data, setData] = useState<{ byComponent: Record<string, PropertyRow[]>; formulation: PropertyRow[]; oligomers: Set<string>; showMixedEpsilon: boolean } | null>(null);
   const components = useMemo(() => [...formulation.solid.components, ...formulation.liquid.components], [formulation]);
 
   const ready = status?.state === 'ready';
@@ -55,7 +57,7 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, tdLevel 
       const byComponent: Record<string, PropertyRow[]> = {};
       const oligomers = new Set<string>();
       let mix: PropertyRow[] = [];
-      const req = formulationRequests(formulation, outcome, mnById, rh);
+      const req = formulationRequests(formulation, outcome, mnById, rh, cure);
       // 任務 P8-11：每分子官能度 ≥ 3 的交聯樹脂（熱固性預聚物）不顯示 Tm
       const resins = await networkResinIds(
         components
@@ -89,14 +91,21 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, tdLevel 
           }),
         ),
       );
-      if (!cancelled) setData({ byComponent, formulation: mix, oligomers });
+      // 任務 P8-51：混合介電常數只在 Solid（混合的成分）全是聚合物、每個 ε 都來自書或文獻值、而且沒有反應配對時顯示
+      const mixedComps = formulation.solid.components.filter(isMixed);
+      const pairCount = mix.find((r) => r.key === 'mix-moisture')?.pairCount;
+      const showMixedEpsilon =
+        mixedComps.length > 0 &&
+        pairCount === 0 &&
+        mixedComps.every((c) => isPolymerSmiles(c.canonicalSmiles) && byComponent[c.id]?.find((r) => r.key === 'epsilon')?.epsFromBookOrLiterature === true);
+      if (!cancelled) setData({ byComponent, formulation: mix, oligomers, showMixedEpsilon });
     })();
     return () => {
       cancelled = true;
     };
     // 分析快照（formulation 等）只在按「分析」時改變
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, formulation, outcome, mnById, rh, tdLevel]);
+  }, [ready, formulation, outcome, mnById, rh, tdLevel, cure?.tempC, cure?.timeMin]);
 
   const items = useMemo(() => {
     if (!data) return null;
@@ -106,6 +115,7 @@ export function useEngineProperties({ formulation, outcome, mnById, rh, tdLevel 
       formulation: data.formulation,
       rh,
       tdLevel,
+      showMixedEpsilon: data.showMixedEpsilon,
       shown: (cat, prop) => {
         const id = PROP_ITEM[`${cat}/${prop}`];
         return id === undefined || !deselected.includes(id);

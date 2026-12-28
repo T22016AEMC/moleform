@@ -29,6 +29,9 @@ function cteReply(alpha: { r: number; g: number; gt: number | null }): EngineRep
         glassyBeta: q(alpha.g / 3),
         glassyFromTgAlpha: q(alpha.gt),
         glassyFromTgBeta: q(alpha.gt === null ? null : alpha.gt / 3),
+        // 任務 P8-51：結果頁的 Tg 以下熱膨脹只顯示相似結構修正的單一值（這裡用 gt 當測試輸入）
+        glassyAlphaSimilar: q(alpha.gt),
+        glassyBetaSimilar: q(alpha.gt === null ? null : alpha.gt / 3),
       },
     },
   };
@@ -62,26 +65,20 @@ describe("結果頁的名稱、數字與說明", () => {
   const comp = { id: "c1", name: "樣本", polymer: true };
   const items = (alpha: { r: number; g: number; gt: number | null }) => {
     const t = catalogItems({ components: [comp], byComponent: { c1: rowsFor(alpha) }, formulation: null, rh: 0.5 }).thermal ?? [];
-    return { up: t.find((i) => i.key === "c1-cte-r")!, down: t.find((i) => i.key === "c1-cte-g")! };
+    return { up: t.find((i) => i.key === "c1-cte-r"), down: t.find((i) => i.key === "c1-cte-g")! };
   };
-  it("名稱「線膨脹係數 CTE（Tg 以上／以下）」，單位 ppm/K，數字是 α 的三分之一", () => {
+  it("任務 P8-51：Tg 以上不顯示；Tg 以下是單一值（相似結構修正），單位 ppm/K，數字是 α 的三分之一", () => {
     const { up, down } = items({ r: 6.25e-4, g: 2.8125e-4, gt: 2.71287e-4 });
-    expect(up.label).toBe("線膨脹係數 CTE（Tg 以上）— 樣本");
+    expect(up).toBeUndefined();
     expect(down.label).toBe("線膨脹係數 CTE（Tg 以下）— 樣本");
-    const u = cellText(up);
-    expect(u.text).toBe("208 ± 17 ppm/K");
-    // Tg 以下：兩種算法的範圍（90.4–93.8 ppm/K）
-    expect(cellText(down).text).toContain("ppm/K");
-    expect(cellText(down).text).toMatch(/^90\.4–93\.8/);
+    const d = cellText(down);
+    expect(d.text).toContain("ppm/K");
+    expect(d.text).toMatch(/^90\.4/);
+    expect(down.range).toBeUndefined();
   });
   it("點數字的說明有一行體膨脹係數 α（＝ 3 × 線膨脹係數，書式 4.9）", () => {
-    const { up, down } = items({ r: 6.25e-4, g: 2.8125e-4, gt: 2.71287e-4 });
-    expect(explainItem(up).lines).toContain("體膨脹係數 α ＝ 625 ppm/K（＝ 3 × 線膨脹係數，書式 4.9）");
-    expect(explainItem(down).lines).toContain("體膨脹係數 α ＝ 271–281 ppm/K（＝ 3 × 線膨脹係數，書式 4.9）");
-  });
-  it("只有一種算法有值時，α 只列那一個", () => {
-    const { down } = items({ r: 6.25e-4, g: 2.8125e-4, gt: null });
-    expect(explainItem(down).lines).toContain("體膨脹係數 α ＝ 281 ppm/K（＝ 3 × 線膨脹係數，書式 4.9）");
+    const { down } = items({ r: 6.25e-4, g: 2.8125e-4, gt: 2.71287e-4 });
+    expect(explainItem(down).lines).toContain("體膨脹係數 α ＝ 271 ppm/K（＝ 3 × 線膨脹係數，書式 4.9）");
   });
   it("alphaLine：沒有值不寫", () => {
     expect(alphaLine([undefined])).toBeNull();

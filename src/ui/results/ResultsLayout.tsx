@@ -136,12 +136,6 @@ export function ExplainPanel({ item, onClose }: { item: ResultItem; onClose: () 
             <dd>{e.pm}</dd>
           </>
         )}
-        {e.limit && (
-          <>
-            <dt>限制</dt>
-            <dd>{e.limit}</dd>
-          </>
-        )}
       </dl>
       {e.lines.length > 0 && (
         <ul>

@@ -20,6 +20,11 @@ export interface PropertyRow {
   alpha?: number;
   /** 任務 P8-26：有值時另列在說明的幾行（每個字串一行） */
   notes?: string[];
+  /** 任務 P8-51：介電常數列的來源（引擎的 epsilonMethod）與是否為書的方法或文獻值；結果頁依它決定顯示哪些介電列 */
+  epsMethod?: string;
+  epsFromBookOrLiterature?: boolean;
+  /** 任務 P8-51：配方吸濕量列：反應配對的個數（引擎 analyze_crosslink 的 pairs；混合介電常數只在 0 個時顯示） */
+  pairCount?: number;
   /** 任務 P8-42 D：固體中有沒算進混合 Tg 的成分合計 ≥ 5 wt%，這個值只是上限（畫面寫「約 X °C 以下」） */
   belowOnly?: boolean;
   /** 任務 P8-42 D：數字下方的小字（「未計入：名稱（wt%），實際會更低」） */
@@ -159,6 +164,9 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
     ),
   );
 
+  // 任務 P8-51：結果頁的 Tg 以下熱膨脹只用相似結構修正的單一值（上面三列保留給既有測試與資料，不在結果頁顯示）
+  rows.push(withAlpha(withId(rowFrom('cte-glassy-similar', 'CTE β（線膨脹，玻璃態）', cq.glassyBetaSimilar, 'K⁻¹', get('/cte'), cteReason), 'cte.glassy'), cq.glassyAlphaSimilar));
+
   const fv = of('/free-volume');
   rows.push(withId(rowFrom('fv', '自由體積 Vf（使用者定義經驗法）', fv.quantity, 'cm³/mol', get('/free-volume'), () => bodyReason(fv, fv.components)), 'fv.empirical'));
 
@@ -170,7 +178,8 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
   const alphaReason = () => bodyReason(de, refraction.missing) ?? (typeof refraction.message === 'string' ? refraction.message : undefined);
   const epsNote = typeof de.epsilonNote === 'string' ? de.epsilonNote : '';
   const epsReason2 = () => (typeof de.epsilonReason === 'string' ? de.epsilonReason : undefined) ?? epsReason();
-  rows.push(withNotes(rowFrom('epsilon', '介電常數 ε', dq.epsilon, '', get('/dielectric'), epsReason2), dq.epsilon && isObj(dq.epsilon) && dq.epsilon.value !== null ? [methodText(de.epsilonMethod), epsNote] : []));
+  const epsRow = withNotes(rowFrom('epsilon', '介電常數 ε', dq.epsilon, '', get('/dielectric'), epsReason2), dq.epsilon && isObj(dq.epsilon) && dq.epsilon.value !== null ? [methodText(de.epsilonMethod), epsNote] : []);
+  rows.push({ ...epsRow, ...(typeof de.epsilonMethod === 'string' ? { epsMethod: de.epsilonMethod } : {}), epsFromBookOrLiterature: de.epsilonFromBookOrLiterature === true });
   // 任務 P8-8（D07 補註 2）：折射率（新方法；小分子有文獻值時用文獻值）
   const riNote = typeof de.refractiveIndexNote === 'string' ? de.refractiveIndexNote : '';
   rows.push(withNotes(rowFrom('refractive-index', '折射率 n', dq.refractiveIndex, '', get('/dielectric'), () => bodyReason(de)), isObj(dq.refractiveIndex) && dq.refractiveIndex.value !== null ? [methodText(de.refractiveIndexMethod), riNote] : []));
@@ -200,6 +209,7 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 export function methodText(method: unknown): string {
   if (method === 'book') return '方法：書的方法';
   if (method === 'newMethod') return '方法：RDKit 3D 描述值＋文獻資料校準';
+  if (method === 'publicTg') return '方法：公開資料的相似結構';
   if (method === 'literature') return '方法：文獻值';
   // 任務 P8-44：分解溫度的三種公開值
   if (method === 'publicMeasured') return '方法：公開實測值（FAA 報告 Table A-1，氮氣、10 °C/min）';
@@ -235,7 +245,6 @@ function moistureRow(replies: UnitReplies, polymer: boolean): PropertyRow {
   return withId(
     withNotes(rowFrom('moisture', `吸濕量（25 °C，RH ${rh ?? '—'}${polymer ? '，非晶區' : ''}）`, mo.quantity, 'g 水／100 g', get('/moisture'), moReason), [
       ...strings(mo.warnings),
-      typeof mo.notes === 'string' ? mo.notes : '',
     ]),
     'moisture.book',
   );
@@ -346,7 +355,8 @@ export function formulationRows(r: FormulationReplies): PropertyRow[] {
     for (const c of comps) {
       const name = typeof c.name === 'string' ? c.name : '成分';
       const value = typeof c.tgK === 'number' ? c.tgK : null;
-      const flags = Array.isArray(c.flags) && c.flags.length ? `（${c.flags.join('、')}）` : '';
+      const shownFlags = Array.isArray(c.flags) ? c.flags.filter((f): f is string => typeof f === 'string' && !/參考趨勢|待使用者審|待審/.test(f)) : [];
+      const flags = shownFlags.length ? `（${shownFlags.join('、')}）` : '';
       rows.push({
         key: `tg-${String(c.id)}`,
         label: `成分 Tg：${name}`,
@@ -412,11 +422,14 @@ export function formulationRows(r: FormulationReplies): PropertyRow[] {
   const moistComps = Array.isArray(moist.components) ? moist.components.filter(isObj) : [];
   const compText = moistComps.map((c) => `${String(c.name)}（質量分率 ${Number((Number(c.massFraction) * 100).toFixed(2))} %）＝${typeof c.value === 'number' ? `${Number(c.value.toPrecision(4))} g 水／100 g` : `算不出（${typeof c.reason === 'string' ? c.reason : '—'}）`}`);
   const moistRow = rowFrom('mix-moisture', '吸濕量（25 °C，配方）', moist.quantity, 'g 水／100 g', moistReply, () => (typeof moist.reason === 'string' ? moist.reason : bodyReason(moist)));
+  // 任務 P8-51：用固化後的結構；列出實際計入的反應（同一規則只算一次）
+  const cured = Array.isArray(moist.curedReactions) ? moist.curedReactions.filter(isObj).map((x) => (typeof x.label === 'string' ? x.label : String(x.ruleId))) : [];
   rows.push(
     withId(
       {
         ...moistRow,
-        notes: [compText.length ? `各成分的吸濕量與質量分率：${compText.join('；')}` : '', ...strings(moist.warnings), '書中沒有誤差資料（參考趨勢）'].filter((x) => x !== ''),
+        ...(typeof moist.pairCount === 'number' ? { pairCount: moist.pairCount } : {}),
+        notes: [compText.length ? `各成分的吸濕量與質量分率：${compText.join('；')}` : '', cured.length ? `固化後結構計入的反應：${cured.join('、')}` : '', ...strings(moist.warnings)].filter((x) => x !== ''),
       },
       'moisture.book',
     ),
@@ -473,7 +486,6 @@ function componentTgNote(c: Obj, flags: string): { reason?: string; origin?: 'ta
     const parts = [
       `採用 k／Tg 表的值：「${String(t.material)}」Tg ${String(t.raw)} °C（組成沒改，不估算）`,
       range ? `數值欄與混合 Tg 取範圍中點 ${fmtC(t.tgC)}` : '',
-      t.structureReview === 'pending' ? '結構對應待使用者審' : '',
     ];
     return { reason: parts.filter((x) => x !== '').join('；'), origin: 'table' };
   }
@@ -492,7 +504,7 @@ function componentTgNote(c: Obj, flags: string): { reason?: string; origin?: 'ta
       typeof rt.deltaF === 'number' ? `Δf = ${Number(rt.deltaF.toPrecision(4))}` : '',
       typeof rt.alphaLabel === 'string' ? (rt.alphaLabel.includes('Δα') ? rt.alphaLabel : `Δα：${rt.alphaLabel}`) : '',
       ...strings(rt.warnings),
-      '參考趨勢，未做分子量修正',
+      '未做分子量修正',
     ];
     return { reason: parts.filter((x) => x !== '').join('；') };
   }
@@ -503,14 +515,14 @@ function componentTgNote(c: Obj, flags: string): { reason?: string; origin?: 'ta
   }
   if (c.tgSource === 'newMethod') {
     const parts = [
-      '方法：新方法（書的基團加成算不出；參考趨勢）',
+      '方法：新方法（書的基團加成算不出）',
       typeof c.tgNote === 'string' ? c.tgNote : '',
       typeof c.bookMissingReason === 'string' ? `書的基團加成：${c.bookMissingReason}` : '',
       flags ? `可信度標記${flags}` : '',
     ].filter((x) => x !== '');
     return { reason: parts.join('；') };
   }
-  const label = c.tgSource === 'book' ? (typeof c.tgSourceLabel === 'string' ? `方法：${c.tgSourceLabel}` : '方法：書的基團加成') : '';
+  const label = c.tgSource === 'publicTg' ? '方法：公開資料的相似結構' : c.tgSource === 'book' ? (typeof c.tgSourceLabel === 'string' ? `方法：${c.tgSourceLabel}` : '方法：書的基團加成') : '';
   const parts = [label, typeof c.tgNote === 'string' ? c.tgNote : '', flags ? `可信度標記${flags}` : '', typeof c.hint === 'string' ? c.hint : ''].filter((x) => x !== '');
   return parts.length ? { reason: parts.join('；') } : {};
 }

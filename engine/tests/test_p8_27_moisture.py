@@ -28,14 +28,14 @@ def test_small_molecule_is_accepted_and_equals_mixture_component_value() -> None
     code, mix = engine.handle_mixture_moisture({"rh": 0.7, "components": [{"name": "DGEBA", "w": 0.5, "smiles": DGEBA}, {"name": "樹脂", "w": 0.5, "smiles": NOVOLAC}]})
     assert code == 200
     dgeba = next(c for c in mix["components"] if c["name"] == "DGEBA")
-    assert body["quantity"]["value"] == dgeba["value"] == pytest.approx(0.4561296519876976)
+    assert body["quantity"]["value"] == dgeba["value"] == pytest.approx(0.4561296519876976 / 4.52)  # 任務 P8-51：÷ 4.52
 
 
 def test_other_homopolymer_values_unchanged() -> None:
     # P8-26 的成分值（RH 0.7）：酚醛 12.77、尼龍 6,6 同 P6B 測試
-    assert engine.handle_moisture({"smiles": NOVOLAC, "rh": 0.7})[1]["quantity"]["value"] == pytest.approx(12.772411518600881)
-    assert engine.handle_moisture({"smiles": NYLON66, "rh": 0.7})[1]["amorphousValue"] == pytest.approx(12.0, abs=0.2)
-    assert engine.handle_moisture({"smiles": PS, "rh": 0.5})[1]["quantity"]["value"] == pytest.approx(0.035428988401566934)
+    assert engine.handle_moisture({"smiles": NOVOLAC, "rh": 0.7})[1]["quantity"]["value"] == pytest.approx(12.772411518600881 / 4.52)
+    assert engine.handle_moisture({"smiles": NYLON66, "rh": 0.7})[1]["amorphousValue"] == pytest.approx(12.0 / 4.52, abs=0.2 / 4.52)
+    assert engine.handle_moisture({"smiles": PS, "rh": 0.5})[1]["quantity"]["value"] == pytest.approx(0.035428988401566934 / 4.52)
 
 
 @pytest.mark.parametrize("smiles", [PTFE, "FC(F)(F)C(F)(F)F"])

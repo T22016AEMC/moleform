@@ -51,3 +51,9 @@ SOFTWARE.
 ## PyTorch（CPU 版）、torch_geometric 及其相依套件
 
 - PyTorch 2.15.0+cpu（BSD-style，附帶 Apache-2.0、MIT、BSL-1.0 等）、torch_geometric 2.8.1（MIT）、pandas 3.1.2（BSD-3-Clause）、networkx、sympy、mpmath、Jinja2、MarkupSafe、fsspec、filelock、aiohttp 與其相依（Apache-2.0／MIT／BSD）、requests、urllib3、idna、certifi（MPL-2.0）、tqdm（MPL-2.0 與 MIT）、psutil、xxhash、pyparsing、python-dateutil、tzdata、setuptools、typing_extensions（PSF-2.0）。版本與雜湊值見 `engine/requirements.txt`；授權全文由 `scripts/assemble-engine.mjs` 從安裝的套件取出，併入 `THIRD-PARTY-LICENSES-ENGINE.txt`。沒有 GPL 授權的套件。
+
+## LAMALAB Curated Polymer Tg dataset
+
+- 用途：聚合物 Tg 的相似結構預測（任務 P8-51）。只取結構與 Tg 兩欄，用來訓練模型（`tg_public_model.npz`）；原始資料另存 `tg_public_lamalab.csv`（只留這兩欄）。
+- 來源：Kunchapu & Jablonka，LAMALAB Curated Polymer Tg dataset，https://doi.org/10.5281/zenodo.15210035
+- 授權：CC BY 4.0（需標示來源；本程式對資料做了篩選與模型訓練）。

@@ -141,25 +141,31 @@ class EngineProcessTest(unittest.TestCase):
 
     def test_tg_ok_calibrated_missing_invalid(self) -> None:
         """任務 M02：POST /tg。書中基團算得出（PVC：ΣYg 22.1／ΣM 62.5）、含校準基團（PVPh）、缺基團回 missing，無效輸入回 400。"""
+        # 任務 P8-51：最相似結構的相似度 ≥ 0.65 時先用公開資料法（PVC 在公開資料集內，相似度 1.0）；書的基團加成仍由 method_resolve.book_tg 提供
         status, body = self.request("POST", "/tg", {"smiles": "*CC(Cl)*"})
         self.assertEqual(status, 200)
         self.assertTrue(body["ok"])
         q = body["quantity"]
-        self.assertEqual(set(q), {"value", "unit", "source", "status", "methodId"})
-        self.assertEqual((q["status"], q["unit"]), ("predicted", "K"))
-        self.assertAlmostEqual(q["value"], 1000 * 22.1 / 62.5, places=9)
-        self.assertAlmostEqual(body["tgC"], q["value"] - 273.15, places=9)
-        self.assertFalse(body["containsCalibrated"])
-        self.assertTrue(body["polymer"])
+        self.assertEqual(set(q), {"value", "unit", "source", "status", "uncertainty", "methodId"})
+        self.assertEqual((q["status"], q["unit"], body["method"], q["methodId"]), ("predicted", "K", "publicTg", "tg.public"))
+        self.assertGreater(q["uncertainty"]["value"], 0)
         self.assertIn("非實測值", body["disclaimer"])
-        # 含校準基團（酚羥基，D54）：算得出但要標示
+        from moleform_core import method_resolve as mr
+
+        book = mr.book_tg("*CC(Cl)*")
+        self.assertAlmostEqual(book["tgK"], 1000 * 22.1 / 62.5, places=9)
+        self.assertFalse(book["containsCalibrated"])
+        # 含校準基團（酚羥基，D54）：書的方法仍算得出且標示；聚羥基苯乙烯在公開資料集內，端點改用公開資料法（153.0 °C）
+        book = mr.book_tg("[*:1]CC([*:2])c1ccc(O)cc1")
+        self.assertTrue(book["containsCalibrated"])
         status, body = self.request("POST", "/tg", {"smiles": "[*:1]CC([*:2])c1ccc(O)cc1"})
         self.assertEqual(status, 200)
         self.assertEqual(body["quantity"]["status"], "predicted")
-        self.assertTrue(body["containsCalibrated"])
-        self.assertAlmostEqual(body["tgC"], 186.7, delta=0.1)
-        # 書的基團缺值（聚丙烯腈，公開代表結構）：任務 P8-8（D74 補註、D75）改為新方法補值並標明，書缺的原子仍列出
-        status, body = self.request("POST", "/tg", {"smiles": "[*:1]CC([*:2])C#N"})
+        self.assertEqual(body["method"], "publicTg")
+        self.assertAlmostEqual(body["quantity"]["value"] - 273.15, 153.0, delta=0.5)
+        # 書的基團缺值（鄰甲酚酚醛，公開代表結構；與公開資料集的相似度 0.62 < 0.65，不用公開資料法）：任務 P8-8（D74 補註、D75）改為新方法補值並標明，書缺的原子仍列出
+        # （任務 P8-51：原本用的聚丙烯腈在公開資料集內，端點改用公開資料法，所以換結構）
+        status, body = self.request("POST", "/tg", {"smiles": "*Cc1cc(C)c(O)c(*)c1"})
         self.assertEqual(status, 200)
         self.assertEqual(body["quantity"]["status"], "predicted")
         self.assertEqual(body["method"], "newMethod")
@@ -215,10 +221,10 @@ class EngineProcessTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(body["ok"])
         quantities = body["quantities"]
-        self.assertEqual(set(quantities), {"rubberyAlpha", "rubberyBeta", "glassyAlpha", "glassyBeta", "glassyFromTgAlpha", "glassyFromTgBeta"})
+        self.assertEqual(set(quantities), {"rubberyAlpha", "rubberyBeta", "glassyAlpha", "glassyBeta", "glassyFromTgAlpha", "glassyFromTgBeta", "glassyAlphaSimilar", "glassyBetaSimilar"})  # 任務 P8-51 多了相似結構修正的兩個量
         for q in quantities.values():
             # 任務 P8-10：多了預估誤差（書 Table 4.12 的平均相對誤差換成絕對值）
-            self.assertEqual(set(q), {"value", "unit", "source", "status", "uncertainty"})
+            self.assertEqual(set(q), {"value", "unit", "source", "status", "uncertainty"} - ({"uncertainty"} if q is quantities["glassyAlphaSimilar"] else set()))
             self.assertEqual((q["status"], q["unit"]), ("predicted", "K⁻¹"))
         self.assertAlmostEqual(quantities["rubberyAlpha"]["value"], 6.25e-4, places=12)
         self.assertAlmostEqual(quantities["glassyAlpha"]["value"], 2.8125e-4, places=12)
@@ -230,7 +236,8 @@ class EngineProcessTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body["quantities"]["glassyAlpha"]["status"], "predicted")
         self.assertEqual(body["quantities"]["glassyFromTgAlpha"]["status"], "predicted")
-        self.assertEqual(body["glassyFromTg"]["tgMethod"], "newMethod")
+        # 任務 P8-51：聚丙烯腈在公開資料集內，式 4.27 用的 Tg 改為公開資料法（順序 公開資料 ＞ 書 ＞ 新方法）
+        self.assertEqual(body["glassyFromTg"]["tgMethod"], "publicTg")
         # 缺 VW
         status, body = self.request("POST", "/cte", {"smiles": "[*:1]C[Se]C[*:2]"})
         self.assertEqual(status, 200)

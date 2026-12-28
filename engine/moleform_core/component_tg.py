@@ -39,6 +39,7 @@ SOURCE_LABELS = {
     "table": "k／Tg 表的值",
     "relativeTg": "相對 Tg 法",
     "book": "書的基團加成",
+    "publicTg": "公開資料的相似結構",
     "newMethod": "新方法（書的基團加成算不出）",
     COPOLYMER_SOURCE: "共聚物各單元的 Tg 以 Fox 式合併",
     "epoxySeries": "環氧系列估算",
@@ -305,6 +306,9 @@ def _spec_of(c: Mapping[str, Any]) -> dict[str, Any]:
 FLAG_NO_MN = "未做分子量修正"
 FLAG_NEW = "新方法補（書的基團加成算不出）"
 BOOK_INF_LABEL = "書的基團加成無限分子量 Tg（簡易；缺 K 或 Mn，未做分子量修正）"
+BOOKLIKE = ("book", "publicTg")
+PUBLIC_SIMPLE_LABEL = "公開資料的相似結構"
+PUBLIC_INF_LABEL = "公開資料的相似結構（缺 K 或 Mn，未做分子量修正）"
 NEW_LABEL = "新方法補（書的基團加成算不出；參考趨勢）"
 
 
@@ -340,7 +344,7 @@ def mn_range_note(r: dict[str, Any]) -> dict[str, Any]:
     from .tg_mixing import FLAG_EXTRAPOLATED
     from .tg_mn_data import load_tg_k_rows
 
-    if r.get("status") != "ok" or r.get("tgSource", "book") != "book" or FLAG_EXTRAPOLATED not in (r.get("flags") or []):
+    if r.get("status") != "ok" or r.get("tgSource", "book") not in BOOKLIKE or FLAG_EXTRAPOLATED not in (r.get("flags") or []):
         return r
     if r.get("kUsed") is None or r.get("mn") is None or "mnRangeNote" in r:
         return r
@@ -353,6 +357,7 @@ def mn_range_note(r: dict[str, Any]) -> dict[str, Any]:
 
 
 BOOK_GENERIC_K_LABEL = "書的基團加成（簡易；分子量修正用通用 K）"
+PUBLIC_GENERIC_K_LABEL = "公開資料的相似結構（分子量修正用通用 K）"  # 任務 P8-51
 
 
 def _with_estimated_mn(out: dict[str, Any], k: float, mn: float, polymer: Any) -> dict[str, Any]:
@@ -383,7 +388,7 @@ def _epoxy_series_unit_result(c: Mapping[str, Any], out: dict[str, Any], tr: Map
         "tgNote": f"{ut.EPOXY_SERIES_LABEL}：M ＝ Mn ＝ {mn:.4g} g/mol，Tg ＝ 371.3 − 39,971 ÷ M ＝ {tg - KELVIN_OFFSET:.1f} °C；預估誤差 ±{unc:.3g} K（{basis}）",
         "tgUncertainty": {"value": unc, "unit": "K", "n": None, "basis": basis},
     })
-    if tr is not None and tr.get("method") == "book" and tr.get("value") is not None:
+    if tr is not None and tr.get("method") in BOOKLIKE and tr.get("value") is not None:
         out["tgInfGroupK"] = tr["value"]
     return out
 
@@ -417,7 +422,7 @@ def _generic_k_result(c: Mapping[str, Any], out: dict[str, Any], r: Mapping[str,
                     **({"tgUncertainty": unc} if unc is not None else {})})
         return out
     out.update({"status": "ok", "tgK": res["tgK"], "tgInfGroupK": inf, "kUsed": k, "mn": mn, "missingReason": None,
-                "flags": [*flags, ut.FLAG_GENERIC_K, *ut.estimated_flags(c.get("polymer"))], "tgSourceLabel": BOOK_GENERIC_K_LABEL, "tgNote": note,
+                "flags": [*flags, ut.FLAG_GENERIC_K, *ut.estimated_flags(c.get("polymer"))], "tgSourceLabel": PUBLIC_GENERIC_K_LABEL if tr["method"] == "publicTg" else BOOK_GENERIC_K_LABEL, "tgNote": note,
                 **({"tgUncertainty": unc} if unc is not None else {})})
     return out
 
@@ -461,17 +466,19 @@ def _simple_inner(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
         tr = mr.resolve_tg(_spec_of(c))
     except Exception:  # noqa: BLE001
         tr = None
+    if tr is not None and tr["method"] == mr.PUBLIC_TG:  # 任務 P8-51：公開資料的相似結構；K／Mn 修正等後續處理與書的基團加成相同
+        out = {**out, "tgSource": mr.PUBLIC_TG, "tgSourceLabel": PUBLIC_SIMPLE_LABEL}
     mn = c.get("_mn")
     mn = float(mn) if isinstance(mn, (int, float)) and not isinstance(mn, bool) and mn > 0 else None
     estimated = ut.mn_is_estimated(c.get("polymer"))
     if r.get("status") == "ok":
         inf = r.get("tgInfGroupK")
-        if tr is not None and tr["method"] == "book" and inf is not None and r.get("tgK") is not None:
+        if tr is not None and tr["method"] in BOOKLIKE and inf is not None and r.get("tgK") is not None:
             out["tgK"] = tr["value"] - (inf - r["tgK"])  # 同一個 K/Mn 修正量，套在固定寫法的 Tg∞ 上
             out["tgInfGroupK"] = tr["value"]
-        if tr is not None and tr["method"] == "book" and tr.get("note"):
+        if tr is not None and tr["method"] in BOOKLIKE and tr.get("note"):
             out["tgNote"] = tr["note"]  # 任務 P8-9：預估誤差（說明文字，不影響數值）
-        if tr is not None and tr["method"] == "book" and tr.get("uncertainty"):
+        if tr is not None and tr["method"] in BOOKLIKE and tr.get("uncertainty"):
             out["tgUncertainty"] = tr["uncertainty"]  # 任務 P8-10：混合 Tg 的誤差傳遞用
         if estimated and mn is not None and r.get("kUsed") is not None:
             out = _with_estimated_mn(out, float(r["kUsed"]), mn, c.get("polymer"))  # 任務 P8-42：Mn 由 Mw 估算
@@ -487,15 +494,16 @@ def _simple_inner(c: Mapping[str, Any], r: dict[str, Any]) -> dict[str, Any]:
         return out
     flags = [x for x in (r.get("flags") or []) if x]
     # 任務 P8-44 A2.2：沒有 K 的酚醛（不含縮水甘油基），無限分子量 Tg 來自新方法時也做 − 42,065 ÷ Mn（P8-42 只修正書算得出的單元）
-    if (mn is not None and tr["method"] != "book" and tr["value"] >= ut.MIN_TG_INF_K and ut.is_novolac_like_unit(c["canonicalSmiles"])
+    if (mn is not None and tr["method"] not in BOOKLIKE and tr["value"] >= ut.MIN_TG_INF_K and ut.is_novolac_like_unit(c["canonicalSmiles"])
             and ut.glycidyl_count(c["canonicalSmiles"]) == 0):
         return _generic_k_result(c, out, r, tr, mn, estimated, flags, new_method=True)
-    if tr["method"] == "book":
+    if tr["method"] in BOOKLIKE:
         # 任務 P8-42 C：沒有 K 的重複單元，有 Mn 且無限分子量 Tg ≥ 300 K 時用通用 K 做分子量修正
-        if mn is not None and tr["value"] >= ut.MIN_TG_INF_K and str(r.get("missingReason") or "").startswith("缺 K："):
+        # 任務 P8-51：公開資料法的單元（書的基團加成可能算不出，沒有 K）也照現有規則用通用 K 修正（Tg ≥ 300 K 才做）
+        if mn is not None and tr["value"] >= ut.MIN_TG_INF_K and (str(r.get("missingReason") or "").startswith("缺 K：") or tr["method"] == mr.PUBLIC_TG):
             return _generic_k_result(c, out, r, tr, mn, estimated, flags)
         out.update({"status": "ok", "tgK": tr["value"], "tgInfGroupK": tr["value"], "missingReason": None, "flags": [*flags, FLAG_NO_MN],
-                    "tgSourceLabel": BOOK_INF_LABEL, "tgNote": "；".join(x for x in (r.get("missingReason"), tr.get("note")) if x),
+                    "tgSourceLabel": PUBLIC_INF_LABEL if tr["method"] == "publicTg" else BOOK_INF_LABEL, "tgNote": "；".join(x for x in (r.get("missingReason"), tr.get("note")) if x),
                     **({"tgUncertainty": tr["uncertainty"]} if tr.get("uncertainty") else {})})
         return out
     out.update({"status": "ok", "tgK": tr["value"], "missingReason": None, "flags": [*flags, FLAG_TREND, FLAG_NEW], "tgSource": "newMethod",

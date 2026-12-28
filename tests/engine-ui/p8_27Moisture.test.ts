@@ -33,13 +33,14 @@ describe("小分子的吸濕列", () => {
     expect(row?.reason).toContain("所有基團都不在 Table 18.14，算不出");
   });
 
-  it("結果頁成分明細：小分子有吸濕項，說明為「以分子為單位」，不寫只計算非晶區", () => {
+  it("任務 P8-51：結果頁成分明細不顯示小分子的吸濕量；聚合物照顯示且說明不寫通用限制", () => {
     const rows = unitRows({ "/moisture": reply({ rh: 0.7, quantity: q(0.456) }) }, false);
     const cat = catalogItems({ components: [{ id: "a", name: "DGEBA", polymer: false }], byComponent: { a: rows }, formulation: null, rh: 0.7 });
-    const item = (cat.mechanical ?? []).find((i) => i.key === "a-moisture");
-    expect(item?.value).toBe("0.456");
-    expect(item?.unit).toBe("g 水／100 g");
-    expect((item?.details ?? []).join("｜")).toContain("以分子為單位");
-    expect((item?.details ?? []).join("｜")).not.toContain("非晶區");
+    expect((cat.mechanical ?? []).find((i) => i.key === "a-moisture")).toBeUndefined();
+    const prow = unitRows({ "/moisture": reply({ rh: 0.7, quantity: q(1.2) }) }, true);
+    const pcat = catalogItems({ components: [{ id: "p", name: "P", polymer: true }], byComponent: { p: prow }, formulation: null, rh: 0.7 });
+    const item = (pcat.mechanical ?? []).find((i) => i.key === "p-moisture");
+    expect(item?.value).toBe("1.2");
+    expect((item?.details ?? []).join("｜")).not.toContain("只計算非晶區");
   });
 });

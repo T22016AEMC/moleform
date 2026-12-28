@@ -8,7 +8,9 @@ import pytest
 from rdkit import Chem
 
 import moleform_engine as eng
+from moleform_core import fill_p8_10 as fill
 from moleform_core import hsp_sp2008 as sp
+from moleform_core import similar_structure as ss
 from moleform_core import method_resolve as mr
 from moleform_core import property_methods as pm
 
@@ -93,7 +95,7 @@ def test_only_delta_d_missing_uses_refractive_index_rule() -> None:
     assert u["values"]["p"] == s["values"]["p"] and u["values"]["hb"] == s["values"]["hb"]
     assert u["values"]["d"] == pytest.approx(pm.delta_d_from_n(PAA)["value"])
     r = mr.resolve_hsp(PAA, {"smiles": PAA})
-    assert r["method"] == "sp2008" and r["quantities"]["delta"]["value"] == pytest.approx(math.sqrt(sum(u["values"][c] ** 2 for c in ("d", "p", "hb"))))
+    assert r["method"] == "sp2008" and r["quantities"]["delta"]["value"] == pytest.approx((math.sqrt(sum(u["values"][c] ** 2 for c in ("d", "p", "hb"))) + ss.predict("solubility_parameter", PAA, fill.similar_feats(PAA))) / 2)  # 任務 P8-51：總 δ ＝（原本的總 δ ＋ 相似結構預測）÷ 2
     assert "折射率" in r["quantities"]["deltaD"]["source"] and r["quantities"]["deltaD"]["uncertainty"]["value"] == pytest.approx(1.33)
 
 

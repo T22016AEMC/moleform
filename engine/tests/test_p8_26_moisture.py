@@ -29,7 +29,7 @@ def test_homopolymer_value_unchanged_by_units_support() -> None:
     a = _value(NYLON66)
     code, body = engine.handle_moisture({"smiles": NYLON66, "rh": RH, "units": [{"smiles": NYLON66, "fraction": 100}]})
     assert code == 200 and body["quantity"]["value"] == a and "units" not in body
-    assert a == pytest.approx(12.0, abs=0.2)
+    assert a == pytest.approx(12.0 / 4.52, abs=0.2 / 4.52)  # 任務 P8-51：書的吸濕量在端點出口一律除以 4.52
 
 
 def test_copolymer_50_wt_is_average_of_homopolymers() -> None:
@@ -38,7 +38,7 @@ def test_copolymer_50_wt_is_average_of_homopolymers() -> None:
     assert code == 200 and body["quantity"]["status"] == "predicted"
     assert body["quantity"]["value"] == pytest.approx((_value(PS) + _value(NYLON66)) / 2, rel=1e-12)
     assert [u["massFraction"] for u in body["units"]] == pytest.approx([0.5, 0.5])
-    assert any("質量分率加權" in w for w in body["warnings"])
+    assert not any("參考趨勢" in w for w in body["warnings"])  # 任務 P8-51：刪掉通用說明
 
 
 def test_copolymer_mol_basis_weights_by_mass() -> None:
@@ -91,7 +91,7 @@ def test_mixture_small_molecule_uses_same_method() -> None:
     assert dgeba["value"] > 0
     # 含未涵蓋基團的說明（以零計）與反應基團說明
     assert any("DGEBA" in n and "未涵蓋基團" in n and "以零計，可能偏低" in n for n in body["uncoveredNotes"])
-    assert "以硬化前的結構計算，未計入反應生成的基團" in body["warnings"]
+    assert "以硬化前的結構計算，未計入反應生成的基團" not in body["warnings"]  # 任務 P8-51：配方吸濕量改用固化後的結構，這句刪掉
 
 
 def test_mixture_copolymer_component_uses_units() -> None:

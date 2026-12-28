@@ -137,8 +137,9 @@ def test_td_ok_reports_half_decomposition_note() -> None:
 def test_moisture_ok_with_crystallinity_and_rh_must_be_in_table() -> None:
     code, body = engine.handle_moisture({"smiles": NYLON66, "rh": 0.7, "crystallinity": 0.7})
     assert code == 200 and body["quantity"]["status"] == "predicted"
-    assert body["amorphousValue"] == pytest.approx(12.0, abs=0.2)
-    assert body["quantity"]["value"] == pytest.approx(3.6, abs=0.1)
+    # 任務 P8-51：書的吸濕量在端點出口一律除以 4.52
+    assert body["amorphousValue"] == pytest.approx(12.0 / 4.52, abs=0.2 / 4.52)
+    assert body["quantity"]["value"] == pytest.approx(3.6 / 4.52, abs=0.1 / 4.52)
     assert body["uncovered"] == []
     for bad in (0.6, 0, 1.1, "0.7", None):
         code, body = engine.handle_moisture({"smiles": NYLON66, "rh": bad})

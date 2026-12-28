@@ -298,7 +298,7 @@ def network_base(components: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
                          "series": {k: series[k] for k in ("seriesId", "seriesName", "n", "source")}})
             continue
         k, mn = c.get("kUsed"), c.get("mn")
-        corrected = (c.get("tgSource", "book") in ("book", "epoxySeries") or c.get("kAddBack") is True) and k is not None and mn is not None and mn > 0 and FLAG_NO_MN not in (c.get("flags") or [])
+        corrected = (c.get("tgSource", "book") in ("book", "publicTg", "epoxySeries") or c.get("kAddBack") is True) and k is not None and mn is not None and mn > 0 and FLAG_NO_MN not in (c.get("flags") or [])
         tg_inf = c["tgK"] + k / mn if corrected else c["tgK"]
         used.append({**c, "tgK": tg_inf})
         rows.append({"id": c["id"], "name": c["name"], "tg0K": c["tgK"], "tgInfK": tg_inf, "kUsed": k if corrected else None, "mn": mn if corrected else None,
@@ -516,6 +516,19 @@ PHOTO_ONLY_KINETICS_REASON = "需要照光，沒有計算曝光後的反應程�
 RADICAL_KINETICS_REASON = "自由基與硫醇–烯反應是連鎖聚合，不計算反應程度與凝膠時間；只給起始溫度與反應達 95 % 的溫度"  # 任務 P8-50 第一節 4
 
 
+THIOL_ENE_KINETICS_RULES = frozenset({"thiol+alkene.allyl", "thiol+vinyl.ether", "thiol+norbornene"})
+
+
+def _has_two_rate_ea(pairs: Sequence[Mapping[str, Any]]) -> bool:
+    """任務 P8-51：配對的起始溫度是使用者填的兩種升溫速率（Kissinger–Akahira–Sunose）算出活化能。"""
+    for p in pairs:
+        est = (p.get("judgement") or {}).get("onsetEstimate") or {}
+        kas = est.get("kas")
+        if est.get("userDsc") and isinstance(kas, Mapping) and kas.get("eKJMol") is not None:
+            return True
+    return False
+
+
 def _kinetics_na(reason: str, **extra: Any) -> dict[str, Any]:
     return {"status": "na", "reason": reason, **extra}
 
@@ -545,7 +558,8 @@ def compute_cure_kinetics(
     if same[0]["judgement"].get("photoOnly"):
         return _kinetics_na(PHOTO_ONLY_KINETICS_REASON, ruleId=rule_id, reactionName=same[0]["judgement"]["reactionName"])
     # 任務 P8-50：由起始劑算起始溫度的 9 條規則（自由基與硫醇–烯）：硬化動力學維持不適用
-    if rule_id in RADICAL_RULES:
+    # 任務 P8-51 第六節：硫醇–烯三條（烯丙基、乙烯醚、降冰片烯），使用者填了兩種升溫速率、算得出活化能時恢復硬化動力學（P8-49 以前的算法）
+    if rule_id in RADICAL_RULES and not (rule_id in THIOL_ENE_KINETICS_RULES and _has_two_rate_ea(same)):
         return _kinetics_na(RADICAL_KINETICS_REASON, ruleId=rule_id, reactionName=same[0]["judgement"]["reactionName"])
     if cure_temp_c is None:
         return {"status": "missing", "reason": ck.NOT_APPLICABLE_NEEDS_TEMP, "needs": "cureTemp", "ruleId": rule_id, "reactionName": same[0]["judgement"]["reactionName"]}

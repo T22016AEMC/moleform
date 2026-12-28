@@ -189,10 +189,69 @@ def book_tg(smiles: str) -> dict[str, Any]:
     return tgm.compute_tg(smiles)  # 任務 P8-38：同上
 
 
+PUBLIC_TG = "publicTg"
+PUBLIC_TG_LABEL = "公開資料的相似結構"
+
+
+def public_tg(smiles: str) -> dict[str, Any] | None:
+    """任務 P8-51：兩個連接點的重複單元，用公開資料集的相似結構預測 Tg；最相似結構的相似度 < 0.65 或不是重複單元時回 None（改用原本的方法）。"""
+    from . import tg_public
+
+    pred = tg_public.predict(smiles)
+    if pred is None or pred["similarity"] < tg_public.MIN_SIMILARITY or pred["uncertaintyK"] is None:
+        return None
+    unc = {"value": float(pred["uncertaintyK"]), "unit": "K", "n": None,
+           "basis": f"公開資料集交叉驗證的平均絕對誤差（最相似結構的相似度 {pred['similarity']:.2f}）"}
+    return {"value": float(pred["tgK"]), "unit": "K", "source": PUBLIC_TG_LABEL, "status": "predicted", "method": PUBLIC_TG, "uncertainty": unc,
+            "note": f"{PUBLIC_TG_LABEL}（最相似結構的相似度 {pred['similarity']:.2f}）；" + pm.uncertainty_text(unc), "similarity": float(pred["similarity"]),
+            "containsCalibrated": False}
+
+
+def _copolymer_tg_mixed(spec: Mapping[str, Any]) -> dict[str, Any] | None:
+    """共聚物有單元能用公開資料法時：各單元依序 公開資料法 ＞ 書 ＞ 新方法，再依質量分率以 Fox 式合併。沒有任何單元用公開資料法時回 None。"""
+    from .copolymer import analyze_polymer_units
+    from .tg_mixing import fox_mix, fox_uncertainty
+
+    units = spec["units"]
+    a = analyze_polymer_units(units[0]["smiles"], {"units": list(units), "fractionBasis": spec.get("fractionBasis") or "mol"})
+    if not a["ok"]:
+        raise ValueError(f"共聚物組成有問題：{a['problem']['message']}")
+    pubs = [public_tg(u["smiles"]) for u in a["units"]]
+    if all(p is None for p in pubs):
+        return None
+    raw = [float(u["molFraction"]) * float(u["mUnit"]) for u in a["units"]]
+    total = sum(raw)
+    rows: list[dict[str, Any]] = []
+    lines: list[str] = []
+    for i, (u, p) in enumerate(zip(a["units"], pubs)):
+        if p is not None:
+            q = p
+        else:
+            b = book_tg(u["smiles"])
+            if b["status"] == "ok" and math.isfinite(b["tgK"]):
+                q = {"value": b["tgK"], "uncertainty": pm.uncertainty("book", "tg", "book"), "method": BOOK, "containsCalibrated": b["containsCalibrated"]}
+            else:
+                q = _new({"smiles": u["smiles"]}, "tg", "Yg 基團表缺基團")
+                if q.get("value") is None:
+                    raise ValueError(f"共聚物單元 {i + 1} 的 Tg 算不出：{q.get('reason') or '缺值'}")
+        rows.append({"w": raw[i] / total, "tgK": float(q["value"]), "q": q})
+        how = {PUBLIC_TG: PUBLIC_TG_LABEL, BOOK: "書的基團加成"}.get(q.get("method"), "新方法")
+        lines.append(f"單元 {i + 1}（質量分率 {raw[i] / total * 100:.1f} %）：{how}")
+    tg_k = fox_mix([{"w": r["w"], "tgK": r["tgK"]} for r in rows])
+    fu = fox_uncertainty([{"status": "ok", "name": f"單元 {i + 1}", "solidFraction": r["w"], "tgK": r["tgK"], "tgUncertainty": r["q"].get("uncertainty")} for i, r in enumerate(rows)], tg_k)
+    unc = fu.get("uncertainty")
+    return {"value": tg_k, "unit": "K", "source": tgm.TG_MODEL, "status": "predicted", "method": PUBLIC_TG, "uncertainty": unc,
+            "note": "共聚物：各單元依序用公開資料的相似結構、書的基團加成、新方法，再依質量分率以 Fox 式合併；" + "；".join(lines) + (("；" + pm.uncertainty_text(unc)) if unc else ""),
+            "containsCalibrated": any(bool(r["q"].get("containsCalibrated")) for r in rows)}
+
+
 def resolve_tg(spec: Mapping[str, Any]) -> dict[str, Any]:
-    """聚合物的 Tg（簡易）：書 ＞ 新方法。小分子不計算（D56）。"""
+    """聚合物的 Tg（簡易）：公開資料的相似結構（相似度 ≥ 0.65）＞ 書 ＞ 新方法（任務 P8-51）。小分子不計算（D56）。"""
     parts = pm.unit_parts(spec)
     if parts is not None:
+        mixed = _copolymer_tg_mixed(spec)
+        if mixed is not None:
+            return mixed
         books = [book_tg(s) for s, _x in parts]
         if all(b["status"] == "ok" for b in books):
             yg = sum(x * b["sumYg"] for (_s, x), b in zip(parts, books))
@@ -203,6 +262,9 @@ def resolve_tg(spec: Mapping[str, Any]) -> dict[str, Any]:
     smiles = _smiles_of(spec)
     if smiles is None:
         raise ValueError("沒有結構")
+    pub = public_tg(smiles)
+    if pub is not None:
+        return pub
     b = book_tg(smiles)
     if b["status"] == "invalid":
         raise ValueError(b["message"])
@@ -337,6 +399,22 @@ def _sp_partial(res: list[tuple[dict[str, Any], float, str]], small: bool) -> di
 HSP_NAMES = {"deltaD": "δD", "deltaP": "δP", "deltaH": "δH"}
 
 
+SIMILAR_DELTA_UNC = 1.4  # MPa^½：35 筆留一法平均差（任務 P8-51）
+
+
+def _with_similar_total(res: dict[str, Any], smiles: str) -> dict[str, Any]:
+    """任務 P8-51：均聚物走書或 SP2008 時，總 δ ＝（原本的總 δ ＋ 相似結構預測的總 δ）÷ 2，± 1.4 MPa^½；δD、δP、δH 不變。原本算不出總 δ 時仍缺值。"""
+    from . import similar_structure as ss
+    from .fill_p8_10 import similar_feats
+
+    q = (res.get("quantities") or {}).get("delta")
+    if not isinstance(q, Mapping) or q.get("value") is None:
+        return res
+    value = (float(q["value"]) + ss.predict("solubility_parameter", smiles, similar_feats(smiles))) / 2.0
+    unc = {"value": SIMILAR_DELTA_UNC, "unit": q.get("unit"), "n": 35, "basis": "依 35 筆已知聚合物留一法檢驗", "source": "相似結構修正（見計算方法）"}
+    return {**res, "quantities": {**res["quantities"], "delta": {**q, "value": value, "uncertainty": unc}}}
+
+
 def _copolymer_hsp(spec: Mapping[str, Any], parts: list[tuple[str, float]]) -> dict[str, Any]:
     """任務 P8-30：共聚物 HSP ＝ 各單元先各自當均聚物成分算 δD、δP、δH 與 ±（文獻值 ＞ 書 ＞ SP2008，同均聚物），
     三個分量各自依體積分率 φᵢ ∝ xᵢ·Vm,ᵢ 線性合併 δ ＝ Σφᵢ·δᵢ（Hansen 對共聚物與混合物的做法）；總 δ ＝ √(δD² ＋ δP² ＋ δH²)。
@@ -442,8 +520,8 @@ def _resolve_hsp(smiles: str, spec: Mapping[str, Any], volume: float | None = No
             out = {**book, "method": BOOK}
             out["quantities"] = {k: {**v, "method": BOOK, "uncertainty": pm.uncertainty("polymer", {"deltaD": "hsp_d", "deltaP": "hsp_p", "deltaH": "hsp_h", "delta": "hsp_total"}[k], "book_hvk")}
                                  for k, v in book["quantities"].items()}
-            return out
-        res = _sp_result([(smiles, 1.0)], False)
+            return _with_similar_total(out, smiles)
+        res = _with_similar_total(_sp_result([(smiles, 1.0)], False), smiles)
         why = "；".join(dict.fromkeys(v for v in (book.get("reasons") or {}).values() if v))
         if why:
             res["bookReasons"] = why

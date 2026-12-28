@@ -5,6 +5,7 @@ import { formatValue } from './numberFormat';
 import type { ResultItem } from './ResultList';
 import { methodOf, pmLine } from '../../core/methods/catalog';
 import { pmText, STATUS_MEANING, statusWord } from './vocabulary';
+import { scrubText } from './scrub';
 
 export interface Explanation {
   title: string;
@@ -65,7 +66,7 @@ export function explainItem(it: ResultItem): Explanation {
     methodId: m?.id,
     pm: pm === '—' ? '' : pm,
     limit: m?.limit ?? '',
-    lines,
+    lines: lines.map(scrubText).filter((l): l is string => l !== null), // 任務 P8-51：不放任務編號、檔名、「參考趨勢」「待審」
     note: UNIFIED_NOTE,
   };
 }

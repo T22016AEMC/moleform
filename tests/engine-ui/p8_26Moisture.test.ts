@@ -43,6 +43,13 @@ describe("配方吸濕量的請求", () => {
     expect(body.components.map((c) => c.name)).toEqual(["酚醛", "DGEBA"]);
     expect(body.components[0].w + body.components[1].w).toBeCloseTo(1, 12);
     expect(body.components[0].smiles).toBe(NOVOLAC);
+    // 任務 P8-51：固化後結構用的成分（與上面同順序）與硬化條件
+    const cure = (r.moisture?.body as { cure: { components: { id: string }[]; cureTempC?: number; cureTimeMin?: number } }).cure;
+    expect(cure.components.map((c) => c.id)).toEqual(["a", "b"]);
+    expect(cure.cureTempC).toBeUndefined();
+    const timed = formulationRequests(f, outcome, mnById, 0.5, { tempC: 180, timeMin: 3 }).moisture?.body as { cure: { cureTempC?: number; cureTimeMin?: number } };
+    expect(timed.cure.cureTempC).toBe(180);
+    expect(timed.cure.cureTimeMin).toBe(3);
   });
 
   it("沒給相對濕度時用預設 0.7；共聚物成分送各單元，不送 smiles", () => {
@@ -76,10 +83,12 @@ describe("配方吸濕量的列與結果頁項目", () => {
       { name: "酚醛", massFraction: 0.5, value: 12.77, status: "ok" },
       { name: "DGEBA", massFraction: 0.5, value: 0.456, status: "ok" },
     ],
-    warnings: ["「DGEBA」含未涵蓋基團：C（連接 C、C、C、C，沒有氫），以零計，可能偏低", "以硬化前的結構計算，未計入反應生成的基團"],
+    warnings: ["「DGEBA」含未涵蓋基團：C（連接 C、C、C、C，沒有氫），以零計，可能偏低"],
+    curedReactions: [{ ruleId: "epoxy+phenol", label: "環氧基–酚羥基 開環加成", count: 0.3 }],
+    pairCount: 1,
   });
 
-  it("有值：列的值照引擎，說明列出各成分、未涵蓋基團、反應基團、沒有誤差資料", () => {
+  it("有值：列的值照引擎，說明列出各成分、未涵蓋基團、固化後計入的反應（不寫硬化前結構與沒有誤差資料）", () => {
     const rows = formulationRows({ moisture: ok, mixReason: null });
     const row = rows.find((r) => r.key === "mix-moisture");
     expect(row?.quantity.value).toBe(6.614);
@@ -87,8 +96,10 @@ describe("配方吸濕量的列與結果頁項目", () => {
     const text = (row?.notes ?? []).join("｜");
     expect(text).toContain("酚醛（質量分率 50 %）＝12.77 g 水／100 g");
     expect(text).toContain("含未涵蓋基團");
-    expect(text).toContain("未計入反應生成的基團");
-    expect(text).toContain("書中沒有誤差資料（參考趨勢）");
+    expect(text).toContain("固化後結構計入的反應：環氧基–酚羥基 開環加成");
+    expect(text).not.toContain("未計入反應生成的基團");
+    expect(text).not.toContain("書中沒有誤差資料");
+    expect(row?.pairCount).toBe(1);
   });
 
   it("結果頁項目：名稱帶相對濕度、單位 g 水／100 g、沒有 ±、說明含各成分", () => {
@@ -100,7 +111,7 @@ describe("配方吸濕量的列與結果頁項目", () => {
     expect(item?.unit).toBe("g 水／100 g");
     expect(item?.value).toBe("6.614");
     expect(item?.pm).toBeUndefined();
-    expect((item?.details ?? []).join("｜")).toContain("書中沒有誤差資料（參考趨勢）");
+    expect((item?.details ?? []).join("｜")).not.toContain("參考趨勢");
   });
 
   it("算不出：缺值並寫明成分；沒有送出請求時用原因", () => {

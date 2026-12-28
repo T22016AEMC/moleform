@@ -62,9 +62,14 @@ def _one(smiles: str, mn: float, **extra: object) -> dict:
 
 
 def test_a1_pgma_returns_to_the_old_value() -> None:
+    # 任務 P8-51：PGMA 在公開資料集內（Tg 69.8 °C），改走公開資料法；沒有 K、Tg ≥ 300 K 時照現有規則用通用 K 修正（− 93,000/Mn）
+    from moleform_core import tg_public
+
     r = _one(PGMA_UNIT, 2250.0)
-    assert r["tgSource"] == "newMethod" and r["tgK"] == pytest.approx(298.08, abs=0.01)  # 4A、4B 的 PGMA 單元：298.08 K
-    assert r["tgUncertainty"]["value"] == pytest.approx(34.2)
+    pub = tg_public.predict(PGMA_UNIT)["tgK"]
+    assert pub - 273.15 == pytest.approx(69.8, abs=0.5)
+    assert r["tgSource"] == "publicTg" and r["tgK"] == pytest.approx(pub - 93000.0 / 2250.0, abs=0.01)
+    assert r["tgUncertainty"]["value"] > 16.5  # 公開資料法的 ± 16.5 K，再併入通用 K 的不確定度
 
 
 def test_a1_only_aromatic_glycidyl_counts() -> None:

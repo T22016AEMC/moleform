@@ -202,11 +202,18 @@ export function tgMixingComponent(c: Component): Record<string, unknown> {
   };
 }
 
+/** 任務 P8-51：配方吸濕量用固化後的結構；硬化溫度（°C）與時間（分鐘）沒設定時為 null，引擎視為完全固化 */
+export interface CureForMoisture {
+  tempC: number | null;
+  timeMin: number | null;
+}
+
 export function formulationRequests(
   formulation: Formulation,
   outcome: FormulationOutcome | null,
   mnById: Readonly<Record<string, number | undefined>>,
   rh: number = DEFAULT_RH,
+  cure: CureForMoisture = { tempC: null, timeMin: null },
 ): FormulationRequests {
   const solid = solidWtPct(outcome, formulation);
   if (solid.length === 0) return { tgMixing: null, density: null, dielectric: null, moisture: null, mixReason: 'Solid 區沒有成分' };
@@ -246,7 +253,16 @@ export function formulationRequests(
     // 任務 P8-26：吸濕量只送結構與質量分率（不送密度、k）；共聚物送各單元，由引擎依質量分率加權
     moisture: {
       path: '/mixture-moisture',
-      body: { rh, components: mixed.map(({ component: c }, i) => ({ name: components[i].name, w: components[i].w, ...densityStructureFields(c) })) },
+      body: {
+        rh,
+        components: mixed.map(({ component: c }, i) => ({ name: components[i].name, w: components[i].w, ...densityStructureFields(c) })),
+        // 任務 P8-51：催化劑以外的 Solid 成分（與上面同順序）與硬化條件，引擎用反應配對算固化後的吸濕基團
+        cure: {
+          components: mixed.map(({ component: c }) => ({ id: c.id, name: c.name, category: c.category, canonicalSmiles: c.canonicalSmiles, ...(c.polymer ? { polymer: c.polymer } : {}) })),
+          ...(cure.tempC !== null ? { cureTempC: cure.tempC } : {}),
+          ...(cure.timeMin !== null ? { cureTimeMin: cure.timeMin } : {}),
+        },
+      },
     },
     mixReason: null,
   };

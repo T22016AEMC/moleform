@@ -6,7 +6,8 @@ import type { FormulationIssue, AreaResult } from '../../core/formulation/types'
 import type { CalcResult } from '../../core/result';
 import { confidenceLabel } from '../../core/result';
 import { UnifiedNote } from '../components/UnifiedNote';
-import { ReactionCategoryContent } from '../crosslink/CrosslinkPage';
+import { ReactionCategoryContent, cureTempOf } from '../crosslink/CrosslinkPage';
+import { cureTimeMinOf } from '../crosslink/cureText';
 import type { ScanSettingsInput } from '../crosslink/Layer1Cards';
 import { SitePublisher } from '../crosslink/SiteActivityCard';
 import { enginePropertiesNotice, useEngineProperties } from '../engine/EnginePropertiesBlock';
@@ -174,7 +175,10 @@ export interface ProbeParts {
 export function AnalysisResults({ snapshot, scanSlot, scanSettings, probe }: { snapshot: AnalysisSnapshot; scanSlot: HTMLElement | null; scanSettings: ScanSettingsInput; probe?: ProbeParts }) {
   const { formulation, outcome, mnById, settings } = snapshot;
   const dsel = settings.deselected;
-  const props = useEngineProperties({ formulation, outcome, mnById, rh: settings.rh, tdLevel: settings.tdLevel, deselected: dsel });
+  const cureTempC = cureTempOf(settings.cureTempText);
+  const cureTimeMin = cureTimeMinOf(settings.cureTimeSecText);
+  const cure = useMemo(() => ({ tempC: cureTempC, timeMin: cureTempC === null ? null : cureTimeMin }), [cureTempC, cureTimeMin]);
+  const props = useEngineProperties({ formulation, outcome, mnById, rh: settings.rh, tdLevel: settings.tdLevel, cure, deselected: dsel });
   const notice = enginePropertiesNotice(props);
   const items = props.kind === 'done' ? props.items : null;
   const densities = props.kind === 'done' ? props.densities : null;

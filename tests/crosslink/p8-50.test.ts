@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { CrosslinkResult, PairResult } from "../../src/core/crosslink/types";
 import { pairDetailEntries } from "../../src/ui/crosslink/CrosslinkPage";
-import { ONSET_RADICAL_NOTE, ONSET_SIMILAR_NOTE, onsetDetailLines, onsetEntries } from "../../src/ui/crosslink/onsetItem";
+import { ONSET_RADICAL_SOURCE, onsetDetailLines, onsetEntries } from "../../src/ui/crosslink/onsetItem";
 
 const RADICAL = {
   monomerId: "acrylate",
@@ -89,11 +89,11 @@ describe("由起始劑計算的起始溫度說明", () => {
     expect(text).toContain("0.0609 mol/kg 固體");
     expect(text).toMatch(/活化能：94\.2\d kJ\/mol/);
     expect(text).toContain("反應達 95 % 約需 100 ± 20 °C");
-    expect(text).toContain(ONSET_RADICAL_NOTE);
-    expect(ONSET_RADICAL_NOTE).toBe("未計入阻聚劑、氧氣與自動加速，實際起始溫度可能較高。");
+    expect(text).not.toContain("未計入阻聚劑");
     expect(text).not.toContain("DSC 起始溫度");
     expect(text).not.toContain("表中起始溫度");
-    expect(text).toContain("起始溫度的出處：");
+    expect(text).toContain(`起始溫度的出處：${ONSET_RADICAL_SOURCE}`);
+    expect(ONSET_RADICAL_SOURCE).toBe("IUPAC、Tefera 1997、Nouryon；逐項見計算方法頁");
     expect(text).not.toContain("資料表沒有填");
     expect(text).not.toMatch(/\.csv|same_as/); // 畫面上不出現檔名與欄位名
   });
@@ -101,7 +101,6 @@ describe("由起始劑計算的起始溫度說明", () => {
     const e = estimate({ radical: { ...RADICAL, concMolKg: 0.06, concDefault: true }, notes: ["起始劑用量未知，以 0.06 mol/kg 計"] });
     const text = onsetDetailLines("x", pair(e).judgement).join("\n");
     expect(text).toContain("0.06 mol/kg 固體（預設值）");
-    expect(text).toContain("起始劑用量未知，以 0.06 mol/kg 計");
   });
   it("使用者填實測 DSC 時照 DSC 的寫法", () => {
     const e = estimate({ basisType: "DSC", dscC: 120, rateKMin: 10, userDsc: true, radical: undefined, tableOnsetC: null });
@@ -111,22 +110,21 @@ describe("由起始劑計算的起始溫度說明", () => {
   });
 });
 
-describe("溫度沿用與最後一句", () => {
+describe("任務 P8-51：點開的說明不含換任何配方都一樣的句子", () => {
   const dsc = estimate({ basisType: "DSC", dscC: 203, rateKMin: 10, eaKJMol: 81, radical: undefined });
-  it("sameAs 有值時詳細說明加「溫度沿用『○○』，兩者不能互相比較」；判定主文字不加", () => {
+  const REMOVED = ["開始反應不等於固化完全", "起始溫度是反應達 5 % 的溫度，不是固化完全", "酚的 pKa 沒有計入", "兩個反應的起始溫度相差小於", "酚越多、脂肪族 OH 越多，反應越快", "未計入阻聚劑、氧氣與自動加速", "溫度沿用"];
+  it("sameAs 有值時詳細說明不再加「溫度沿用」", () => {
     const p = pair(dsc, { sameAs: { ruleId: "benzoxazine.ring_opening", name: "苯并㗁𠯤開環" }, text: "接近起始溫度（約 197 ± 30 °C，180 秒），請確認（未加酸）" });
     const d = (pairDetailEntries(result([p]))[0].item.details ?? []).filter((x) => typeof x === "string").join("\n");
-    expect(d).toContain("溫度沿用『苯并㗁𠯤開環』，兩者不能互相比較。");
-    expect(p.judgement.text).not.toContain("溫度沿用");
-    const none = onsetDetailLines("x", pair(dsc).judgement).join("\n");
-    expect(none).not.toContain("溫度沿用");
+    expect(d).not.toContain("溫度沿用");
   });
-  it("所有起始溫度的詳細說明最後一句是「兩個反應的起始溫度相差小於 ± 值時，視為差不多。」", () => {
+  it("起始溫度的詳細說明不含被刪掉的句子；由起始劑計算的 9 條說明只剩規定的幾行", () => {
     for (const est of [estimate(), dsc]) {
       const item = onsetEntries(result([pair(est)]))[0].item;
-      const details = item.details.filter((x) => typeof x === "string");
-      expect(details[details.length - 1]).toBe(ONSET_SIMILAR_NOTE);
+      const text = item.details.filter((x) => typeof x === "string").join("\n");
+      for (const s of REMOVED) expect(text).not.toContain(s);
     }
-    expect(ONSET_SIMILAR_NOTE).toBe("兩個反應的起始溫度相差小於 ± 值時，視為差不多。");
+    const lines = onsetDetailLines("丙烯酸酯＋熱自由基起始劑", pair(estimate()).judgement);
+    expect(lines.length).toBeLessThanOrEqual(6); // 反應名稱、起始劑與用量、恆溫起始溫度、95 % 溫度、活化能、出處
   });
 });

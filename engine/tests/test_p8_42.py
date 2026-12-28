@@ -165,9 +165,12 @@ def test_generic_k_other_class_and_flag() -> None:
     r = _tg([_poly("p", PS, 30000.0)], {"p": 100}, {"p": mn})["components"][0]
     assert r["status"] == "ok" and "分子量修正用通用 K" in r["flags"] and "未做分子量修正" not in r["flags"]
     assert r["kUsed"] == 93000.0 and r["tgInfGroupK"] - r["tgK"] == pytest.approx(9.3)
-    assert r["tgSourceLabel"] == "書的基團加成（簡易；分子量修正用通用 K）" and "93,000" in r["tgNote"]
-    # ±：書的基團加成的原 ±，再以 √(原 ±² ＋ (修正量 × (1.7 − 1))²) 併入通用 K 的不確定度
-    base = pm.uncertainty("book", "tg", "book")["value"]
+    # 任務 P8-51：聚苯乙烯在公開資料集內，Tg∞ 改走公開資料法，標示相應改變，K／Mn 修正與 ± 的合併規則不變
+    assert r["tgSource"] == "publicTg" and r["tgSourceLabel"] == "公開資料的相似結構（分子量修正用通用 K）" and "93,000" in r["tgNote"]
+    # ±：公開資料法的 ±（16.5 K，取自 tg_public），再以 √(原 ±² ＋ (修正量 × (1.7 − 1))²) 併入通用 K 的不確定度
+    from moleform_core import tg_public
+
+    base = tg_public.predict(PS)["uncertaintyK"]
     assert r["tgUncertainty"]["value"] == pytest.approx(math.sqrt(base**2 + (9.3 * 0.7) ** 2), rel=1e-9)
 
 

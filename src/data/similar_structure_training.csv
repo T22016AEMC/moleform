@@ -1,0 +1,97 @@
+property,name,smiles,measured,target,arom,rotH,hbdH,ringH,polar,mu2V,aV,hbdV,rho,heteroH
+surface_tension,Polyethylene,*CC*,35.7,0.342146,0,0.75,0,0,0,9.07655e-08,0.10892,0,0.860345,0
+surface_tension,Polypropylene,*CC(*)C,29.6,-5.85757,0,0.666667,0,0,0,5.98585e-06,0.108266,0,0.860951,0
+surface_tension,Polyisobutylene,*CC(*)(C)C,33.6,-3.40228,0,0.375,0,0,0,1.41683e-05,0.108935,0,0.870178,0
+surface_tension,Polystyrene,*CC(*)c1ccccc1,40.7,-0.0225615,0.75,0.375,0,0.125,0,5.96462e-05,0.12678,0,1.04655,0
+surface_tension,Poly(vinyl fluoride),*CC(*)F,36.7,3.65892,0,0.666667,0,0,0,0.111703,0.0978309,0,1.23314,0.333333
+surface_tension,Poly(vinyl chloride),*CC(*)Cl,41.5,2.96546,0,0.666667,0,0,0,0.0110018,0.115013,0,1.31293,0.333333
+surface_tension,Poly(vinylidene fluoride),*CC(*)(F)F,32.7,0.717143,0,0.5,0,0,0,0.0236545,0.0874482,0,1.5298,0.5
+surface_tension,Poly(vinylidene chloride),*CC(*)(Cl)Cl,39.9,-1.35936,0,0.5,0,0,0,0.0548222,0.117203,0,1.55806,0.5
+surface_tension,Poly(trifluoroethylene),*C(F)C(*)(F)F,30.9,0.07034,0,0.4,0,0,0,0.0280601,0.0808538,0,1.76395,0.6
+surface_tension,Poly(trifluorochloroethylene),*C(F)(F)C(*)(F)Cl,30.8,-3.25243,0,0.333333,0,0,0,0.0176692,0.0907383,0,1.89249,0.666667
+surface_tension,Poly(tetrafluoroethylene),*C(F)(F)C(*)(F)F,22.6,-6.31138,0,0.333333,0,0,0,0.043914,0.0731704,0,1.93895,0.666667
+surface_tension,Poly(vinyl acetate),*CC(*)OC(C)=O,36.5,-7.73034,0,0.5,0,0,0.234803,0.000737733,0.100978,0,1.20195,0.333333
+surface_tension,Poly(methyl acrylate),*CC(*)C(=O)OC,41,-4.14377,0,0.5,0,0,0.240263,0.00194795,0.101106,0,1.20811,0.333333
+surface_tension,Poly(ethyl acrylate),*CC(*)C(=O)OCC,37,-5.2509,0,0.571429,0,0,0.188031,0.00132762,0.102179,0,1.13717,0.285714
+surface_tension,Poly(methyl methacrylate),*CC(*)(C)C(=O)OC,41.1,-2.71824,0,0.428571,0,0,0.200164,0.000295095,0.102499,0,1.14757,0.285714
+surface_tension,Poly(ethyl methacrylate),*CC(*)(C)C(=O)OCC,35.9,-6.6394,0,0.5,0,0,0.164811,0.0004019,0.103698,0,1.10331,0.25
+surface_tension,Polychloroprene,*CC(Cl)=CC*,43.6,5.00755,0,0.6,0,0,0,0.059846,0.119226,0,1.18802,0.2
+surface_tension,Poly(methylene oxide),*CO*,45,3.47793,0,1,0,0,0.249613,0.03963,0.0912985,0,1.2777,0.5
+surface_tension,Poly(ethylene oxide),*CCO*,43,4.34141,0,1,0,0,0.148014,0.01998,0.100584,0,1.10499,0.333333
+surface_tension,Poly(tetramethylene oxide),*CCCCO*,31.9,-5.10729,0,1,0,0,0.0806792,0.0113696,0.104412,0,0.99399,0.2
+surface_tension,Poly(propylene oxide),*CC(C)O*,32,-6.58851,0,0.75,0,0,0.103305,0.0465833,0.103106,0,1.04017,0.25
+surface_tension,Poly(ethylene terephthalate),*OCCOC(=O)c1ccc(cc1)C(*)=O,44.6,-4.67701,0.428571,0.357143,0,0.0714286,0.247202,0.014443,0.114718,0,1.33174,0.285714
+surface_tension,Nylon 6,*NCCCCCC(*)=O,43.5,-8.00738,0,0.75,0.125,0,0.174639,0.00780201,0.107916,0.864813,1.08954,0.25
+surface_tension,Nylon 11,*NCCCCCCCCCCC(*)=O,31,-12.6987,0,0.846154,0.0769231,0,0.0970985,0.0534449,0.108299,0.500691,0.987942,0.153846
+surface_tension,"Nylon 6,6",*NCCCCCCNC(=O)CCCCC(*)=O,46.5,-5.5106,0,0.75,0.125,0,0.173299,0.0464759,0.108217,0.867227,1.09219,0.25
+surface_tension,"Nylon 10,10",*NCCCCCCCCCCNC(=O)CCCCCCCCC(*)=O,28.5,-16.9599,0,0.833333,0.0833333,0,0.114266,0.00544618,0.108522,0.548101,1.00517,0.166667
+alpha_glassy,Polyethylene,*CC*,2.60498,2.60498,0,0.75,0,0,0,9.07655e-08,0.10892,0,0.860345,0
+alpha_glassy,Polypropylene,*CC(*)C,1.87852,1.87852,0,0.666667,0,0,0,5.98585e-06,0.108266,0,0.860951,0
+alpha_glassy,Poly(1-butene),*CC(*)CC,3.24196,3.24196,0,0.75,0,0,0,2.49384e-06,0.108192,0,0.857843,0
+alpha_glassy,Polyisobutylene,*CC(*)(C)C,1.56609,1.56609,0,0.375,0,0,0,1.41683e-05,0.108935,0,0.870178,0
+alpha_glassy,Poly(4-methyl-1-pentene),*CC(*)CC(C)C,3.23376,3.23376,0,0.666667,0,0,0,1.8818e-06,0.108767,0,0.864927,0
+alpha_glassy,Polystyrene,*CC(*)c1ccccc1,2.33063,2.33063,0.75,0.375,0,0.125,0,5.96462e-05,0.12678,0,1.04655,0
+alpha_glassy,Poly(vinyl chloride),*CC(*)Cl,2.4178,2.4178,0,0.666667,0,0,0,0.0110018,0.115013,0,1.31293,0.333333
+alpha_glassy,Poly(vinylidene fluoride),*CC(*)(F)F,2.09233,2.09233,0,0.5,0,0,0,0.0236545,0.0874482,0,1.5298,0.5
+alpha_glassy,Poly(chlorotrifluoroethylene),*C(F)(F)C(*)(F)Cl,2.54471,2.54471,0,0.333333,0,0,0,0.0176692,0.0907383,0,1.89249,0.666667
+alpha_glassy,Poly(vinyl acetate),*CC(*)OC(C)=O,2.43971,2.43971,0,0.5,0,0,0.234803,0.000737733,0.100978,0,1.20195,0.333333
+alpha_glassy,Poly(methyl acrylate),*CC(*)C(=O)OC,2.74213,2.74213,0,0.5,0,0,0.240263,0.00194795,0.101106,0,1.20811,0.333333
+alpha_glassy,Poly(ethyl acrylate),*CC(*)C(=O)OCC,3.13234,3.13234,0,0.571429,0,0,0.188031,0.00132762,0.102179,0,1.13717,0.285714
+alpha_glassy,Poly(isopropyl acrylate),*CC(*)C(=O)OC(C)C,2.59251,2.59251,0,0.5,0,0,0.156539,0.0012212,0.10323,0,1.09666,0.25
+alpha_glassy,Poly(butyl acrylate),*CC(*)C(=O)OCCCC,2.80594,2.80594,0,0.666667,0,0,0.136321,0.000272664,0.104242,0,1.06436,0.222222
+alpha_glassy,Poly(sec-butyl acrylate),*CC(*)C(=O)OC(C)CC,2.89184,2.89184,0,0.555556,0,0,0.136791,0.00362401,0.104001,0,1.06497,0.222222
+alpha_glassy,"Poly(2,2-dimethylpropyl acrylate)",*CC(*)C(=O)OCC(C)(C)C,2.0771,2.0771,0,0.4,0,0,0.123811,0.000374425,0.104576,0,1.04649,0.2
+alpha_glassy,Poly(1-ethylpropyl acrylate),*CC(*)C(=O)OC(CC)CC,3.43015,3.43015,0,0.6,0,0,0.121483,0.000499506,0.104481,0,1.03958,0.2
+alpha_glassy,Poly(methyl methacrylate),*CC(*)(C)C(=O)OC,2.68786,2.68786,0,0.428571,0,0,0.200164,0.000295095,0.102499,0,1.14757,0.285714
+alpha_glassy,Poly(ethyl methacrylate),*CC(*)(C)C(=O)OCC,3.13008,3.13008,0,0.5,0,0,0.164811,0.0004019,0.103698,0,1.10331,0.25
+alpha_glassy,Poly(propyl methacrylate),*CC(*)(C)C(=O)OCCC,3.4042,3.4042,0,0.555556,0,0,0.141221,0.00154479,0.104262,0,1.06826,0.222222
+alpha_glassy,Poly(isopropyl methacrylate),*CC(*)(C)C(=O)OC(C)C,2.28819,2.28819,0,0.444444,0,0,0.144137,0.00128513,0.104401,0,1.07351,0.222222
+alpha_glassy,Poly(isobutyl methacrylate),*CC(*)(C)C(=O)OCC(C)C,2.44645,2.44645,0,0.5,0,0,0.12503,0.000105621,0.104565,0,1.04473,0.2
+alpha_glassy,Poly(sec-butyl methacrylate),*CC(*)(C)C(=O)OC(C)CC,3.53254,3.53254,0,0.5,0,0,0.123544,0.000119727,0.104842,0,1.04576,0.2
+alpha_glassy,Poly(tert-butyl methacrylate),*CC(*)(C)C(=O)OC(C)(C)C,2.78147,2.78147,0,0.3,0,0,0.130299,0.000313376,0.104922,0,1.05253,0.2
+alpha_glassy,Poly(dodecyl methacrylate),*CC(*)(C)C(=O)OCCCCCCCCCCCC,3.53483,3.53483,0,0.777778,0,0,0.0646473,0.000607709,0.106887,0,0.953039,0.111111
+alpha_glassy,Poly(cyclohexyl methacrylate),*CC(*)(C)C(=O)OC1CCCCC1,2.96845,2.96845,0,0.333333,0,0.0833333,0.109732,0.000887731,0.107857,0,1.0738,0.166667
+alpha_glassy,Polybutadiene,*CC=CC*,1.77697,1.77697,0,0.75,0,0,0,0.000249851,0.118284,0,0.905344,0
+alpha_glassy,Polyacetaldehyde,*OC(*)C,2.25887,2.25887,0,0.666667,0,0,0.141425,0.0789539,0.0983508,0,1.11336,0.333333
+alpha_glassy,Poly(ethylene phthalate),*OCCOC(=O)c1ccccc1C(*)=O,2.27677,2.27677,0.428571,0.357143,0,0.0714286,0.248865,0.0132646,0.115554,0,1.34204,0.285714
+alpha_glassy,Nylon 8,*NCCCCCCCC(*)=O,3.22574,3.22574,0,0.8,0.1,0,0.129292,0.0411753,0.108006,0.669219,1.03262,0.2
+alpha_glassy,Nylon 11,*NCCCCCCCCCCC(*)=O,3.63676,3.63676,0,0.846154,0.0769231,0,0.0970985,0.0534449,0.108299,0.500691,0.987942,0.153846
+alpha_glassy,Nylon 12,*NCCCCCCCCCCCC(*)=O,3.76289,3.76289,0,0.857143,0.0714286,0,0.0902754,0.017981,0.108298,0.461621,0.977271,0.142857
+solubility_parameter,Polyethylene,*CC*,16.45,16.45,0,0.75,0,0,0,9.07655e-08,0.10892,0,0.860345,0
+solubility_parameter,Polypropylene,*CC(*)C,17.8,17.8,0,0.666667,0,0,0,5.98585e-06,0.108266,0,0.860951,0
+solubility_parameter,Polyisobutylene,*CC(*)(C)C,16.3,16.3,0,0.375,0,0,0,1.41683e-05,0.108935,0,0.870178,0
+solubility_parameter,Polystyrene,*CC(*)c1ccccc1,18.2,18.2,0.75,0.375,0,0.125,0,5.96462e-05,0.12678,0,1.04655,0
+solubility_parameter,Poly(vinyl chloride),*CC(*)Cl,20.65,20.65,0,0.666667,0,0,0,0.0110018,0.115013,0,1.31293,0.333333
+solubility_parameter,Poly(vinyl bromide),*CC(*)Br,19.4,19.4,0,0.666667,0,0,0,0.00542282,0.127568,0,2.05,0.333333
+solubility_parameter,Poly(vinylidene chloride),*CC(*)(Cl)Cl,22.65,22.65,0,0.5,0,0,0,0.0548222,0.117203,0,1.55806,0.5
+solubility_parameter,Poly(tetrafluoroethylene),*C(F)(F)C(*)(F)F,12.7,12.7,0,0.333333,0,0,0,0.043914,0.0731704,0,1.93895,0.666667
+solubility_parameter,Poly(chlorotrifluoroethylene),*C(F)(F)C(*)(F)Cl,15.45,15.45,0,0.333333,0,0,0,0.0176692,0.0907383,0,1.89249,0.666667
+solubility_parameter,Poly(vinyl alcohol),*CC(*)O,27.45,27.45,0,0.666667,0.333333,0,0.330722,0.0429392,0.0994318,2.36094,1.2613,0.333333
+solubility_parameter,Poly(vinyl acetate),*CC(*)OC(C)=O,20.85,20.85,0,0.5,0,0,0.234803,0.000737733,0.100978,0,1.20195,0.333333
+solubility_parameter,Poly(vinyl propionate),*CC(*)OC(=O)CC,18,18,0,0.571429,0,0,0.185539,0.00230696,0.102373,0,1.13635,0.285714
+solubility_parameter,Poly(methyl acrylate),*CC(*)C(=O)OC,20.6,20.6,0,0.5,0,0,0.240263,0.00194795,0.101106,0,1.20811,0.333333
+solubility_parameter,Poly(ethyl acrylate),*CC(*)C(=O)OCC,19,19,0,0.571429,0,0,0.188031,0.00132762,0.102179,0,1.13717,0.285714
+solubility_parameter,Poly(propyl acrylate),*CC(*)C(=O)OCCC,18.5,18.5,0,0.625,0,0,0.156606,0.000316239,0.103484,0,1.09595,0.25
+solubility_parameter,Poly(butyl acrylate),*CC(*)C(=O)OCCCC,18.3,18.3,0,0.666667,0,0,0.136321,0.000272664,0.104242,0,1.06436,0.222222
+solubility_parameter,Poly(isobutyl acrylate),*CC(*)C(=O)OCC(C)C,20.15,20.15,0,0.555556,0,0,0.138694,0.000616706,0.103893,0,1.06593,0.222222
+solubility_parameter,"Poly(2,2,3,3,4,4,4-heptafluorobutyl acrylate)",*CC(*)C(=O)OCC(F)(F)C(F)(F)C(F)(F)F,13.7,13.7,0,0.375,0,0,0.125547,0.023967,0.0837222,0,1.64859,0.5625
+solubility_parameter,Poly(ethyl methacrylate),*CC(*)(C)C(=O)OCC,18.45,18.45,0,0.5,0,0,0.164811,0.0004019,0.103698,0,1.10331,0.25
+solubility_parameter,Poly(butyl methacrylate),*CC(*)(C)C(=O)OCCCC,18.1,18.1,0,0.6,0,0,0.126152,0.00185178,0.104864,0,1.04415,0.2
+solubility_parameter,Poly(isobutyl methacrylate),*CC(*)(C)C(=O)OCC(C)C,19.15,19.15,0,0.5,0,0,0.12503,0.000105621,0.104565,0,1.04473,0.2
+solubility_parameter,Poly(tert-butyl methacrylate),*CC(*)(C)C(=O)OC(C)(C)C,17,17,0,0.3,0,0,0.130299,0.000313376,0.104922,0,1.05253,0.2
+solubility_parameter,Poly(benzyl methacrylate),*CC(*)(C)C(=O)OCc1ccccc1,20.3,20.3,0.461538,0.384615,0,0.0769231,0.117756,0.000220139,0.115912,0,1.14463,0.153846
+solubility_parameter,Poly(ethoxyethyl methacrylate),*CC(*)(C)C(=O)OCCOCC,19.35,19.35,0,0.636364,0,0,0.159987,0.038176,0.102764,0,1.10296,0.272727
+solubility_parameter,Polymethacrylonitrile,*CC(*)(C)C#N,21.9,21.9,0,0.4,0,0,0.2696,0.219703,0.106064,0,1.09441,0.2
+solubility_parameter,Polybutadiene,*CC=CC*,17.1,17.1,0,0.75,0,0,0,0.000249851,0.118284,0,0.905344,0
+solubility_parameter,Polyisoprene,*CC(C)=CC*,18.35,18.35,0,0.6,0,0,0,2.94417e-05,0.116502,0,0.900114,0
+solubility_parameter,Polychloroprene,*CC(Cl)=CC*,17.85,17.85,0,0.6,0,0,0,0.059846,0.119226,0,1.18802,0.2
+solubility_parameter,Poly(oxy methylene),*CO*,21.7,21.7,0,1,0,0,0.249613,0.03963,0.0912985,0,1.2777,0.5
+solubility_parameter,Poly(tetramethylene oxide),*CCCCO*,17.25,17.25,0,1,0,0,0.0806792,0.0113696,0.104412,0,0.99399,0.2
+solubility_parameter,Poly(propylene oxide),*CC(C)O*,17.85,17.85,0,0.75,0,0,0.103305,0.0465833,0.103106,0,1.04017,0.25
+solubility_parameter,Polyepichlorohydrin,*CC(CCl)O*,19.2,19.2,0,0.8,0,0,0.0940915,0.0427394,0.10752,0,1.2972,0.4
+solubility_parameter,Poly(ethylene sulphide),*CCS*,18.8,18.8,0,1,0,0,0,0.00768328,0.130314,0,1.16987,0.333333
+solubility_parameter,Poly(styrene sulphide),*CC(c1ccccc1)S*,19,19,0.666667,0.444444,0,0.111111,0,0.00627342,0.132408,0,1.15593,0.111111
+solubility_parameter,Poly(ethylene terephthalate),*OCCOC(=O)c1ccc(C(*)=O)cc1,20.9,20.9,0.428571,0.357143,0,0.0714286,0.250402,0.00561576,0.114664,0,1.33224,0.285714
+solubility_parameter,Poly(8-aminocaprylic acid),*NCCCCCCCC(*)=O,26,26,0,0.8,0.1,0,0.129292,0.0411753,0.108006,0.669219,1.03262,0.2
+solubility_parameter,Poly(hexamethylene adipamide),*NCCCCCCNC(=O)CCCCC(*)=O,27.8,27.8,0,0.75,0.125,0,0.173299,0.0464759,0.108217,0.867227,1.09219,0.25
+solubility_parameter,Poly(methyl methacrylate),*CC(*)(C)C(=O)OC,23.1,23.1,0,0.428571,0,0,0.200164,0.000295095,0.102499,0,1.14757,0.285714

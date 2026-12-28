@@ -9,7 +9,7 @@ import moleform_engine as eng
 from moleform_core import cure_prediction as cp
 from moleform_core import mixing
 from moleform_core.copolymer import analyze_polymer_units
-from moleform_core.tg import compute_tg
+from moleform_core import method_resolve as mr
 
 PS = "[*:1]CC([*:2])c1ccccc1"
 PE_LIKE = "[*:1]CC([*:2])C"
@@ -19,6 +19,11 @@ BADGE = "CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1"
 M_PS = 8 * 12.011 + 8 * 1.008  # C8H8
 M_PE = 3 * 12.011 + 6 * 1.008  # C3H6
 MN = 3000.0
+
+
+def _unit_tg(smiles: str) -> float:
+    """任務 P8-51：單元的 Tg∞ 依 公開資料法（相似度 ≥ 0.65）＞ 書 ＞ 新方法 取（`method_resolve.resolve_tg`）。"""
+    return mr.resolve_tg({"smiles": smiles})["value"]
 
 
 def _generic_k(tg_inf: float, mn: float = MN) -> float:
@@ -50,7 +55,7 @@ def _tg0(component: dict, extra: list[dict] | None = None, wt: dict | None = Non
 
 def test_copolymer_tg0_matches_hand_fox_mol_basis() -> None:
     # 任務 P8-42：各單元的 Tg 先做通用 K 的分子量修正（聚苯乙烯 Tg∞ − 93,000/3000；聚丙烯類 Tg∞ < 300 K 不修正）再 Fox 合併
-    tg_ps, tg_pe = _generic_k(compute_tg(PS)["tgK"]), _generic_k(compute_tg(PE_LIKE)["tgK"])
+    tg_ps, tg_pe = _generic_k(_unit_tg(PS)), _generic_k(_unit_tg(PE_LIKE))
     x = 0.4
     w_ps, w_pe = x * M_PS, (1 - x) * M_PE
     expected = 1 / (w_ps / (w_ps + w_pe) / tg_ps + w_pe / (w_ps + w_pe) / tg_pe)
@@ -61,17 +66,21 @@ def test_copolymer_tg0_matches_hand_fox_mol_basis() -> None:
     # 任務 P8-29：共聚物 Tg 改走成分 Tg（各單元分別算再以 Fox 式合併）；這兩個單元沒有 K，各單元 Tg 就是無限分子量 Tg，值與上面手算相同
 
 
-def test_copolymer_tg0_equals_copolymer_scan_at_same_point() -> None:
-    scan = mixing.compute_copolymer_scan(PS, PE_LIKE, [0.4])
-    scan_tg = scan["rows"][0]["tg"]["value"]
-    # 任務 P8-42：共聚比例掃描用各單元的 Tg∞；Tg,0 有 Mn 時各單元會做通用 K 修正，所以這裡不給 Mn（缺 Mn ＝ 未做分子量修正）才逐位相同
+def test_copolymer_tg0_equals_fox_of_unit_tg_without_mn() -> None:
+    # 任務 P8-51：共聚比例掃描（`compute_copolymer_scan`，核心函式不變）仍用書的 Tg∞；Tg,0 的各單元改走公開資料法＞書＞新方法，
+    # 所以不再與掃描逐位相同，改核對「沒有 Mn（不做分子量修正）時 ＝ 各單元 Tg∞ 的 Fox 合併」
+    x = 0.4
+    w_ps, w_pe = x * M_PS, (1 - x) * M_PE
+    expected = 1 / (w_ps / (w_ps + w_pe) / _unit_tg(PS) + w_pe / (w_ps + w_pe) / _unit_tg(PE_LIKE))
     cop = _cop([{"smiles": PS, "fraction": 40}, {"smiles": PE_LIKE, "fraction": 60}])
     out = cp.compute_tg0([cop], {"C": 100.0}, {"C": None})
-    assert out["tgK"] == pytest.approx(scan_tg, rel=1e-12)
+    assert out["tgK"] == pytest.approx(expected, rel=1e-12)
+    scan = mixing.compute_copolymer_scan(PS, PE_LIKE, [0.4])
+    assert scan["rows"][0]["tg"]["value"] is not None  # 掃描本身不變
 
 
 def test_copolymer_tg0_weight_basis_uses_weight_fractions_directly() -> None:
-    tg_ps, tg_pe = _generic_k(compute_tg(PS)["tgK"]), _generic_k(compute_tg(PE_LIKE)["tgK"])  # 任務 P8-42：通用 K 修正
+    tg_ps, tg_pe = _generic_k(_unit_tg(PS)), _generic_k(_unit_tg(PE_LIKE))  # 任務 P8-42：通用 K 修正
     expected = 1 / (0.5 / tg_ps + 0.5 / tg_pe)
     out = _tg0(_cop([{"smiles": PS, "fraction": 50}, {"smiles": PE_LIKE, "fraction": 50}], basis="wt"), wt={"C": 100.0})
     assert out["tgK"] == pytest.approx(expected, rel=1e-12)
@@ -113,7 +122,7 @@ def test_endpoint_uses_copolymer_tg0_for_tg_inf() -> None:
     assert (code, out["supported"]) == (200, True)
     # 任務 P8-42：mn 是 molarMass（聚合物為 Mn ＝ 3000 以外的值，見上）；各單元 Tg 做通用 K 修正；BADGE（DGEBA）沒有文獻 Tg 時用環氧系列式（M ＝ 結構分子量）計入
     mn_c = mn["C"]
-    tg_a, tg_s = _generic_k(compute_tg(P_A)["tgK"], mn_c), _generic_k(compute_tg(PS)["tgK"], mn_c)
+    tg_a, tg_s = _generic_k(_unit_tg(P_A), mn_c), _generic_k(_unit_tg(PS), mn_c)
     units = analyze_polymer_units(P_A, {"units": cop["polymer"]["units"], "fractionBasis": "mol"})["units"]
     w = [u["molFraction"] * u["mUnit"] for u in units]
     tg_cop = 1 / (w[0] / sum(w) / tg_a + w[1] / sum(w) / tg_s)

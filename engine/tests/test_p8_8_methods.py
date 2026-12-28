@@ -59,7 +59,10 @@ def test_small_molecule_uses_literature_first() -> None:
 
 
 def test_new_method_fill_is_labelled() -> None:
+    # 任務 P8-51：聚丙烯腈在公開資料集內，端點改用公開資料法；書缺基團的新方法補值改用鄰甲酚酚醛（相似度 0.62 < 0.65）驗證
     code, body = eng.handle_tg({"smiles": PAN})
+    assert code == 200 and body["method"] == "publicTg"
+    code, body = eng.handle_tg({"smiles": "*Cc1cc(C)c(O)c(*)c1"})
     assert code == 200 and body["method"] == "newMethod" and body["bookMissing"]
     assert body["quantity"]["source"].startswith("RDKit 3D 描述值") and "預估誤差" in body["methodNote"] and "參考趨勢" in body["methodNote"]
     code, body = eng.handle_mixture_density({"components": [{"name": "樹脂", "w": 1.0, "smiles": PS}]})

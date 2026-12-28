@@ -83,7 +83,7 @@ describe("參考材料 A 從 k／Tg 表選（P8-4）", () => {
     const a = rows.find((r) => r.key === "tg-a");
     expect(a?.reason).toContain("Tg 115–120 °C");
     expect(a?.reason).toContain("取範圍中點 117.5 °C");
-    expect(a?.reason).toContain("結構對應待使用者審");
+    expect(a?.reason).not.toContain("待使用者審");
     const b = rows.find((r) => r.key === "tg-b");
     expect(b?.reason).toContain("參考材料 A「PMMA」（從 k／Tg 表選）");
     expect(b?.reason).toContain("A 的 Tg 117.5 °C（由 k／Tg 表帶出，原文 115–120 °C，取範圍中點）");
