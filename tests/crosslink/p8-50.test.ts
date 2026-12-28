@@ -95,6 +95,7 @@ describe("由起始劑計算的起始溫度說明", () => {
     expect(text).not.toContain("表中起始溫度");
     expect(text).toContain("起始溫度的出處：");
     expect(text).not.toContain("資料表沒有填");
+    expect(text).not.toMatch(/\.csv|same_as/); // 畫面上不出現檔名與欄位名
   });
   it("用量用預設值時說明寫出來", () => {
     const e = estimate({ radical: { ...RADICAL, concMolKg: 0.06, concDefault: true }, notes: ["起始劑用量未知，以 0.06 mol/kg 計"] });

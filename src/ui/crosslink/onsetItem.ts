@@ -21,7 +21,7 @@ export const ONSET_CONC_LIMIT_NOTE = '酚越多、脂肪族 OH 越多，反應�
 export const ONSET_RADICAL_NOTE = '未計入阻聚劑、氧氣與自動加速，實際起始溫度可能較高。';
 /** 任務 P8-50：兩個反應的起始溫度怎麼比 */
 export const ONSET_SIMILAR_NOTE = '兩個反應的起始溫度相差小於 ± 值時，視為差不多。';
-export const ONSET_RADICAL_SOURCE = '單體常數 Ap、Ep：IUPAC 評估值（doi:10.1515/pac-2018-1108）；At、Et、f：Tefera 等 1997（甲基丙烯酸酯）或對四個公開 DSC 量測的校正值（丙烯酸酯）；起始劑 Ad、Ed：Nouryon, Initiators for Acrylics Manufacturing；逐項見 radical_monomers.csv、initiator_kinetics.csv';
+export const ONSET_RADICAL_SOURCE = '單體常數 Ap、Ep：IUPAC 評估值（doi:10.1515/pac-2018-1108）；At、Et、f：Tefera 等 1997（甲基丙烯酸酯）或對四個公開 DSC 量測的校正值（丙烯酸酯）；起始劑 Ad、Ed：Nouryon, Initiators for Acrylics Manufacturing；逐項見計算方法頁';
 const RADICAL_BASIS = '起始劑';
 const PHOTO_MARK = '需照光';
 
