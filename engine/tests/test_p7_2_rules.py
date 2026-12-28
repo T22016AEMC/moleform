@@ -163,5 +163,5 @@ def test_layer1_reports_unsupported(rule_id: str, hit: tuple[str, ...], _miss: t
 
 
 def test_unsupported_rule_ids_are_real() -> None:
-    rule_ids = {r["id"] for r in crosslink.load_reaction_rules()}
+    rule_ids = {r["id"] for r in crosslink.load_all_reaction_rules()}  # 任務 P8-48：含 reaction_rules_extra.csv
     assert set(layer1.UNSUPPORTED_RULES) <= rule_ids

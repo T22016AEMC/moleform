@@ -52,7 +52,7 @@ def _parse_expected(s: str) -> dict[str, int]:
 
 def test_table_is_the_28_rows_of_the_card() -> None:
     rows = rmo.load_motifs()
-    assert len(rows) == 28
+    assert len(rows) == 29  # 任務 P8-48：新增 acrylic.acid（原 28 列）
     assert {r["role"] for r in rows} == {"reactant", "photoinitiator", "pag"}
     assert [r["id"] for r in rows if r["applies_to"] == "small"] == [r["id"] for r in rows if r["role"] != "reactant"]
     # 每個 SMARTS 都能解析、reactive_atom_maps 都在 SMARTS 裡
@@ -137,9 +137,11 @@ def test_cyclopentene_dcpa_with_aibn_keeps_pair_judgement_and_appends() -> None:
 
 
 def test_acrylic_acid() -> None:
+    # 任務 P8-48：丙烯酸、羧酸改為已支援的官能基（缺搭配成分），不再是「尚未支援」的 motif
     text, r = _text([_c("a", "丙烯酸", "C=CC(=O)O")])
-    assert [h["motifId"] for h in r["reactiveMotifs"][0]["motifs"]] == ["double.chain", "acid.carboxylic"]
-    assert "有尚未支援的反應基團：雙鍵（丙烯酸）、羧酸（丙烯酸）" in text
+    assert r["reactiveMotifs"] == []
+    assert "缺少搭配成分：丙烯酸或甲基丙烯酸需要自由基起始劑（熱或光）" in text and "缺少搭配成分：羧酸需要環氧" in text
+    assert "有尚未支援" not in text
 
 
 def test_badge_alone_and_with_imidazole() -> None:
@@ -167,10 +169,14 @@ def test_polystyrene_has_no_motif_but_styrene_monomer_is_a_group() -> None:
 
 
 def test_tpo_replaces_missing_initiator_text() -> None:
+    # 任務 P8-48：TPO 等四類光起始劑已支援（併入官能基、接到丙烯酸酯的光起始規則）；仍不支援的二苯甲酮保留原本的寫法
     text, r = _text([_c("a", "飽和型 DCPA", DCPA_SAT), _c("b", "TPO", TPO, "Catalyst/Initiator")])
-    assert "配方有光起始劑（醯基膦氧），但程式還沒支援這種起始劑" in text
+    assert text == "照光後會反應" and "還沒支援這種起始劑" not in text
+    assert r["reactiveMotifs"] == []
+    text, r = _text([_c("a", "飽和型 DCPA", DCPA_SAT), _c("b", "二苯甲酮", "O=C(c1ccccc1)c1ccccc1", "Catalyst/Initiator")])
+    assert "配方有光起始劑（二苯甲酮），但程式還沒支援這種起始劑" in text
     assert "缺少搭配成分" not in text
-    assert any("認得是光起始劑（醯基膦氧），但還沒接到反應規則" in n for n in r["reactionJudgement"]["unpaired"]["notes"])
+    assert any("認得是光起始劑（二苯甲酮），但還沒接到反應規則" in n for n in r["reactionJudgement"]["unpaired"]["notes"])
     assert rmo.SELF_POLYMERIZE_NOTE not in r["reactionJudgement"]["unpaired"]["notes"]
 
 
@@ -313,10 +319,13 @@ def test_polyamic_acid_formulation_back_to_plain_reaction() -> None:
 
 
 def test_copolymer_units_chain_with_themselves() -> None:
-    # 共聚物各單元用自己接自己：聚丙烯酸單元的羧酸仍是 motif、聚醯胺酸單元的不是
+    # 共聚物各單元用自己接自己：聚丙烯酸單元的羧酸有、聚醯胺酸單元的沒有
+    # 任務 P8-48：羧酸併入官能基（沒有環氧時缺搭配成分），不再列在 reactiveMotifs；用 find_motif_sites 直接檢查辨識
     paa = "*Nc1ccc(cc1)Oc1ccc(cc1)NC(=O)c1cc(C(=O)O)c(cc1C(=O)O)C(*)=O"
     comp = _c("co", "共聚物", paa, "Polymer", polymer={"smiles": paa, "units": [{"smiles": paa, "fraction": 50}, {"smiles": "*CC(*)C(=O)O", "fraction": 50}], "fractionBasis": "mol", "mwInput": 60000.0})
     r = analyze_crosslink([comp])
     assert r["components"][0]["problem"] is None, r["components"][0]["problem"]
-    motifs = {m["motifId"]: m for m in r["reactiveMotifs"][0]["motifs"]}
-    assert [len(s) for s in motifs["acid.carboxylic"]["unitSites"]] == [0, 1]
+    assert r["reactiveMotifs"] == []
+    units = r["components"][0]["units"]
+    assert [len([g for g in u["groups"] if g["groupId"] == "acid.carboxylic"]) for u in units] == [0, 1]  # 聚醯胺酸單元沒有羧酸、聚丙烯酸單元有 1 個
+    assert r["components"][0]["unitGroupCounts"]["acid.carboxylic"] == 0.5

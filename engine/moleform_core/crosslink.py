@@ -108,6 +108,22 @@ def load_reaction_rules() -> tuple[dict[str, Any], ...]:
     return _load(REACTION_RULES_TABLE)
 
 
+EXTRA_RULES_FILE = "reaction_rules_extra.csv"
+EXTRA_RULES_TABLE: TableDef = {"file": EXTRA_RULES_FILE, "columns": REACTION_RULES_TABLE["columns"]}
+
+
+@lru_cache(maxsize=1)
+def load_extra_reaction_rules() -> tuple[dict[str, Any], ...]:
+    """任務 P8-48：第一批新增的反應規則（環氧＋羧酸、丙烯酸＋起始劑）。欄位與 reaction_rules.csv 相同；
+    放在獨立檔案，讓 reaction_rules.csv 與黃金比對路徑完全不變。只有帶溫度資料表的路徑（`analyze_crosslink` 預設、固化預測）才讀。"""
+    return _load(EXTRA_RULES_TABLE)
+
+
+def load_all_reaction_rules() -> tuple[dict[str, Any], ...]:
+    """reaction_rules.csv ＋ reaction_rules_extra.csv（額外規則排在後面）。"""
+    return (*load_reaction_rules(), *load_extra_reaction_rules())
+
+
 # ---------- groups.ts ----------
 
 _MAP_SUFFIX = re.compile(r":([0-9]+)$", re.ASCII)
@@ -364,6 +380,19 @@ def catalyst_mol_pct(components: Sequence[Mapping[str, Any]], analyses: Sequence
 
 EPOXY_PHENOL_RULE = "epoxy+phenol"
 PHENOL_GROUP = "hydroxyl.phenolic"
+EPOXY_CARBOXYLIC_RULE = "epoxy+carboxylic"  # 任務 P8-48
+ACID_GROUP = "acid.carboxylic"
+
+
+def _epoxy_partner_groups(rules: Sequence[Mapping[str, Any]]) -> set[str]:
+    """任務 P8-48：和環氧配對的硬化劑官能基（規則表中另一方；光酸產生劑這類催化劑不算，環氧＋羧酸本身不算）。"""
+    out: set[str] = set()
+    for r in rules:
+        pair = {r["group_a"], r["group_b"]}
+        if r["id"] == EPOXY_CARBOXYLIC_RULE or EPOXIDE_GROUP not in pair or len(pair) != 2 or pair & CATALYST_GROUPS:
+            continue
+        out |= pair - {EPOXIDE_GROUP}
+    return out
 
 
 def _ortho_blocked(mol: Chem.Mol, o_idx: int) -> bool:
@@ -502,11 +531,49 @@ def analyze_crosslink(
     規則不在 reaction_temperature.csv（測試用的自訂規則表；或 temperature_table={}，與 TypeScript 黃金基準比對用）時，
     沿用舊做法：看配方有沒有 Catalyst/Initiator 分類的成分，不做溫度判定。"""
     fgroups = load_functional_groups() if functional_groups is None else functional_groups
-    rules = load_reaction_rules() if reaction_rules is None else reaction_rules
     analyses = [analyze_component(c, fgroups) for c in components]
     group_name = {g["id"]: g for g in fgroups}
     has_catalyst_category = any(c["category"] == CATALYST_CATEGORY for c in components)
     temperature_table = cc.load_reaction_temperature() if temperature_table is None else temperature_table
+    # 任務 P8-48：額外規則檔與「motif 當官能基」只在有溫度資料的路徑生效（temperature_table={} 是黃金比對路徑，完全不變）
+    rules = (load_all_reaction_rules() if temperature_table else load_reaction_rules()) if reaction_rules is None else reaction_rules
+    motif_hits: dict[str, list[dict[str, Any]]] = {}
+    treated_names: dict[str, dict[str, str]] = {}
+    treated_group_ids: set[str] = set()
+    oxime_ester = False
+    epoxy_hardened = False
+    if temperature_table:
+        # 環氧已和酚、胺、酸酐、氰酸酯或苯并㗁嗪配對時，不建立環氧＋羧酸（第 1 層只支援單一反應規則），羧酸也維持「尚未支援」（卡片第二節 3）
+        partners = _epoxy_partner_groups(rules)
+        epoxy_hardened = any(_has_group(a, EPOXIDE_GROUP) for a in analyses) and any(_has_group(a, g) for a in analyses for g in partners)
+        rule_groups = {g for r in rules for g in (r["group_a"], r["group_b"]) if g}
+        treat = rmo.treat_map(rule_groups - ({ACID_GROUP} if epoxy_hardened else set()))
+        # Liquid 區的溶劑不檢查（例如碳酸乙烯酯會命中環碳酸酯）：呼叫端在成分上標 liquid: true
+        for c, a in zip(components, analyses):
+            if c.get("liquid"):
+                continue
+            hits = rmo.analyze_component_motifs(a, a["groups"])
+            if not hits:
+                continue
+            oxime_ester = oxime_ester or any(h["motifId"] == rmo.OXIME_ESTER_MOTIF for h in hits)
+            hits, names = rmo.merge_treated(a, hits, treat)
+            if names:
+                treated_names[a["id"]] = names
+                treated_group_ids.update(names)
+            if hits:
+                motif_hits[a["id"]] = hits
+        for gid, nm in rmo.treated_group_names(treat).items():
+            if gid not in group_name:
+                group_name[gid] = {"id": gid, "name_zh": nm, "review_status": "pending"}
+
+    def group_label(a: Mapping[str, Any], gid: str) -> str:
+        """配對顯示的官能基名稱：由 motif 併入的官能基用 motif 的中文名（例如「光起始劑（肟酯）」）。"""
+        own = treated_names.get(a["id"], {}).get(gid)
+        if own is not None:
+            return own
+        g = group_name.get(gid)
+        return g["name_zh"] if g is not None else gid
+
     # 催化劑類別的辨識：每個成分的結構與已辨識的官能基；每個類別只比對一次
     mols = [parse_structure(c["canonicalSmiles"]) for c in components]
     group_ids = [frozenset(g["groupId"] for g in a["groups"]) for a in analyses]
@@ -580,6 +647,8 @@ def analyze_crosslink(
             unit_marks[a["id"]] = per_unit
 
     for rule in rules:
+        if rule["id"] == EPOXY_CARBOXYLIC_RULE and epoxy_hardened:
+            continue
         per_a = 1 if rule["functionality_a"] is None else rule["functionality_a"]
         per_b = 1 if rule["functionality_b"] is None else rule["functionality_b"]
         trow = temperature_table.get(rule["id"])
@@ -658,13 +727,11 @@ def analyze_crosslink(
                         continue
                 end_a = end(A, rule["group_a"], per_a)
                 end_b = None if self_rule else end(B, rule["group_b"], per_b)
-                ga = group_name.get(rule["group_a"])
-                name_a = ga["name_zh"] if ga is not None else rule["group_a"]
+                name_a = group_label(A, rule["group_a"])
                 if self_rule:
                     name_b = None
                 else:
-                    gb = group_name.get(rule["group_b"])
-                    name_b = gb["name_zh"] if gb is not None else rule["group_b"]
+                    name_b = group_label(B, rule["group_b"])
                 if no_initiator_self:
                     kind = judge_pair(end_a["f"], end_a["f"], A["isPolymer"], A["isPolymer"])
                 elif rule["group_a"] in CATALYST_GROUPS or rule["group_b"] in CATALYST_GROUPS:
@@ -762,9 +829,10 @@ def analyze_crosslink(
     # 只在有溫度資料表時做（temperature_table={} 是與 TypeScript 黃金基準比對的路徑，新欄位不出現在那條路徑）
     extra: dict[str, Any] = {}
     if temperature_table:
-        # Liquid 區的溶劑不檢查（例如碳酸乙烯酯會命中環碳酸酯）：呼叫端在成分上標 liquid: true
-        motif_hits = {a["id"]: hits for c, a in zip(components, analyses) if not c.get("liquid") and (hits := rmo.analyze_component_motifs(a, a["groups"]))}
-        unp = rmo.unpaired_judgement(analyses, motif_hits, pairs, marks, unit_marks, end_marks, {g["id"]: g["name_zh"] for g in fgroups}, hits_of)
+        unp = rmo.unpaired_judgement(
+            analyses, motif_hits, pairs, marks, unit_marks, end_marks, {k: v["name_zh"] for k, v in group_name.items()}, hits_of,
+            cure_temp_c=cure_temp_c, oxime_ester=oxime_ester,
+        )
         detail = {"kind": unp["kind"], "missing": unp["missing"], "unsupported": unp["unsupported"], "notes": unp["notes"]}
         if reaction_judgement is not None:
             if unp["items"]:
@@ -777,6 +845,8 @@ def analyze_crosslink(
                 "assumed": False,
                 "unpaired": detail,
             }
+        if reaction_judgement is not None and unp["selfPolymerize"]:
+            reaction_judgement["text"] += f"；{rmo.SELF_POLYMERIZE_JUDGEMENT}"
         extra["reactiveMotifs"] = [{"componentId": a["id"], "name": a["name"], "motifs": motif_hits[a["id"]]} for a in analyses if a["id"] in motif_hits]
     return {
         "modelName": CROSSLINK_MODEL_NAME,
@@ -793,6 +863,7 @@ def analyze_crosslink(
         **extra,
         "pendingReview": {
             "rules": [r["id"] for r in rules if r["id"] in used_rules and r["review_status"] == "pending"],
-            "groups": [g["id"] for g in fgroups if g["id"] in used_groups and g["review_status"] == "pending"],
+            "groups": [g["id"] for g in fgroups if g["id"] in used_groups and g["review_status"] == "pending"]
+            + sorted(g for g in treated_group_ids if g in used_groups and g not in {x["id"] for x in fgroups}),  # 任務 P8-48：由 motif 併入的官能基（motif 表的 review_status 全部 pending）
         },
     }

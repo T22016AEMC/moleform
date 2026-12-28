@@ -54,3 +54,6 @@ maleimide.homopolymerization,加速,熱自由基起始劑,200,DSC,10,100,130,DSC
 maleimide+propenyl.copolymerization,不需,,,,,,,,,,,,,,pending,未找到
 benzoxazine+epoxy,加速,酸,,,,,,,,,,,,,pending,未找到
 isocyanate.deblocking.oxime,不需,,85,恆溫,,,,,,,,,沿用 reaction_rules.csv 的 temp_min_c,reaction_rules.csv 該列 source 欄,pending,
+epoxy+carboxylic,加速,三級胺、咪唑、膦或季銨鹽,167,DSC,10,51.7,110,DSC,10,40.6,,,DSC 起始溫度，10 K/min；未加催化劑與加催化劑兩個值來自不同樣品,"未加：環氧亞麻仁油／二硫代二丁酸，Macromolecules（doi:10.1021/acs.macromol.9b02700），起始 167、峰溫 184 °C；加：US 6,534,178 Table 6（羧基聚酯／雙酚 A 環氧，0.2% 氯化膽鹼，10 K/min），起始 108–111、峰溫 178–180 °C；活化能：Saad & Serag Eldin, J. Therm. Anal. Calorim.（doi:10.1007/s10973-011-2074-8）",pending,未加催化劑的樣品不是雙酚 A 環氧，升溫速率未取得、以 10 K/min 計；估計值。起始溫度的 ± 固定 40 °C（未加、加催化劑都是）；不做催化劑用量修正
+acrylic.acid+initiator.thermal,必需,熱自由基起始劑,,,,,,,,,,,,,pending,配對本身需要起始劑才成立
+acrylic.acid+initiator.photo,必需,光自由基起始劑（需照光）,,,,,,,,,,,,,pending,

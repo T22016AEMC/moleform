@@ -98,7 +98,7 @@ def test_layer1_reports_unsupported_system_instead_of_numbers() -> None:
 
 def test_unsupported_rules_are_real_rule_ids_and_exclude_epoxy_amine() -> None:
     # I05：清單只在 Python（TypeScript 側的同一份清單已退役）
-    rule_ids = {r["id"] for r in crosslink.load_reaction_rules()}
+    rule_ids = {r["id"] for r in crosslink.load_all_reaction_rules()}  # 任務 P8-48：含 reaction_rules_extra.csv
     assert set(layer1.UNSUPPORTED_RULES) <= rule_ids
     # 單一步驟兩類官能基配對的新規則（環氧＋胺）仍由第 1 層計算
     assert not any(k.startswith("epoxy+amine") for k in layer1.UNSUPPORTED_RULES)

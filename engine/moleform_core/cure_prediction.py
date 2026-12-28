@@ -21,7 +21,7 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 from .copolymer import analyze_polymer_units
-from .crosslink import load_reaction_rules
+from .crosslink import load_all_reaction_rules
 from .cure_shrinkage import SHRINKAGE_NOTE, TEMP_NOTE, compute_shrinkage, compute_temperature_ranges
 from .layer1 import compute_layer1, prepare_layer1
 from .tg import compute_tg
@@ -568,7 +568,7 @@ def compute_cure_prediction(
     """固化預測。`result` 為第 0 層結果，`solid` 為 {unit, components:[id, name, canonicalSmiles, amount, category, polymer?, volatileFlag?, isResin?, density?]}（density：g/cm3，選用，只供固化收縮的混合密度）。
     第 1 層不支援的體系回傳 supported = False 與第 1 層同一個原因；其餘各項分別回報 predicted 或 missing（附原因）。
     反應溫度範圍（7.2，只顯示規則表的文獻值）不計算，支援與否都列；固化收縮（7.6）只對第 1 層支援的體系計算。"""
-    rules = load_reaction_rules() if reaction_rules is None else reaction_rules
+    rules = load_all_reaction_rules() if reaction_rules is None else reaction_rules  # 任務 P8-48：含 reaction_rules_extra.csv
     temperature_ranges = compute_temperature_ranges(result["pairs"], rules)
     prep = prepare_layer1(result, solid["components"], solid["unit"], wt_pct)
     cured = compute_td_cured(result, solid, wt_pct, td_level)  # 任務 P8-44 C3

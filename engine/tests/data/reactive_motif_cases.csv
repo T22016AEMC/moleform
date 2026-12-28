@@ -3,8 +3,8 @@ name,smiles,kind,expected_motifs
 雙環戊二烯,C1=CCC2C1C1C=CC2C1,reactive,double.ring:1
 環己烯 CHO,C1=CCCCC1,reactive,double.ring:1
 降冰片烯,OC(=O)C1CC2CC1C=C2,reactive,acid.carboxylic:1
-丙烯酸,C=CC(=O)O,reactive,double.chain:1|acid.carboxylic:1
-甲基丙烯酸,CC(=C)C(=O)O,reactive,double.chain:1|acid.carboxylic:1
+丙烯酸,C=CC(=O)O,reactive,acrylic.acid:1|acid.carboxylic:1
+甲基丙烯酸,CC(=C)C(=O)O,reactive,acrylic.acid:1|acid.carboxylic:1
 甲基丙烯醯胺,CC(=C)C(=O)NC,reactive,double.chain:1
 α-甲基苯乙烯,CC(=C)c1ccccc1,reactive,double.chain:1
 乙烯基吡啶,C=Cc1ccccn1,reactive,double.chain:1

@@ -185,6 +185,8 @@ ONSET_PM_C = 15.0  # 任務 P8-39 的 ±（°C）；任務 P8-44 起不再使用
 ONSET_PM_UNCAT_C = 30.0  # 任務 P8-44 B4：換算過、未加催化劑
 ONSET_PM_CAT_C = 20.0  # 任務 P8-44 B4：換算過、加催化劑
 ONSET_PM_USER_DSC_C = 10.0  # 任務 P8-44 B5：依使用者填的實測 DSC 起始溫度
+# 任務 P8-48：環氧＋羧酸的數據來自不同種類的環氧，起始溫度的 ± 固定 40 °C（未加、加催化劑都是）；使用者填實測 DSC 時照舊 ± 10 °C
+ONSET_PM_RULE_C = {"epoxy+carboxylic": 40.0}
 ORTHO_RATE_DROP = 0.72  # 任務 P8-44 B2：f ＝ 1 − 0.72·y（兩個鄰位都被取代的酚，速率約為苯酚的 0.28 倍）
 CONVERSION_ONSET = 0.05  # 起始溫度＝ 5 % 轉化
 CONVERSION_DONE = 0.95  # B6
@@ -367,7 +369,8 @@ def onset_estimate(
         if oh_conc is not None and not user and kind == "uncatalyzed":
             notes.append(NOTE_NO_CONC_CORRECTION)
     value = isothermal if isothermal is not None else (corrected if corrected is not None else onset)
-    pm = None if isothermal is None else (ONSET_PM_USER_DSC_C if user else (ONSET_PM_UNCAT_C if kind == "uncatalyzed" else ONSET_PM_CAT_C))
+    pm_default = ONSET_PM_UNCAT_C if kind == "uncatalyzed" else ONSET_PM_CAT_C
+    pm = None if isothermal is None else (ONSET_PM_USER_DSC_C if user else ONSET_PM_RULE_C.get(row.get("rule_id", ""), pm_default))
     return {
         "onsetC": value,
         "pmC": pm,

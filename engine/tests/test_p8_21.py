@@ -13,7 +13,7 @@ from rdkit import Chem
 import moleform_engine as e
 from moleform_core import catalyst_check as cc
 from moleform_core import cte
-from moleform_core.crosslink import analyze_crosslink, load_reaction_rules
+from moleform_core.crosslink import analyze_crosslink, load_all_reaction_rules
 
 DATA = os.path.join(os.path.dirname(__file__), "..", "..", "src", "data")
 
@@ -53,15 +53,15 @@ def _judge(rule_id: str, smiles: list[str], temp: float | None, categories: dict
 
 
 def test_temperature_table_matches_rules_exactly() -> None:
-    rules = {r["id"] for r in load_reaction_rules()}
+    rules = {r["id"] for r in load_all_reaction_rules()}  # 任務 P8-48：reaction_rules.csv 55 條 ＋ reaction_rules_extra.csv 3 條
     table = cc.load_reaction_temperature()
-    assert set(table) == rules and len(table) == 55
+    assert set(table) == rules and len(table) == 58
     assert all(r["review_status"] == "pending" for r in table.values())
 
 
 def test_catalyst_classes_all_defined() -> None:
     classes = cc.load_catalyst_classes()
-    assert len(classes) == 17
+    assert len(classes) == 19  # 任務 P8-48：新增「季銨鹽或季鏻鹽」「三級胺、咪唑、膦或季銨鹽」
     for row in cc.load_reaction_temperature().values():
         if row["catalyst_role"] != "不需":
             assert row["catalyst_class"] in classes, row["rule_id"]

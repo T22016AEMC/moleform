@@ -35,9 +35,9 @@ def _est(rule_id: str, kind: str, minutes: float = 60.0, pct: float | None = Non
 
 def test_table_has_bases_for_every_onset() -> None:
     table = cc.load_reaction_temperature()
-    assert len(table) == 55 and all(r["review_status"] == "pending" for r in table.values())
+    assert len(table) == 58 and all(r["review_status"] == "pending" for r in table.values())  # 任務 P8-48：新增 3 列（環氧＋羧酸、丙烯酸＋熱／光起始劑）
     with_onset = [r for r in table.values() if r["onset_uncatalyzed_c"] is not None or r["onset_catalyzed_c"] is not None]
-    assert len(with_onset) == 22
+    assert len(with_onset) == 23  # 任務 P8-48：環氧＋羧酸有兩個起始溫度
     for r in table.values():
         assert (r["onset_uncatalyzed_c"] is None) == (r["uncat_basis"] == "")
         assert (r["onset_catalyzed_c"] is None) == (r["cat_basis"] == "")
@@ -50,7 +50,7 @@ def test_table_has_bases_for_every_onset() -> None:
         for k, pre in (("uncatalyzed", "uncat"), ("catalyzed", "cat"))
         if r[f"{pre}_basis"] == "DSC" and r[f"{pre}_rate_k_min"] is not None and r[f"{pre}_ea_kj_mol"] is not None
     ]
-    assert len({rid for rid, _k in convertible}) == 8
+    assert len({rid for rid, _k in convertible}) == 9  # 任務 P8-48：環氧＋羧酸（DSC 10 K/min、活化能齊全）
 
 
 # ---------------------------------------------------------------- 八個單元測試（卡片「預期結果」）

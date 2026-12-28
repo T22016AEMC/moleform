@@ -53,6 +53,7 @@ EPOXY_RING_OPENING_RULES = frozenset(
         "epoxy+amine.primary.aromatic",
         "epoxy+amine.secondary.aliphatic",
         "epoxy+amine.secondary.aromatic",
+        "epoxy+carboxylic",  # 任務 P8-48
     }
 )
 EPOXY_RING_OPENING_SOURCE_RULE = "epoxy+pag.cationic"

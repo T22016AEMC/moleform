@@ -175,7 +175,7 @@ def test_layer1_thiol_ene_step_growth_systems_pass_prepare() -> None:
 
 
 def test_unsupported_rule_ids_are_real_and_cover_all_chain_growth() -> None:
-    rule_ids = {r["id"] for r in crosslink.load_reaction_rules()}
+    rule_ids = {r["id"] for r in crosslink.load_all_reaction_rules()}  # 任務 P8-48：含 reaction_rules_extra.csv
     assert set(layer1.UNSUPPORTED_RULES) <= rule_ids
     for rule_id in ("acrylate+initiator.thermal", "acrylate+initiator.photo", "methacrylate+initiator.thermal", "methacrylate+initiator.photo",
                     "acrylamide+initiator.thermal", "acrylamide+initiator.photo", "styrene+initiator.thermal", "styrene+initiator.photo", "thiol+acrylate"):

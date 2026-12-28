@@ -146,7 +146,7 @@ def test_layer1_supported_batch_b_systems_pass_prepare() -> None:
 
 
 def test_unsupported_rule_ids_are_real_and_cover_all_batch_b_unsupported() -> None:
-    rule_ids = {r["id"] for r in crosslink.load_reaction_rules()}
+    rule_ids = {r["id"] for r in crosslink.load_all_reaction_rules()}  # 任務 P8-48：含 reaction_rules_extra.csv
     assert set(layer1.UNSUPPORTED_RULES) <= rule_ids
     for rule_id in ("silane.hydrolysis", "silanol.condensation-water", "silanol+silane.alkoxy", "maleimide+allyl.ene", "benzoxazine+phenol_ring", "benzoxazine.ring_opening", "polyamic.imidization", "pbo.cyclization"):
         assert rule_id in layer1.UNSUPPORTED_RULES
