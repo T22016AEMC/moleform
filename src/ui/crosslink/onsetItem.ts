@@ -14,10 +14,15 @@ export const ONSET_NOT_FULL_CURE = '開始反應不等於固化完全';
 /** 任務 P8-44 B6：起始溫度是 5 % 轉化；95 % 假設一級反應 */
 export const ONSET_CONVERSION_NOTE = '起始溫度是反應達 5 % 的溫度，不是固化完全；反應達 95 % 的溫度假設一級反應，轉化後段受玻璃化限制時實際會更慢';
 /** 任務 P8-44 B3：pKa 不進計算 */
-export const ONSET_PKA_NOTE = '酚的 pKa 越低，未加催化劑時通常反應越快；目前沒有足夠的公開數據換算成溫度，所以沒有計入。';
+export const ONSET_PKA_NOTE = '酚的 pKa 沒有計入：酸性對速率的影響會隨環境與催化劑反過來（Ishii 等 1963），未加催化劑的樹脂沒有足夠公開數據。';
+/** 任務 P8-47：環氧＋酚的配方濃度修正的限制 */
+export const ONSET_CONC_LIMIT_NOTE = '酚越多、脂肪族 OH 越多，反應越快；方向有公開數據支持，幅度尚未用樹脂的 DSC 數據驗證。修正最多 ± 25 °C。';
 const PHOTO_MARK = '需照光';
 
+const CONC_SHIFT_LIMIT = 25;
 const r0 = (v: number): string => String(Math.round(v));
+/** 修正量的寫法：「−9.6」「＋3.2」（負號用 −） */
+const signed = (v: number): string => `${v < 0 ? '−' : '＋'}${Math.abs(v).toFixed(1)}`;
 const oneDecimal = (v: number): string => String(Number(v.toFixed(1)));
 
 /** 一個起始溫度的寫法：換算過「約 T ± 30 °C（硬化 180 秒）」；沒換算「約 T °C」 */
@@ -47,8 +52,16 @@ export function onsetDetailLines(name: string, j: Pick<PairJudgement, 'source' |
       `酚的兩個鄰位都被取代（占酚 OH 的 ${Number(((e.orthoShare ?? 0) * 100).toPrecision(3))} %）：反應速率乘 ${Number(e.orthoFactor.toPrecision(3))}；套用前的恆溫值 ${oneDecimal(e.isothermalBeforeOrthoC)} °C（未加催化劑時才套用；依酚醛樹脂與環氧反應的單一公開體系估算）`,
     );
   }
+  if (e.concShiftC !== null && e.concShiftC !== undefined && e.phenolOhMolKg !== null && e.phenolOhMolKg !== undefined) {
+    const alcohol = e.alcoholOhMolKg ?? 0;
+    const atLimit = Math.abs(e.concShiftC) >= CONC_SHIFT_LIMIT - 1e-9;
+    lines.push(
+      `酚 OH ${Number(e.phenolOhMolKg.toPrecision(3))} mol/kg${alcohol > 0 ? `、脂肪族 OH ${Number(alcohol.toPrecision(3))} mol/kg` : ''}，反應溫度修正 ${signed(e.concShiftC)} °C${atLimit ? `（已到修正上限 ± ${CONC_SHIFT_LIMIT} °C）` : ''}`,
+    );
+    lines.push(ONSET_CONC_LIMIT_NOTE);
+  }
   if (e.userDsc) {
-    lines.push(`依你的實測 DSC 起始溫度${e.tableOnsetC !== null && e.tableOnsetC !== undefined ? `（資料表的值是 ${r0(e.tableOnsetC)} °C，僅供對照）` : ''}：不做催化劑用量修正，也不套用鄰位取代的修正`);
+    lines.push(`依你的實測 DSC 起始溫度${e.tableOnsetC !== null && e.tableOnsetC !== undefined ? `（資料表的值是 ${r0(e.tableOnsetC)} °C，僅供對照）` : ''}：不做催化劑用量修正，也不套用鄰位取代與配方濃度的修正`);
   }
   // 任務 P8-45：原本獨立一列的「反應達 95 % 約需 X °C」併進這裡
   if (e.t95C !== null && e.t95C !== undefined) {

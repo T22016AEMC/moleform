@@ -105,6 +105,9 @@ export function curedTdEntries(d: CureTdCured | null | undefined): FormulaEntry[
           `固化後（環氧網路）：${d.levelLabel} ${sig(d.tdC)} °C ± ${Number(d.uncertainty.value.toPrecision(3))} °C`,
           `五個等級：${lv.map(([x, v]) => `Td${x} ${sig(v.tdC)} °C`).join('、')}`,
           `適用條件：環氧參與反應，環氧占固體 ${sig(d.epoxyWtPct)} wt%（門檻 ${d.minWtPct} wt%；${d.epoxyNames.join('、')}）`,
+          typeof d.epoxyMolKg === 'number' && typeof d.tdShiftC === 'number'
+            ? `環氧連接濃度 ${sig(d.epoxyMolKg)} mol/kg，Td95 起點 358 °C 修正 ${d.tdShiftC < 0 ? '−' : '＋'}${Math.abs(d.tdShiftC).toFixed(1)} °C（最多 ± 20 °C）`
+            : '環氧連接濃度算不出（缺分子量或聚合度），維持 358 °C，未依配方修正',
           plainText(d.note),
           '原本的成分分解溫度改標為「固化前各成分」；完全固化 Tg 與分解溫度的比較改拿這一行比較',
         ],

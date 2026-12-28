@@ -227,10 +227,10 @@ def _phenol_estimate(components: list[dict], **req: object) -> dict:
 def test_b_formulation_phenol_novolac_and_ortho_cresol_novolac() -> None:
     j = _phenol_estimate(_comps(PHENOL_NOVOLAC))
     e = j["onsetEstimate"]
-    assert e["onsetC"] == pytest.approx(177.6, abs=0.5) and e["t95C"] == pytest.approx(237.5, abs=0.5) and e["orthoFactor"] is None  # y = 0
+    assert e["onsetC"] == pytest.approx(182.8, abs=0.5) and e["t95C"] == pytest.approx(244.1, abs=0.5) and e["orthoFactor"] is None  # y = 0；P8-47：舊 177.6／237.5（酚 OH 2.83 mol/kg，修正 ＋5.2 °C）
     j = _phenol_estimate(_comps(ORTHO_CRESOL_NOVOLAC))
     e = j["onsetEstimate"]
-    assert e["onsetC"] == pytest.approx(194.8, abs=0.5) and e["t95C"] == pytest.approx(259.6, abs=0.5) and e["orthoShare"] == 1.0
+    assert e["onsetC"] == pytest.approx(203.9, abs=0.5) and e["t95C"] == pytest.approx(271.5, abs=0.5) and e["orthoShare"] == 1.0  # P8-47：舊 194.8／259.6（酚 OH 2.50 mol/kg，修正 ＋9.1 °C）
     assert j["orthoPhenol"]["y"] == 1.0
 
 
@@ -241,7 +241,7 @@ def test_b_formulation_user_dsc_replaces_table_value_and_skips_ortho() -> None:
     assert e["orthoFactor"] is None and "依你的實測值" in e["notes"]
     # 指定了別的反應：這個反應照表
     other = _phenol_estimate(_comps(ORTHO_CRESOL_NOVOLAC), dscOnset={"ruleId": "epoxy+anhydride", "onsetC": 200, "rateKMin": 10})["onsetEstimate"]
-    assert other["userDsc"] is False and other["onsetC"] == pytest.approx(194.8, abs=0.5)
+    assert other["userDsc"] is False and other["onsetC"] == pytest.approx(203.9, abs=0.5)  # P8-47：舊 194.8
     # 沒指定反應：第一個有溫度資料的反應（這個配方只有環氧＋酚）
     first = _phenol_estimate(_comps(PHENOL_NOVOLAC), dscOnset={"onsetC": 200, "rateKMin": 10})["onsetEstimate"]
     assert first["userDsc"] is True
@@ -393,8 +393,8 @@ def _epoxy_phenol_result(epoxy_mass: float, phenol_mass: float = 30.0, tpp: bool
 def test_c3_cured_row_only_when_epoxy_participates_and_is_20_wt_percent() -> None:
     result, solid, wt = _epoxy_phenol_result(70.0)
     d = cp.compute_td_cured(result, solid, wt, 95)
-    assert d["status"] == "ok" and d["tdC"] == pytest.approx(358.0, abs=0.01) and d["uncertainty"]["value"] == 30.0
-    assert d["levels"]["95"]["tdC"] == pytest.approx(358.0, abs=0.01) and d["epoxyWtPct"] == pytest.approx(70.0)
+    assert d["status"] == "ok" and d["tdC"] == pytest.approx(354.90, abs=0.01) and d["uncertainty"]["value"] == 50.0  # P8-47：舊 358／± 30（環氧連接 4.11 mol/kg，修正 −3.1 °C）
+    assert d["levels"]["95"]["tdC"] == pytest.approx(354.90, abs=0.01) and d["epoxyWtPct"] == pytest.approx(70.0)
     assert cp.compute_td_cured(result, solid, wt, 50)["tdC"] > d["tdC"]
     edge = _epoxy_phenol_result(20.0, 80.0)  # 剛好 20 wt%
     assert cp.compute_td_cured(*edge, 95)["status"] == "ok"
@@ -422,6 +422,6 @@ def test_c3_tg_inf_warning_uses_the_cured_value() -> None:
 def test_c3_cure_prediction_carries_td_cured() -> None:
     result, solid, wt = _epoxy_phenol_result(70.0)
     out = cp.compute_cure_prediction(result, solid, wt, {"e": 340.41, "p": 1000.0}, 150.0, td_level=95)
-    assert out["tdCured"]["status"] == "ok" and out["tdCured"]["tdC"] == pytest.approx(358.0, abs=0.01)
+    assert out["tdCured"]["status"] == "ok" and out["tdCured"]["tdC"] == pytest.approx(354.90, abs=0.01)  # P8-47：舊 358
     if out["supported"]:
-        assert out["td"]["cured"]["tdC"] == pytest.approx(358.0, abs=0.01)
+        assert out["td"]["cured"]["tdC"] == pytest.approx(354.90, abs=0.01)

@@ -382,9 +382,28 @@ EPOXIDE_GROUP_ID = "ether.epoxide"
 CURED_TD_NAME = "固化後（環氧網路）"
 
 
+def epoxy_connection_mol_kg(result: Mapping[str, Any], epoxy_ids: Sequence[str], values: Mapping[str, float], total: float) -> float | None:
+    """任務 P8-47 第二節：X ＝ 環氧基莫耳數 × 1000 ÷ 固體質量（mol/kg）。只加總參與反應的環氧成分：wt% ÷ 每分子質量 × 環氧官能度
+    （`_functionality_of(…, 1)`，聚合物含聚合度）；分母是全部成分 wt% 加總。任一個環氧成分缺分子量或聚合度時回 None（維持 358 °C）。"""
+    from .crosslink import EPOXIDE_GROUP, _functionality_of, _moles_of
+
+    by_id = {a["id"]: a for a in result.get("components") or []}
+    moles = 0.0
+    for i in epoxy_ids:
+        a = by_id.get(i)
+        if a is None or not any(g["groupId"] == EPOXIDE_GROUP for g in a.get("groups") or []):
+            return None
+        n = _moles_of({"massRel": values.get(i, 0.0)}, a)
+        f = _functionality_of(a, EPOXIDE_GROUP, 1)
+        if n is None or f is None:
+            return None
+        moles += n * f
+    return moles * 1000.0 / total if total > 0 else None
+
+
 def compute_td_cured(result: Mapping[str, Any], solid: Mapping[str, Any], wt_pct: Mapping[str, float | None] | None, td_level: int = DEFAULT_TD_LEVEL) -> dict[str, Any]:
     """任務 P8-44 C3：配方有環氧、交聯判定中環氧參與反應（有以環氧基為一方的配對），且環氧占固體 ≥ 20 wt% 時，給「固化後（環氧網路）」的 TdX
-    （Td95 ＝ 358 °C，± 30 °C；其他等級依原算法由反求的起點算出）。環氧占固體的質量百分比 ＝ 參與反應的含環氧基成分的 wtPct 加總 ÷ 全部成分 wtPct 加總。
+    （Td95 起點 358 °C 再依環氧連接濃度修正最多 ±20 °C，± 50 °C；其他等級依原算法由反求的起點算出；任務 P8-47）。環氧占固體的質量百分比 ＝ 參與反應的含環氧基成分的 wtPct 加總 ÷ 全部成分 wtPct 加總。
     不符合時回 {"status": "none", "reason": …}（沒有這一行）。"""
     from . import td_public
 
@@ -406,10 +425,10 @@ def compute_td_cured(result: Mapping[str, Any], solid: Mapping[str, Any], wt_pct
     names = [c["name"] for c in solid["components"] if c["id"] in epoxy_ids]
     if share < CURED_EPOXY_MIN_WT_PCT:
         return {"status": "none", "reason": f"環氧占固體 {share:.1f} wt%，低於 {CURED_EPOXY_MIN_WT_PCT:g} wt%", "epoxyWtPct": share}
-    q = td_public.cured_td(td_level)
+    q = td_public.cured_td(td_level, epoxy_connection_mol_kg(result, epoxy_ids, values, total))
     return {"status": "ok", "name": CURED_TD_NAME, "tdK": q["value"], "tdC": q["value"] - 273.15, "level": td_level, "levelLabel": f"Td{td_level}（失重 {100 - td_level} %）",
             "uncertainty": q["uncertainty"], "note": q["note"], "levels": q["levels"], "t0K": q["t0K"], "method": q["method"], "methodLabel": q["methodLabel"],
-            "epoxyWtPct": share, "epoxyNames": names, "minWtPct": CURED_EPOXY_MIN_WT_PCT}
+            "epoxyWtPct": share, "epoxyNames": names, "minWtPct": CURED_EPOXY_MIN_WT_PCT, "epoxyMolKg": q["epoxyMolKg"], "tdShiftC": q["tdShiftC"]}
 
 
 def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[str, Any], td_level: int = DEFAULT_TD_LEVEL, cured: Mapping[str, Any] | None = None) -> dict[str, Any]:

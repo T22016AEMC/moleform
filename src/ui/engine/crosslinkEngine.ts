@@ -164,9 +164,18 @@ export function cureBody(
   /** 任務 P8-40：分解溫度的定義（99、98、95、90、50）；Tg∞ 與成分 TdX 比較用。省略＝引擎預設 95 */
   tdLevel?: number,
 ): Record<string, unknown> {
-  const base = prepareBody(result, formulation, outcome) as { result: unknown; solid: { unit: string }; wtPct: unknown };
+  const base = prepareBody(result, formulation, outcome) as { result: { components: Record<string, unknown>[] }; solid: { unit: string }; wtPct: unknown };
   return {
-    result: base.result,
+    // 任務 P8-47：固化後 Td 要算環氧連接濃度（環氧基莫耳數 ÷ 固體質量），需要各成分的官能基位點與每單元、端基的官能基數；只供計算，不顯示（D09）
+    result: {
+      ...base.result,
+      components: base.result.components.map((c, i) => {
+        const src = result.components[i];
+        return src
+          ? { ...c, groups: (src.groups ?? []).map((g) => ({ groupId: g.groupId, sites: g.sites })), unitGroupCounts: src.unitGroupCounts ?? {}, endGroupCounts: src.endGroupCounts ?? {} }
+          : c;
+      }),
+    },
     solid: {
       unit: base.solid.unit,
       components: formulation.solid.components.map((c) => ({
@@ -452,6 +461,9 @@ export type CureTdCured =
       epoxyWtPct: number;
       epoxyNames: string[];
       minWtPct: number;
+      /** 任務 P8-47：環氧連接濃度（mol/kg 固體）與 Td95 的修正量（°C）；算不出時為 null（維持 358 °C） */
+      epoxyMolKg?: number | null;
+      tdShiftC?: number | null;
     }
   | { status: 'none'; reason: string; epoxyWtPct?: number };
 export interface CureTd {

@@ -5,8 +5,10 @@
   Td90 由實測 Td95 與 Td50 依原算法的比例內插。± 15 °C（本程式設定值）。
 - C2　單獨的酚醛樹脂（重複單元符合 P8-42 A 節酚醛條件、不含縮水甘油基）：Td95 ＝ 265 °C（`td_phenolic_literature.csv` 中 use ＝ anchor_neat 三筆平均後取整），
   ± 50 °C；其他等級：反求使 Td95 ＝ 265 °C 的起點 T₀，再用原算法算出。
-- C3　固化後（環氧網路）：Td95 ＝ 358 °C（use ＝ anchor_cured 四筆平均後取整），± 30 °C；其他等級同 C2 的反求方式。
+- C3　固化後（環氧網路）：Td95 ＝ 358 °C（use ＝ anchor_cured 四筆平均後取整）；其他等級同 C2 的反求方式。
   是否顯示由 `cure_prediction.compute_td_cured` 判斷（環氧參與反應且占固體 ≥ 20 wt%）。
+  任務 P8-47：± 改為 50 °C；Td95 依環氧連接濃度 X（mol/kg 固體）修正：1/T ＝ 1/631.15 ＋ (R ÷ 190000) × ln(X ÷ 3.44)，與 358 °C 的差限制在 ±20 °C
+  （`cured_target_c`）；X 算不出時維持 358 °C。公式與係數來自任務卡 docs/tasks/P8-47-onset-and-cured-td-from-composition.md。
 
 結構判斷只依結構（圖論與 SMARTS），不看名稱，也不為任何特定化合物寫分支（D53）。
 """
@@ -15,6 +17,7 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 from functools import lru_cache
 from typing import Any, Mapping
 
@@ -29,7 +32,11 @@ PHENOLIC_FILE = "td_phenolic_literature.csv"
 
 PUBLIC_ERROR_K = 15.0  # C1，本程式設定值
 PHENOLIC_ERROR_K = 50.0  # C2，本程式設定值
-CURED_ERROR_K = 30.0  # C3，本程式設定值
+CURED_ERROR_K = 50.0  # C3，本程式設定值（任務 P8-47 由 30 放寬為 50）
+CURED_REF_EPOXY_MOL_KG = 3.44  # 任務 P8-47：苯酚酚醛與雙酚 A 環氧等當量時的環氧連接濃度（mol/kg）
+CURED_EA_J_MOL = 190000.0  # 任務 P8-47：本程式設定值
+CURED_SHIFT_MAX_C = 20.0  # 任務 P8-47：與 358 °C 的差的上限（±，°C）
+GAS_CONSTANT = 8.314  # J/(mol·K)
 PHENOLIC_USE = "anchor_neat"
 CURED_USE = "anchor_cured"
 
@@ -46,9 +53,12 @@ NOTE_PHENOLIC = (
     "未固化酚醛的低分子量成分會先揮發，分子量越低、游離酚越多，實際越低。酚醛會成炭，Td50 只供參考"
 )
 NOTE_CURED = (
-    "環氧網路公開值：Td95 ＝ 358 °C（固化後的環氧／酚醛網路公開值 4 筆的平均：350、355、362、364，條件不一）；± 30 °C 是本程式設定值。"
+    "環氧網路公開值：起點 Td95 ＝ 358 °C（固化後的環氧／酚醛網路公開值 4 筆的平均：350、355、362、364，條件不一），再依環氧連接濃度修正。"
+    "環氧連接越多，越早開始分解；公開數據只部分支持這個趨勢，相差不到 10 °C 時視為差不多。修正最多 ± 20 °C。"
+    "起點（358 °C）是公開文獻值；活化能 190 kJ/mol、修正上限與 ± 50 °C 是本程式設定值（雙酚 A 環氧＋酚醛 Td5 413 °C，20 K/min，所以 ± 放寬）。"
     "只看環氧與酚醛為主的網路；其他硬化劑、填料、阻燃劑會改變結果"
 )
+NOTE_CURED_NO_CORRECTION = "未依配方修正"
 
 
 class TdPublicError(Exception):
@@ -180,9 +190,21 @@ def td_level_for_spec(spec: Mapping[str, Any], level: int) -> dict[str, Any]:
     return fill.td_level_quantity(fill.resolve_temperature("td", spec), level)
 
 
-def cured_td(level: int) -> dict[str, Any]:
-    """C3：固化後（環氧網路）的 TdX。"""
-    target = cured_anchor_c() + 273.15
+def cured_target_c(epoxy_mol_kg: float | None) -> tuple[float, float | None]:
+    """任務 P8-47 第二節：固化後 Td95（°C）與修正量（°C）。1/T ＝ 1/631.15 ＋ (R ÷ 190000) × ln(X ÷ 3.44)（T 用 K），
+    與 358 °C 的差限制在 ±20 °C。X 算不出（None 或不是正數）時回（358, None）。"""
+    anchor = cured_anchor_c()
+    if epoxy_mol_kg is None or not epoxy_mol_kg > 0:
+        return anchor, None
+    t_k = 1.0 / (1.0 / (anchor + 273.15) + (GAS_CONSTANT / CURED_EA_J_MOL) * math.log(epoxy_mol_kg / CURED_REF_EPOXY_MOL_KG))
+    shift = min(max(t_k - 273.15 - anchor, -CURED_SHIFT_MAX_C), CURED_SHIFT_MAX_C)
+    return anchor + shift, shift
+
+
+def cured_td(level: int, epoxy_mol_kg: float | None = None) -> dict[str, Any]:
+    """C3：固化後（環氧網路）的 TdX。epoxy_mol_kg（環氧連接濃度，mol/kg 固體）有給時 Td95 依它修正（任務 P8-47）。"""
+    target_c, shift = cured_target_c(epoxy_mol_kg)
+    target = target_c + 273.15
     t0, levels = levels_from_anchor(95, target)
     return {
         "value": levels[level],
@@ -190,9 +212,11 @@ def cured_td(level: int) -> dict[str, Any]:
         "status": "predicted",
         "method": METHOD_CURED,
         "methodLabel": LABEL_CURED,
-        "uncertainty": {"value": CURED_ERROR_K, "unit": "K", "n": None, "basis": "固化後環氧／酚醛網路 4 筆公開值的平均（PMC6818113、Chulalongkorn Univ. 論文、PMC8459366、Virginia Tech 論文）"},
-        "note": NOTE_CURED,
+        "uncertainty": {"value": CURED_ERROR_K, "unit": "K", "n": None, "basis": "固化後環氧／酚醛網路 4 筆公開值的平均（PMC6818113、Chulalongkorn Univ. 論文、PMC8459366、Virginia Tech 論文）；依環氧連接濃度的修正與 ± 50 °C 是本程式設定值"},
+        "note": NOTE_CURED if shift is not None else f"{NOTE_CURED}；{NOTE_CURED_NO_CORRECTION}",
         "t0K": t0,
         "level": level,
         "levels": {str(x): {"tdK": v, "tdC": v - 273.15} for x, v in levels.items()},
+        "epoxyMolKg": epoxy_mol_kg if shift is not None else None,
+        "tdShiftC": shift,
     }

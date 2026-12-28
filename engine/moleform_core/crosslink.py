@@ -434,6 +434,47 @@ def ortho_blocked_share(components: Sequence[Mapping[str, Any]], analyses: Seque
     return {"y": num / den, "perComponent": [{k: r[k] for k in ("id", "name", "ohTotal", "ohBlocked")} for r in rows]}
 
 
+ALCOHOL_GROUP = "hydroxyl.alcohol"
+
+
+def epoxy_phenol_concentration(components: Sequence[Mapping[str, Any]], analyses: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """任務 P8-47 第一節：酚 OH 濃度 P、脂肪族 OH 濃度 A（mol/kg 固體）。
+    各成分的 OH 莫耳數 ＝ `_moles_of` × `_functionality_of(…, 1)`，加總所有成分；固體質量 ＝ 全部成分 massRel 加總，
+    但不含標了 liquid 而且沒有環氧基、也沒有酚 OH 的成分（溶劑）。填料、催化劑算在內。
+    任何一個含環氧基、酚 OH（或脂肪族 OH）的成分缺質量、分子量或聚合度，或固體質量不是正數時，兩個濃度都回 None（呼叫端不修正）。"""
+    none = {"phenolOhMolKg": None, "alcoholOhMolKg": None}
+    solid = 0.0
+    phenol = alcohol = 0.0
+    for c, a in zip(components, analyses):
+        has = {g: _has_group(a, g) for g in (EPOXIDE_GROUP, PHENOL_GROUP, ALCOHOL_GROUP)}
+        if c.get("liquid") and not has[EPOXIDE_GROUP] and not has[PHENOL_GROUP]:
+            continue
+        mass = c.get("massRel")
+        if not isinstance(mass, (int, float)) or isinstance(mass, bool) or not math.isfinite(mass) or mass < 0:
+            return none
+        solid += mass
+        if not any(has.values()):
+            continue
+        n = _moles_of(c, a)
+        if n is None:
+            return none
+        for gid in (PHENOL_GROUP, ALCOHOL_GROUP):
+            if not has[gid]:
+                continue
+            f = _functionality_of(a, gid, 1)
+            if f is None:
+                return none
+            if gid == PHENOL_GROUP:
+                phenol += n * f
+            else:
+                alcohol += n * f
+        if has[EPOXIDE_GROUP] and _functionality_of(a, EPOXIDE_GROUP, 1) is None:
+            return none
+    if not solid > 0:
+        return none
+    return {"phenolOhMolKg": phenol * 1000.0 / solid, "alcoholOhMolKg": alcohol * 1000.0 / solid}
+
+
 def _temperature_text(rule: Mapping[str, Any]) -> str:
     lo, hi = rule["temp_min_c"], rule["temp_max_c"]
     if lo is None or hi is None:
@@ -592,9 +633,11 @@ def analyze_crosslink(
             cat_pct = None
             if trow["cat_ref_mol_pct"] is not None and hits:
                 cat_pct = catalyst_mol_pct(components, analyses, [h["id"] for h in hits])
+            oh_conc: dict[str, Any] | None = None
             if rule["id"] == EPOXY_PHENOL_RULE:
                 ortho_info = ortho_blocked_share(components, analyses)
-            est_unc = cc.onset_estimate(trow, "uncatalyzed", cure_time_min, ortho_share=None if ortho_info is None else ortho_info["y"])
+                oh_conc = epoxy_phenol_concentration(components, analyses)  # 任務 P8-47
+            est_unc = cc.onset_estimate(trow, "uncatalyzed", cure_time_min, ortho_share=None if ortho_info is None else ortho_info["y"], oh_conc=oh_conc)
             est_cat = cc.onset_estimate(trow, "catalyzed", cure_time_min, cat_pct)
             if user_dsc is not None:
                 est_unc_dsc = cc.onset_estimate(trow, "uncatalyzed", cure_time_min, user_dsc=user_dsc)

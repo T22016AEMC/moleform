@@ -227,7 +227,7 @@ def test_endpoint_takes_cure_time_and_mass() -> None:
     code, out = e.handle_crosslink_analyze({**body, "cureTimeMin": 120})
     assert code == 200
     j = next(p for p in out["pairs"] if p["ruleId"] == "epoxy+phenol")["judgement"]
-    assert j["cureTimeMin"] == 120 and j["onsetC"] == pytest.approx(168.8, abs=0.1)
+    assert j["cureTimeMin"] == 120 and j["onsetC"] == pytest.approx(172.9, abs=0.1)  # P8-47：舊 168.8；酚 OH 2.92 mol/kg 低於 3.44，反應溫度修正 ＋4.1 °C
     code, out = e.handle_crosslink_analyze(body)
     assert next(p for p in out["pairs"] if p["ruleId"] == "epoxy+phenol")["judgement"]["cureTimeMin"] == 60
     assert e.handle_crosslink_analyze({**body, "cureTimeMin": 0})[0] == 400

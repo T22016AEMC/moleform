@@ -166,6 +166,11 @@ export interface OnsetEstimate {
   tableOnsetC?: number | null;
   /** 任務 P8-45：使用者填第二組 DSC 時，兩種升溫速率算出的活化能（kJ/mol）與檢查結果；沒填第二組為 null */
   kas?: { eKJMol: number | null; reason: string | null; onsetC2: number; rateKMin2: number } | null;
+  /** 任務 P8-47：環氧＋酚未加催化劑時，配方的酚 OH、脂肪族 OH 濃度（mol/kg 固體）、速率倍數 g 與反應溫度的修正量（°C，已含 ±25 的上限）；沒有修正為 null */
+  phenolOhMolKg?: number | null;
+  alcoholOhMolKg?: number | null;
+  concFactor?: number | null;
+  concShiftC?: number | null;
 }
 
 export interface PairResult {

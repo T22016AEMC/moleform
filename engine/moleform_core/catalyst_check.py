@@ -199,6 +199,10 @@ NOTE_KAS_USED = "活化能由你填的兩種升溫速率算出（Kissinger–Aka
 NOTE_NO_TIME_CONVERSION = "未依硬化時間換算"
 NOTE_NO_CATALYST_CORRECTION = "未依催化劑用量修正"
 NOTE_RATIO_CLAMPED = "催化劑用量超出適用範圍，以邊界值計"
+# 任務 P8-47 第一節：環氧＋酚未加催化劑時，依酚 OH 與脂肪族 OH 的濃度（mol/kg 固體）修正
+CONC_REF_MOL_KG = 3.44  # 苯酚酚醛（OH 當量 106）與雙酚 A 環氧（環氧當量 185）等當量時的濃度（mol/kg）
+CONC_SHIFT_MAX_C = 25.0  # T″ − T′ 的上限（±，°C）
+NOTE_NO_CONC_CORRECTION = "未依配方濃度修正"
 
 
 def _kelvin(c: float) -> float:
@@ -230,6 +234,13 @@ def kas_activation_energy(onset1_c: float, rate1: float, onset2_c: float, rate2:
     if not KAS_EA_RANGE_KJ[0] <= e <= KAS_EA_RANGE_KJ[1]:
         return None, f"算出的活化能 {e:.0f} kJ/mol 不在 {KAS_EA_RANGE_KJ[0]:g}–{KAS_EA_RANGE_KJ[1]:g} kJ/mol 的範圍"
     return e, None
+
+
+def conc_rate_factor(phenol_oh_mol_kg: float, alcohol_oh_mol_kg: float) -> float | None:
+    """任務 P8-47 第一節：g ＝ (P ÷ 3.44) × ((P ＋ A) ÷ 3.44)。P、A 是酚 OH、脂肪族 OH 的濃度（mol/kg 固體）。P ＋ A 不是正數回 None。"""
+    if not (phenol_oh_mol_kg > 0 and phenol_oh_mol_kg + alcohol_oh_mol_kg > 0):
+        return None
+    return (phenol_oh_mol_kg / CONC_REF_MOL_KG) * ((phenol_oh_mol_kg + alcohol_oh_mol_kg) / CONC_REF_MOL_KG)
 
 
 def _num1(v: float) -> str:
@@ -270,6 +281,7 @@ def onset_estimate(
     catalyst_mol_pct: float | None = None,
     ortho_share: float | None = None,
     user_dsc: Mapping[str, Any] | None = None,
+    oh_conc: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """一條規則的起始溫度（kind：'uncatalyzed' 或 'catalyzed'）→ 判定用的值。沒有起始溫度回 None。
 
@@ -279,6 +291,9 @@ def onset_estimate(
        換算過的值附 ±：未加催化劑 30 °C、加催化劑 20 °C（任務 P8-44 B4）；其他情況直接用表中（或用量修正後）的值，不附 ±，說明加「未依硬化時間換算」。
     3. 任務 P8-44 B2：kind 為 uncatalyzed 且 ortho_share（y）給了時，1/T′ ＝ 1/T − (R/E)·ln(1/f)，f ＝ 1 − 0.72·y；T 是上一步換算到恆溫的溫度。
     4. 任務 P8-44 B6：換算到恆溫的值另算反應達 95 % 的溫度 `t95C`（與起始溫度同一個 ±）。
+    4b. 任務 P8-47：kind 為 uncatalyzed 且 oh_conc（{phenolOhMolKg, alcoholOhMolKg}，mol/kg 固體；只有環氧＋酚傳入）有給時，在 3 之後：
+       g ＝ (P ÷ 3.44) × ((P ＋ A) ÷ 3.44)；1/T″ ＝ 1/T′ ＋ (R ÷ E) × ln g，E 用表中未加催化劑的活化能；T″ − T′ 限制在 −25 到 ＋25 °C。
+       t95C 用 T″。oh_conc 的濃度是 None（缺質量、分子量或聚合度）時不修正，說明加「未依配方濃度修正」。實測 DSC、加催化劑、沒換算到恆溫時不修正。
     5. 任務 P8-44 B5：user_dsc（{onsetC, rateKMin}）有給時，以它取代表中起始溫度與升溫速率，活化能照表（依 kind 取對應欄），
        不做催化劑用量修正與 B2，± 10 °C，說明標「依你的實測值」；活化能缺值時直接用實測值，不換算。
     溫度用 K、R ＝ 8.314 J/(mol·K)、E 用 J/mol、β 用 K/min、t 用分鐘。"""
@@ -324,6 +339,10 @@ def onset_estimate(
     t0_min: float | None = None
     t95: float | None = None
     factor: float | None = None
+    conc_g: float | None = None
+    conc_shift: float | None = None
+    conc_p: float | None = None
+    conc_a: float | None = None
     if basis == "DSC" and beta is not None and ea is not None and beta > 0 and ea > 0 and cure_time_min > 0:
         t0_min = GAS_CONSTANT * t1 * t1 / (beta * ea)
         isothermal = 1.0 / (1.0 / t1 + (GAS_CONSTANT / ea) * math.log(cure_time_min / t0_min)) - 273.15
@@ -331,9 +350,22 @@ def onset_estimate(
         if factor is not None and factor < 1.0:
             isothermal_before_ortho = isothermal
             isothermal = 1.0 / (1.0 / _kelvin(isothermal) - (GAS_CONSTANT / ea) * math.log(1.0 / factor)) - 273.15
+        if oh_conc is not None and not user and kind == "uncatalyzed":
+            conc_p, conc_a = oh_conc.get("phenolOhMolKg"), oh_conc.get("alcoholOhMolKg")
+            conc_g = None if conc_p is None or conc_a is None else conc_rate_factor(conc_p, conc_a)
+            if conc_g is None:
+                conc_p = conc_a = None
+                notes.append(NOTE_NO_CONC_CORRECTION)
+            else:
+                before = isothermal
+                raw = 1.0 / (1.0 / _kelvin(before) + (GAS_CONSTANT / ea) * math.log(conc_g)) - 273.15
+                conc_shift = min(max(raw - before, -CONC_SHIFT_MAX_C), CONC_SHIFT_MAX_C)
+                isothermal = before + conc_shift
         t95 = time_to_95_c(isothermal, ea)
     else:
         notes.append(NOTE_NO_TIME_CONVERSION)
+        if oh_conc is not None and not user and kind == "uncatalyzed":
+            notes.append(NOTE_NO_CONC_CORRECTION)
     value = isothermal if isothermal is not None else (corrected if corrected is not None else onset)
     pm = None if isothermal is None else (ONSET_PM_USER_DSC_C if user else (ONSET_PM_UNCAT_C if kind == "uncatalyzed" else ONSET_PM_CAT_C))
     return {
@@ -361,6 +393,11 @@ def onset_estimate(
         "isothermalBeforeOrthoC": isothermal_before_ortho,
         "tableOnsetC": table_onset,
         "kas": kas,
+        # 任務 P8-47：沒有修正時為 None
+        "phenolOhMolKg": conc_p if conc_shift is not None else None,
+        "alcoholOhMolKg": conc_a if conc_shift is not None else None,
+        "concFactor": conc_g if conc_shift is not None else None,
+        "concShiftC": conc_shift,
     }
 
 
