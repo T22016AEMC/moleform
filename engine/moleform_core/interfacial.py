@@ -141,6 +141,16 @@ def polymer_row_for(smiles: str, table: str | None = None) -> SurfaceEnergyRow |
         for r in load_surface_energy():
             if r.kind == "polymer" and r.table == t and r.smiles != "" and _canonical_unmapped(r.smiles) == key:
                 return r
+    # 任務 P8-52：沒有命中時，改比固定寫法（同一結構換寫法也查得到同一列）
+    from .similar_structure import fixed_key
+
+    fkey = fixed_key(smiles)
+    if fkey is None:
+        return None
+    for t in order:
+        for r in load_surface_energy():
+            if r.kind == "polymer" and r.table == t and r.smiles != "" and fixed_key(r.smiles) == fkey:
+                return r
     return None
 
 

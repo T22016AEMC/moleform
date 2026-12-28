@@ -25,13 +25,13 @@ const reply = (red: number, overall: string, advice?: string) => ({
 
 describe('結果頁溶解性的參考語氣', () => {
   it('第一行用「可能可溶（參考）」，說明裡只有一句「請以試溶為準」', () => {
-    const it0 = judgementItem('k', '溶解性', reply(0.78, '可能可溶（參考）', ADVICE) as never, 'p', false);
+    const it0 = judgementItem('k', '溶解性', reply(0.78, '可能可溶（參考）', ADVICE) as never, 'p');
     expect(it0.value).toBe('可能可溶（參考）（RED 0.78）');
     expect((it0.details ?? []).filter((d) => d === ADVICE)).toHaveLength(1);
     expect((it0.details ?? []).join('\n')).not.toMatch(/(?<!可能)可溶、|(?<!可能)不易溶解（/);
   });
   it('「可能不易溶解（參考）」；引擎沒給 advice 時不補（沒有重複）', () => {
-    const it0 = judgementItem('k', '溶解性', reply(1.45, '可能不易溶解（參考）') as never, 'p', false);
+    const it0 = judgementItem('k', '溶解性', reply(1.45, '可能不易溶解（參考）') as never, 'p');
     expect(it0.value).toBe('可能不易溶解（參考）（RED 1.45）');
     expect(it0.details).not.toContain(ADVICE);
   });

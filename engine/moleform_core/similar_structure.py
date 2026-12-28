@@ -24,6 +24,35 @@ LAMBDA = {"surface_tension": 0.3, "solubility_parameter": 0.2, "alpha_glassy": 0
 _GEN = _rg.GetMorganGenerator(radius=1)
 
 
+@lru_cache(maxsize=4096)
+def fixed_writing(smiles: str) -> str:
+    """任務 P8-52：同一重複單元的固定寫法。相似結構的特徵與 3D 描述值會受連接點位置影響，所以先把每個單元換成同一種寫法再算，
+    換寫法的結果才會逐位相同。rotations 的所有切點寫法中，取沒有拆開官能基的第一個；都拆開就取第一個；沒有結果就用原字串。"""
+    from .book_writing import rotations
+    from .repeat_cut import splits_functional_group
+
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        return smiles
+    for a in mol.GetAtoms():
+        a.SetAtomMapNum(0)  # 連接點編號不影響寫法（[*:1] 與 * 視為相同）
+    r = rotations(Chem.MolToSmiles(mol))
+    if not r:
+        return smiles
+    return next((x for x in r if not splits_functional_group(x)), r[0])
+
+
+def fixed_key(smiles: str) -> str | None:
+    """固定寫法的標準化 SMILES（忽略連接點編號），給文獻表查找比對用；SMILES 無法解析時為 None。"""
+    fixed = fixed_writing(smiles)
+    mol = Chem.MolFromSmiles(fixed)
+    if mol is None:
+        return None
+    for a in mol.GetAtoms():
+        a.SetAtomMapNum(0)
+    return Chem.MolToSmiles(mol)
+
+
 def fragments(smiles: str) -> Counter[int]:
     m = Chem.MolFromSmiles(smiles)
     h = sum(a.GetAtomicNum() > 1 for a in m.GetAtoms())

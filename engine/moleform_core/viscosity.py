@@ -1009,7 +1009,7 @@ def solution_viscosity(solids: object, solvents: list[Mapping[str, Any]], solven
             try:
                 poly_hsp = _mr.resolve_hsp(smiles, {**_polymer_spec(s)}, None, _num(s.get("userDensity")))
                 poly_res = {**poly_hsp, "smiles": smiles, "reasons": poly_hsp.get("reasons", {})}
-                sol = _hsp.compute_solubility(smiles, mix_items, "mass", _hsp.DEFAULT_TEMPERATURE_K, None, _num(s.get("userDensity")), polymer_result=poly_res, default_r0=True)
+                sol = _hsp.compute_solubility(smiles, mix_items, "mass", _hsp.DEFAULT_TEMPERATURE_K, None, _num(s.get("userDensity")), polymer_result=poly_res, default_r0=True, polymer_spec=_polymer_spec(s))
                 judge = sol["judgement"]["overall"]
                 red_value = sol["red"]["value"]
             except Exception as e:  # noqa: BLE001
@@ -1020,10 +1020,9 @@ def solution_viscosity(solids: object, solvents: list[Mapping[str, Any]], solven
             units = s.get("units")
             smiles_list = [u["smiles"] for u in units if isinstance(u, Mapping) and isinstance(u.get("smiles"), str)] if isinstance(units, list) and len(units) > 1 else [smiles]
             # 任務 P8-37：三個條件都成立才提醒（用 RED 數值判斷，不比對文字）：RED ≥ 1；R0 是該聚合物自己的值（不是類別或全表中位數）；
-            # 沒有命中 P8-33 的含羧酸聚合物／醯胺類溶劑註記
+            # 不是含羧酸聚合物在四種強氫鍵受體溶劑裡的情況（任務 P8-52：那種情況結果頁判「可能可溶」，不提醒）
             if sol is not None and red_value is not None and red_value >= 1.0 and not sol.get("r0Default"):
-                solvent_ids = [c.get("solventId") for c in sol["solvent"].get("components", [])]
-                if not _hsp.carboxyl_note_applies(smiles_list, solvent_ids):
+                if not sol["judgement"].get("acidBase"):
                     warnings.append(INSOLUBLE_WARNING)
             if any(has_carbonate(x) for x in smiles_list):
                 warnings.append(CARBONATE_WARNING)

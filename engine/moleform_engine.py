@@ -2132,7 +2132,7 @@ def handle_solubility(request: object) -> tuple[int, dict]:
         poly = _resolved_polymer_hsp(smiles, spec, request.get("polymerVolume"), request.get("polymerDensity"))
         result = hsp.compute_solubility(
             smiles, request["solvents"], request.get("basis", "mass"), t,
-            request.get("polymerVolume"), request.get("polymerDensity"), polymer_result=poly, default_r0=True,
+            request.get("polymerVolume"), request.get("polymerDensity"), polymer_result=poly, default_r0=True, polymer_spec=spec,
         )  # fmt: skip
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
@@ -2188,7 +2188,10 @@ def handle_solvent_suggest(request: object) -> tuple[int, dict]:
         return err
     (ss,) = mods
     try:
-        result = ss.suggest_solvents(smiles, ph)
+        from moleform_core import hsp as _h
+
+        spec = {"smiles": smiles, **{k: request[k] for k in ("units", "fractionBasis") if request.get(k) is not None}}
+        result = ss.suggest_solvents(smiles, ph, acid=_h.acid_polymer(_h.polymer_parts(smiles, spec)))
     except Exception as e:  # noqa: BLE001
         return _computation_error(e)
     if not _json_safe(result):

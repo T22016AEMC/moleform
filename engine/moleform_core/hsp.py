@@ -337,6 +337,14 @@ def literature_polymer_row_for(smiles: str) -> HspPolymerRow | None:
     for r in load_hsp_polymers_a2():
         if r.smiles != "" and _unmapped_canonical(r.smiles) == key:
             return r
+    from .similar_structure import fixed_key
+
+    fkey = fixed_key(smiles)
+    if fkey is None:
+        return None
+    for r in load_hsp_polymers_a2():
+        if r.smiles != "" and fixed_key(r.smiles) == fkey:
+            return r
     return None
 
 
@@ -347,6 +355,15 @@ def polymer_row_for(smiles: str) -> HspPolymerRow | None:
         return None
     for r in load_hsp_polymers():
         if _unmapped_canonical(r.smiles) == key:
+            return r
+    # 任務 P8-52：沒有命中時，改比固定寫法（同一結構換寫法也查得到同一列）
+    from .similar_structure import fixed_key
+
+    fkey = fixed_key(smiles)
+    if fkey is None:
+        return None
+    for r in load_hsp_polymers():
+        if r.smiles != "" and fixed_key(r.smiles) == fkey:
             return r
     return None
 
@@ -677,28 +694,79 @@ JUDGE_ADVICE = "HSP 為經驗估算，僅供參考，實際溶解性請以試溶
 RED_RULE = "只看相對距離 RED：小於 1 可能可溶，1 以上可能不易溶解（Hansen 2007 式 1.10 後的說明，書頁 8：RED < 1 高親和、等於或接近 1 是邊界、越大親和越低）"
 
 
-# 任務 P8-33（TS 版在 src/core/polymer/acidSolubility.ts，兩邊的常數由測試比對）：含羧酸聚合物遇到強氫鍵受體溶劑時，RED 可能明顯偏大
+# 任務 P8-52（D89 補一筆）：含羧酸的聚合物在 NMP、DMAc、DMF、DMSO 裡靠酸鹼作用溶解（聚醯胺酸：US 7,829,218 實例 1、US 7,790,836），
+# HSP 沒有反映這種作用，所以成立時直接判「可能可溶（參考）」，不用 RED 判斷。兩個門檻都是本程式的設定值（寫在計算方法頁），不是文獻值。
 CARBOXYL_SMARTS = "[CX3](=O)[OX2H1]"
 STRONG_HBA_SOLVENT_IDS: tuple[str, ...] = ("nmp", "dmac", "dmf", "dmso")
+ACID_MIN_MMOL_PER_G = 2.0  # 羧酸含量門檻（mmol/g）：排除只含少量酸的共聚物
+ACID_SOLVENT_MIN_FRACTION = 0.5  # 這四種溶劑合計占溶劑體積的門檻
+ACID_BASIS_TEXT = "依據：羧酸與這類溶劑的酸鹼作用，不用 RED 判斷"
 
 
-def carboxyl_note_applies(polymer_smiles_list: Sequence[str], solvent_ids: Sequence[str | None]) -> bool:
-    """P8-33 的加註條件：聚合物任一重複單元有羧酸基，且溶劑（或雙溶劑任一個）是 NMP、DMAc、DMF、DMSO。結構解析失敗當作沒有。"""
-    if not any(sid in STRONG_HBA_SOLVENT_IDS for sid in solvent_ids if sid is not None):
-        return False
+def acid_content_mmol_per_g(parts: Sequence[tuple[str, float]]) -> float | None:
+    """羧酸含量（mmol/g）＝ Σ(x·每單元羧酸數) ÷ Σ(x·單元質量) × 1000；parts 是 [(單元 SMILES, 莫耳分率)]。算不出（結構解析失敗）為 None。"""
+    from rdkit.Chem import Descriptors
+
     query = Chem.MolFromSmarts(CARBOXYL_SMARTS)
-    for smi in polymer_smiles_list:
+    acids = 0.0
+    mass = 0.0
+    for smi, x in parts:
         mol = Chem.MolFromSmiles(smi)
-        if mol is not None and mol.HasSubstructMatch(query):
-            return True
-    return False
+        if mol is None:
+            return None
+        acids += x * len(mol.GetSubstructMatches(query))
+        mass += x * Descriptors.MolWt(mol)
+    return acids / mass * 1000.0 if mass > 0 else None
 
 
-def judge(red: float | None, chi: float | None, missing_text: str | None, chi_reason: str | None, r0_default: bool = False) -> dict[str, Any]:
+def acid_polymer(parts: Sequence[tuple[str, float]]) -> bool:
+    """聚合物的羧酸含量是否達門檻（≥ 2 mmol/g）。"""
+    c = acid_content_mmol_per_g(parts)
+    return c is not None and c >= ACID_MIN_MMOL_PER_G
+
+
+def strong_solvent_fraction(components: Sequence[Mapping[str, Any]]) -> float:
+    """溶劑中 NMP、DMAc、DMF、DMSO 合計的體積分率；單一溶劑沒有體積分率時視為 1；算不出體積分率（多溶劑缺密度）為 0。"""
+    if len(components) == 1:
+        return 1.0 if components[0].get("solventId") in STRONG_HBA_SOLVENT_IDS else 0.0
+    total = 0.0
+    for c in components:
+        phi = c.get("volumeFraction")
+        if phi is None:
+            return 0.0
+        if c.get("solventId") in STRONG_HBA_SOLVENT_IDS:
+            total += float(phi)
+    return total
+
+
+def acid_base_applies(parts: Sequence[tuple[str, float]], components: Sequence[Mapping[str, Any]]) -> bool:
+    """任務 P8-52 的條件（都成立才算）：羧酸含量 ≥ 2 mmol/g，且四種溶劑合計占溶劑體積 ≥ 50 %。"""
+    return acid_polymer(parts) and strong_solvent_fraction(components) >= ACID_SOLVENT_MIN_FRACTION
+
+
+def polymer_parts(polymer_smiles: str, spec: Mapping[str, Any] | None) -> list[tuple[str, float]]:
+    """酸含量用的單元清單：共聚物（units 兩個以上）取各單元與莫耳分率，其餘取重複單元本身。組成有問題時當作單一重複單元。"""
+    if spec:
+        from . import property_methods as pm
+
+        try:
+            parts = pm.unit_parts(spec)
+        except ValueError:
+            parts = None
+        if parts is not None:
+            return list(parts)
+    return [(polymer_smiles, 1.0)]
+
+
+def judge(red: float | None, chi: float | None, missing_text: str | None, chi_reason: str | None, r0_default: bool = False, acid_base: bool = False) -> dict[str, Any]:
     """溶解性判斷（任務 P8-10，D77 補註）：只用 RED（RED < 1「可能可溶（參考）」、RED ≥ 1「可能不易溶解（參考）」；書中沒有 1.2 之類邊界帶的數字，不加）。
     判定文字用參考語氣（P8-37）；R0 為預設值時加「（R0 為預設值）」。RED 算不出時寫明缺什麼。χ（van Krevelen 式 7.12）只列為參考數字，不參與判斷。"""
     parts: list[dict[str, Any]] = []
-    if red is not None:
+    if red is not None and acid_base:
+        # 任務 P8-52：含羧酸的聚合物在四種強氫鍵受體溶劑裡，判定由酸鹼作用決定；RED、Ra、χ 照算照回傳（在別的欄位），這裡不拿 RED 判斷
+        overall = JUDGE_SOLUBLE
+        parts.append({"basis": "酸鹼作用", "value": None, "text": ACID_BASIS_TEXT})
+    elif red is not None:
         overall = (JUDGE_SOLUBLE if red < 1.0 else JUDGE_INSOLUBLE) + ("（R0 為預設值）" if r0_default else "")
         parts.append({"basis": "RED", "value": red, "text": f"RED ＝ {red:.2f}：" + ("小於 1，高親和（Hansen 2007）" if red < 1.0 else "1 以上，親和較低（等於或接近 1 是邊界，越大越低；Hansen 2007）")})
     else:
@@ -708,7 +776,10 @@ def judge(red: float | None, chi: float | None, missing_text: str | None, chi_re
         parts.append({"basis": "χ", "value": chi, "text": f"參考：相互作用參數 χ ＝ {chi:.2f}（van Krevelen 2009 式 7.12；不參與判斷）"})
     elif chi_reason:
         parts.append({"basis": "χ", "value": None, "text": f"參考：χ 缺值（{chi_reason}）；不參與判斷"})
-    return {"overall": overall, "parts": parts, "rule": RED_RULE, "note": TREND_NOTE, "advice": JUDGE_ADVICE, "confidence": "參考趨勢"}
+    out = {"overall": overall, "parts": parts, "rule": ACID_BASIS_TEXT if (red is not None and acid_base) else RED_RULE, "note": TREND_NOTE, "advice": JUDGE_ADVICE, "confidence": "參考趨勢"}
+    if red is not None and acid_base:
+        out["acidBase"] = True
+    return out
 
 
 def resolve_r0(polymer_smiles: str, default_r0: bool = True) -> dict[str, Any]:
@@ -773,6 +844,7 @@ def compute_solubility(
     polymer_density: float | None = None,
     polymer_result: dict[str, Any] | None = None,
     default_r0: bool = False,
+    polymer_spec: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """聚合物（重複單元 SMILES）與（混合）溶劑的 HSP、Ra、RED、χ 與溶解性判斷。
     任務 P8-9：polymer_result＝呼叫端已取捨好的聚合物 HSP（`method_resolve.resolve_hsp`）；
@@ -860,5 +932,6 @@ def compute_solubility(
         missing_text = f"缺溶解球半徑 R0（{r0_reason or reasons.get('red', '')}）"
     else:
         missing_text = None
-    out["judgement"] = judge(red, chi, missing_text, reasons.get("chi"), bool(out.get("r0Default")))
+    acid = red is not None and acid_base_applies(polymer_parts(polymer_smiles, polymer_spec), mix.get("components", []))
+    out["judgement"] = judge(red, chi, missing_text, reasons.get("chi"), bool(out.get("r0Default")), acid)
     return out

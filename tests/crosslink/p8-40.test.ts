@@ -160,7 +160,7 @@ describe("HSP 參數分開顯示（第 11–13 點；任務 P8-52 加總和 δ�
     reasons: {},
   } as never;
   it("δD、δP、δH、總和 δ 各一格：名稱、單位 MPa^½、各自附 ±；出處留在說明", () => {
-    const items = polymerHspItems("hsp-p", "樹脂", { polymer }, false);
+    const items = polymerHspItems("hsp-p", "樹脂", { polymer });
     expect(items.map((i) => i.label)).toEqual(["分散 δD— 樹脂", "極性 δP— 樹脂", "氫鍵 δH— 樹脂", "總和 δ— 樹脂"]);
     expect(items.map((i) => i.key)).toEqual(["hsp-p", "hsp-p-p", "hsp-p-h", "hsp-p-t"]);
     expect(items.map((i) => i.value)).toEqual([18.6, 10.5, 7.5, 22.5]);
@@ -172,14 +172,14 @@ describe("HSP 參數分開顯示（第 11–13 點；任務 P8-52 加總和 δ�
     expect(lines).toContain("來源：書 Table 7.8");
   });
   it("meta 與優化頁讀的數值不變（key hsp-<id> 的那格有 deltaD、deltaP、deltaH、hasPm）", () => {
-    const items = polymerHspItems("hsp-p", "樹脂", { polymer }, true);
-    expect(items[0].meta).toEqual({ hasPm: true, hasCarboxylicAcid: true, deltaD: 18.6, deltaP: 10.5, deltaH: 7.5 });
-    const noPm = polymerHspItems("hsp-p", "樹脂", { polymer: { ...(polymer as object), quantities: { deltaD: q(18.6), deltaP: q(10.5), deltaH: q(7.5), delta: q(22.5) } } as never }, false);
+    const items = polymerHspItems("hsp-p", "樹脂", { polymer });
+    expect(items[0].meta).toEqual({ hasPm: true, deltaD: 18.6, deltaP: 10.5, deltaH: 7.5 });
+    const noPm = polymerHspItems("hsp-p", "樹脂", { polymer: { ...(polymer as object), quantities: { deltaD: q(18.6), deltaP: q(10.5), deltaH: q(7.5), delta: q(22.5) } } as never });
     expect(noPm[0].meta?.hasPm).toBe(false);
     expect(noPm.map((i) => i.pm)).toEqual([undefined, undefined, undefined, undefined]);
   });
   it("缺值：該格缺值並附原因", () => {
-    const items = polymerHspItems("hsp-p", "樹脂", { polymer: { ...(polymer as object), quantities: { deltaD: q(18.6), deltaP: q(null), deltaH: q(7.5), delta: q(null) }, reasons: { deltaP: "缺基團" } } as never }, false);
+    const items = polymerHspItems("hsp-p", "樹脂", { polymer: { ...(polymer as object), quantities: { deltaD: q(18.6), deltaP: q(null), deltaH: q(7.5), delta: q(null) }, reasons: { deltaP: "缺基團" } } as never });
     expect(items[1].value).toBeNull();
     expect(items[1].reason).toBe("缺基團");
     expect(items[0].meta).not.toHaveProperty("deltaD"); // 三個分量不齊就不給數值

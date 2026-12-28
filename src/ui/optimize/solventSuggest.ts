@@ -24,6 +24,8 @@ export interface SuggestRow {
   boilingPoint: { value: number | null; unit: string }[];
   viscosity: { value: number | null; unit?: string; status?: string; reason?: string; method?: string };
   reviewStatus: 'pending' | 'approved';
+  /** 任務 P8-52：含羧酸的聚合物在這個單一溶劑裡靠酸鹼作用溶解（引擎判定）；RED 欄顯示「酸鹼作用」，排在最前面 */
+  acidBase?: boolean;
 }
 
 export interface SuggestReply {
@@ -34,7 +36,15 @@ export interface SuggestReply {
   counts: { solvents: number; pairCandidates: number };
 }
 
-export const solventSuggestRequest = (smiles: string, hsp: { deltaD: number; deltaP: number; deltaH: number }): EngineRequest => ({ path: '/solvent-suggest', body: { smiles, polymerHsp: hsp } });
+/** 共聚物附全部單元（引擎用單元組成算羧酸含量，任務 P8-52） */
+export const solventSuggestRequest = (
+  smiles: string,
+  hsp: { deltaD: number; deltaP: number; deltaH: number },
+  polymer?: { units?: readonly { smiles: string; fraction: number }[]; fractionBasis?: string } | null,
+): EngineRequest => ({
+  path: '/solvent-suggest',
+  body: { smiles, polymerHsp: hsp, ...((polymer?.units?.length ?? 0) > 1 ? { units: polymer!.units, ...(polymer!.fractionBasis ? { fractionBasis: polymer!.fractionBasis } : {}) } : {}) },
+});
 
 export type SortKey = 'red' | 'boiling' | 'viscosity';
 export const SORT_LABEL: Record<SortKey, string> = { red: 'RED（小到大）', boiling: '沸點（低到高）', viscosity: '黏度（低到高）' };
@@ -47,10 +57,10 @@ function sortValue(r: SuggestRow, key: SortKey): number {
   return bps.length === r.boilingPoint.length && bps.length > 0 ? Math.min(...bps) : Number.POSITIVE_INFINITY;
 }
 
-/** 依選的欄位由小到大排，取前 top 名（同值時依 RED 再依名稱，結果固定） */
+/** 依選的欄位由小到大排，取前 top 名（同值時依 RED 再依名稱，結果固定）；酸鹼作用的單一溶劑（引擎判定）永遠排在最前面 */
 export function topRows(rows: readonly SuggestRow[], key: SortKey, top = SUGGEST_TOP): SuggestRow[] {
   return [...rows]
-    .sort((a, b) => sortValue(a, key) - sortValue(b, key) || a.red - b.red || a.solvents.map((s) => s.id).join().localeCompare(b.solvents.map((s) => s.id).join()) || a.volumePct[0] - b.volumePct[0])
+    .sort((a, b) => Number(b.acidBase === true) - Number(a.acidBase === true) || sortValue(a, key) - sortValue(b, key) || a.red - b.red || a.solvents.map((s) => s.id).join().localeCompare(b.solvents.map((s) => s.id).join()) || a.volumePct[0] - b.volumePct[0])
     .slice(0, top);
 }
 

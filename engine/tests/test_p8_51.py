@@ -90,28 +90,69 @@ def test_a_simple_inner_treats_public_like_book() -> None:
 
 
 # ---------------- B. 表面張力、總 δ、Tg 以下熱膨脹 ----------------
+PET1, PET2 = "*OCCOC(=O)c1ccc(cc1)C(*)=O", "*CCOC(=O)c1ccc(cc1)C(=O)O*"
+PA6B = "*CCCCCNC(*)=O"
+PA66_1, PA66_2 = "*NCCCCCCNC(=O)CCCCC(*)=O", "*CCCCCCNC(=O)CCCCC(=O)N*"
+# 任務 P8-52 第七節的表（固定寫法）
 B_CASES = [
-    ("*CC(*)(C)C(=O)OC(C)C", 35.45, 19.42, 88.1),
-    ("*CC(*)C(=O)OCc1ccccc1", 41.08, 21.06, 79.1),
-    ("*CC(*)C1CCCCC1", 32.71, 17.80, 91.3),
-    (PC, 42.34, 19.35, 77.6),
-    (PHS, 49.62, 22.61, 82.0),
+    ("*CC(*)(C)C(=O)OC(C)C", 35.77, 19.41, 88.2),
+    ("*CC(*)C(=O)OCc1ccccc1", 41.15, 21.08, 78.8),
+    ("*CC(*)C1CCCCC1", 32.82, 17.78, 91.3),
+    (PC, 42.91, 19.37, 79.1),
+    (PHS, 49.09, 22.68, 82.3),
+    (PA6, 44.89, 23.24, 102.3),
+    (PA6B, 44.89, 23.24, 102.3),
 ]
+# PET 的 γ 是 Table 8.7 文獻值 44.6（沒有 ±）
+PET_CASES = [(PET1, 44.6, 20.87, 81.7), (PET2, 44.6, 20.87, 81.7)]
 
 
 @pytest.mark.parametrize("smiles,gamma,delta,beta", B_CASES)
 def test_b_gamma_delta_beta(smiles: str, gamma: float, delta: float, beta: float) -> None:
     spec = {"smiles": smiles}
     s = fill.polymer_surface(spec)
-    # PC 的 γ：任務卡 42.34，實算 42.43（差 0.09，在 ±0.1 內）
     assert s["gamma"]["value"] == pytest.approx(gamma, abs=TOL_GAMMA)
     assert s["gamma_d"]["value"] + s["gamma_p"]["value"] == pytest.approx(s["gamma"]["value"], abs=1e-9)
-    assert s["gamma"]["uncertainty"]["value"] == pytest.approx(3.2)
+    if s.get("method") != "table8.7":
+        assert s["gamma"]["uncertainty"]["value"] == pytest.approx(3.6)
     h = mr.resolve_hsp(smiles, spec)
     assert h["quantities"]["delta"]["value"] == pytest.approx(delta, abs=TOL_DELTA)
     assert h["quantities"]["delta"]["uncertainty"]["value"] == pytest.approx(1.4)
     assert fill.similar_glassy_alpha(spec) * 1e6 / 3 == pytest.approx(beta, abs=TOL_BETA)
     assert fill.SIMILAR_BETA_UNC * 1e6 == pytest.approx(13.0)
+
+
+@pytest.mark.parametrize("smiles,gamma,delta,beta", PET_CASES)
+def test_b_pet_gamma_is_table_value(smiles: str, gamma: float, delta: float, beta: float) -> None:
+    spec = {"smiles": smiles}
+    s = fill.polymer_surface(spec)
+    assert s["method"] == "table8.7" and s["gamma"]["value"] == pytest.approx(gamma, abs=1e-9)
+    assert mr.resolve_hsp(smiles, spec)["quantities"]["delta"]["value"] == pytest.approx(delta, abs=TOL_DELTA)
+    assert fill.similar_glassy_alpha(spec) * 1e6 / 3 == pytest.approx(beta, abs=TOL_BETA)
+
+
+def _bits(smiles: str) -> tuple:
+    spec = {"smiles": smiles}
+    s = fill.polymer_surface(spec)
+    return (s["gamma"]["value"], mr.resolve_hsp(smiles, spec)["quantities"]["delta"]["value"], fill.similar_glassy_alpha(spec))
+
+
+def test_b_two_writings_are_bit_identical() -> None:
+    assert _bits(PET1) == _bits(PET2)
+    assert _bits(PA6) == _bits(PA6B)
+    # 聚醯胺 66：表面張力都是 Table 8.7 的同一個文獻值；β 逐位相同
+    a, b = _bits(PA66_1), _bits(PA66_2)
+    assert a[0] == b[0] == pytest.approx(46.5) and a[2] == b[2]
+    assert a[1] == pytest.approx(b[1], abs=0.01)  # 書的 δ 照舊用原輸入，差在小數第三位
+
+
+def test_fixed_writing_and_lookup_fallback() -> None:
+    from moleform_core import similar_structure as ss, interfacial as itf
+
+    assert ss.fixed_writing(PET1) == ss.fixed_writing(PET2)
+    assert ss.fixed_writing("") == ""
+    # 兩種寫法都查得到 Table 8.7（原本命中的不變、沒命中的用固定寫法比對）
+    assert itf.polymer_row_for(PET1, "8.7") is not None and itf.polymer_row_for(PET2, "8.7") is not None
 
 
 def test_b_pc_gamma_split_ratio_is_unchanged() -> None:
@@ -128,7 +169,7 @@ def test_b_pc_gamma_split_ratio_is_unchanged() -> None:
 
 
 def test_b_table_values_unchanged_for_pmma_and_ps() -> None:
-    for smiles, gamma, delta, beta in ((PMMA, 41.1, 23.1, 90.7), (PS, 40.6, 20.1, 78.1)):
+    for smiles, gamma, delta, beta in ((PMMA, 41.1, 23.1, 90.8), (PS, 40.6, 20.1, 78.2)):
         s = fill.polymer_surface({"smiles": smiles})
         assert s["method"] == "table8.7"
         assert s["gamma"]["value"] == pytest.approx(gamma, abs=TOL_GAMMA)

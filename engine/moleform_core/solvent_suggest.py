@@ -57,8 +57,9 @@ def _eta_view(q: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
-def suggest_solvents(polymer_smiles: str, polymer_hsp: Mapping[str, float], ratios: tuple[int, ...] = RATIOS) -> dict[str, Any]:
-    """候選清單（只含 RED < 1 的；排序由呼叫端依使用者選的欄位做）。回傳 singles、pairs 與用的 R0。"""
+def suggest_solvents(polymer_smiles: str, polymer_hsp: Mapping[str, float], ratios: tuple[int, ...] = RATIOS, acid: bool = False) -> dict[str, Any]:
+    """候選清單（只含 RED < 1 的；排序由呼叫端依使用者選的欄位做）。回傳 singles、pairs 與用的 R0。
+    任務 P8-52：acid ＝ 聚合物的羧酸含量達門檻時，NMP、DMAc、DMF、DMSO 這四個單一溶劑（在溶劑資料表且有 HSP）一定列入，標 acidBase（RED 照算照回傳）。"""
     rr = _hsp.resolve_r0(polymer_smiles, True)
     r0 = rr["r0"]
     d, p, h = (float(polymer_hsp[k]) for k in ("deltaD", "deltaP", "deltaH"))
@@ -82,10 +83,11 @@ def suggest_solvents(polymer_smiles: str, polymer_hsp: Mapping[str, float], rati
         vals = [s.pick(k).value for k in ("hsp_d", "hsp_p", "hsp_h")]  # type: ignore[union-attr]
         ra = _hsp.hansen_ra(d, p, h, vals[0], vals[1], vals[2])
         red = ra / r0
-        if red < 1.0:
+        acid_row = acid and s.id in _hsp.STRONG_HBA_SOLVENT_IDS
+        if red < 1.0 or acid_row:
             singles.append(
                 {"kind": "single", "solvents": [head(s)], "volumePct": [100], "ra": ra, "red": red, "hsp": {"deltaD": vals[0], "deltaP": vals[1], "deltaH": vals[2]},
-                 "boilingPoint": [_bp(s)], "viscosity": _eta_view(visc[s.id]["atTemperature"]), "reviewStatus": _review(s)}  # fmt: skip
+                 "boilingPoint": [_bp(s)], "viscosity": _eta_view(visc[s.id]["atTemperature"]), "reviewStatus": _review(s), **({"acidBase": True} if acid_row else {})}  # fmt: skip
             )
     pairs: list[dict[str, Any]] = []
     total_pairs = 0
@@ -113,7 +115,7 @@ def suggest_solvents(polymer_smiles: str, polymer_hsp: Mapping[str, float], rati
                      "hsp": {"deltaD": m["deltaD"], "deltaP": m["deltaP"], "deltaH": m["deltaH"]}, "boilingPoint": [_bp(a), _bp(b)],
                      "viscosity": _eta_view(mv["viscosity"]), "reviewStatus": "approved" if _review(a) == "approved" and _review(b) == "approved" else "pending"}  # fmt: skip
                 )
-    singles.sort(key=lambda r: (r["red"], r["solvents"][0]["id"]))
+    singles.sort(key=lambda r: (not r.get("acidBase", False), r["red"], r["solvents"][0]["id"]))
     pairs.sort(key=lambda r: (r["red"], r["solvents"][0]["id"], r["solvents"][1]["id"], r["volumePct"][0]))
     return {
         "status": "ok", "r0": {"value": r0, "unit": _hsp.HSP_UNIT, "source": rr["source"]}, "r0Default": judge_default, "singles": singles, "pairs": pairs,

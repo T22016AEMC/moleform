@@ -4,7 +4,6 @@ import { mapAtomsBetween } from '../core/crosslink/atomMap';
 import { drawMarkedStructure, reactiveAtomsOf } from '../core/crosslink/draw';
 import { bundledTexts, loadTables } from '../core/data/load';
 import { averageMolecularWeight } from '../core/formulation/molecularWeight';
-import { anyHasCarboxylicAcid } from '../core/polymer/acidSolubility';
 import { analyzePolymerUnits } from '../core/polymer/copolymer';
 import { capRepeatUnit } from '../core/polymer/unitFragment';
 import { assembleCopolymerUnits, mapUnitAtoms } from '../core/polymer/unitAssembly';
@@ -38,14 +37,6 @@ async function handle(request: ChemRequest): Promise<ChemResponse> {
       return { type: 'weight', id: request.id, ok: true, weight: averageMolecularWeight(rdkit, request.smiles) };
     } catch (e) {
       return { type: 'weight', id: request.id, ok: false, error: message(e) };
-    }
-  }
-  if (request.type === 'carboxylicAcid') {
-    try {
-      const rdkit = await loadRDKit();
-      return { type: 'carboxylicAcid', id: request.id, ok: true, has: anyHasCarboxylicAcid(rdkit, request.smiles) };
-    } catch (e) {
-      return { type: 'carboxylicAcid', id: request.id, ok: false, error: message(e) };
     }
   }
   if (request.type === 'repeatUnit') {

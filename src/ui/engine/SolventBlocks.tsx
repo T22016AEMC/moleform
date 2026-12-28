@@ -4,8 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Component, Formulation, FormulationOutcome } from '../../core/formulation/types';
 import { idFor } from '../../core/methods/catalog';
-import { CARBOXYL_SOLUBILITY_NOTE, carboxylNoteApplies } from '../../core/polymer/acidSolubility';
-import { hasCarboxylicAcidInWorker } from '../../worker/client';
 import { plainText } from '../results/vocabulary';
 import { getBridge, type EngineQuantity, type EngineReply, type EngineStatus } from './engineClient';
 import { useBridgeStatus } from './useBridgeStatus';
@@ -159,7 +157,7 @@ interface SolubilityReply {
   bookCenter: { ra: Quantity; red: Quantity };
   bookDistance: Quantity;
   tableMatch: { name: string; deltaD: number; deltaP: number; deltaH: number } | null;
-  judgement: { overall: string; parts: { basis: string; text: string }[]; note: string; rule?: string; advice?: string };
+  judgement: { overall: string; parts: { basis: string; text: string }[]; note: string; rule?: string; advice?: string; acidBase?: boolean };
   reasons: Record<string, string>;
   notes: string[];
   temperatureK: number;
@@ -189,7 +187,8 @@ const LIQUID_KEY = '__liquid__';
 export function solubilitySummary(r: Pick<SolubilityReply, 'judgement' | 'red' | 'r0Default' | 'solvent'>, polymerName: string): { value: string; sub: string } {
   const solvent = r.solvent.components.length > 1 ? '混合溶劑' : r.solvent.components[0]?.label ?? '溶劑';
   const base = r.judgement.overall.replace('（R0 為預設值）', '');
-  const value = r.red.value !== null ? `${base}（RED ${r.red.value.toFixed(2)}${r.r0Default ? '；R0 為預設值' : ''}）` : r.judgement.overall;
+  // 任務 P8-52：含羧酸的聚合物在強氫鍵受體溶劑裡，引擎判定由酸鹼作用決定（judgement.acidBase）；這一格只顯示判定，不附 RED
+  const value = r.red.value !== null && r.judgement.acidBase !== true ? `${base}（RED ${r.red.value.toFixed(2)}${r.r0Default ? '；R0 為預設值' : ''}）` : r.judgement.overall;
   return { value, sub: `${polymerName} ／ ${solvent}` };
 }
 
@@ -210,10 +209,8 @@ export function hspSubText(resin: { deltaD: number | null; deltaP: number | null
 }
 
 /** 溶解性一格：「可能可溶（參考）（RED 0.71）」；說明放 Ra、R0、RED、χ 與判斷依據 */
-export function judgementItem(key: string, label: string, r: SolubilityReply, polymerId?: string, polymerHasAcid = false): ResultItem {
+export function judgementItem(key: string, label: string, r: SolubilityReply, polymerId?: string): ResultItem {
   const s = solubilitySummary(r, '');
-  // 任務 P8-33：含羧酸的聚合物遇到強氫鍵受體溶劑（NMP、DMAc、DMF、DMSO，雙溶劑任一個）時加註；只加文字，數值與判定不變
-  const carboxylNote = carboxylNoteApplies(polymerHasAcid, r.solvent.components.map((c) => c.solventId));
   const ok = r.red.value !== null;
   const lit = r.tableMatch
     ? [
@@ -231,11 +228,10 @@ export function judgementItem(key: string, label: string, r: SolubilityReply, po
     ...(ok ? { methodId: 'solubility.hansen' } : {}),
     ...(ok ? {} : { reason: r.reasons.red ?? r.judgement.overall }),
     // 任務 P8-31：優化頁的建議規則（A2、A3）讀這些數值，不從顯示用的文字猜
-    meta: { red: r.red.value, r0Default: r.r0Default === true, polymerId: polymerId ?? null, ...(carboxylNote ? { carboxylNote: true } : {}) },
+    meta: { red: r.red.value, r0Default: r.r0Default === true, polymerId: polymerId ?? null, ...(r.judgement.acidBase === true ? { acidBase: true } : {}) },
     details: [
       `判斷：${r.judgement.overall}（${plainText(r.judgement.rule ?? '只看相對距離 RED：小於 1 可能可溶，1 以上可能不易溶解')}）`,
       ...r.judgement.parts.map((p) => plainText(p.text)),
-      ...(carboxylNote ? [CARBOXYL_SOLUBILITY_NOTE] : []),
       q('溶解度參數距離（Ra）', r.ra, r.reasons.ra),
       `${q('溶解球半徑（R0）', r.r0, r.reasons.r0)}${r.r0Default ? '（預設值，非材料值）' : ''}`,
       `${q('相對距離（RED）', r.red, r.reasons.red)}；RED = Ra ÷ R0，小於 1 可能可溶、1 以上可能不易溶解`,
@@ -257,13 +253,13 @@ const pmOf = (x: Quantity): string | undefined => {
 };
 
 /** 聚合物 HSP（任務 P8-17：用 /hsp 的回覆，不論有沒有溶劑）。任務 P8-40：δD、δP、δH 各一格（單位 MPa^½，各自附 ±）；總和 δ、出處在說明裡 */
-export function polymerHspItems(key: string, name: string, r: Pick<SolubilityReply, 'polymer'>, hasCarboxylicAcid = false): ResultItem[] {
+export function polymerHspItems(key: string, name: string, r: Pick<SolubilityReply, 'polymer'>): ResultItem[] {
   const poly = polymerSet(r.polymer.quantities);
   const complete = poly.deltaD !== null && poly.deltaP !== null && poly.deltaH !== null;
   const reasons = Array.from(new Set(Object.values(r.polymer.reasons)));
   const missing = r.polymer.missing ?? [];
   // 任務 P8-31：優化頁讀的結構化數值（三格相同，不變）
-  const meta = { hasPm: (['deltaD', 'deltaP', 'deltaH'] as const).every((k) => !!r.polymer.quantities[k].uncertainty), ...(hasCarboxylicAcid ? { hasCarboxylicAcid: true } : {}), ...(complete ? { deltaD: poly.deltaD as number, deltaP: poly.deltaP as number, deltaH: poly.deltaH as number } : {}) };
+  const meta = { hasPm: (['deltaD', 'deltaP', 'deltaH'] as const).every((k) => !!r.polymer.quantities[k].uncertainty), ...(complete ? { deltaD: poly.deltaD as number, deltaP: poly.deltaP as number, deltaH: poly.deltaH as number } : {}) };
   const methodId = r.polymer.methodId ?? idFor('hsp', r.polymer.method ?? '', 'polymer');
   const detailLines = [
     hspMethodText(r.polymer.method),
@@ -352,23 +348,9 @@ export function SolubilityPublisher({ formulation, outcome }: Props) {
       cancelled = true;
     };
   }, [ready, bridge, polymers]);
-  // 任務 P8-33：各聚合物的重複單元有沒有羧酸基（化學 Worker 的 RDKit 判斷結構；只用於加註文字）
-  const [acidFlags, setAcidFlags] = useState<Record<string, boolean> | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    setAcidFlags(null);
-    void Promise.all(
-      polymers.map(async (p) => [p.id, (await hasCarboxylicAcidInWorker([p.canonicalSmiles, ...(p.polymer?.units ?? []).map((u) => u.smiles)])) === true] as const),
-    ).then((entries) => {
-      if (!cancelled) setAcidFlags(Object.fromEntries(entries));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [polymers]);
-  useReportProgress('solubility', engineBusy(bridge, status, (plans.some((x) => x.planned.request !== null) && replies === null) || (polymers.length > 0 && (hspReplies === null || acidFlags === null))));
+  useReportProgress('solubility', engineBusy(bridge, status, (plans.some((x) => x.planned.request !== null) && replies === null) || (polymers.length > 0 && hspReplies === null)));
   const bundle = useMemo<ResultsBundle | null>(() => {
-    if (replies === null || hspReplies === null || acidFlags === null) return null;
+    if (replies === null || hspReplies === null) return null;
     const cols = componentCols(formulation);
     const formula: FormulaEntry[] = [];
     const detail: DetailEntry[] = [];
@@ -376,7 +358,7 @@ export function SolubilityPublisher({ formulation, outcome }: Props) {
       const name = p.name.trim() || '（未命名）';
       const { body, error } = replyBody(hspReplies[p.id] ?? null);
       const items: ResultItem[] = body
-        ? polymerHspItems(`hsp-${p.id}`, name, { polymer: body as unknown as SolubilityReply['polymer'] }, acidFlags[p.id] === true)
+        ? polymerHspItems(`hsp-${p.id}`, name, { polymer: body as unknown as SolubilityReply['polymer'] })
         : HSP_PARTS.map((part) => ({ key: `hsp-${p.id}${part.suffix}`, label: `${part.row}— ${name}`, value: null, status: 'missing', reason: plainText(error ?? '算不出') }));
       HSP_PARTS.forEach((part, i) => {
         const e = mainCell('solvent', cols, p.id, part.row, part.order, items[i]);
@@ -395,7 +377,7 @@ export function SolubilityPublisher({ formulation, outcome }: Props) {
         if (mixture) formula.push({ place: 'solubility', sub: polymers.indexOf(x.p), item: { ...item, key: `sol-f-${x.p.id}`, label: polymers.length > 1 ? `溶解性— ${name}` : '溶解性' } });
         return;
       }
-      const item = judgementItem(`sol-${x.key}`, `溶解性— ${name}／${x.c.label}`, r, x.p.id, acidFlags[x.p.id] === true);
+      const item = judgementItem(`sol-${x.key}`, `溶解性— ${name}／${x.c.label}`, r, x.p.id);
       detail.push({ group: 'solvent', table: 'solubility', tableTitle: '溶解性（列是聚合物、欄是溶劑）', tableOrder: 10, row: name, rowOrder: polymers.indexOf(x.p), col: x.c.key, colLabel: x.c.label, colOrder: choices.indexOf(x.c), item });
       // 任務 P8-40：溶解性下方的小字（樹脂與溶劑的 δD／δP／δH；混合溶劑用混合後的值）
       const q = r.polymer.quantities;
@@ -411,7 +393,7 @@ export function SolubilityPublisher({ formulation, outcome }: Props) {
       }
     });
     return { formula, detail };
-  }, [replies, hspReplies, acidFlags, plans, formulation, polymers, choices, liquids]);
+  }, [replies, hspReplies, plans, formulation, polymers, choices, liquids]);
   usePublishResults('solubility', bundle);
   return null;
 }

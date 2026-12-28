@@ -394,7 +394,8 @@ def polymer_surface(spec: Mapping[str, Any]) -> dict[str, Any]:
             return {"status": "ok", "method": "table8.7", **q, "row": row.id}
     parts = []
     similar = 0
-    for s, x in units:
+    for s0, x in units:
+        s = fixed_writing(s0)  # 任務 P8-52：Table 8.7 查不到時的整段計算都用固定寫法，換寫法結果才會相同
         f = _new_feats(s)
         cal = nm.calibration()
         gd, gp = nm.predict("gamma_d", f, cal["gamma_d"]), nm.predict("gamma_p", f, cal["gamma_p"])
@@ -419,11 +420,19 @@ def polymer_surface(spec: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
-SIMILAR_GAMMA_UNC = 3.2  # mN/m：26 筆留一法平均差（任務 P8-51）
+SIMILAR_GAMMA_UNC = 3.6  # mN/m：26 筆留一法平均差（任務 P8-51；任務 P8-52 改用固定寫法重算為 3.6）
+
+
+def fixed_writing(smiles: str) -> str:
+    """任務 P8-52：同一重複單元的固定寫法（similar_structure.fixed_writing；相似結構模組晚一點才載入）。"""
+    from . import similar_structure as ss
+
+    return ss.fixed_writing(smiles)
 
 
 def similar_feats(smiles: str) -> dict[str, float]:
-    """相似結構修正用的特徵：新方法描述值加密度（任務 P8-51）。"""
+    """相似結構修正用的特徵：新方法描述值加密度（任務 P8-51）。任務 P8-52：先換成固定寫法。"""
+    smiles = fixed_writing(smiles)
     return {**_new_feats(smiles), "rho": pm.predict_unit(smiles)["values"]["density"]}
 
 
@@ -432,6 +441,7 @@ def similar_surface_tension(smiles: str) -> float | None:
     from . import similar_structure as ss
     from .parachor import compute_surface_tension
 
+    smiles = fixed_writing(smiles)
     feats = similar_feats(smiles)
     r = compute_surface_tension(smiles, 25.0, density=feats["rho"])
     gs = [x["gamma"]["value"] for x in (r.get("sets") or []) if x.get("gamma", {}).get("value") is not None]
@@ -448,6 +458,7 @@ def similar_glassy_alpha(spec: Mapping[str, Any]) -> float:
     from . import similar_structure as ss
 
     units = _units(spec)
+    units = [(fixed_writing(s), x) for s, x in units]  # 任務 P8-52：固定寫法
     parts = [(ss.predict("alpha_glassy", s, similar_feats(s)) * 1e-4, x * pm.predict_unit(s)["vm"]) for s, x in units]
     total = sum(w for _a, w in parts)
     return sum(a * w for a, w in parts) / total

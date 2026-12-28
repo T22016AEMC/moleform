@@ -22,7 +22,7 @@ PHS = "*CC(*)c1ccc(O)cc1"
 MEK = "CCC(C)=O"
 
 # (結構, γ, γ 的 ±（None＝文獻值沒有 ±）, 總和 δ, δ 的 ±)
-CASES = [(PMMA, 41.1, None, 23.1, None), (PS, 40.6, None, 20.1, None), (PC, 42.4, 3.2, 19.4, 1.4), (PHS, 49.6, 3.2, 22.6, 1.4)]
+CASES = [(PMMA, 41.1, None, 23.1, None), (PS, 40.6, None, 20.1, None), (PC, 42.9, 3.6, 19.4, 1.4), (PHS, 49.1, 3.6, 22.7, 1.4)]
 
 
 @pytest.mark.parametrize("smiles,gamma,gamma_pm,delta,delta_pm", CASES)
@@ -101,3 +101,70 @@ def test_mixture_moisture_warnings_drop_the_two_sentences() -> None:
     code, body = eng.handle_mixture_moisture({"rh": 0.5, "components": comps})
     assert code == 200
     assert not any("含未涵蓋基團" in w or "以零計" in w or "含書中括號值" in w for w in body["warnings"])
+
+
+# ---------------- 第八節：羧酸聚合物在 NMP／DMAc／DMF／DMSO（酸鹼作用）----------------
+PAA = "*Nc1ccc(Oc2ccc(NC(=O)c3cc(C(=O)O)c(C(*)=O)cc3C(=O)O)cc2)cc1"
+NMP = ("CN1CCCC1=O", "nmp")
+TOLUENE = ("Cc1ccccc1", "toluene")
+MAA = "*CC(*)(C)C(=O)O"
+
+
+def _sol(smiles: str, solvents: list[tuple[str, str]], units: list[dict] | None = None) -> dict:
+    req: dict = {"smiles": smiles, "solvents": [{"smiles": s, "solventId": i, "amount": 1.0} for s, i in solvents]}
+    if units:
+        req["units"] = units
+        req["fractionBasis"] = "mol"
+    code, body = eng.handle_solubility(req)
+    assert code == 200
+    return body
+
+
+def test_acid_polymer_in_nmp_is_judged_by_acid_base_and_keeps_red() -> None:
+    b = _sol(PAA, [NMP])
+    j = b["judgement"]
+    assert j["overall"] == "可能可溶（參考）" and j["acidBase"] is True
+    assert "酸鹼作用" in j["rule"] and "不用 RED 判斷" in j["rule"]
+    assert b["red"]["value"] == pytest.approx(1.458, abs=0.01)  # RED、Ra、χ 照算照回傳
+    assert b["ra"]["value"] is not None and b["chi"]["value"] is not None
+
+
+def test_acid_polymer_in_toluene_follows_red() -> None:
+    j = _sol(PAA, [TOLUENE])["judgement"]
+    assert not j.get("acidBase") and "酸鹼作用" not in j["rule"] and "不易溶解" in j["overall"]
+
+
+def test_low_acid_copolymer_follows_red() -> None:
+    units = [{"smiles": PS, "fraction": 98}, {"smiles": MAA, "fraction": 2}]
+    j = _sol(PS, [NMP], units)["judgement"]
+    assert not j.get("acidBase") and "酸鹼作用" not in j["rule"]
+    j2 = _sol(PS, [NMP], [{"smiles": PS, "fraction": 50}, {"smiles": MAA, "fraction": 50}])["judgement"]
+    assert j2["acidBase"] is True
+
+
+def test_pmma_in_nmp_is_red_based() -> None:
+    b = _sol(PMMA, [NMP])
+    assert not b["judgement"].get("acidBase") and b["red"]["value"] == pytest.approx(0.347, abs=0.01)
+    assert b["judgement"]["overall"] == "可能可溶（參考）"
+
+
+def test_solution_viscosity_values_unchanged_for_acid_polymer() -> None:
+    code, b = eng.handle_viscosity({
+        "temperatureC": 25, "solvents": [{"smiles": NMP[0], "massG": 80, "name": "NMP", "density": 1.028}],
+        "solids": [{"label": "PAA", "smiles": PAA, "molarMass": 30000, "massG": 20, "density": 1.461}],
+        "polymer": {"smiles": PAA, "molarMass": 30000, "concentration": 0.2}})
+    assert code == 200
+    v = b["solution"]["viscosity"]["value"]
+    assert v == 387.78185718677105  # 改版前（3cd9a8b）逐位相同
+    assert b["solution"]["components"][0]["solubility"] == "可能可溶（參考）"
+    assert not any("不易溶解" in w for w in b["solution"].get("warnings", []))
+
+
+def test_solvent_suggest_puts_acid_base_solvents_first() -> None:
+    q = eng.handle_hsp({"smiles": PAA})[1]["quantities"]
+    ph = {k: q[k]["value"] for k in ("deltaD", "deltaP", "deltaH")}
+    code, b = eng.handle_solvent_suggest({"smiles": PAA, "polymerHsp": ph})
+    assert code == 200, b
+    singles = b["singles"]
+    flagged = [r for r in singles if r.get("acidBase")]
+    assert flagged and all(r.get("acidBase") for r in singles[: len(flagged)])

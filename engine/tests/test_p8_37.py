@@ -97,28 +97,26 @@ def test_warning_not_shown_when_carboxyl_note_applies() -> None:
 
 
 def test_warning_not_shown_when_carboxyl_note_applies_even_with_own_r0(monkeypatch: pytest.MonkeyPatch) -> None:
-    # 第三個條件單獨成立：R0 是自己的值、RED ≥ 1，但命中註記 → 不提醒
-    monkeypatch.setattr(hsp, "carboxyl_note_applies", lambda smiles_list, solvent_ids: True)
+    # 第三個條件單獨成立：R0 是自己的值、RED ≥ 1，但引擎判定由酸鹼作用決定（任務 P8-52）→ 不提醒
+    monkeypatch.setattr(hsp, "acid_base_applies", lambda parts, components: True)
     assert INSOLUBLE not in _solution(PMMA, "O", 1.0, "水")["warnings"]
 
 
-def test_carboxyl_note_conditions() -> None:
-    assert hsp.carboxyl_note_applies([PAA], ["nmp"]) is True
-    assert hsp.carboxyl_note_applies([PAA], ["mek", "dmso"]) is True
-    assert hsp.carboxyl_note_applies([PAA], ["mek"]) is False  # 溶劑不是強氫鍵受體
-    assert hsp.carboxyl_note_applies([PMMA], ["nmp"]) is False  # 沒有羧酸（酯不算）
-    assert hsp.carboxyl_note_applies([PMMA, PAA], [None, "dmf"]) is True  # 共聚物任一單元
-    assert hsp.carboxyl_note_applies([PAA], [None]) is False
-
-
-def test_carboxyl_constants_match_typescript() -> None:
-    root = os.path.join(os.path.dirname(__file__), "..", "..")
-    ts = open(os.path.join(root, "src", "core", "polymer", "acidSolubility.ts"), encoding="utf-8").read()
-    ids = re.search(r"STRONG_HBA_SOLVENT_IDS: readonly string\[\] = \[([^\]]*)\]", ts)
-    smarts = re.search(r"CARBOXYL_SMARTS = '([^']*)'", ts)
-    assert ids is not None and smarts is not None
-    assert tuple(re.findall(r"'([^']*)'", ids.group(1))) == hsp.STRONG_HBA_SOLVENT_IDS
-    assert smarts.group(1) == hsp.CARBOXYL_SMARTS
+def test_acid_base_conditions() -> None:
+    # 任務 P8-52：羧酸含量 ≥ 2 mmol/g，且四種溶劑合計占溶劑體積 ≥ 50 %
+    nmp = [{"solventId": "nmp"}]
+    assert hsp.acid_base_applies([(PAA, 1.0)], nmp) is True
+    assert hsp.acid_base_applies([(PAA, 1.0)], [{"solventId": "mek"}]) is False  # 溶劑不是這四種
+    assert hsp.acid_base_applies([(PMMA, 1.0)], nmp) is False  # 沒有羧酸（酯不算）
+    assert hsp.acid_base_applies([(PAA, 1.0)], [{"solventId": None}]) is False
+    mix = lambda phi: [{"solventId": "dmso", "volumeFraction": phi}, {"solventId": "mek", "volumeFraction": 1 - phi}]  # noqa: E731
+    assert hsp.acid_base_applies([(PAA, 1.0)], mix(0.5)) is True
+    assert hsp.acid_base_applies([(PAA, 1.0)], mix(0.49)) is False
+    # 含酸量：苯乙烯 98／甲基丙烯酸 2（莫耳比）遠低於 2 mmol/g；各一半高於
+    sty, maa = "*CC(*)c1ccccc1", "*CC(*)(C)C(=O)O"
+    assert hsp.acid_content_mmol_per_g([(sty, 0.98), (maa, 0.02)]) < 2.0
+    assert hsp.acid_content_mmol_per_g([(sty, 0.5), (maa, 0.5)]) > 2.0
+    assert hsp.acid_content_mmol_per_g([(PAA, 1.0)]) > 4.0
 
 
 def test_judgement_text_and_advice() -> None:

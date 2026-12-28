@@ -410,7 +410,8 @@ def _with_similar_total(res: dict[str, Any], smiles: str) -> dict[str, Any]:
     q = (res.get("quantities") or {}).get("delta")
     if not isinstance(q, Mapping) or q.get("value") is None:
         return res
-    value = (float(q["value"]) + ss.predict("solubility_parameter", smiles, similar_feats(smiles))) / 2.0
+    fixed = ss.fixed_writing(smiles)  # 任務 P8-52：相似結構預測用固定寫法；書與 SP2008 的原本總 δ 照舊用原輸入
+    value = (float(q["value"]) + ss.predict("solubility_parameter", fixed, similar_feats(fixed))) / 2.0
     unc = {"value": SIMILAR_DELTA_UNC, "unit": q.get("unit"), "n": 35, "basis": "依 35 筆已知聚合物留一法檢驗", "source": "相似結構修正（見計算方法）"}
     return {**res, "quantities": {**res["quantities"], "delta": {**q, "value": value, "uncertainty": unc}}}
 
