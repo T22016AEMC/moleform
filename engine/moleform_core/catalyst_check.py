@@ -4,6 +4,9 @@
 - `reaction_temperature.csv`：每條反應規則一列，`catalyst_role`（必需／加速／不需）、`catalyst_class`、無催化與有催化的起始溫度。
 - `catalyst_classes.csv`：17 種催化劑類別的辨識方式（smarts、element、group、union、smarts_or_element）。
 
+任務 P8-50：`same_as` 欄（溫度數值沿用另一條規則）；自由基與硫醇–烯 9 條規則的起始溫度由起始劑分解速率計算（`radical_onset.py`，
+結果與 `onset_estimate` 同欄位，放進 est_cat）；硫醇–烯只有光起始劑時判「照光後會反應」；異氰酸酯＋酚未加催化劑時用專屬判定文字。
+
 任務 P8-49：`photo_catalyst_class` 欄（光酸產生劑）——配方沒有強酸、但有光酸時視為照光後有酸，判定文字前面加「照光後」（`judge_reaction` 的 photo_only）。
 
 本模組只做表的載入、類別辨識與判定文字；不改 reaction_rules.csv。判定規則照任務卡 P8-21 第 6、7 點；
@@ -53,6 +56,7 @@ TEMPERATURE_COLUMNS = [
     "source",
     "review_status",
     "notes",
+    "same_as",  # 任務 P8-50：數值沿用另一條規則時填那條規則的 rule_id（兩者不能互相比較）；沒有就留空
 ]
 NUMERIC_COLUMNS = ("onset_uncatalyzed_c", "uncat_rate_k_min", "uncat_ea_kj_mol", "onset_catalyzed_c", "cat_rate_k_min", "cat_ea_kj_mol", "cat_ref_mol_pct", "cat_order")
 BASES = ("DSC", "恆溫")
@@ -112,6 +116,11 @@ def load_reaction_temperature() -> dict[str, dict[str, Any]]:
             if numbers[onset] is None and row[basis] != "":
                 raise CatalystTableError(f"{TEMPERATURE_FILE} 的 {row['rule_id']}：沒有 {onset} 時 {basis} 必須留空")
         out[row["rule_id"]] = {**row, **numbers}
+    # 任務 P8-50：same_as 指到的規則必須存在、不能指向自己
+    for rid, r in out.items():
+        ref = r["same_as"]
+        if ref != "" and (ref == rid or ref not in out):
+            raise CatalystTableError(f"{TEMPERATURE_FILE} 的 {rid}：same_as「{ref}」{'不能指向自己' if ref == rid else '不在表中'}")
     return out
 
 
@@ -191,7 +200,14 @@ ONSET_PM_UNCAT_C = 30.0  # 任務 P8-44 B4：換算過、未加催化劑
 ONSET_PM_CAT_C = 20.0  # 任務 P8-44 B4：換算過、加催化劑
 ONSET_PM_USER_DSC_C = 10.0  # 任務 P8-44 B5：依使用者填的實測 DSC 起始溫度
 # 任務 P8-48：環氧＋羧酸的數據來自不同種類的環氧，起始溫度的 ± 固定 40 °C（未加、加催化劑都是）；使用者填實測 DSC 時照舊 ± 10 °C
-ONSET_PM_RULE_C = {"epoxy+carboxylic": 40.0}
+# 任務 P8-50：這幾條規則的數值是估計或沿用，± 也加寬：三聚氰胺＋酚、二級芳香胺、矽氫化加成
+ONSET_PM_RULE_C = {
+    "epoxy+carboxylic": 40.0,
+    "melamine.alkoxymethyl+hydroxyl.phenolic": 40.0,
+    "melamine.methylol+hydroxyl.phenolic": 40.0,
+    "epoxy+amine.secondary.aromatic": 40.0,
+    "hydrosilylation": 30.0,
+}
 ORTHO_RATE_DROP = 0.72  # 任務 P8-44 B2：f ＝ 1 − 0.72·y（兩個鄰位都被取代的酚，速率約為苯酚的 0.28 倍）
 CONVERSION_ONSET = 0.05  # 起始溫度＝ 5 % 轉化
 CONVERSION_DONE = 0.95  # B6
@@ -418,6 +434,9 @@ CONFIRM = "confirm"  # 請確認
 PHOTO_PREFIX = "照光後"  # 任務 P8-49：只有光酸時，判定文字前面加這三個字
 NO_ONSET_TEXT = "會反應（未檢查硬化溫度：缺起始溫度資料）"
 NO_TEMP_TEXT = "會反應（未設定硬化溫度，未檢查溫度）"
+PHOTO_ONLY_INITIATOR_TEXT = "照光後會反應"  # 任務 P8-50：硫醇–烯只有光起始劑、沒有熱起始劑
+# 任務 P8-50 第三節 3：只知道比較慢、沒有起始溫度的規則，未加催化劑時的判定文字（{c} ＝ 催化劑類別）
+NO_UNCAT_ONSET_TEXT = {"isocyanate+phenol": "請確認：未加{c}；酚和異氰酸酯的反應比醇慢數百倍，通常需要催化劑"}
 
 
 def _x(v: float) -> str:
@@ -438,8 +457,13 @@ def judge_reaction(
     est_unc: Mapping[str, Any] | None = None,
     est_cat: Mapping[str, Any] | None = None,
     photo_only: bool = False,
+    rule_id: str = "",
+    photo_initiator_only: bool = False,
 ) -> dict[str, Any]:
     """回傳 {text, level, onsetC, onsetKind, onsetPmC}。onsetKind：'catalyzed'、'uncatalyzed'、None（沒有用到起始溫度）。
+
+    任務 P8-50：photo_initiator_only＝硫醇–烯只有光起始劑、沒有熱起始劑，判定「照光後會反應」，不算溫度。
+    rule_id 只用在 `NO_UNCAT_ONSET_TEXT` 的規則（異氰酸酯＋酚：加速類沒加催化劑、沒有起始溫度、有設定硬化溫度時的文字）。
 
     任務 P8-49：photo_only＝配方沒有規則要的強酸，但有光酸產生劑（視為照光後有酸）。這時用加催化劑的起始溫度判定，
     文字前面加「照光後」，等級照原判定（角色為「不需」的規則不看催化劑，不適用）。
@@ -486,7 +510,7 @@ def judge_reaction(
     if role == "必需":
         if not added:
             return out(f"可能不反應：缺少{class_name}", WARN)
-        if PHOTO_MARK in class_name:
+        if PHOTO_MARK in class_name or photo_initiator_only:
             return out("照光後會反應", OK)
         return by_onset(onset_cat, "catalyzed", est_cat)
     # 加速
@@ -496,6 +520,8 @@ def judge_reaction(
         detail = "沒有無催化時的起始溫度資料" if onset_unc is None else f"無催化時約需 {_x(onset_unc)} °C 以上"
         return out(f"請確認：未加{class_name}；未設定硬化溫度（{detail}）", CONFIRM, onset_unc, "uncatalyzed", pm_of(est_unc))
     if onset_unc is None:
+        if rule_id in NO_UNCAT_ONSET_TEXT:
+            return out(NO_UNCAT_ONSET_TEXT[rule_id].format(c=class_name), CONFIRM, None, "uncatalyzed")
         return out(f"請確認：未加{class_name}，沒有無催化時的起始溫度資料", CONFIRM, None, "uncatalyzed")
     return by_onset(onset_unc, "uncatalyzed", est_unc, class_name)
 

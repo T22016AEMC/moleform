@@ -268,7 +268,7 @@ def test_case_6_self_polymerization_threshold() -> None:
 def test_case_7_ring_double_bond_not_counted() -> None:
     r = _run([_c("d", DCPA_ENE, 99), _c("i", AIBN, 1, "Catalyst/Initiator")])
     assert _rule_ids(r) == ["acrylate+initiator.thermal"]
-    assert r["reactionJudgement"]["text"] == "會反應（未檢查硬化溫度：缺起始溫度資料）；另有未計入的反應基團：環內雙鍵（d）"  # 原判定
+    assert r["reactionJudgement"]["text"] == "會反應；另有未計入的反應基團：環內雙鍵（d）"  # 原判定（任務 P8-50：起始溫度由起始劑算，不再是「未檢查硬化溫度」）
     assert _motif_ids(r) == {"double.ring"}  # 環內雙鍵仍列「未計入」
     assert any("後烤時可能進一步交聯" in n for n in _notes(r))
     assert any("只會變成長鏈" in n for n in _notes(r))  # 環內雙鍵不計入交聯

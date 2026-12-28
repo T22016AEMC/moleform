@@ -21,6 +21,7 @@ from typing import Any, Mapping, Sequence
 from rdkit import Chem
 
 from . import catalyst_check as cc
+from . import radical_onset as ro
 from . import reactive_motifs as rmo
 from .convert import resolve_polymer
 from .copolymer import analyze_polymer_units
@@ -378,6 +379,64 @@ def catalyst_mol_pct(components: Sequence[Mapping[str, Any]], analyses: Sequence
     return cat / epoxy * 100.0
 
 
+THERMAL_INITIATOR_CLASS = "熱自由基起始劑"
+ACRYLIC_ACID_GROUP = "acrylic.acid"
+
+
+def radical_onset_estimate(
+    rule: Mapping[str, Any],
+    components: Sequence[Mapping[str, Any]],
+    analyses: Sequence[Mapping[str, Any]],
+    mols: Sequence[Chem.Mol | None],
+    thermal_ids: Sequence[str],
+    cure_time_min: float,
+) -> dict[str, Any] | None:
+    """任務 P8-50 第一節：由熱起始劑的分解速率算自由基反應（`radical_onset.RULE_MONOMER` 的 9 條規則）的起始溫度。
+    thermal_ids：配方中屬於熱自由基起始劑的成分 id。[I]（mol/kg，視為 mol/L）＝ 起始劑分子莫耳數 ÷ 固體質量（kg）；
+    固體質量＝全部成分 massRel 加總，不含標了 liquid、而且沒有本規則反應基團也不是起始劑的成分。
+    缺質量或分子量、[I] 不是正數時 [I] 用 0.06 mol/kg（`concDefault`）。有多個起始劑（或多種單體常數）時各算一次，取起始溫度最低的。
+    沒有分類得到的起始劑、或算不出溫度時回 None。"""
+    monomers = ro.load_monomers()
+    mono_id = ro.RULE_MONOMER[rule["id"]]
+    group_ids = {rule["group_a"], rule["group_b"]} - {""}
+    # 單體常數：acrylic.acid 逐個成分判斷（甲基丙烯酸用 methacrylate），其餘一條規則一組
+    if mono_id is None:
+        mono_ids = {
+            "methacrylate" if ro.is_methacrylic_acid(m) else "acrylate"
+            for a, m in zip(analyses, mols)
+            if _has_group(a, ACRYLIC_ACID_GROUP)
+        }
+    else:
+        mono_ids = {mono_id}
+    if not mono_ids:
+        return None
+    # 固體質量（g，相對值）
+    solid: float | None = 0.0
+    for c, a in zip(components, analyses):
+        if c.get("liquid") and a["id"] not in thermal_ids and not any(_has_group(a, g) for g in group_ids):
+            continue
+        mass = c.get("massRel")
+        if not isinstance(mass, (int, float)) or isinstance(mass, bool) or not math.isfinite(mass) or mass < 0:
+            solid = None
+            break
+        solid += mass
+    candidates: list[dict[str, Any]] = []
+    for c, a, m in zip(components, analyses, mols):
+        if a["id"] not in thermal_ids:
+            continue
+        ini = ro.classify_initiator(m)
+        if ini is None:
+            continue
+        n = None if a["isPolymer"] else _moles_of(c, a)
+        conc = None if n is None or solid is None or not solid > 0 else n * 1000.0 / solid
+        default = conc is None or not conc > 0
+        for mid in sorted(mono_ids):
+            candidates.append(
+                {"monomer": monomers[mid], "initiator": ini, "initiatorName": a["name"], "concMolKg": ro.DEFAULT_CONC_MOL_KG if default else conc, "concDefault": default}
+            )
+    return ro.estimate(cure_time_min, candidates)
+
+
 EPOXY_PHENOL_RULE = "epoxy+phenol"
 PHENOL_GROUP = "hydroxyl.phenolic"
 EPOXY_CARBOXYLIC_RULE = "epoxy+carboxylic"  # 任務 P8-48
@@ -620,6 +679,7 @@ def analyze_crosslink(
             ]
         return class_hits[class_name]
 
+    rule_names = {r["id"]: r["reaction_type"] for r in rules}  # 任務 P8-50：same_as 的反應名稱
     warnings: list[str] = []
     pairs: list[dict[str, Any]] = []
     marks: dict[str, set[int]] = {}
@@ -744,6 +804,15 @@ def analyze_crosslink(
         est_unc = est_cat = None
         est_unc_dsc = est_cat_dsc = None
         ortho_info: dict[str, Any] | None = None
+        # 任務 P8-50：自由基與硫醇–烯反應的起始溫度由熱起始劑的分解速率算（表中沒有起始溫度）；硫醇–烯只有光起始劑時判定「照光後會反應」
+        radical_est: dict[str, Any] | None = None
+        photo_initiator_only = False
+        if trow is not None and rule["id"] in ro.RULE_MONOMER:
+            thermal_ids = [h["id"] for h in hits_of(THERMAL_INITIATOR_CLASS)]
+            if thermal_ids:
+                radical_est = radical_onset_estimate(rule, components, analyses, mols, thermal_ids, cure_time_min)
+            else:
+                photo_initiator_only = rule["id"] in ro.THIOL_RULES and bool(hits)
         if trow is not None:
             cat_pct = None
             if trow["cat_ref_mol_pct"] is not None and hits:
@@ -753,10 +822,12 @@ def analyze_crosslink(
                 ortho_info = ortho_blocked_share(components, analyses)
                 oh_conc = epoxy_phenol_concentration(components, analyses)  # 任務 P8-47
             est_unc = cc.onset_estimate(trow, "uncatalyzed", cure_time_min, ortho_share=None if ortho_info is None else ortho_info["y"], oh_conc=oh_conc)
-            est_cat = cc.onset_estimate(trow, "catalyzed", cure_time_min, cat_pct)
+            est_cat = cc.onset_estimate(trow, "catalyzed", cure_time_min, cat_pct) if radical_est is None else radical_est
             if user_dsc is not None:
-                est_unc_dsc = cc.onset_estimate(trow, "uncatalyzed", cure_time_min, user_dsc=user_dsc)
-                est_cat_dsc = cc.onset_estimate(trow, "catalyzed", cure_time_min, user_dsc=user_dsc)
+                # 任務 P8-50：使用者填了實測 DSC 時以實測為準，活化能用上面算的 E
+                dsc_row = trow if radical_est is None else {**trow, "uncat_ea_kj_mol": radical_est["eaKJMol"], "cat_ea_kj_mol": radical_est["eaKJMol"]}
+                est_unc_dsc = cc.onset_estimate(dsc_row, "uncatalyzed", cure_time_min, user_dsc=user_dsc)
+                est_cat_dsc = cc.onset_estimate(dsc_row, "catalyzed", cure_time_min, user_dsc=user_dsc)
 
         for i in range(len(analyses)):
             for j in range(i if (self_rule or same_group) else 0, len(analyses)):
@@ -821,6 +892,8 @@ def analyze_crosslink(
                                         eu,
                                         ec,
                                         photo_only,
+                                        rule["id"],
+                                        photo_initiator_only,
                                     )),
                                     "onsetEstimate": {"uncatalyzed": eu, "catalyzed": ec}.get(judged_now["onsetKind"] or ""),
                                     "ruleId": rule["id"],
@@ -833,6 +906,7 @@ def analyze_crosslink(
                                     "catalystHits": hits,
                                     **({"photoOnly": True, "photoHits": photo_hits, "photoCatalystClass": photo_class} if photo_only else {}),
                                     **({"catalystNote": GLYCOLURIL_PHOTO_NOTE} if photo_note else {}),
+                                    **({"sameAs": {"ruleId": trow["same_as"], "name": rule_names.get(trow["same_as"], trow["same_as"])}} if trow.get("same_as") else {}),
                                     "basis": trow["basis"],
                                     "source": trow["source"],
                                     "notes": trow["notes"],

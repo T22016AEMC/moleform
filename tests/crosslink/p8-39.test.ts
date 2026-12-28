@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { CrosslinkResult, OnsetEstimate, PairResult } from "../../src/core/crosslink/types";
 import { cureTimeMinOf, cureTimeSecOf, DEFAULT_CURE_TIME_SEC_TEXT } from "../../src/ui/crosslink/cureText";
-import { ONSET_CONVERSION_NOTE, ONSET_NOT_FULL_CURE, ONSET_PKA_NOTE, onsetItem, onsetText } from "../../src/ui/crosslink/onsetItem";
+import { ONSET_CONVERSION_NOTE, ONSET_NOT_FULL_CURE, ONSET_PKA_NOTE, ONSET_SIMILAR_NOTE, onsetItem, onsetText } from "../../src/ui/crosslink/onsetItem";
 import { pairDetailEntries } from "../../src/ui/crosslink/CrosslinkPage";
 import { analyzeBody, compositionMassRel } from "../../src/ui/engine/crosslinkEngine";
 import { defaultAnalysisSettings, settingsFromSaved } from "../../src/ui/results/analysis";
@@ -156,7 +156,7 @@ describe("結果頁「交聯起始溫度」（第 9、10 點）", () => {
     expect(at("活化能：130 kJ/mol")).toBeGreaterThan(at("恆溫換算值"));
     expect(at("起始溫度的出處：某專利 Table 2")).toBeGreaterThan(at("活化能"));
     // 任務 P8-44：最後依序是「不等於固化完全」、5 % 轉化／95 % 的說明、pKa 不計入的說明（B3、B6）
-    expect(d.slice(-3)).toEqual([ONSET_NOT_FULL_CURE, ONSET_CONVERSION_NOTE, ONSET_PKA_NOTE]);
+    expect(d.slice(-4)).toEqual([ONSET_NOT_FULL_CURE, ONSET_CONVERSION_NOTE, ONSET_PKA_NOTE, ONSET_SIMILAR_NOTE]); // 任務 P8-50：最後加「兩個反應的起始溫度相差小於 ± 值時，視為差不多。」
     expect(d.some((x) => x.startsWith("出處："))).toBe(false); // 「出處：」開頭會被收進計算方法頁
   });
   it("催化劑用量修正後的值在 DSC 與恆溫換算之間", () => {

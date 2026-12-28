@@ -278,7 +278,7 @@ def test_case_8_melamine_with_photoacid() -> None:
     comps = [_c("p", PN, 83, "Resin"), _c("h", HMMM, 15, "Resin"), _c("t", TPS, 2, CAT)]
     r = _run(comps)
     assert _rule_ids(r) == ["melamine.alkoxymethyl+hydroxyl.phenolic"]
-    assert _text(r) == "照光後會反應（未檢查硬化溫度：缺起始溫度資料）"
+    assert _text(r) == "照光後會反應"  # 任務 P8-50：三聚氰胺＋酚加催化劑的起始溫度 82 °C（恆溫）；原本是「…（未檢查硬化溫度：缺起始溫度資料）」
     assert r["pairs"][0]["judgement"]["level"] == "ok" and r["pairs"][0]["judgement"]["photoOnly"] is True
     old = _run(comps, reaction_rules=cl.load_reaction_rules())
     assert _gel_conversion(r, comps) == _gel_conversion(old, comps)  # 凝膠點與改版前相同
@@ -293,8 +293,9 @@ def test_case_8_melamine_with_photoacid() -> None:
 
 def test_case_9_melamine_without_photoacid_is_unchanged() -> None:
     for comps, text in (
-        ([_c("p", PN, 85, "Resin"), _c("h", HMMM, 15, "Resin")], "請確認：未加強酸（磺酸或磷酸），沒有無催化時的起始溫度資料"),
-        ([_c("p", PN, 83, "Resin"), _c("h", HMMM, 15, "Resin"), _c("t", PTSA, 2, CAT)], "會反應（未檢查硬化溫度：缺起始溫度資料）"),
+        # 任務 P8-50：三聚氰胺＋酚有起始溫度（未加 123 °C DSC → 60 秒恆溫 132 ± 40 °C；加催化劑 82 °C 恆溫），不再是「沒有…起始溫度資料」
+        ([_c("p", PN, 85, "Resin"), _c("h", HMMM, 15, "Resin")], "接近起始溫度（約 132 ± 40 °C，60 秒），請確認（未加強酸（磺酸或磷酸））"),
+        ([_c("p", PN, 83, "Resin"), _c("h", HMMM, 15, "Resin"), _c("t", PTSA, 2, CAT)], "會反應"),
     ):
         r = _run(comps)
         assert _text(r) == text
@@ -356,7 +357,7 @@ def test_case_13_acrylate_monomers_unchanged() -> None:
     assert _rule_ids(h) == ["acrylate+initiator.photo"] and _text(h) == "照光後會反應" and _notes(h) == ["會形成交聯網路。"]
     d = _run([_c("d", DCPA, 99), _c("i", AIBN, 1, CAT)])
     assert _rule_ids(d) == ["acrylate+initiator.thermal"]
-    assert _text(d) == "會反應（未檢查硬化溫度：缺起始溫度資料）；另有未計入的反應基團：環內雙鍵（d）"  # 單體自己的環內雙鍵提醒要保留
+    assert _text(d) == "會反應；另有未計入的反應基團：環內雙鍵（d）"  # 單體自己的環內雙鍵提醒要保留（任務 P8-50：起始溫度由起始劑算）
     assert "d：環內雙鍵——後烤時可能進一步交聯，沒有計入；程式還沒有這個反應的規則，沒有計入凝膠與網路。" in _notes(d)
 
 

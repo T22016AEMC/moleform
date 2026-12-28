@@ -22,6 +22,7 @@ from typing import Any, Mapping, Sequence
 
 from .copolymer import analyze_polymer_units
 from .crosslink import load_all_reaction_rules
+from .radical_onset import RULE_MONOMER as RADICAL_RULES
 from .cure_shrinkage import SHRINKAGE_NOTE, TEMP_NOTE, compute_shrinkage, compute_temperature_ranges
 from .layer1 import compute_layer1, prepare_layer1
 from .tg import compute_tg
@@ -512,6 +513,7 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
 
 
 PHOTO_ONLY_KINETICS_REASON = "需要照光，沒有計算曝光後的反應程度"  # 任務 P8-49 第二節 5
+RADICAL_KINETICS_REASON = "自由基與硫醇–烯反應是連鎖聚合，不計算反應程度與凝膠時間；只給起始溫度與反應達 95 % 的溫度"  # 任務 P8-50 第一節 4
 
 
 def _kinetics_na(reason: str, **extra: Any) -> dict[str, Any]:
@@ -542,6 +544,9 @@ def compute_cure_kinetics(
     # 任務 P8-49 第二節 5：只有光酸、沒有強酸的配對（判定是「照光後…」）：硬化動力學不適用；凝膠點、當量、完全固化 Tg 照常計算
     if same[0]["judgement"].get("photoOnly"):
         return _kinetics_na(PHOTO_ONLY_KINETICS_REASON, ruleId=rule_id, reactionName=same[0]["judgement"]["reactionName"])
+    # 任務 P8-50：由起始劑算起始溫度的 9 條規則（自由基與硫醇–烯）：硬化動力學維持不適用
+    if rule_id in RADICAL_RULES:
+        return _kinetics_na(RADICAL_KINETICS_REASON, ruleId=rule_id, reactionName=same[0]["judgement"]["reactionName"])
     if cure_temp_c is None:
         return {"status": "missing", "reason": ck.NOT_APPLICABLE_NEEDS_TEMP, "needs": "cureTemp", "ruleId": rule_id, "reactionName": same[0]["judgement"]["reactionName"]}
     j0 = same[0]["judgement"]

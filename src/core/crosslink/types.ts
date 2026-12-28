@@ -126,6 +126,8 @@ export interface PairJudgement {
   onsetEstimate?: OnsetEstimate | null;
   /** 任務 P8-44：這個配對的反應規則 id（實測 DSC 校正選單用） */
   ruleId?: string;
+  /** 任務 P8-50：這條規則的溫度數值沿用另一條規則（資料表 same_as）；name 是被沿用規則的反應名稱。兩者不能互相比較 */
+  sameAs?: { ruleId: string; name: string };
   /** 任務 P8-49：只有光酸、沒有強酸（判定文字前面是「照光後」）；hits 與 catalystAdded 仍是沒有強酸 */
   photoOnly?: boolean;
   photoHits?: { id: string; name: string }[];
@@ -146,8 +148,8 @@ export interface OnsetEstimate {
   kind: 'catalyzed' | 'uncatalyzed';
   /** 表中起始溫度的基準：DSC 或恆溫 */
   basisType: string;
-  /** 表中的起始溫度（°C） */
-  dscC: number;
+  /** 表中的起始溫度（°C）；任務 P8-50：由起始劑計算的（basisType 為「起始劑」）沒有，為 null */
+  dscC: number | null;
   rateKMin: number | null;
   eaKJMol: number | null;
   /** 催化劑用量修正後的值（°C）；沒修正為 null */
@@ -180,6 +182,24 @@ export interface OnsetEstimate {
   alcoholOhMolKg?: number | null;
   concFactor?: number | null;
   concShiftC?: number | null;
+  /** 任務 P8-50：由起始劑分解速率算的起始溫度（自由基與硫醇–烯 9 條規則）；其他為 undefined */
+  radical?: RadicalOnset;
+}
+
+/** 任務 P8-50：由起始劑分解速率算起始溫度時用的起始劑、用量與活化能 */
+export interface RadicalOnset {
+  monomerId: string;
+  initiatorId: string;
+  /** 起始劑類別（例如「腈型偶氮」） */
+  initiatorClass: string;
+  /** 配方中的起始劑成分名稱 */
+  initiatorName: string;
+  /** 起始劑濃度 [I]（mol/kg 固體） */
+  concMolKg: number;
+  /** 缺質量或分子量，[I] 用預設 0.06 mol/kg */
+  concDefault: boolean;
+  /** 活化能 E ＝ Ep ＋ (Ed − Et)/2（kJ/mol） */
+  eKJMol: number;
 }
 
 export interface PairResult {

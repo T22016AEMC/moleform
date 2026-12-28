@@ -219,7 +219,7 @@ def test_acrylate_with_photoinitiator_and_thermal_initiator() -> None:
     p = _judge("acrylate+initiator.photo", [TMPTA, IRG184], 150)
     assert p["judgement"]["text"] == "照光後會反應" and p["catalyst"]["status"] == "present"
     p = _judge("acrylate+initiator.thermal", [TMPTA, AIBN], 80)
-    assert p["judgement"]["text"] == "會反應（未檢查硬化溫度：缺起始溫度資料）"
+    assert p["judgement"]["text"] == "會反應"  # 任務 P8-50：由起始劑算起始溫度（60 分鐘約 21 ± 20 °C），不再是「未檢查硬化溫度」
 
 
 def test_hydrosilylation_with_and_without_platinum() -> None:
@@ -227,7 +227,7 @@ def test_hydrosilylation_with_and_without_platinum() -> None:
     assert p["judgement"]["text"] == "可能不反應：缺少鉑" and p["catalyst"]["status"] == "missing"
     result = analyze_crosslink([_comp(0, TMDS), _comp(1, OCTENE), _comp(2, PT, "Catalyst/Initiator")], cure_temp_c=100)
     p = next(x for x in result["pairs"] if x["ruleId"] == "hydrosilylation")
-    assert p["judgement"]["text"] == "會反應（未檢查硬化溫度：缺起始溫度資料）" and p["catalyst"]["status"] == "present"
+    assert p["judgement"]["text"] == "會反應" and p["catalyst"]["status"] == "present"  # 任務 P8-50：加催化劑 70 °C（DSC 10 °C/min，活化能 90 kJ/mol）換算後 100 °C 夠高
 
 
 def test_epoxy_aromatic_amine_needs_no_catalyst() -> None:
