@@ -194,11 +194,12 @@ export function solubilitySummary(r: Pick<SolubilityReply, 'judgement' | 'red' |
 }
 
 
-/** 任務 P8-40：HSP 三個參數分開列（成分明細各一列）；總和 δ、出處放點開的說明 */
+/** 任務 P8-40：HSP 三個參數分開列（成分明細各一列）；任務 P8-52：δH 之後加「總和 δ」一列；出處放點開的說明 */
 const HSP_PARTS = [
   { k: 'deltaD', row: HSP_NAME.deltaD, order: 10, suffix: '' },
   { k: 'deltaP', row: HSP_NAME.deltaP, order: 11, suffix: '-p' },
   { k: 'deltaH', row: HSP_NAME.deltaH, order: 12, suffix: '-h' },
+  { k: 'delta', row: HSP_NAME.delta, order: 13, suffix: '-t' },
 ] as const;
 const HSP_UNIT = 'MPa^½';
 
@@ -308,7 +309,6 @@ function solventHspItems(key: string, name: string, r: SolubilityReply): ResultI
     details: [
       c?.hsp?.source ? `來源：${c.hsp.source}` : '出處：Hansen 溶解度參數手冊（2007），25 °C',
       c?.hsp?.method === 'sp2008' ? `${c.label}：不在溶劑資料表，HSP 用 Stefanis–Panayiotou（2008）基團貢獻估算` : null,
-      sol ? `總和 δ：${sig(sol.delta)} ${HSP_UNIT}` : null,
     ],
   }));
 }

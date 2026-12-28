@@ -91,6 +91,7 @@ def test_mixture_small_molecule_uses_same_method() -> None:
     assert dgeba["value"] > 0
     # 含未涵蓋基團的說明（以零計）與反應基團說明
     assert any("DGEBA" in n and "未涵蓋基團" in n and "以零計，可能偏低" in n for n in body["uncoveredNotes"])
+    assert not any("含未涵蓋基團" in w or "以零計" in w for w in body["warnings"])  # 任務 P8-52：結果頁的說明不再放這句（uncoveredNotes 欄位照舊）
     assert "以硬化前的結構計算，未計入反應生成的基團" not in body["warnings"]  # 任務 P8-51：配方吸濕量改用固化後的結構，這句刪掉
 
 

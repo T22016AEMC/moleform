@@ -209,10 +209,12 @@ export function surfaceGradientRequest(
 /** 液體的選擇：配方的 Liquid 成分，或書 Table 8.6 的液體（surface_energy.csv 的 id） */
 export type LiquidChoice = { kind: 'component'; id: string } | { kind: 'table'; materialId: string; smiles: string };
 
-/** 表面張力（POST /surface-tension，Parachor）：一個結構一份請求 */
-export function surfaceTensionRequest(smiles: string): EngineRequest | null {
+/** 表面張力（POST /surface-tension，Parachor）：一個結構一份請求。任務 P8-52：共聚物附全部單元（引擎的聚合物 γ 依單元合併） */
+export function surfaceTensionRequest(smiles: string, polymer?: Pick<Component, 'polymer'> | null): EngineRequest | null {
   if (smiles.trim() === '') return null;
-  return { path: '/surface-tension', body: { smiles, temperatureC: SOLUTION_TEMPERATURE_C } };
+  const p = polymer?.polymer;
+  const multi = isPolymerSmiles(smiles) && (p?.units?.length ?? 0) > 1;
+  return { path: '/surface-tension', body: { smiles, temperatureC: SOLUTION_TEMPERATURE_C, ...(multi ? { units: p!.units, ...(p!.fractionBasis ? { fractionBasis: p!.fractionBasis } : {}) } : {}) } };
 }
 
 /** 潤濕（POST /wetting）：聚合物（固體）與液體；物質用 SMILES 或 surface_energy.csv 的 id，由引擎對應書的表 */

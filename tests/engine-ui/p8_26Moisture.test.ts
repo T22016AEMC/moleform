@@ -83,19 +83,21 @@ describe("配方吸濕量的列與結果頁項目", () => {
       { name: "酚醛", massFraction: 0.5, value: 12.77, status: "ok" },
       { name: "DGEBA", massFraction: 0.5, value: 0.456, status: "ok" },
     ],
-    warnings: ["「DGEBA」含未涵蓋基團：C（連接 C、C、C、C，沒有氫），以零計，可能偏低"],
+    warnings: [],
     curedReactions: [{ ruleId: "epoxy+phenol", label: "環氧基–酚羥基 開環加成", count: 0.3 }],
     pairCount: 1,
   });
 
-  it("有值：列的值照引擎，說明列出各成分、未涵蓋基團、固化後計入的反應（不寫硬化前結構與沒有誤差資料）", () => {
+  it("有值：列的值照引擎，說明列出各成分、固化後計入的反應（任務 P8-52：不再寫未涵蓋基團與括號值的句子；不寫硬化前結構與沒有誤差資料）", () => {
     const rows = formulationRows({ moisture: ok, mixReason: null });
     const row = rows.find((r) => r.key === "mix-moisture");
     expect(row?.quantity.value).toBe(6.614);
     expect(row?.methodId).toBe("moisture.book");
     const text = (row?.notes ?? []).join("｜");
     expect(text).toContain("酚醛（質量分率 50 %）＝12.77 g 水／100 g");
-    expect(text).toContain("含未涵蓋基團");
+    expect(text).not.toContain("含未涵蓋基團");
+    expect(text).not.toContain("以零計");
+    expect(text).not.toContain("含書中括號值");
     expect(text).toContain("固化後結構計入的反應：環氧基–酚羥基 開環加成");
     expect(text).not.toContain("未計入反應生成的基團");
     expect(text).not.toContain("書中沒有誤差資料");

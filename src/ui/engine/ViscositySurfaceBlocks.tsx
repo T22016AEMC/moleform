@@ -3,7 +3,7 @@
 // 配方物性只顯示「配方本身的溶液」那一組，其餘放成分明細。配方沒有 Liquid 成分時，潤濕類結果不顯示（不再預設取書的液體表）。
 // 數值由引擎計算，這裡只整理；濃度 c 由配方用量換算（solutionConcentration）。
 import { useEffect, useMemo, useState } from 'react';
-import type { Formulation } from '../../core/formulation/types';
+import type { Component, Formulation } from '../../core/formulation/types';
 import type { ResultItem } from '../results/ResultList';
 import { usePublishResults } from '../results/ResultsLayout';
 import { componentCols, mainCell, type DetailEntry, type FormulaEntry, type ResultsBundle } from '../results/layout';
@@ -292,7 +292,8 @@ interface ParachorSet {
 
 interface SurfaceReply {
   status: string;
-  quantities: { gammaMin: Quantity; gammaMax: Quantity };
+  /** gamma：任務 P8-52，聚合物（25 °C、沒有指定 volume 與 density）才有 */
+  quantities: { gammaMin: Quantity; gammaMax: Quantity; gamma?: Quantity };
   sets: ParachorSet[];
   missing: { description: string; reason: string }[];
   reasons: Record<string, string>;
@@ -312,6 +313,30 @@ interface WettingReply {
   reasons: string[];
   notes: string[];
   solid: { label: string; gammaD?: Quantity; gammaP?: Quantity };
+}
+
+/** 任務 P8-52：聚合物的表面張力一格——只顯示 gamma（值與 ±）；說明只留數值、出處與單元組成 */
+export function polymerSurfaceItem(key: string, label: string, g: Quantity, comp: Component | undefined): ResultItem {
+  const missing = g.value === null;
+  const units = comp?.polymer?.units ?? [];
+  const basis = comp?.polymer?.fractionBasis === 'wt' ? '質量' : '莫耳';
+  return {
+    key,
+    label,
+    value: missing ? null : g.value,
+    unit: g.unit,
+    status: missing ? 'missing' : g.status,
+    ...(missing ? { reason: g.reason ?? '算不出' } : { methodId: g.status === 'literature' ? 'surface.solid_table' : 'surface.solid_descriptor' }),
+    ...(!missing && g.uncertainty ? { pm: String(Number(g.uncertainty.value.toPrecision(3))) } : {}),
+    details: missing
+      ? []
+      : [
+          `${sig(g.value as number)} ${g.unit}`,
+          g.source && g.source !== '—' ? `來源：${g.source}` : null,
+          g.uncertainty?.basis ? `預估誤差 ±${Number(g.uncertainty.value.toPrecision(3))}（${g.uncertainty.basis}）` : null,
+          units.length > 1 ? `單元組成（${basis}比例）：${units.map((u) => `${u.smiles} ${u.fraction}`).join('；')}` : null,
+        ],
+  };
 }
 
 /** 表面張力一格：書的三組 Parachor 寫成範圍 */
@@ -383,7 +408,7 @@ export function SurfacePublisher({ formulation }: { formulation: Formulation }) 
   const liquids = useMemo(() => liquidComponents(formulation), [formulation]);
   const requests = useMemo(() => {
     const out: Record<string, EngineRequest | null> = {};
-    for (const c of [...polymers, ...liquids]) out[`st|${c.id}`] = surfaceTensionRequest(c.canonicalSmiles);
+    for (const c of [...polymers, ...liquids]) out[`st|${c.id}`] = surfaceTensionRequest(c.canonicalSmiles, c);
     for (const p of polymers) for (const l of liquids) out[`wet|${p.id}|${l.id}`] = wettingRequest(p, l, null).request;
     return out;
   }, [polymers, liquids]);
@@ -397,7 +422,9 @@ export function SurfacePublisher({ formulation }: { formulation: Formulation }) 
     const formula: FormulaEntry[] = [];
     for (const c of [...polymers, ...liquids]) {
       const { body, error } = replyBody(replies[`st|${c.id}`] ?? null);
-      const item: ResultItem = body ? surfaceItem(`st-${c.id}`, `表面張力— ${nameOf(c)}`, body as unknown as SurfaceReply) : { key: `st-${c.id}`, label: `表面張力— ${nameOf(c)}`, value: null, status: 'missing', reason: error ?? '算不出' };
+      const stReply = body as unknown as SurfaceReply | null;
+      const stLabel = `表面張力— ${nameOf(c)}`;
+      const item: ResultItem = stReply?.quantities?.gamma ? polymerSurfaceItem(`st-${c.id}`, stLabel, stReply.quantities.gamma, c) : stReply ? surfaceItem(`st-${c.id}`, stLabel, stReply) : { key: `st-${c.id}`, label: `表面張力— ${nameOf(c)}`, value: null, status: 'missing', reason: error ?? '算不出' };
       const e = mainCell('solvent', cols, c.id, `表面張力（${SOLUTION_TEMPERATURE_C} °C）`, 40, item);
       if (e) detail.push(e);
       // 配方本身的溶液：只有一種溶劑時，溶液表面張力就是它的值（混合溶劑的表面張力不計算）
@@ -409,13 +436,6 @@ export function SurfacePublisher({ formulation }: { formulation: Formulation }) 
         const r = body as unknown as WettingReply | null;
         const item: ResultItem = r ? wettingItem(`wet-${p.id}-${l.id}`, `潤濕— ${nameOf(p)}／${nameOf(l)}`, r) : { key: `wet-${p.id}-${l.id}`, label: `潤濕— ${nameOf(p)}／${nameOf(l)}`, value: null, status: 'missing', reason: error ?? '算不出' };
         detail.push({ group: 'solvent', table: 'wetting', tableTitle: '潤濕（列是聚合物、欄是溶劑；接觸角）', tableOrder: 20, row: nameOf(p), rowOrder: pi, col: l.id, colLabel: nameOf(l), colOrder: li, item });
-        if (r && li === 0) {
-          const sv = qItem(`gsv-${p.id}`, `固體表面能（γSV）— ${nameOf(p)}`, r.quantities.gammaSV, [r.quantities.gammaSV.status === 'literature' ? '書 Table 8.7' : '新方法（書 Table 8.7 校準）：γSV ＝ γd ＋ γp'], false, r.quantities.gammaSV.status === 'literature' ? 'surface.solid_table' : 'surface.solid_descriptor');
-          if (sv) {
-            const e = mainCell('solvent', cols, p.id, '固體表面能（γSV）', 45, sv);
-            if (e) detail.push(e);
-          }
-        }
         if (liquids.length === 1) formula.push({ place: 'wetting', sub: pi, item: { ...item, key: `fwet-${p.id}`, label: polymers.length > 1 ? `潤濕— ${nameOf(p)}` : '潤濕' } });
       }),
     );

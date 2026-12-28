@@ -521,12 +521,10 @@ def handle_mixture_moisture(request: object) -> tuple[int, dict]:
             body["pairCount"] = pair_count
     else:
         body["reason"] = result["reason"]
-    warnings = list(result["uncoveredNotes"])
+    # 任務 P8-52：結果頁的說明不再放「含未涵蓋基團…以零計」與「含書中括號值…」（計算方法頁已有；uncoveredNotes 欄位照舊回傳）
+    warnings: list[str] = []
     if any(c.get("approximate") for c in result["components"]):
         warnings.append(moisture.APPROX_NOTE)
-    if any(c.get("uncertainGroups") for c in result["components"]):
-        names = [c["name"] for c in result["components"] if c.get("uncertainGroups")]
-        warnings.append("含書中括號值（不確定）的成分：" + "、".join(names))
     return 200, {"ok": True, "quantity": quantity, **body, "warnings": warnings, "notes": moisture.WATER_MIXTURE_NOTES, "disclaimer": moisture.WATER_DISCLAIMER}
 
 
@@ -2266,6 +2264,24 @@ def handle_surface_gradient(request: object) -> tuple[int, dict]:
     return 200, {"ok": True, **result}
 
 
+def _polymer_gamma_quantity(request: dict) -> dict:
+    """任務 P8-52：聚合物的表面張力 γ（書 Table 8.7 ＞ 新方法；共聚物送全部單元）。算不出時回缺值並寫原因。"""
+    from moleform_core import fill_p8_10 as fill
+
+    spec: dict = {"smiles": request["smiles"]}
+    if request.get("units"):
+        spec["units"] = request["units"]
+        if request.get("fractionBasis"):
+            spec["fractionBasis"] = request["fractionBasis"]
+    try:
+        q = dict(fill.polymer_surface(spec)["gamma"])
+    except Exception as e:  # noqa: BLE001
+        return {"value": None, "unit": "mN/m", "source": "—", "status": "missing", "reason": f"表面張力算不出：{e}"}
+    if q.get("value") is None or not _is_number(q["value"]):
+        return {"value": None, "unit": "mN/m", "source": q.get("source", "—"), "status": "missing", "reason": q.get("reason") or "表面張力算不出"}
+    return q
+
+
 def handle_surface_tension(request: object) -> tuple[int, dict]:
     """表面張力（Parachor，任務 P8-2，PLAN 8.6）。請求 {"smiles": "<小分子或重複單元（含 *）>" 或 "solventId": "<溶劑資料表 id>", "temperatureC"?, "volume"?: cm³/mol, "density"?: g/cm³}。
     Table 8.1 三組（Sugden、Mumford–Phillips、Quayle 兩端）並列，不挑一組；quantities 的 gammaMin／gammaMax 是三組範圍。
@@ -2313,6 +2329,12 @@ def handle_surface_tension(request: object) -> tuple[int, dict]:
 
             u = fill.unc("book", "surface_tension_parachor", "book")
             result["quantities"] = {k: fill.with_unc(dict(v), u) for k, v in result["quantities"].items()}
+        # 任務 P8-52：聚合物、25 °C（或沒給）、沒有指定 volume 與 density 時，多回一個 gamma（結果頁顯示用；值同聚合物表面能 γ，含 ±）。其餘欄位不變
+        if (
+            isinstance(result, dict) and result.get("status") != "invalid" and isinstance(smiles, str) and "*" in smiles
+            and (t is None or float(t) == 25.0) and request.get("volume") is None and request.get("density") is None
+        ):
+            result.setdefault("quantities", {})["gamma"] = _polymer_gamma_quantity(request)
         if density_note and isinstance(result, dict):
             result["densityNote"] = density_note
             if isinstance(result.get("volume"), dict):

@@ -151,7 +151,7 @@ describe("催化劑用量：Solid ＋ Liquid 全部成分（第 14–16 點）",
   });
 });
 
-describe("HSP 三個參數分開顯示（第 11–13 點）", () => {
+describe("HSP 參數分開顯示（第 11–13 點；任務 P8-52 加總和 δ）", () => {
   const q = (value: number | null, pm?: number) => ({ value, unit: "MPa^0.5", source: "書 Table 7.8", status: "文獻值", ...(pm ? { uncertainty: { value: pm, basis: "b" } } : {}) });
   const polymer = {
     status: "ok",
@@ -159,14 +159,14 @@ describe("HSP 三個參數分開顯示（第 11–13 點）", () => {
     quantities: { deltaD: q(18.6, 1.2), deltaP: q(10.5, 1.9), deltaH: q(7.5, 2.1), delta: q(22.5) },
     reasons: {},
   } as never;
-  it("δD、δP、δH 各一格：名稱、單位 MPa^½、各自附 ±；總和 δ 與出處留在說明", () => {
+  it("δD、δP、δH、總和 δ 各一格：名稱、單位 MPa^½、各自附 ±；出處留在說明", () => {
     const items = polymerHspItems("hsp-p", "樹脂", { polymer }, false);
-    expect(items.map((i) => i.label)).toEqual(["分散 δD— 樹脂", "極性 δP— 樹脂", "氫鍵 δH— 樹脂"]);
-    expect(items.map((i) => i.key)).toEqual(["hsp-p", "hsp-p-p", "hsp-p-h"]);
-    expect(items.map((i) => i.value)).toEqual([18.6, 10.5, 7.5]);
+    expect(items.map((i) => i.label)).toEqual(["分散 δD— 樹脂", "極性 δP— 樹脂", "氫鍵 δH— 樹脂", "總和 δ— 樹脂"]);
+    expect(items.map((i) => i.key)).toEqual(["hsp-p", "hsp-p-p", "hsp-p-h", "hsp-p-t"]);
+    expect(items.map((i) => i.value)).toEqual([18.6, 10.5, 7.5, 22.5]);
     expect(items.every((i) => i.unit === "MPa^½")).toBe(true);
-    expect(items.map((i) => i.pm)).toEqual(["1.2", "1.9", "2.1"]);
-    expect(items.map((i) => cellText(i).text)).toEqual(["18.6 ± 1.2 MPa^½", "10.5 ± 1.9 MPa^½", "7.5 ± 2.1 MPa^½"]);
+    expect(items.map((i) => i.pm)).toEqual(["1.2", "1.9", "2.1", undefined]);
+    expect(items.map((i) => cellText(i).text)).toEqual(["18.6 ± 1.2 MPa^½", "10.5 ± 1.9 MPa^½", "7.5 ± 2.1 MPa^½", "22.5 MPa^½"]);
     const lines = explainItem(items[0]).lines.join("\n");
     expect(lines).toContain("總和 δ：22.5");
     expect(lines).toContain("來源：書 Table 7.8");
@@ -176,7 +176,7 @@ describe("HSP 三個參數分開顯示（第 11–13 點）", () => {
     expect(items[0].meta).toEqual({ hasPm: true, hasCarboxylicAcid: true, deltaD: 18.6, deltaP: 10.5, deltaH: 7.5 });
     const noPm = polymerHspItems("hsp-p", "樹脂", { polymer: { ...(polymer as object), quantities: { deltaD: q(18.6), deltaP: q(10.5), deltaH: q(7.5), delta: q(22.5) } } as never }, false);
     expect(noPm[0].meta?.hasPm).toBe(false);
-    expect(noPm.map((i) => i.pm)).toEqual([undefined, undefined, undefined]);
+    expect(noPm.map((i) => i.pm)).toEqual([undefined, undefined, undefined, undefined]);
   });
   it("缺值：該格缺值並附原因", () => {
     const items = polymerHspItems("hsp-p", "樹脂", { polymer: { ...(polymer as object), quantities: { deltaD: q(18.6), deltaP: q(null), deltaH: q(7.5), delta: q(null) }, reasons: { deltaP: "缺基團" } } as never }, false);
