@@ -193,7 +193,7 @@ export function verdictItem(result: CrosslinkResult, svgs: Record<string, string
       ...(result.reactionJudgement?.unpaired?.notes ?? []),
       ...(result.pairs.length === 0
         ? [`${NO_REACTION_TEXT}（沒有可配對的反應官能基）`]
-        : result.pairs.map((p) => `會發生的反應：${p.b && !p.self ? `${p.a.name} × ${p.b.name}` : `${p.a.name}（自反應）`}—${p.reactionLabel}：${PAIR_KIND_LABEL[p.kind]}；催化劑：${p.catalyst.message}；溫度：${p.temperature}；反應規則：${p.ruleId}`)),
+        : result.pairs.map((p) => `會發生的反應：${p.b && !p.self ? `${p.a.name} × ${p.b.name}` : `${p.a.name}（自反應）`}—${p.reactionLabel}：${PAIR_KIND_LABEL[p.kind]}；催化劑：${p.catalyst.message}；溫度：${p.temperature}`)),
       `不參與反應的成分：${result.nonParticipants.length === 0 ? '（無）' : result.nonParticipants.map((n) => n.name).join('、')}`,
       ...result.warnings.map((w) => `提醒：${plainText(w)}`),
       pending ? MESSAGE_PENDING_REVIEW : null,
@@ -241,8 +241,6 @@ function pairDetailItem(p: PairResult, i: number): ResultItem {
       // 不用「出處：」開頭：結果頁的說明會把這種通用開頭的行收進「計算方法」頁，而這裡的出處是每條規則各自的
       j.source !== '' ? `起始溫度的出處：${j.source}` : '起始溫度的出處：資料表沒有填',
       j.notes !== '' ? `備註：${j.notes}` : null,
-      `審核狀態：${j.reviewStatus}`,
-      `反應規則：${p.ruleId}`,
     ],
   };
 }

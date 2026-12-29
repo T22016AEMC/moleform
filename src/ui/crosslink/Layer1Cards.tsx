@@ -215,6 +215,7 @@ export function Layer1Publisher({ l, problem, formulation, showStoich, showNetwo
           const old = prep.items.find((i) => i.id === row.id);
           const base = { group: 'other' as const, table: 'main', col: row.id, colLabel: col.label, colOrder: col.order };
           detail.push({ ...base, row: `理論配比用量（${unit}）`, rowOrder: 900, item: { key: `stoich-${row.id}`, label: `理論配比用量— ${col.label}`, value: row.amount === null ? null : round(row.amount, 4), unit, status: '換算值', reason: row.amount === null ? '算不出' : undefined, methodId: 'reaction.stoichiometry', details: [how, row.parts !== null && row.parts !== undefined ? `調整後（重量份，以目前固體總量為 100 份計）：${round(row.parts, 4)}` : null, `方法：${DIRECT}`] } });
+          if (stoich.unit === 'g') continue; // 任務 P8-53：用量單位是 g 時，「目前用量（g）」與成分明細的「質量（g）」相同，不重複列
           detail.push({ ...base, row: `目前用量（${unit}）`, rowOrder: 901, item: { key: `current-${row.id}`, label: `目前用量— ${col.label}`, value: old && old.amountOld !== null ? round(old.amountOld, 4) : null, unit, status: '使用者輸入', methodId: 'composition.user_input', details: ['配方頁輸入的用量'] } });
         }
       }
@@ -319,9 +320,17 @@ const W = 640;
 const H = 300;
 const M = { left: 64, right: 16, top: 16, bottom: 44 };
 
-function niceTicks(lo: number, hi: number, count = 5): number[] {
+/** 任務 P8-53：整齊刻度。間距取 1、2、2.5、5 × 10ⁿ 中不小於 (上限−下限)/(count−1) 且最接近的；刻度是間距的整數倍並落在範圍內 */
+export function niceTicks(lo: number, hi: number, count = 5): number[] {
   if (!(hi > lo)) return [lo];
-  return Array.from({ length: count }, (_, i) => lo + ((hi - lo) * i) / (count - 1));
+  const raw = (hi - lo) / (count - 1);
+  const base = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * base).find((s) => s >= raw * (1 - 1e-9)) as number;
+  const first = Math.ceil(lo / step - 1e-9);
+  const last = Math.floor(hi / step + 1e-9);
+  const out: number[] = [];
+  for (let i = first; i <= last; i += 1) out.push(Number((i * step).toPrecision(12)));
+  return out.length > 0 ? out : [lo];
 }
 
 function ScanChart({ scan, option, nameA, nameB }: { scan: ScanResult; option: (typeof SCAN_OPTIONS)[number]; nameA: string; nameB: string }) {
@@ -336,9 +345,11 @@ function ScanChart({ scan, option, nameA, nameB }: { scan: ScanResult; option: (
     yMin -= 1;
     yMax += 1;
   }
+  const allNonNegative = Math.min(...vals) >= 0;
   const pad = (yMax - yMin) * 0.08;
   yMin -= pad;
   yMax += pad;
+  if (allNonNegative && yMin < 0) yMin = 0; // 任務 P8-53：數值都不小於 0 時縱軸不往下超過 0
   const sx = (x: number) => M.left + ((x - xMin) / (xMax - xMin)) * (W - M.left - M.right);
   const sy = (y: number) => H - M.bottom - ((y - yMin) / (yMax - yMin)) * (H - M.top - M.bottom);
 
@@ -356,6 +367,8 @@ function ScanChart({ scan, option, nameA, nameB }: { scan: ScanResult; option: (
   const best = scan.bestIndex === null ? null : scan.points[scan.bestIndex];
   const currentInRange = scan.currentRatio >= xMin && scan.currentRatio <= xMax;
   const fmtY = (v: number) => String(Number(v.toPrecision(3)));
+  const bestX = best && best.value !== null ? sx(best.ratio) : null;
+  const currentLabelLeft = bestX !== null && bestX >= sx(scan.currentRatio) - 1 && sx(scan.currentRatio) - M.left >= 40;
 
   return (
     <figure className="crosslink-chart">
@@ -384,7 +397,13 @@ function ScanChart({ scan, option, nameA, nameB }: { scan: ScanResult; option: (
         {currentInRange && (
           <g>
             <line x1={sx(scan.currentRatio)} x2={sx(scan.currentRatio)} y1={M.top} y2={H - M.bottom} className="chart-current" />
-            <text x={sx(scan.currentRatio) + 4} y={M.top + 12} className="chart-text">
+            {/* 任務 P8-53：「目前」標在虛線下端（圖框內靠底）；最佳點在虛線右側（或在左側靠邊）時改放另一側，不與圓點與「最佳」重疊 */}
+            <text
+              x={sx(scan.currentRatio) + (currentLabelLeft ? -8 : 8)}
+              y={H - M.bottom - 6}
+              textAnchor={currentLabelLeft ? 'end' : 'start'}
+              className="chart-text"
+            >
               目前
             </text>
           </g>

@@ -68,3 +68,5 @@ polymer,td,p8_15,descriptor_calibration_p8_10.csv,7,52.6,102,K,,任務 P8-15 報
 joback,tb,joback,Joback & Reid 1987 論文,438,12.9,,K,,Joback & Reid 1987 Table VI（頁 240）：Tb 預估誤差 12.9 K，依 438 個化合物
 joback,tf,joback,Joback & Reid 1987 論文,388,22.6,,K,,Joback & Reid 1987 Table VI（頁 240）：Tf 預估誤差 22.6 K，依 388 個化合物
 solvent,viscosity,joback,joback_groups.csv（Table III 的 ηA、ηB）,12,20.2,64.9,%,,任務 P8-25 報告（docs/reports/P8-25-結果.md）；engine/scripts/p8_25_joback_viscosity_check.py：Joback 式 12 對溶劑資料表有黏度的溶劑，在各自資料表溫度的平均絕對百分比誤差（只跑一次，不論大小都採用）
+small,density,small_liquid,small_liquid_coefficients.csv,110,0.045,0.27,g/cm³,,任務 P8-53；engine/scripts/build_small_liquid.py 留一法
+small,refractive_index,small_liquid,small_liquid_coefficients.csv,45,0.016,0.055,,,任務 P8-53；同上（密度用留一法的值）

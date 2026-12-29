@@ -69,9 +69,9 @@ def test_new_method_fill_is_labelled() -> None:
     comp = body["components"][0]
     assert comp["densitySource"] == "newMethod" and any("書 Va" in n for n in comp["densityNotes"])
     small = pm.predict_unit("CC(=O)OCC(C)OC")  # 不在任何資料表的小分子
-    # 任務 P8-9（D77）：小分子用小分子係數，附預估誤差（取代「未經小分子校準」）
+    # 任務 P8-9（D77）：小分子附預估誤差（取代「未經小分子校準」）；任務 P8-53：沒有文獻值的小分子密度改用「原子與環的體積加成」（110 筆實測密度擬合）
     q = pm.new_quantity(small, "density")
-    assert "小分子係數" in q["source"] and q["uncertainty"]["n"] == 22 and "依 22 個已知小分子檢驗" in q["note"]
+    assert "原子與環的體積加成" in q["source"] and q["uncertainty"]["n"] == 110 and "依 110 個已知小分子檢驗" in q["note"]
 
 
 def test_without_xtb_falls_back_to_rdkit_quietly(tmp_path) -> None:

@@ -103,7 +103,9 @@ describe("反應判定一列與反應細節", () => {
     expect(d).toContain("備註：加催化劑時的起始溫度未找到");
     expect(d).toContain("可加速「三級胺、咪唑或膦」；配方沒有這一類成分");
     expect(d).toContain("配方有催化劑類成分，但結構不屬於三級胺、咪唑或膦");
-    expect(d).toContain("審核狀態：pending");
+    // 任務 P8-53：不顯示審核狀態與反應規則代號
+    expect(d).not.toContain("審核狀態：pending");
+    expect(d.includes("反應規則：")).toBe(false);
     expect(FORMULA_PLACEMENT["rxn-pair"].section).toBe("other");
   });
   it("沒有判定資料的配對（自訂規則）不列", () => {

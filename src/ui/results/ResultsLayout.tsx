@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cellText, explainItem } from './explain';
 import { useOpenMethod } from '../methods/MethodNav';
-import { COLLAPSED_SECTIONS, DETAIL_GROUPS, detailTables, formulaModel, type DetailEntry, type DetailGroup, type DetailTableModel, type FormulaEntry, type FormulaRowModel, type ResultsBundle } from './layout';
+import { COLLAPSED_SECTIONS, DETAIL_GROUPS, detailTables, formulaModel, withCuredDensity, type DetailEntry, type DetailGroup, type DetailTableModel, type FormulaEntry, type FormulaRowModel, type ResultsBundle } from './layout';
 import type { ResultItem } from './ResultList';
 import type { StatusWord } from './vocabulary';
 import './results.css';
@@ -179,7 +179,7 @@ function FormulaTable({ title, rows, selected, onSelect }: { title: string; rows
 /** 最上方：配方物性（點任一個數字，說明顯示在整個配方物性的下方） */
 export function FormulaProperties({ busy }: { busy: boolean }) {
   const { formula } = useAll();
-  const model = useMemo(() => formulaModel(formula), [formula]);
+  const model = useMemo(() => formulaModel(withCuredDensity(formula)), [formula]);
   const [showMissing, setShowMissing] = useState(false);
   const { sel, toggle, close } = useSelection();
   const sections = model.sections.filter((s) => s.rows.length > 0);
@@ -205,7 +205,7 @@ export function FormulaProperties({ busy }: { busy: boolean }) {
       {current && <ExplainPanel item={current} onClose={close} />}
       {(model.missing.length > 0 || model.optional > 0) && (
         <div className="category-hidden-rows">
-          {model.optional > 0 && <p>另有 {model.optional} 項要另外填數值才算（硬化溫度在配方頁的分析設定；材料數值在成分設定的「進階」區，選填）。</p>}
+          {model.optional > 0 && <p>另有 {model.optional} 項填了硬化溫度或材料數值就會算（配方頁的分析設定、成分設定的「進階」區）。</p>}
           {model.missing.length > 0 && (
             <p>
               另有 {model.missing.length} 項目前算不出，{showMissing ? '列在下方。' : '已隱藏。'}

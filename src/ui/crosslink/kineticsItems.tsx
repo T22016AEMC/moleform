@@ -92,7 +92,16 @@ function missingItems(k: CureKinetics, maxConv: MaxConversionInfo | null): Formu
   const extra = maxConv ? `（${maxConvLine(maxConv)}）` : '';
   const base = (key: string, label: string): FormulaEntry => ({
     place: key,
-    item: { key, label, value: null, status: na ? '不適用' : 'missing', reason: key === CONV_KEY ? `${reason}${extra}` : reason, methodId: KINETICS_METHOD_ID },
+    item: {
+      key,
+      label,
+      value: null,
+      status: na ? '不適用' : 'missing',
+      reason: key === CONV_KEY ? `${reason}${extra}` : reason,
+      methodId: KINETICS_METHOD_ID,
+      // 任務 P8-53：沒填硬化溫度（引擎回 needs: "cureTemp"）是選填項目，不算進「目前算不出」
+      ...(k.needs === 'cureTemp' ? { optional: true } : {}),
+    },
   });
   return [base(CONV_KEY, CONV_LABEL), base(GEL_TIME_KEY, GEL_TIME_LABEL), base(TG_AFTER_KEY, TG_AFTER_LABEL), base(T95_KEY, T95_LABEL)];
 }

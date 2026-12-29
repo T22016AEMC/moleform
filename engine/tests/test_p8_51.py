@@ -94,14 +94,14 @@ PET1, PET2 = "*OCCOC(=O)c1ccc(cc1)C(*)=O", "*CCOC(=O)c1ccc(cc1)C(=O)O*"
 PA6B = "*CCCCCNC(*)=O"
 PA66_1, PA66_2 = "*NCCCCCCNC(=O)CCCCC(*)=O", "*CCCCCCNC(=O)CCCCC(=O)N*"
 # 任務 P8-52 第七節的表（固定寫法）
-B_CASES = [
-    ("*CC(*)(C)C(=O)OC(C)C", 35.77, 19.41, 88.2),
-    ("*CC(*)C(=O)OCc1ccccc1", 41.15, 21.08, 78.8),
-    ("*CC(*)C1CCCCC1", 32.82, 17.78, 91.3),
-    (PC, 42.91, 19.37, 79.1),
-    (PHS, 49.09, 22.68, 82.3),
-    (PA6, 44.89, 23.24, 102.3),
-    (PA6B, 44.89, 23.24, 102.3),
+B_CASES = [  # 任務 P8-53：只有 γ 改成相似結構法直接預測（Windows 實算值，與任務卡的 Linux 值相差 ≤ 0.12）；δ、β 不變
+    ("*CC(*)(C)C(=O)OC(C)C", 34.60, 19.41, 88.2),
+    ("*CC(*)C(=O)OCc1ccccc1", 41.82, 21.08, 78.8),
+    ("*CC(*)C1CCCCC1", 37.34, 17.78, 91.3),
+    (PC, 41.32, 19.37, 79.1),
+    (PHS, 40.45, 22.68, 82.3),
+    (PA6, 44.37, 23.24, 102.3),
+    (PA6B, 44.37, 23.24, 102.3),
 ]
 # PET 的 γ 是 Table 8.7 文獻值 44.6（沒有 ±）
 PET_CASES = [(PET1, 44.6, 20.87, 81.7), (PET2, 44.6, 20.87, 81.7)]
@@ -114,7 +114,7 @@ def test_b_gamma_delta_beta(smiles: str, gamma: float, delta: float, beta: float
     assert s["gamma"]["value"] == pytest.approx(gamma, abs=TOL_GAMMA)
     assert s["gamma_d"]["value"] + s["gamma_p"]["value"] == pytest.approx(s["gamma"]["value"], abs=1e-9)
     if s.get("method") != "table8.7":
-        assert s["gamma"]["uncertainty"]["value"] == pytest.approx(3.6)
+        assert s["gamma"]["uncertainty"]["value"] == pytest.approx(3.2)
     h = mr.resolve_hsp(smiles, spec)
     assert h["quantities"]["delta"]["value"] == pytest.approx(delta, abs=TOL_DELTA)
     assert h["quantities"]["delta"]["uncertainty"]["value"] == pytest.approx(1.4)

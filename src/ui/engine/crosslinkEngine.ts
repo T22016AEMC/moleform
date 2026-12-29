@@ -404,8 +404,10 @@ export type CureNetworkBase =
       }[];
       skipped: string[];
       skippedNote?: string;
+      /** 任務 P8-53：環氧＋硬化劑接成反應後的重複單元時，每一組的鏈段 Tg 與占比 */
+      segments?: { epoxy: string; hardener: string; tgK: number; tgC: number; share: number }[];
     }
-  | { status: 'missing'; reason: string; model: string; skipped: string[] };
+  | { status: 'missing'; reason: string; model: string; skipped?: string[] };
 export type CureTg0 = ({ status: 'predicted'; tgK: number; tgC: number; model: string; messages: string[]; uncertainty?: { value: number; basis?: string }; uncertaintyReason?: string; networkBase?: CureNetworkBase } | { status: 'missing'; reason: string; model: string; messages: string[] }) & { componentSources?: CureTgSource[] };
 export type CureMCrl = { status: 'predicted'; value: number; unit: string } | { status: 'missing'; reason: string };
 export type CureTgInf =
@@ -579,6 +581,8 @@ export interface CureData {
   /** 任務 P8-45 */
   kinetics?: CureKinetics | null;
   ruleId: string;
+  /** 任務 P8-53：完全固化 Tg 實際採用的網路基準（最外層；有 segments 時是環氧＋硬化劑的鏈段） */
+  networkBase?: CureNetworkBase | null;
   tg0: CureTg0;
   mCrl: CureMCrl;
   tgInf: CureTgInf;

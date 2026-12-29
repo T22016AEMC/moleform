@@ -131,8 +131,6 @@ function temperatureEntries(data: CureTemperatureRanges): FormulaEntry[] {
         r.conditions !== '' ? r.conditions : r.status === 'photo' ? `光觸發（${r.catalyst}），溫度不是觸發條件` : `${TEMP_NO_RANGE_TEXT}（反應規則表沒有這一項）`,
         plainText(data.note),
         `出處：${r.source}`,
-        `審核狀態：${r.reviewStatus}`,
-        `完整說明：${r.notes}`,
       ],
     },
   }));
@@ -159,7 +157,7 @@ function shrinkageEntries(data: CureShrinkage): FormulaEntry[] {
           SHRINKAGE_SIGN_TEXT,
           ...data.table.map((r) => `轉化率 ${sig(r.conversion * 100)}%：${sig(r.totalPct)} %`),
           ...direct.map((r) => `${r.name}：${SHRINKAGE_KIND_DIRECT} ΔV = ${round(r.deltaV ?? 0, 4)} cm³/mol。出處：${r.source}`),
-          ...interpreted.map((r) => `${r.name}：${r.interpretation} ΔV = ${round(r.deltaV ?? 0, 4)} cm³/mol。${r.note}出處（${r.borrowedFrom}）：${r.source}`),
+          ...interpreted.map((r) => `${r.name}：${r.interpretation} ΔV = ${round(r.deltaV ?? 0, 4)} cm³/mol。${plainText(r.note ?? '')}出處（沿用環氧開環的值）：${r.source ?? ''}`),
           ...data.excluded.map((r) => `${r.name}：${SHRINKAGE_EXCLUDED_TEXT}（${r.reason}）`),
           `收縮換算用的配方密度 = ${round(data.density.gPerCm3, 4)} g/cm³`,
           ...(data.density.components ?? []).filter((c) => c.densitySource === 'user').map((c) => `${c.name} 的密度 ${c.density} g/cm³：${c.densitySourceLabel ?? '使用者輸入'}${c.userDensitySource ? `；來源：${c.userDensitySource}` : '；未填來源'}`),
@@ -181,12 +179,15 @@ const uncText = (x: { uncertainty?: { value: number; basis?: string }; uncertain
   x.uncertainty ? `預估誤差 ±${Number(x.uncertainty.value.toPrecision(3))} K（${x.uncertainty.basis ?? '由成分誤差傳遞'}）` : x.uncertaintyReason ?? null;
 
 /** 任務 P8-18：完全固化 Tg 的網路基準（成分的無限分子量 Tg，不套用 −K/Mn）；固化前 Tg 仍用分子量修正後的成分 Tg。任務 P8-19：寡聚物系列用系列的無限分子量 Tg */
-function networkBaseLines(tg0: CureData['tg0']): string[] {
-  const nb = tg0.status === 'predicted' ? tg0.networkBase : undefined;
+function networkBaseLines(data: CureData): string[] {
+  const nb = data.networkBase ?? (data.tg0.status === 'predicted' ? data.tg0.networkBase : undefined);
   if (!nb) return [];
   if (nb.status !== 'predicted') return [`網路基準缺值：${nb.reason}`];
+  const segments = nb.segments ?? [];
   return [
     `網路基準 ${sig(nb.tgC)} °C：${nb.model}`,
+    // 任務 P8-53：環氧＋硬化劑接成反應後的重複單元；多組時加占比
+    ...segments.map((g) => `${g.epoxy}＋${g.hardener}：鏈段 Tg ${sig(g.tgC)} °C${segments.length > 1 ? `（占 ${sig(g.share * 100)} %）` : ''}`),
     ...nb.components.map((c) =>
       c.series
         ? `${c.name}：固化前用未硬化樹脂的文獻 Tg ${round(c.tg0K, 4)} K；網路基準用「${c.series.seriesName}」的無限分子量 Tg ${round(c.tgInfK, 4)} K（依結構屬於該系列，n = ${c.series.n}；${c.series.source}）`
@@ -205,7 +206,7 @@ function maxConversionInfo(data: CureData): { cureTempC: number; low: number; hi
   return { cureTempC: pc.maxConversion.cureTempC, low: pc.maxConversion.high, high: pc.maxConversion.low, note: data.notes.maxConversion };
 }
 
-function cureEntries(data: CureData): FormulaEntry[] {
+export function cureEntries(data: CureData): FormulaEntry[] {
   const { tg0, mCrl, tgInf, postCure, td, notes } = data;
   const out: FormulaEntry[] = [];
   const est = '估算值';
@@ -227,7 +228,7 @@ function cureEntries(data: CureData): FormulaEntry[] {
           uncText(tgInf),
           `下限 ${round(tgInf.low.tgC, 4)} °C（${round(tgInf.low.tgK, 4)} K）；${tgInf.low.source}`,
           `上限 ${round(tgInf.high.tgC, 4)} °C（${round(tgInf.high.tgK, 4)} K）；${tgInf.high.source}`,
-          ...networkBaseLines(tg0),
+          ...networkBaseLines(data),
           `書式 (6.13)；ΔTg = 完全固化 Tg − 網路基準 = ${round(tgInf.deltaLowK, 3)} 至 ${round(tgInf.deltaHighK, 3)} K`,
           postCure.status === 'predicted' ? `完全固化所需最低溫度：${sig(postCure.minFullCureTemp.low.tgC)}–${sig(postCure.minFullCureTemp.high.tgC)} °C（T ≥ 完全固化 Tg；${notes.fullCure}）` : null,
           ...(postCure.status === 'predicted' ? postCure.table.map((r) => `轉化率 ${sig(r.conversion * 100)}% 的 Tg：${sig(r.low.tgC)}–${sig(r.high.tgC)} °C`) : []),

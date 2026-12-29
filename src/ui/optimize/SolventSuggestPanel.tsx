@@ -34,7 +34,6 @@ interface Hsp {
 
 const bpText = (r: SuggestRow): string => r.boilingPoint.map((b) => (b.value === null ? '缺值' : `${sig(b.value)}`)).join(' / ') + ' °C';
 const viscText = (r: SuggestRow): string => (r.viscosity.value === null ? '缺值' : `${sig(r.viscosity.value)} ${r.viscosity.unit ?? 'mPa·s'}`);
-const reviewText = (r: SuggestRow): string => (r.reviewStatus === 'approved' ? '已審核' : '待審核');
 
 /** 邊界提醒：RED 0.9–1（接近 1）；R0 用預設值時所有 RED 都只是參考 */
 const nearBoundary = (red: number): boolean => red >= THRESHOLDS.redBoundary[0] && red < 1;
@@ -106,7 +105,7 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
     <div className="suggest-block" data-kind={title}>
       <h3>{title}</h3>
       {rows.length === 0 ? (
-        <p role="status">沒有 RED 小於 1 的候選。</p>
+        <p role="status">沒有可能可溶的候選。</p>
       ) : (
         <div className="table-scroll">
           <table className="detail-table suggest-table">
@@ -116,7 +115,6 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
                 <th scope="col">RED</th>
                 <th scope="col">沸點</th>
                 <th scope="col">25 °C 黏度</th>
-                <th scope="col">審核狀態</th>
                 <th scope="col">套用</th>
               </tr>
             </thead>
@@ -132,7 +130,6 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
                   </td>
                   <td>{bpText(r)}</td>
                   <td title={r.viscosity.reason ? plainText(r.viscosity.reason) : r.viscosity.method}>{viscText(r)}</td>
-                  <td>{reviewText(r)}</td>
                   <td>
                     <button type="button" disabled={applyBlock !== null || busyKey !== null} title={applyBlock ?? undefined} onClick={() => void propose(r)}>
                       {busyKey === suggestKey(r) ? '準備中…' : '預覽並套用'}
@@ -151,7 +148,7 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
     <section className="card" aria-labelledby="solvent-suggest-title">
       <h2 id="solvent-suggest-title">溶劑建議</h2>
       <p className="settings-lead">
-        針對 Solid 區的聚合物，從溶劑資料表的 23 種溶劑與所有兩兩雙溶劑（體積比 10:90 到 90:10，溶解度參數按體積分率線性混合）中，列出 RED 小於 1（可能可溶（參考））的前 10 名；可改依沸點或黏度排序。用的是上次按「分析」時算好的聚合物溶解度參數。
+        針對 Solid 區的聚合物，從溶劑資料表的 23 種溶劑與所有兩兩雙溶劑（體積比 10:90 到 90:10，溶解度參數按體積分率線性混合）中，列出可能可溶的前 10 名（RED 小於 1；含羧酸的聚合物另依酸鹼作用判定）；可改依沸點或黏度排序。用的是上次按「分析」時算好的聚合物溶解度參數。
       </p>
       {status === 'stale' && <p className="form-warning" role="status">配方在上次分析之後改過：下面是改之前的配方，請到配方頁重新分析。</p>}
       {snapshot === null ? (
@@ -210,20 +207,20 @@ export function SolventSuggest({ snapshot, status, published, state, options, on
                       </th>
                       <td>
                         {currentRed === null ? (
-                          <span title={current?.reason ?? '結果頁沒有這一列'}>缺值</span>
+                          <span title={current?.reason ? plainText(current.reason) : '結果頁沒有這一列'}>缺值</span>
                         ) : (
                           <button type="button" className="link-button" onClick={() => onJump(`sol-f-${polymer?.id}`)}>{currentAcid ? '酸鹼作用' : currentRed.toFixed(2)}</button>
                         )}
                       </td>
-                      <td>{current && typeof current.value === 'string' ? current.value : current?.reason ?? '缺值'}</td>
+                      <td>{current && typeof current.value === 'string' ? current.value : current?.reason ? plainText(current.reason) : '缺值'}</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
               {r0Default && !currentAcid && <p className="form-warning" role="status">這個聚合物的 R0 是預設值（不是它自己的值）：下面的 RED 與「可能可溶（參考）」結論只供參考，建議實際溶解確認。</p>}
-              {table(singles, '單一溶劑（RED < 1）')}
-              {table(pairs, '雙溶劑（RED < 1）')}
-              {problem && <p className="form-warning" role="status">{problem}</p>}
+              {table(singles, '單一溶劑')}
+              {table(pairs, '雙溶劑')}
+              {problem && <p className="form-warning" role="status">{plainText(problem)}</p>}
               <small>
                 候選共 {got.body.counts.solvents} 種溶劑、{got.body.counts.pairCandidates} 個雙溶劑組合。R0 ＝ {got.body.r0.value === null ? '缺值' : `${sig(got.body.r0.value)} ${got.body.r0.unit}`}
                 {got.body.r0Default ? '（預設值，非該聚合物的值）' : ''}。雙溶劑只依溶解度參數計算；含水的雙溶劑只列與水互溶的溶劑。套用時 Liquid 區改成選定的溶劑，Liquid 總質量不變（雙溶劑依體積比與各自密度換算成質量）。

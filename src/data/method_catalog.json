@@ -672,14 +672,14 @@
       "cat": "solvent",
       "prop": "固體表面能（γSV）",
       "name": "描述值估算＋書的表校準",
-      "formula": "書 Table 8.7 沒有的聚合物：γ ＝ Parachor γ（三組算得出者的平均）＋ 相似結構修正；γd、γp 先用描述值估算（γd ＝ b0 ＋ b1·α′/V_W ＋ b2·芳香比例；γp ＝ b0 ＋ b1·μ²/V_W ＋ b2·100·氫鍵供體/V_W ＋ b3·TPSA/SASA，負值取 0），再乘同一個比例使 γd ＋ γp ＝ γ。相似結構修正：核嶺迴歸 K ＝ 0.5·exp(−Σ((x − x′)/sd)²/20) ＋ 0.5·cos(片段計數)，λ ＝ 0.3，片段是 Morgan 半徑 1 的環境計數；訓練目標是實測 γ 減 Parachor γ",
-      "ref": "本專案（書 Table 8.7 校準）",
-      "source": "本專案：相似結構修正以書 Table 8.7 的實測值與已算好的描述值訓練；Parachor 見表面張力 Parachor 法。",
-      "limit": "預估誤差 ± 3.6 mN/m（26 筆留一法：平均差 3.6 mN/m，排對高低 85 %）；Parachor 三組都算不出（缺 Table 8.1 的原子）時維持描述值估算，只供參考趨勢",
+      "formula": "書 Table 8.7 沒有的聚合物：γ 由 26 個聚合物的實測值以相似結構法直接預測（不以 Parachor 為起點）；γd、γp 先用描述值估算（γd ＝ b0 ＋ b1·α′/V_W ＋ b2·芳香比例；γp ＝ b0 ＋ b1·μ²/V_W ＋ b2·100·氫鍵供體/V_W ＋ b3·TPSA/SASA，負值取 0），再乘同一個比例使 γd ＋ γp ＝ γ。相似結構法：核嶺迴歸 K ＝ 0.5·exp(−Σ((x − x′)/sd)²/20) ＋ 0.5·cos(片段計數)，λ ＝ 0.1，片段是 Morgan 半徑 1 的環境計數；訓練目標是書 Table 8.7 的實測 γ",
+      "ref": "本專案（書 Table 8.7 的實測值）",
+      "source": "本專案：相似結構法以書 Table 8.7 的實測值與已算好的描述值訓練（26 個聚合物）。",
+      "limit": "預估誤差 ± 3.2 mN/m（26 筆留一法：平均差 3.2 mN/m，排對高低 87 %）；Parachor 對含氫鍵的聚合物嚴重偏高，所以不再用它當起點",
       "scope": "表內沒有的聚合物才用。共聚物依體積分率平均各單元的 γ、γd、γp。",
       "pm": {
         "source": "none",
-        "why": "預估誤差由相似結構修正的留一法檢驗而來，見限制欄"
+        "why": "預估誤差由相似結構法的留一法檢驗而來，見限制欄"
       },
       "priority": "排在書的表之後。",
       "engine": [
@@ -1364,21 +1364,21 @@
       "cat": "thermal",
       "prop": "完全固化 Tg",
       "name": "書：固化 Tg 式",
-      "formula": "Tg,crl ＝ Tg(網路基準) ＋ K_crl ÷ M_crl；K_crl 取兩個值（3.9×10⁴、5.2×10⁴）各算一次，結果寫成範圍。網路基準＝各成分無限分子量 Tg 的 Fox 混合；M_crl ＝ 完全反應時的 Mc",
+      "formula": "Tg,crl ＝ Tg(網路基準) ＋ K_crl ÷ M_crl；K_crl 取兩個值（3.9×10⁴、5.2×10⁴）各算一次，結果寫成範圍。網路基準＝各成分無限分子量 Tg 的 Fox 混合；M_crl ＝ 完全反應時的 Mc。環氧＋胺、酚、羧酸且參與反應的成分都是小分子時：網路基準＝環氧與硬化劑接成的重複單元，用公開資料的相似結構法算 Tg（多個環氧或硬化劑時以 Fox 式合併，不參與反應的聚合物依質量分率以 Fox 式併入）",
       "ref": "van Krevelen 2009 式 6.13；Fox & Loshaek 1955 式 13-1",
-      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 6.13（書頁 149；K_crl 取 Nielsen 1969, J. Macromol. Sci. C 3, 69 與書以 Bicerano 2002 資料擬合的值）；Fox & Loshaek 1955, J. Polym. Sci. 15, 371，式 13-1（期刊頁 376）。",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 6.13（書頁 149；K_crl 取 Nielsen 1969, J. Macromol. Sci. C 3, 69 與書以 Bicerano 2002 資料擬合的值）；Fox & Loshaek 1955, J. Polym. Sci. 15, 371，式 13-1（期刊頁 376）。環氧與硬化劑的鏈段 Tg：LAMALAB Curated Polymer Tg dataset（Kunchapu & Jablonka，CC BY 4.0，https://doi.org/10.5281/zenodo.15210035），與成分 Tg 的「公開資料的相似結構」同一筆。",
       "files": [
         "Fox_Loshaek_1955_J._Polym._Sci._15_371_390.pdf",
         "Nielsen_1969_J._Macromol._Sci._C_3_69_103.pdf"
       ],
-      "limit": "參考趨勢；書說高交聯度時 ΔTg 趨近定值，本模型沒有這個上限",
-      "scope": "只在限量官能基 100% 反應時第 1 層已凝膠才算。多官能反應性單體或樹脂的 Tg 用同結構系列的無限分子量 Tg 計入網路基準（DGEBA 系列取苯氧樹脂 96 °C，Corres 等 2011, J. Anal. Appl. Pyrolysis 92, 407）；不屬於任何系列的不計入。書印 K_crl 單位為 K mol g⁻¹，本程式只取數字並以 g/mol 代入 M_crl；M_crl 與書的 x_crl 可能差 2 倍（推論，未驗證）。",
+      "limit": "參考趨勢；書說高交聯度時 ΔTg 趨近定值，本模型沒有這個上限。小分子環氧體系用 10 個公開環氧網路檢驗：平均差 15 °C、最大 37 °C；環狀脂肪胺（IPDA）偏高約 20 °C，三官能環氧＋長鏈聚醚胺偏高約 37 °C；酚、羧酸沒有公開值檢驗",
+      "scope": "只在限量官能基 100% 反應時第 1 層已凝膠才算。多官能反應性單體或樹脂的 Tg 用同結構系列的無限分子量 Tg 計入網路基準（DGEBA 系列取苯氧樹脂 96 °C，Corres 等 2011, J. Anal. Appl. Pyrolysis 92, 407）；不屬於任何系列的不計入。環氧與硬化劑的鏈段 Tg：最相似結構的相似度低於 0.65 時缺值並寫明原因。含連接點的成分（酚醛等）參與反應時照上面的做法。書印 K_crl 單位為 K mol g⁻¹，本程式只取數字並以 g/mol 代入 M_crl；M_crl 與書的 x_crl 可能差 2 倍（推論，未驗證）。",
       "pm": {
         "source": "propagated",
         "from": [
           "tg.fox_mix"
         ],
-        "note": "完全固化 Tg 的 ± ＝ 網路基準各成分 ± 的傳遞（同 Fox 混合）"
+        "note": "完全固化 Tg 的 ± ＝ 網路基準各成分 ± 的傳遞（同 Fox 混合）；小分子環氧體系固定用 ± 15 °C"
       },
       "priority": ""
     },
@@ -1818,7 +1818,7 @@
       "ref": "本專案（書的實測表校準）",
       "source": "本專案：RDKit 3D 描述值對書的實測值擬合；k 的概念取自 van Krevelen 4.3 節的 V/V_W。小分子用小分子係數。",
       "limit": "參考趨勢",
-      "scope": "共聚物 ρ ＝ Σx·M ÷ Σx·Vm。",
+      "scope": "共聚物 ρ ＝ Σx·M ÷ Σx·Vm。小分子只在含 H、C、N、O、F、S、Cl 以外的元素時使用（其餘用「原子與環的體積加成」）。",
       "pm": {
         "source": "test_errors",
         "rows": [
@@ -1841,6 +1841,35 @@
         {
           "p": "density",
           "k": "newMethod"
+        }
+      ]
+    },
+    {
+      "id": "density.small_liquid",
+      "cat": "density",
+      "prop": "密度與莫耳體積（298 K）— 小分子",
+      "name": "原子與環的體積加成（小分子實測密度擬合）",
+      "formula": "Vm（cm³/mol）＝ Σ 係數 × 計數；計數項是常數、四配位碳、其餘碳、氮、二配位氧、羰基氧、氟、氯、硫、–OH／–NH、芳香原子、氫、環數、三元環數；ρ ＝ M ÷ Vm",
+      "ref": "本專案（專案已收錄的 110 筆小分子實測密度擬合）",
+      "source": "本專案：係數以專案已收錄的 110 筆小分子實測密度（小分子實測表、溶劑資料表、單體文獻表）脊迴歸擬合，相對誤差加權。",
+      "limit": "參考趨勢；只用 2D 結構，各平台結果相同",
+      "scope": "沒有文獻值、也沒有使用者輸入的小分子才用，且只適用 H、C、N、O、F、S、Cl 組成者；含其他元素的小分子照「RDKit 3D 描述值＋文獻資料校準」。聚合物不用。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "small",
+            "p": "density",
+            "v": "small_liquid",
+            "label": "小分子"
+          }
+        ]
+      },
+      "priority": "文獻值與使用者輸入都沒有時使用。",
+      "engine": [
+        {
+          "p": "density",
+          "k": "smallLiquid"
         }
       ]
     },
@@ -1953,7 +1982,7 @@
       "ref": "van Krevelen 2009 式 10.14 的同一關係",
       "source": "本專案：RDKit 3D 描述值對書的實測值擬合；小分子用小分子係數。",
       "limit": "參考趨勢",
-      "scope": "共聚物以莫耳折射 (n²−1)/(n²+2)·Vm 加成。",
+      "scope": "共聚物以莫耳折射 (n²−1)/(n²+2)·Vm 加成。小分子只在含 H、C、N、O、F、S、Cl 以外的元素時使用（其餘用「Crippen 莫耳折射＋估算密度」）。",
       "pm": {
         "source": "test_errors",
         "rows": [
@@ -1976,6 +2005,35 @@
         {
           "p": "refractive_index",
           "k": "newMethod"
+        }
+      ]
+    },
+    {
+      "id": "ri.small_liquid",
+      "cat": "electrical",
+      "prop": "折射率（n）— 小分子",
+      "name": "Crippen 莫耳折射＋估算密度",
+      "formula": "r ＝ MR ÷ Vm；n ＝ √((1＋2r)/(1−r))；MR 為 Crippen 莫耳折射（cm³/mol），Vm 為「原子與環的體積加成」的莫耳體積",
+      "ref": "Wildman & Crippen 1999, J. Chem. Inf. Comput. Sci. 39, 868（RDKit 內建）",
+      "source": "Wildman & Crippen 1999, J. Chem. Inf. Comput. Sci. 39, 868（RDKit 內建的 Crippen 莫耳折射）；Vm 見「密度與莫耳體積— 小分子」。",
+      "limit": "參考趨勢；只用 2D 結構，各平台結果相同",
+      "scope": "沒有文獻值的小分子才用，且只適用 H、C、N、O、F、S、Cl 組成者；含其他元素的小分子照「RDKit 3D 描述值＋文獻資料校準」。聚合物不用。",
+      "pm": {
+        "source": "test_errors",
+        "rows": [
+          {
+            "t": "small",
+            "p": "refractive_index",
+            "v": "small_liquid",
+            "label": "小分子"
+          }
+        ]
+      },
+      "priority": "小分子有文獻值時優先用文獻值。",
+      "engine": [
+        {
+          "p": "refractive_index",
+          "k": "smallLiquid"
         }
       ]
     },

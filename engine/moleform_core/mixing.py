@@ -14,6 +14,7 @@ from . import component_density as _cd
 from . import dielectric as _de
 from . import free_volume as _fv
 from . import method_catalog as _mc
+from . import property_methods as _pm
 from . import vm as _vm
 from .repeat_unit import analyze_repeat_unit
 from .tg import compute_tg
@@ -157,6 +158,9 @@ def compute_mixture_density(items: object) -> dict[str, Any]:
                 row["methodId"] = _mc.method_id("density", row["densitySource"])
             except KeyError:
                 pass
+            # 任務 P8-53：小分子的密度由「原子與環的體積加成」算出時，連到 density.small_liquid
+            if row["densitySource"] == "newMethod" and row.get("detail") == _pm.SMALL_LIQUID_LABEL["density"]:
+                row["methodId"] = _mc.method_id("density", "smallLiquid")
         if full.get("notes"):
             row["densityNotes"] = full["notes"]
         row["densityUncertainty"], row["densityUncertaintyWhy"] = _density_uncertainty(c, full)
@@ -204,7 +208,9 @@ def _density_uncertainty(c: Mapping[str, Any], full: Mapping[str, Any]) -> tuple
         smiles = c.get("smiles") or ""
         units = c.get("units")
         small = "*" not in smiles and not (isinstance(units, Sequence) and len(units) > 0)
-        u = pm.uncertainty("small" if small else "polymer", "density", "rdkit")
+        # 任務 P8-53：小分子由「原子與環的體積加成」算出時，用該方法的留一法誤差
+        variant = "small_liquid" if small and full.get("detail") == pm.SMALL_LIQUID_LABEL["density"] else "rdkit"
+        u = pm.uncertainty("small" if small else "polymer", "density", variant)
         return (None, "新方法沒有檢驗誤差") if u is None else (u["value"], None)
     if src == "predicted":
         u = pm.uncertainty("book", "density", "book")

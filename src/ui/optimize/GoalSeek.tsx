@@ -34,6 +34,7 @@ import {
   type PointEval,
   type Reading,
 } from './goals';
+import { plainText } from '../results/vocabulary';
 import { snapshotFor } from './pointSnapshot';
 import { AXIS, copolymerPoints, copolymerTarget, ratioPoints, ratioPrep, ratioScanSettings, solidPoints, type Planned, type RatioPrep, type ScanPointDef } from './scanAdjust';
 import { SCAN_POINT_LIMIT_MS } from './scanPoints';
@@ -309,7 +310,7 @@ export function GoalSeek({ snapshot, status, published, goals, onGoals, scan, st
               <label key={k} className={`check goal-adjust${blocked[k] ? ' is-disabled' : ''}`}>
                 <input type="radio" name="goal-adjust" disabled={blocked[k] !== null} checked={goals.adjust === k} onChange={() => onGoals({ ...goals, adjust: k })} />
                 {ADJUST_LABEL[k]}
-                {blocked[k] && <small className="suggest-note">　不能用：{blocked[k]}</small>}
+                {blocked[k] && <small className="suggest-note">　不能用：{plainText(blocked[k] as string)}</small>}
                 {!blocked[k] && k === 'ratio' && <small className="suggest-note">　範圍與點數用下方「找最佳配比」的設定</small>}
                 {!blocked[k] && k === 'copolymer' && <small className="suggest-note">　單元 1 的莫耳分率 0–100 %，每 10 % 一點加目前組成</small>}
                 {!blocked[k] && k === 'solid' && <small className="suggest-note">　Solid 不變、改 Liquid 總量：固含量 10–90 % 每 10 % 一點加目前；溶劑間比例不變</small>}
@@ -317,12 +318,12 @@ export function GoalSeek({ snapshot, status, published, goals, onGoals, scan, st
             ))}
           </fieldset>
           <div className="form-row-inline">
-            <button type="button" className="analyze-button" disabled={reason !== null || scanning !== null} title={reason ?? undefined} onClick={() => void start()}>
+            <button type="button" className="analyze-button" disabled={reason !== null || scanning !== null} title={reason !== null ? plainText(reason) : undefined} onClick={() => void start()}>
               開始掃描
             </button>
             {scanning !== null && <button type="button" onClick={cancel}>取消</button>}
             <span role="status" className={reason !== null && scanning === null ? 'form-error' : undefined}>
-              {scanning !== null ? `掃描中 ${scanning.done}／${scanning.total || '…'}：${scanning.label}` : reason !== null ? `「開始掃描」已停用：${reason}` : ''}
+              {scanning !== null ? `掃描中 ${scanning.done}／${scanning.total || '…'}：${scanning.label}` : reason !== null ? `「開始掃描」已停用：${plainText(reason)}` : ''}
             </span>
           </div>
           {error && <p className="error" role="alert">無法掃描：{error}</p>}
@@ -404,7 +405,7 @@ export function GoalSeek({ snapshot, status, published, goals, onGoals, scan, st
                 {sel ? <ExplainPanel item={sel} onClose={() => setSel(null)} /> : selReason ? (
                   <div className="explain-panel" role="region" aria-label="缺值原因">
                     <strong>缺值</strong>
-                    <p>{selReason}</p>
+                    <p>{plainText(selReason)}</p>
                     <button type="button" onClick={() => setSelReason(null)}>關閉</button>
                   </div>
                 ) : null}

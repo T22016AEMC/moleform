@@ -1,30 +1,30 @@
 property,name,smiles,measured,target,arom,rotH,hbdH,ringH,polar,mu2V,aV,hbdV,rho,heteroH
-surface_tension,Polyethylene,*CC*,35.7,0.342146,0,0.75,0,0,0,9.07655e-08,0.10892,0,0.860345,0
-surface_tension,Polypropylene,*CC(*)C,29.6,-5.85757,0,0.666667,0,0,0,5.98585e-06,0.108266,0,0.860951,0
-surface_tension,Polyisobutylene,*CC(*)(C)C,33.6,-3.40228,0,0.375,0,0,0,1.41683e-05,0.108935,0,0.870178,0
-surface_tension,Polystyrene,*CC(*)c1ccccc1,40.7,-0.0225615,0.75,0.375,0,0.125,0,5.96462e-05,0.12678,0,1.04655,0
-surface_tension,Poly(vinyl fluoride),*CC(*)F,36.7,3.65892,0,0.666667,0,0,0,0.111703,0.0978309,0,1.23314,0.333333
-surface_tension,Poly(vinyl chloride),*CC(*)Cl,41.5,2.96546,0,0.666667,0,0,0,0.0110018,0.115013,0,1.31293,0.333333
-surface_tension,Poly(vinylidene fluoride),*CC(*)(F)F,32.7,0.717143,0,0.5,0,0,0,0.0236545,0.0874482,0,1.5298,0.5
-surface_tension,Poly(vinylidene chloride),*CC(*)(Cl)Cl,39.9,-1.35936,0,0.5,0,0,0,0.0548222,0.117203,0,1.55806,0.5
-surface_tension,Poly(trifluoroethylene),*C(F)C(*)(F)F,30.9,0.07034,0,0.4,0,0,0,0.0280601,0.0808538,0,1.76395,0.6
-surface_tension,Poly(trifluorochloroethylene),*C(F)(F)C(*)(F)Cl,30.8,-3.25243,0,0.333333,0,0,0,0.0176692,0.0907383,0,1.89249,0.666667
-surface_tension,Poly(tetrafluoroethylene),*C(F)(F)C(*)(F)F,22.6,-6.31138,0,0.333333,0,0,0,0.043914,0.0731704,0,1.93895,0.666667
-surface_tension,Poly(vinyl acetate),*CC(*)OC(C)=O,36.5,-7.73034,0,0.5,0,0,0.234803,0.000737733,0.100978,0,1.20195,0.333333
-surface_tension,Poly(methyl acrylate),*CC(*)C(=O)OC,41,-4.14377,0,0.5,0,0,0.240263,0.00194795,0.101106,0,1.20811,0.333333
-surface_tension,Poly(ethyl acrylate),*CC(*)C(=O)OCC,37,-5.2509,0,0.571429,0,0,0.188031,0.00132762,0.102179,0,1.13717,0.285714
-surface_tension,Poly(methyl methacrylate),*CC(*)(C)C(=O)OC,41.1,-2.71824,0,0.428571,0,0,0.200164,0.000295095,0.102499,0,1.14757,0.285714
-surface_tension,Poly(ethyl methacrylate),*CC(*)(C)C(=O)OCC,35.9,-6.6394,0,0.5,0,0,0.164811,0.0004019,0.103698,0,1.10331,0.25
-surface_tension,Polychloroprene,*C=C(Cl)CC*,43.6,4.65287,0,0.6,0,0,0,0.0168437,0.119499,0,1.19074,0.2
-surface_tension,Poly(methylene oxide),*CO*,45,3.47793,0,1,0,0,0.249613,0.03963,0.0912985,0,1.2777,0.5
-surface_tension,Poly(ethylene oxide),*CCO*,43,4.34141,0,1,0,0,0.148014,0.01998,0.100584,0,1.10499,0.333333
-surface_tension,Poly(tetramethylene oxide),*CCCCO*,31.9,-5.10729,0,1,0,0,0.0806792,0.0113696,0.104412,0,0.99399,0.2
-surface_tension,Poly(propylene oxide),*CC(C)O*,32,-6.58851,0,0.75,0,0,0.103305,0.0465833,0.103106,0,1.04017,0.25
-surface_tension,Poly(ethylene terephthalate),*C(=O)OCCOC(=O)c1ccc(*)cc1,44.6,-4.91772,0.428571,0.357143,0,0.0714286,0.24911,0.00224076,0.1148,0,1.33336,0.285714
-surface_tension,Nylon 6,*CCCC(=O)NCC*,43.5,-7.29679,0,0.75,0.125,0,0.166302,0.0256095,0.107782,0.863737,1.08576,0.25
-surface_tension,Nylon 11,*CCCCCCC(=O)NCCCC*,31,-12.9091,0,0.846154,0.0769231,0,0.096875,0.0106699,0.108436,0.501323,0.989129,0.153846
-surface_tension,"Nylon 6,6",*CCC(=O)NCCCCCCNC(=O)CC*,46.5,-3.44653,0,0.75,0.125,0,0.165222,0.0236584,0.107359,0.860348,1.08119,0.25
-surface_tension,"Nylon 10,10",*CCCCC(=O)NCCCCCCCCCCNC(=O)CCCC*,28.5,-17.6321,0,0.833333,0.0833333,0,0.116158,0.084302,0.108865,0.549831,1.00886,0.166667
+surface_tension,Polyethylene,*CC*,35.7,35.7,0,0.75,0,0,0,9.07655e-08,0.10892,0,0.860345,0
+surface_tension,Polypropylene,*CC(*)C,29.6,29.6,0,0.666667,0,0,0,5.98585e-06,0.108266,0,0.860951,0
+surface_tension,Polyisobutylene,*CC(*)(C)C,33.6,33.6,0,0.375,0,0,0,1.41683e-05,0.108935,0,0.870178,0
+surface_tension,Polystyrene,*CC(*)c1ccccc1,40.7,40.7,0.75,0.375,0,0.125,0,5.96462e-05,0.12678,0,1.04655,0
+surface_tension,Poly(vinyl fluoride),*CC(*)F,36.7,36.7,0,0.666667,0,0,0,0.111703,0.0978309,0,1.23314,0.333333
+surface_tension,Poly(vinyl chloride),*CC(*)Cl,41.5,41.5,0,0.666667,0,0,0,0.0110018,0.115013,0,1.31293,0.333333
+surface_tension,Poly(vinylidene fluoride),*CC(*)(F)F,32.7,32.7,0,0.5,0,0,0,0.0236545,0.0874482,0,1.5298,0.5
+surface_tension,Poly(vinylidene chloride),*CC(*)(Cl)Cl,39.9,39.9,0,0.5,0,0,0,0.0548222,0.117203,0,1.55806,0.5
+surface_tension,Poly(trifluoroethylene),*C(F)C(*)(F)F,30.9,30.9,0,0.4,0,0,0,0.0280601,0.0808538,0,1.76395,0.6
+surface_tension,Poly(trifluorochloroethylene),*C(F)(F)C(*)(F)Cl,30.8,30.8,0,0.333333,0,0,0,0.0176692,0.0907383,0,1.89249,0.666667
+surface_tension,Poly(tetrafluoroethylene),*C(F)(F)C(*)(F)F,22.6,22.6,0,0.333333,0,0,0,0.043914,0.0731704,0,1.93895,0.666667
+surface_tension,Poly(vinyl acetate),*CC(*)OC(C)=O,36.5,36.5,0,0.5,0,0,0.234803,0.000737733,0.100978,0,1.20195,0.333333
+surface_tension,Poly(methyl acrylate),*CC(*)C(=O)OC,41,41,0,0.5,0,0,0.240263,0.00194795,0.101106,0,1.20811,0.333333
+surface_tension,Poly(ethyl acrylate),*CC(*)C(=O)OCC,37,37,0,0.571429,0,0,0.188031,0.00132762,0.102179,0,1.13717,0.285714
+surface_tension,Poly(methyl methacrylate),*CC(*)(C)C(=O)OC,41.1,41.1,0,0.428571,0,0,0.200164,0.000295095,0.102499,0,1.14757,0.285714
+surface_tension,Poly(ethyl methacrylate),*CC(*)(C)C(=O)OCC,35.9,35.9,0,0.5,0,0,0.164811,0.0004019,0.103698,0,1.10331,0.25
+surface_tension,Polychloroprene,*C=C(Cl)CC*,43.6,43.6,0,0.6,0,0,0,0.0168437,0.119499,0,1.19074,0.2
+surface_tension,Poly(methylene oxide),*CO*,45,45,0,1,0,0,0.249613,0.03963,0.0912985,0,1.2777,0.5
+surface_tension,Poly(ethylene oxide),*CCO*,43,43,0,1,0,0,0.148014,0.01998,0.100584,0,1.10499,0.333333
+surface_tension,Poly(tetramethylene oxide),*CCCCO*,31.9,31.9,0,1,0,0,0.0806792,0.0113696,0.104412,0,0.99399,0.2
+surface_tension,Poly(propylene oxide),*CC(C)O*,32,32,0,0.75,0,0,0.103305,0.0465833,0.103106,0,1.04017,0.25
+surface_tension,Poly(ethylene terephthalate),*C(=O)OCCOC(=O)c1ccc(*)cc1,44.6,44.6,0.428571,0.357143,0,0.0714286,0.24911,0.00224076,0.1148,0,1.33336,0.285714
+surface_tension,Nylon 6,*CCCC(=O)NCC*,43.5,43.5,0,0.75,0.125,0,0.166302,0.0256095,0.107782,0.863737,1.08576,0.25
+surface_tension,Nylon 11,*CCCCCCC(=O)NCCCC*,31,31,0,0.846154,0.0769231,0,0.096875,0.0106699,0.108436,0.501323,0.989129,0.153846
+surface_tension,"Nylon 6,6",*CCC(=O)NCCCCCCNC(=O)CC*,46.5,46.5,0,0.75,0.125,0,0.165222,0.0236584,0.107359,0.860348,1.08119,0.25
+surface_tension,"Nylon 10,10",*CCCCC(=O)NCCCCCCCCCCNC(=O)CCCC*,28.5,28.5,0,0.833333,0.0833333,0,0.116158,0.084302,0.108865,0.549831,1.00886,0.166667
 alpha_glassy,Polyethylene,*CC*,2.60498,2.60498,0,0.75,0,0,0,9.07655e-08,0.10892,0,0.860345,0
 alpha_glassy,Polypropylene,*CC(*)C,1.87852,1.87852,0,0.666667,0,0,0,5.98585e-06,0.108266,0,0.860951,0
 alpha_glassy,Poly(1-butene),*CC(*)CC,3.24196,3.24196,0,0.75,0,0,0,2.49384e-06,0.108192,0,0.857843,0

@@ -286,6 +286,9 @@ def delta_d_from_n(smiles: str) -> dict[str, Any]:
             "uncertainty": uncertainty("small" if small else "polymer", "hsp_d_from_n", "rdkit")}
 
 
+SMALL_LIQUID_LABEL = {"density": "原子與環的體積加成（小分子實測密度擬合）", "refractive_index": "Crippen 莫耳折射＋估算密度（Lorentz–Lorenz）"}
+
+
 def predict_unit(smiles: str) -> dict[str, Any]:
     """一個成分（小分子或一種重複單元）的新方法預測值（每單元）。任務 P8-9：小分子的密度、折射率、介電常數一律用小分子係數。"""
     desc = descriptors_for(smiles)
@@ -302,6 +305,14 @@ def predict_unit(smiles: str) -> dict[str, Any]:
     labels = {p: _method_label(variant, small) for p in props}
     unc = {p: uncertainty(target, p, variant) for p in props}
     if small:
+        from . import small_liquid as sl  # 任務 P8-53
+
+        liquid = sl.predict(smiles)
+        if liquid is not None:
+            for p in ("density", "refractive_index"):
+                vals[p] = liquid[p]
+                labels[p] = SMALL_LIQUID_LABEL[p]
+                unc[p] = uncertainty("small", p, "small_liquid")
         unc["dielectric_constant"] = small_dielectric_uncertainty(vals["dielectric_constant"], variant)
     return {
         "smiles": smiles, "small": small, "variant": variant, "M": f["M"], "vm": f["M"] / vals["density"], "values": vals,

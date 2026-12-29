@@ -126,6 +126,29 @@ export interface FormulaRowModel {
   vis: RowVisibility;
 }
 
+/**
+ * 任務 P8-53：固化後密度（只改顯示）。同時有「混合密度」與「固化收縮」而且兩者都有值時，混合密度那一列改成「固化後密度」＝
+ * 混合密度 ÷（1 − 收縮率/100），± 依同一倍數換算，說明最前面加一行固化前的值。其他情況照舊。已發布的 mix-density 列不變（優化頁還在用）。
+ */
+export function withCuredDensity(entries: readonly FormulaEntry[]): FormulaEntry[] {
+  const d = entries.find((e) => e.place === 'mix-density');
+  const s = entries.find((e) => e.place === 'shrinkage');
+  if (!d || !s || d.item.value === null || s.item.value === null || d.item.range) return [...entries];
+  const rho = Number(d.item.value);
+  const pct = Number(s.item.value);
+  if (!Number.isFinite(rho) || !Number.isFinite(pct) || pct >= 100) return [...entries];
+  const k = 1 / (1 - pct / 100);
+  const pm = d.item.pm !== undefined ? Number(d.item.pm) : NaN;
+  const item: ResultItem = {
+    ...d.item,
+    label: '固化後密度',
+    value: String(Number((rho * k).toPrecision(6))),
+    ...(Number.isFinite(pm) ? { pm: String(Number((pm * k).toPrecision(3))) } : {}),
+    details: [`固化前混合密度 ${String(Number(rho.toPrecision(6)))} ${d.item.unit ?? 'g/cm³'}；固化收縮 ${String(Number(pct.toPrecision(3)))} %`, ...(d.item.details ?? [])],
+  };
+  return entries.map((e) => (e === d ? { ...e, item } : e));
+}
+
 /** 配方物性：依段落與順序排好；每段只留要顯示的列，另回傳隱藏的「算不出」與「選用沒填」列數 */
 export function formulaModel(entries: readonly FormulaEntry[]): { sections: { id: FormulaSection; title: string; rows: FormulaRowModel[] }[]; missing: FormulaRowModel[]; optional: number } {
   const all = entries

@@ -1384,7 +1384,7 @@ def handle_dielectric(request: object) -> tuple[int, dict]:
     copolymer = request.get("units") is not None and len(request["units"]) > 1
     quantities = {
         "epsilon": {**{k: eps[k] for k in ("value", "unit", "source", "status")}, **(_mid("epsilon", eps["method"], size) if eps["value"] is not None else {})},
-        "refractiveIndex": {**{k: ri[k] for k in ("value", "unit", "source", "status")}, **(_mid("refractive_index", ri["method"], size) if ri["value"] is not None else {})},
+        "refractiveIndex": {**{k: ri[k] for k in ("value", "unit", "source", "status")}, **(_mid("refractive_index", "smallLiquid" if ri["source"] == mr.pm.SMALL_LIQUID_LABEL["refractive_index"] else ri["method"], size) if ri["value"] is not None else {})},
         "epsilonSecondary": _q(d["epsSecondary"] if book_ok and not copolymer else None, "", dm),
         "molarRefraction": _q(r["sumR"] if r["status"] == "ok" and not copolymer else None, "cm³/mol", rm),
         "alphaPrime": _q(r["alphaPrimeA3"] if r["status"] == "ok" and not copolymer else None, POLARIZABILITY_VOLUME_UNIT, rm),
@@ -1876,9 +1876,12 @@ def handle_crosslink_cure(request: object) -> tuple[int, dict]:
     }
     # 任務 P8-10：Tg,0 與 Tg∞ 的預估誤差由成分 Tg 傳遞（Tg∞ ＝ Tg,0 ＋ K/M_crl，M_crl 為直接計算，誤差同 Tg,0）
     if tg0.get("uncertainty"):
-        for k in ("tg0", "tgInfLow", "tgInfHigh"):
+        if quantities["tg0"]["value"] is not None:
+            quantities["tg0"]["uncertainty"] = tg0["uncertainty"]
+    if tg_inf.get("uncertainty"):  # 任務 P8-53：完全固化 Tg 的 ± 取自實際採用的網路基準
+        for k in ("tgInfLow", "tgInfHigh"):
             if quantities[k]["value"] is not None:
-                quantities[k]["uncertainty"] = tg0["uncertainty"]
+                quantities[k]["uncertainty"] = tg_inf["uncertainty"]
     return 200, {"ok": True, "supported": True, "quantities": quantities, **out}
 
 

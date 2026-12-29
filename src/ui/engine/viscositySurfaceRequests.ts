@@ -187,6 +187,7 @@ export function surfaceGradientRequest(
     ...formulation.liquid.components.map((c) => ({ c, zone: 'liquid' as const })),
   ];
   if (list.length === 0) return null;
+  if (formulation.liquid.components.length === 0) return null; // 任務 P8-53：沒有 Liquid 成分（溶劑）時不送請求，也不列這兩列
   const finite = (v: number | null | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   return {
     path: '/surface-gradient',

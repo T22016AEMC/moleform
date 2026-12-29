@@ -45,11 +45,11 @@ const isQuantity = (v: unknown): v is EngineQuantity => isObj(v) && 'value' in v
 /** 成分密度的來源（引擎 component_density 的 source）→ 面板顯示 */
 export const DENSITY_SOURCE_TEXT: Record<string, string> = {
   given: '呼叫端提供的密度',
-  userK: '堆積係數 k（使用者輸入；Vm = VvdW／k，D61）',
-  tableK: '堆積係數 k（k 表名稱命中；Vm = VvdW／k，D61）',
+  userK: '堆積係數 k（使用者輸入；Vm = VvdW／k）',
+  tableK: '堆積係數 k（k 表名稱命中；Vm = VvdW／k）',
   predicted: '書 Va（莫耳體積基團表，298 K）',
   user: '使用者輸入的密度（文獻或供應商資料，非預測）',
-  class: '類別預設，非材料值（D57 類別係數換算 k）',
+  class: '類別預設，非材料值（結構類別係數換算 k）',
   newMethod: 'RDKit 3D 描述值＋文獻資料校準',
   literature: '文獻值（溶劑資料表或小分子資料表）',
 };
@@ -128,8 +128,8 @@ export function unitRows(replies: UnitReplies, polymer: boolean): PropertyRow[] 
     rows.push({
       key: 'tg',
       label: 'Tg',
-      quantity: { value: null, unit: 'K', source: 'D56', status: 'missing' },
-      reason: '不適用：小分子不計算 Tg，熔點與沸點見下（D56）',
+      quantity: { value: null, unit: 'K', source: '—', status: 'missing' },
+      reason: '不適用：小分子不計算 Tg，熔點與沸點見下',
     });
   }
 
@@ -273,7 +273,7 @@ function p6bRows(replies: UnitReplies, polymer: boolean): PropertyRow[] {
       reason,
     });
     return [
-      na('tm', 'Tm（結晶熔點）', 'K', '不適用：小分子的熔點見 Tf（Joback，D56）'),
+      na('tm', 'Tm（結晶熔點）', 'K', '不適用：小分子的熔點見 Tf（Joback）'),
       na('td', '分解溫度 TdX', 'K', '不適用：只針對聚合物重複單元（Yd,1/2 基團貢獻）'),
       moistureRow(replies, false),
       na('modulus', '體積模數 K／剪切模數 G／泊松比 ν／楊氏模數 E', 'GPa', '不適用：只針對聚合物重複單元'),

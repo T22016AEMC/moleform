@@ -189,7 +189,7 @@ function AreaCard({ area, state, setState, issues, units, onAdd, onOpenDetail, d
       {auto ? (
         <small role="status">依目標固含量計算{derived ? `：${derived.basisNote}` : ''}。{rows.length > 1 ? '多種溶劑請在欄位填溶劑間的相對比例（重量份，空白視為 1）。' : ''}清空「目標 Solid Content」可手動輸入。</small>
       ) : (
-        <small>整區使用同一種單位（D36）</small>
+        <small>整區使用同一種單位</small>
       )}
       <IssueList issues={areaIssues} />
 

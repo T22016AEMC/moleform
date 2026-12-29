@@ -310,6 +310,51 @@ def network_base(components: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             **({"skippedNote": NETWORK_BASE_OLIGOMER_NOTE} if skipped else {}), **fox_uncertainty(used, tg_k)}
 
 
+SEGMENT_MODEL = (
+    "完全固化 Tg 的網路基準：把環氧與硬化劑接成反應後的重複單元，用公開資料的相似結構法算 Tg（任務 P8-53）；"
+    "配方另有不參與反應的聚合物時，再以質量分率用 Fox 式合併"
+)
+SEGMENT_UNC_K = 15.0  # 10 個公開環氧網路的平均差
+SEGMENT_UNC_BASIS = "依 10 個公開環氧網路檢驗"
+
+
+def segment_base(prep: Mapping[str, Any], solid: Sequence[Mapping[str, Any]], wt_pct: Mapping[str, float | None], mn_by_id: Mapping[str, float | None]) -> dict[str, Any] | None:
+    """任務 P8-53：環氧＋胺／酚／羧酸，而且參與反應的成分都不含連接點時的網路基準。不適用時回 None（照原本的網路基準）。"""
+    from . import cured_segment as cs
+
+    if prep["ruleId"] not in cs.RULES:
+        return None
+    by_id = {c["id"]: c for c in solid}
+    reacting = prep["setup"]["components"]
+    if any("*" in by_id[c["id"]]["canonicalSmiles"] for c in reacting):
+        return None
+    group = {"epoxy+phenol": "hydroxyl.phenolic", "epoxy+carboxylic": cs.ACID}.get(prep["ruleId"], prep["ruleId"].removeprefix("epoxy+"))
+    side = {"A": [], "B": []}
+    for c in reacting:
+        side[c["side"]].append({"name": c["name"], "smiles": by_id[c["id"]]["canonicalSmiles"], "groupId": group, "equivalents": c["mass"] / c["molarMass"] * c["groupsPerMolecule"]})
+    seg = cs.network_segment(side["A"], side["B"])
+    if seg["status"] != "predicted":
+        return _missing(seg["reason"], model=SEGMENT_MODEL)
+    total = sum(p["weight"] for p in seg["pairs"])
+    out = {
+        "status": "predicted", "model": SEGMENT_MODEL, "components": [], "skipped": [],
+        "segments": [{"epoxy": p["epoxy"], "hardener": p["hardener"], "tgK": p["tgK"], "tgC": p["tgK"] - 273.15, "share": p["weight"] / total} for p in seg["pairs"]],
+    }
+    tg_k = seg["tgK"]
+    ids = {c["id"] for c in reacting}
+    others = [c for c in solid if c["id"] not in ids and "*" in c["canonicalSmiles"]]
+    if others:
+        o = compute_tg0(others, wt_pct, mn_by_id)
+        nb = o.get("networkBase") if o["status"] == "predicted" else o
+        if nb is None or nb["status"] != "predicted":
+            return _missing(f"不參與反應的聚合物缺 Tg：{(nb or o).get('reason', '')}", model=SEGMENT_MODEL)
+        w_net, w_oth = sum(wt_pct[i] for i in ids), sum(wt_pct[c["id"]] for c in others)
+        tg_k = fox_mix([{"w": w_net / (w_net + w_oth), "tgK": tg_k}, {"w": w_oth / (w_net + w_oth), "tgK": nb["tgK"]}])
+        out["components"] = nb["components"]
+    return {**out, "tgK": tg_k, "tgC": tg_k - 273.15,
+            "uncertainty": {"value": SEGMENT_UNC_K, "unit": "K", "basis": SEGMENT_UNC_BASIS, "source": "見計算方法"}}
+
+
 def compute_m_crl(setup: Mapping[str, Any]) -> dict[str, Any]:
     """M_crl：限量官能基轉化率 = 1 時第 1 層的 Mc（g/mol）。未凝膠、官能基為 0 時 missing 並說明。"""
     r = compute_layer1(setup, FULL_CONVERSION)
@@ -320,14 +365,14 @@ def compute_m_crl(setup: Mapping[str, Any]) -> dict[str, Any]:
     return {"status": "predicted", "value": r["mcGPerMol"], "unit": "g/mol", "layer1": {"gelConversion": r["gelConversion"], "ratioText": r["ratioText"]}}
 
 
-def compute_tg_inf(tg0: Mapping[str, Any], m_crl: Mapping[str, Any]) -> dict[str, Any]:
+def compute_tg_inf(tg0: Mapping[str, Any], m_crl: Mapping[str, Any], base: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Tg∞ 範圍：式 (6.13) 兩個書中 K 值各算一次（下限 K = 3.9×10⁴、上限 K = 5.2×10⁴），不選單一值。"""
-    if tg0["status"] != "predicted":
+    if base is None and tg0["status"] != "predicted":
         return _missing(f"Tg,0 缺值：{tg0['reason']}")
     if m_crl["status"] != "predicted":
         return _missing(f"M_crl 缺值：{m_crl['reason']}")
     # 任務 P8-18：式 (6.13) 的基準改用網路基準（成分 Tg∞，不套用 −K/Mn）；呼叫端沒給網路基準時（舊的直接呼叫）退回 Tg,0
-    nb = tg0.get("networkBase") or {"status": "predicted", "tgK": tg0["tgK"], **{k: tg0[k] for k in ("uncertainty", "uncertaintyReason") if tg0.get(k)}}
+    nb = base or tg0.get("networkBase") or {"status": "predicted", "tgK": tg0["tgK"], **{k: tg0[k] for k in ("uncertainty", "uncertaintyReason") if tg0.get(k)}}
     if nb["status"] != "predicted":
         return _missing(f"網路基準缺值：{nb['reason']}")
     low = tg_crosslinked(nb["tgK"], K_CRL_NIELSEN, m_crl["value"])
@@ -348,6 +393,8 @@ def compute_post_cure(tg0: Mapping[str, Any], tg_inf: Mapping[str, Any], convers
     """固化後 Tg 表（指定轉化率）、完全固化最低溫度、指定硬化溫度下的最大轉化率；Tg∞ 取式 (6.13) 的下限與上限各算一次（範圍）。"""
     if tg_inf["status"] != "predicted":
         return _missing(f"完全固化 Tg 缺值：{tg_inf['reason']}")
+    if tg0["status"] != "predicted":
+        return _missing(f"固化前 Tg 缺值：{tg0['reason']}")
     t0 = tg0["tgK"]
     ends = {"low": tg_inf["low"]["tgK"], "high": tg_inf["high"]["tgK"]}
     table = []
@@ -612,9 +659,11 @@ def compute_cure_prediction(
     assert wt_pct is not None  # prepare_layer1 在 wt_pct 為 None 時已回報 ok = False
     tg0 = compute_tg0(solid["components"], wt_pct, mn_by_id)
     m_crl = compute_m_crl(prep["setup"])
-    tg_inf = compute_tg_inf(tg0, m_crl)
+    base = segment_base(prep, solid["components"], wt_pct, mn_by_id)
+    tg_inf = compute_tg_inf(tg0, m_crl, base)
     return {
         "supported": True,
+        "networkBase": base or tg0.get("networkBase"),
         "ruleId": prep["ruleId"],
         "kinetics": compute_cure_kinetics(result, prep, tg0, tg_inf, cure_temp_c),
         "tg0": tg0,

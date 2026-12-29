@@ -303,7 +303,7 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 | HSP 使用順序 | 小分子：Hansen 文獻值（溶劑資料表 ＞ small_molecule_benchmark.csv）＞ SP2008；聚合物：書 Table 7.8 ＞ 書的 Hoftyzer–Van Krevelen（三分量齊全）＞ SP2008；書只算出部分分量時整組改用 SP2008。只缺 δD（SP2008 印 ***，例如 NH）時 δD ＝ √(c0 ＋ c1·(n²−1)/(n²+2))，n 為新方法折射率（小分子用小分子係數），δP、δH 照用 SP2008 | 理論估算 | P8-8 係數 c0、c1 | D77（1） |
 | HSP 預估誤差 | 小分子（Hansen 2007 Table A.1，89 個分子中算得出者）：δD 0.80、δP 2.40、δH 2.59、總 δ 2.06 MPa½；聚合物（書 Table 7.8 的 8 列）：δD 1.57、δP 1.69、δH 1.53、總 δ 1.64；書 HvK（5 列）：1.48、3.51、3.52、2.17；δD 由折射率：小分子 1.05（22 筆）、聚合物 1.33（8 列） | — | descriptor_test_errors.csv | `engine/scripts/p8_9_sp2008_check.py` |
 | 凡德瓦體積來源 | 自由體積（Vf ＝ V × 經驗係數，係數表與判定規則不變）與相對 Tg 法的 VvdW：3D 凡德瓦體積（RDKit ComputeMolVolume，重複單元為（三聚體 − 單體）÷ 2，Å³ × 0.6022 ＝ cm³/mol）＞ 使用者的 Vω 表。書的 VW（Table 4.2）缺基團時，「凡得瓦體積」列也用 3D 體積並標明。`free_volume.py`、`relative_tg.py` 本身不改（黃金檔一致），相對 Tg 法以 ContextVar 注入 | 理論估算 | — | D77（2） |
-| 小分子係數 | 不在溶劑表、只能估算的小分子：密度、折射率、介電常數一律用小分子係數（descriptor_calibration_p8_8.csv 的 small-rdkit）；預估誤差 密度 0.075 g/cm³、折射率 0.0215、介電常數 12.4（RDKit） | 理論估算 | — | D77（3） |
+| 小分子係數 | 不在溶劑表、只能估算的小分子：密度、折射率、介電常數一律用小分子係數（descriptor_calibration_p8_8.csv 的 small-rdkit）；預估誤差 密度 0.075 g/cm³、折射率 0.0215、介電常數 12.4（RDKit）（任務 P8-53 起，只含 H、C、N、O、F、S、Cl 的小分子，密度與折射率改用「原子與環的體積加成」，誤差密度 0.045、折射率 0.016，見本文件最後一節；介電常數不變） | 理論估算 | — | D77（3） |
 | 預估誤差的顯示 | 結果列的「±」＝ 檢驗組平均絕對誤差；書的 Tg 21.0 K（6 筆）、密度 0.013、介電常數 0.11（4 筆）取自 P8-8 報告附錄 A；Joback Tb 12.9 K、Tf 22.6 K 取自 Joback & Reid 1987 Table VI（頁 240）；沒有檢驗值的估算列不顯示「±」 | — | descriptor_test_errors.csv | D77（3） |
 
 驗證：`engine/tests/test_p8_9_sp2008.py`（論文兩個算例、每個基團的正例與反例、式 27、三單元減兩單元、只缺 δD、使用順序、xtb 路徑三種情況）；`tests/workbench/p8_9FieldRules.test.ts`（欄位範圍、要算哪些的相依與舊檔、結果列精簡）。
@@ -579,3 +579,26 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 **催化劑用量（任務 P8-40 第 14、15 點；`compositionMassRel`）**：環氧基與催化劑的莫耳數統計 Solid ＋ Liquid 全部成分。各成分的相對質量取各相組成表已算出的質量：Solid 全部成分都有質量（g）→ 用 g；否則用質量百分比（每 100 份固體）。Liquid 只在與 Solid 同基準時計入（Solid 用 g 且 Liquid 質量為 g；或 Solid 用百分比且 Liquid 由目標固含量算出、單位「重量份」）；兩區沒有共同基準、或該表算不出質量時不計入，引擎維持「未依催化劑用量修正」。引擎 `catalyst_mol_pct` 的公式不變。
 
 驗證：`engine/tests/test_p8_40.py`（20 個值、公式代回、± 取較大者、FAA 重算、固化比較、配方①加 1 mol% 三苯基膦 66.9 °C）、`tests/crosslink/p8-40.test.ts`。
+
+## 完全固化 Tg 計入硬化劑、小分子密度與折射率、極性聚合物表面張力（任務 P8-53；DECISIONS D91；`engine/moleform_core/cured_segment.py`、`small_liquid.py`、`cure_prediction.segment_base`、`engine/scripts/build_small_liquid.py`）
+
+**A. 完全固化 Tg（式 6.13 的網路基準）**：適用「環氧＋一級／二級胺、酚、羧酸」，而且參與反應的成分都不含連接點 `*`。其他體系（酚醛等含連接點的成分參與反應）照原本的網路基準，數值不變。
+
+| 步驟 | 做法 |
+|---|---|
+| 反應位點 | 每個成分選兩個位點留連接點，其餘位點以甲基封端；兩個以上選法時全部算，Tg 取平均、相似度取最大。環氧：開環，接在氫較多的碳，另一個碳留 OH；一級胺：兩個氫都反應，一個接鏈、一個以甲基代表；二級胺、酚、羧酸：接在 N 或 O。每分子只有一個位點（或超過 6 個）的成分不能成為鏈段 |
+| 鏈段 | 環氧單元與硬化劑單元一比一相接（硬化劑單元兩種方向都算），用公開資料的相似結構法（`tg_public.predict`，D89）算 Tg；最相似結構的相似度低於 0.65 → 缺值，原因「公開資料中沒有夠相似的結構（環氧＋硬化劑）」 |
+| 多個環氧或硬化劑 | 每一組的權重 ＝ 環氧當量 × 硬化劑當量 × 單元質量，以 Fox 式合併（`1/Tg ＝ Σw/Tgᵢ`）。回覆 `networkBase.segments` 列出每一組的鏈段 Tg 與占比 |
+| 不參與反應的聚合物 | 依質量分率以 Fox 式併入網路基準（該聚合物的網路基準 Tg 照原本的方法） |
+| 完全固化 Tg | 網路基準 ＋ K_crl／M_crl（式 6.13，K 兩值各算一次，結果寫成範圍；M_crl 與原本相同） |
+| ± | 固定 15 °C（10 個公開環氧網路：平均差 15.4、最大 37 °C；`engine/tests/data/epoxy_network_tg_validation.csv`）；環狀脂肪胺（IPDA）偏高約 20 °C，三官能環氧＋長鏈聚醚胺偏高約 37 °C；酚、羧酸沒有公開值檢驗 |
+
+固化前 Tg 缺值時完全固化 Tg 仍可算出；固化曲線、烤完 Tg 維持缺值（`compute_post_cure` 檢查固化前 Tg）。`/crosslink/cure` 最外層多 `networkBase`。檢驗（當量配比、100 % 反應）：DGEBA＋4,4′-DDS 173.4–187.4 °C、DGEBA＋DDM 152.4–167.2、DGEBA＋IPDA 165.9–181.1、DGEBA＋乙二胺 128.3–145.8、DGEBA＋D230 81.4–96.4、DGEBA＋D400 38.5–50.9、DGEBF＋D230 86.5–102.5、DGEBF＋D400 41.6–54.7、TGMAP＋D400 76.0–105.5、TGDDM＋4,4′-DDS 241.7–280.5；與文獻中點的平均差不超過 16 °C，文獻中點差 ≥ 5 °C 的配對有 40 組以上高低排對。
+
+**B. 小分子密度與折射率**：只含 H、C、N、O、F、S、Cl 的小分子，沒有文獻值、也沒有使用者輸入時：Vm（cm³/mol）＝ Σ 係數 × 計數（常數、四配位碳、其餘碳、氮、二配位氧、羰基氧、氟、氯、硫、–OH／–NH、芳香原子、氫、環數、三元環數；`small_liquid_coefficients.csv`），密度 ＝ M ÷ Vm；折射率 n ＝ √((1＋2r)／(1−r))，r ＝ MR ÷ Vm，MR 為 RDKit 的 Crippen 莫耳折射（Wildman & Crippen 1999, J. Chem. Inf. Comput. Sci. 39, 868）。係數由 `scripts/build_small_liquid.py` 以專案已收錄的 110 筆小分子實測密度（`small_molecule_benchmark.csv`、`solvents.csv`、`monomer_literature.csv`）脊迴歸擬合（相對誤差加權，λ ＝ 0.5）。留一法誤差：密度 0.045 g/cm³（110 筆）、折射率 0.016（45 筆），記在 `descriptor_test_errors.csv` 的 `small_liquid` 兩列。含其他元素的小分子與聚合物不變。只用 2D 結構，各平台結果相同。方法目錄：`density.small_liquid`、`ri.small_liquid`；成分密度的 ± 也改用這兩列。
+
+**C. 聚合物表面張力**：書 Table 8.7 查不到時，γ 由 26 個聚合物的實測值直接以相似結構法預測（`similar_structure.py`，λ 0.3 → 0.1，訓練目標由「實測 − Parachor」改成實測值本身；`similar_structure_training.csv` 只有 surface_tension 目標改變）。Parachor 對含氫鍵的聚合物嚴重偏高，所以不再當起點。γd、γp 乘同一個比例使 γd ＋ γp ＝ γ。誤差 ± 3.6 → ± 3.2 mN/m（26 筆留一法），排對高低 87 %。Table 8.7 查得到的、溶劑與溶液的表面張力不變。
+
+**D. 固化後密度（只改顯示）**：結果頁「混合密度」與「固化收縮」都有值時顯示 ρ ÷（1 − 收縮率/100），± 同倍數；`mix-density` 與 `shrinkage` 的原值不變。
+
+驗證：`engine/tests/test_p8_53.py`、`tests/workbench/p8_53.test.ts`；內部字樣掃描 `npm run verify:layout -- --scan-text`。

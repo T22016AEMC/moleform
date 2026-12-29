@@ -399,8 +399,8 @@ def polymer_surface(spec: Mapping[str, Any]) -> dict[str, Any]:
         f = _new_feats(s)
         cal = nm.calibration()
         gd, gp = nm.predict("gamma_d", f, cal["gamma_d"]), nm.predict("gamma_p", f, cal["gamma_p"])
-        g = similar_surface_tension(s)  # 任務 P8-51：Parachor γ ＋ 相似結構修正；算得出時 γd、γp 乘同一個比例，使 γd ＋ γp ＝ γ
-        if g is not None and gd + gp > 0:
+        g = similar_surface_tension(s)  # 任務 P8-53：γ 由相似結構法直接預測；γd、γp 乘同一個比例，使 γd ＋ γp ＝ γ
+        if gd + gp > 0:
             gd, gp, similar = gd * g / (gd + gp), gp * g / (gd + gp), similar + 1
         parts.append((gd, gp, x, pm.predict_unit(s)["vm"]))
     vt = sum(x * vm for _d, _p, x, vm in parts)
@@ -412,7 +412,7 @@ def polymer_surface(spec: Mapping[str, Any]) -> dict[str, Any]:
     for key, v, prop in (("gamma_d", gd, "gamma_d"), ("gamma_p", gp, "gamma_p"), ("gamma", gd + gp, "gamma")):
         u = unc("polymer", prop, nm.VARIANT)
         if all_similar:
-            u = {"value": SIMILAR_GAMMA_UNC, "unit": "mN/m", "n": 26, "basis": "依 26 個已知聚合物留一法檢驗", "source": "相似結構修正（見計算方法）"}
+            u = {"value": SIMILAR_GAMMA_UNC, "unit": "mN/m", "n": 26, "basis": "依 26 個已知聚合物留一法檢驗", "source": "相似結構法（見計算方法）"}
             if key != "gamma":
                 u = {**u, "value": SIMILAR_GAMMA_UNC * v / (gd + gp)}
         out[key] = with_unc({"value": v, "unit": "mN/m", "source": f"{NEW_LABEL}（{nm.MODEL['gamma_d' if key == 'gamma' else key]}；γ ＝ γd ＋ γp）",
@@ -420,7 +420,7 @@ def polymer_surface(spec: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
-SIMILAR_GAMMA_UNC = 3.6  # mN/m：26 筆留一法平均差（任務 P8-51；任務 P8-52 改用固定寫法重算為 3.6）
+SIMILAR_GAMMA_UNC = 3.2  # mN/m：26 筆留一法平均差（任務 P8-53）
 
 
 def fixed_writing(smiles: str) -> str:
@@ -436,18 +436,12 @@ def similar_feats(smiles: str) -> dict[str, float]:
     return {**_new_feats(smiles), "rho": pm.predict_unit(smiles)["values"]["density"]}
 
 
-def similar_surface_tension(smiles: str) -> float | None:
-    """任務 P8-51：γ ＝ Parachor γ（三組有值者的平均）＋ 相似結構修正。Parachor 沒有任何一組有值時回 None（維持現在的方法）。"""
+def similar_surface_tension(smiles: str) -> float:
+    """任務 P8-53：直接由 26 個聚合物的實測值以相似結構法預測 γ（不再以 Parachor 為起點；Parachor 對含氫鍵的聚合物嚴重偏高）。"""
     from . import similar_structure as ss
-    from .parachor import compute_surface_tension
 
     smiles = fixed_writing(smiles)
-    feats = similar_feats(smiles)
-    r = compute_surface_tension(smiles, 25.0, density=feats["rho"])
-    gs = [x["gamma"]["value"] for x in (r.get("sets") or []) if x.get("gamma", {}).get("value") is not None]
-    if r.get("status") != "ok" or not gs:
-        return None
-    return sum(gs) / len(gs) + ss.predict("surface_tension", smiles, feats)
+    return ss.predict("surface_tension", smiles, similar_feats(smiles))
 
 
 SIMILAR_BETA_UNC = 13e-6  # K⁻¹：α 平均差 0.38×10⁻⁴ K⁻¹ ÷ 3（任務 P8-51）

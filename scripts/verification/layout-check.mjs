@@ -15,6 +15,7 @@
 // 字體：介面縮放只有 80–150 %、每次 10 %（zoom.ts）；「125 %」程式本身取整為 130 %，這裡直接用 130 %。
 // 視窗寬 1600、1920 超過這台螢幕（1280 CSS px）時，視窗會比螢幕大，但仍是真實視窗；實際寬度照 getContentBounds 讀回記進結果。
 //
+// 任務 P8-53：加 --scan-text 改跑內部字樣掃描（配方①②③與 DGEBA＋DDS；不量版面）。
 // 用法：node scripts/verification/layout-check.mjs [--out <結果 JSON>] [--widths 1024,1280] [--zooms 80,100] [--pages 配方,結果]
 //        [--screenshots <資料夾>]（另外對配方①的結果頁截圖：熱膨脹那一段與點開說明）
 // 離開代碼：全部通過 0；有任何一格失敗 1；腳本本身出錯 2。
@@ -68,6 +69,35 @@ const RECIPE = {
   ],
 };
 
+// 任務 P8-53：--scan-text 把配方①②③與 DGEBA＋DDS 的配方、結果（全部展開、逐格點開說明）、優化頁的文字掃一遍，
+// 不得出現 D 加數字的決定編號、P8- 編號、「待審」、pending、反應規則代號。全部是公開代表結構（D75）。
+const SCAN = args.includes('--scan-text');
+const DGEBA = 'CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1';
+const PAA_UNIT = '[*:1]Nc1ccc(Oc2ccc(NC(=O)c3cc(C(=O)O)c(C([*:2])=O)cc3C(=O)O)cc2)cc1';
+const ACE_UNIT = '[*:1]C1C([*:2])c2cccc3cccc1c23';
+const MMA_UNIT = '[*:1]CC([*:2])(C)C(=O)OC';
+const mkRecipe = (id, name, solid, liquid) => ({
+  id,
+  name,
+  createdAt: '2026-12-29T00:00:00.000Z',
+  updatedAt: '2026-12-29T00:00:00.000Z',
+  formulation: { schemaVersion: 1, name, solid: { unit: 'g', components: solid }, liquid: { unit: 'g', components: liquid } },
+});
+const SCAN_RECIPES = [
+  RECIPE.formulations[0],
+  mkRecipe('scan-2', '配方②聚醯胺酸 NMP', [{ id: 'paa', name: 'PMDA–ODA 聚醯胺酸（Mw 60000）', canonicalSmiles: PAA_UNIT, category: 'Resin', amount: 20, polymer: { mwInput: 60000 } }], [{ id: 'nmp', name: 'NMP', canonicalSmiles: 'CN1CCCC1=O', category: 'Solvent', amount: 80 }]),
+  mkRecipe(
+    'scan-3',
+    '配方③苊烯 MMA 共聚物',
+    [{ id: 'acm', name: '苊烯–MMA 共聚物（30/70 mol%，Mw 30000）', canonicalSmiles: ACE_UNIT, category: 'Resin', amount: 25, polymer: { mwInput: 30000, units: [{ smiles: ACE_UNIT, fraction: 30 }, { smiles: MMA_UNIT, fraction: 70 }], fractionBasis: 'mol' } }],
+    [{ id: 'chx', name: '環己酮', canonicalSmiles: 'O=C1CCCCC1', category: 'Solvent', amount: 75 }],
+  ),
+  mkRecipe('scan-4', 'DGEBA 100＋DDS 36.5', [
+    { id: 'dgeba', name: 'DGEBA', canonicalSmiles: DGEBA, category: 'Resin', amount: 100 },
+    { id: 'dds', name: '4,4′-DDS', canonicalSmiles: 'Nc1ccc(S(=O)(=O)c2ccc(N)cc2)cc1', category: 'Crosslinker', amount: 36.5 },
+  ], []),
+];
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const freePort = () =>
   new Promise((resolve, reject) => {
@@ -82,7 +112,7 @@ const freePort = () =>
 // ---------------------------------------------------------------- 啟動與連線
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'moleform-layout-'));
 const recipeFile = path.join(tmp, 'recipe1.json');
-fs.writeFileSync(recipeFile, JSON.stringify(RECIPE), 'utf8');
+fs.writeFileSync(recipeFile, JSON.stringify(SCAN ? { ...RECIPE, formulations: SCAN_RECIPES } : RECIPE), 'utf8');
 const ctrlPort = await freePort();
 const cdpPort = await freePort();
 const electron = createRequire(path.join(REPO, 'desktop', 'package.json'))('electron');
@@ -175,6 +205,7 @@ async function prepareRecipe() {
       await ev(`(() => { const i = document.querySelector('input[type=file][accept=".json"]'); if (i) i.value = ''; })()`);
     }
   }
+  if (SCAN) return; // 掃描模式：匯入後由 scanText() 逐一載入
   await clickByText('.library-item button', '載入');
   await waitFor(`(() => { const b = document.querySelector('.analyze-button'); return !!b && !b.disabled; })()`, '「分析」按鈕可按（計算引擎就緒）');
   await ev(`document.querySelector('.analyze-button').click()`);
@@ -357,10 +388,97 @@ async function takeScreenshots(dir) {
   fs.writeFileSync(path.join(dir, '配方①-點開說明文字.txt'), String(await ev(`document.body.innerText`)), 'utf8');
 }
 
+// ---------------------------------------------------------------- 內部字樣掃描（任務 P8-53）
+function forbiddenPatterns() {
+  const rules = fs.readFileSync(path.join(REPO, 'src', 'data', 'reaction_rules.csv'), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).slice(1).map((l) => l.split(',')[0]).filter(Boolean);
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return [
+    { name: 'D 加數字的決定編號', re: /(?<![A-Za-z0-9])D\d{2,3}(?![A-Za-z0-9])/ },
+    { name: 'P8- 編號', re: /P8-\d+/ },
+    { name: '待審', re: /待審/ },
+    { name: 'pending', re: /pending/i },
+    ...rules.map((id) => ({ name: `反應規則代號 ${id}`, re: new RegExp(`(?<![A-Za-z0-9_.+])${esc(id)}(?![A-Za-z0-9_.+])`) })),
+  ];
+}
+const PAGE_TEXT = `document.body.innerText`;
+const ANALYZE_READY = `(() => { const b = document.querySelector('.analyze-button'); return !!b && !b.disabled; })()`;
+const ANALYSIS_DONE = `document.body.innerText.includes('分析完成') && !document.body.innerText.includes('分析中')`;
+
+async function analyzeLoaded(name) {
+  await clickByText('nav.top-nav button', '配方');
+  await sleep(500);
+  const ok = await ev(`(() => { const li = [...document.querySelectorAll('.library-item')].find((x) => x.textContent.includes(${JSON.stringify(name)})); const b = li && [...li.querySelectorAll('button')].find((x) => x.textContent.trim() === '載入'); if (!b) return false; b.click(); return true; })()`);
+  if (!ok) throw new Error(`找不到配方「${name}」的載入按鈕`);
+  await sleep(800);
+  await waitFor(ANALYZE_READY, '「分析」按鈕可按（計算引擎就緒）');
+  const formulaText = String(await ev(PAGE_TEXT));
+  await ev(`document.querySelector('.analyze-button').click()`);
+  await clickByText('nav.top-nav button', '結果');
+  await sleep(2000);
+  await waitFor(ANALYSIS_DONE, '分析完成', 300000);
+  await sleep(1500);
+  return formulaText;
+}
+
+async function collectResults() {
+  const texts = [];
+  await clickByText('.results-head button', '成分明細全部展開');
+  await sleep(600);
+  // 展開所有收合區與「算不出」的列表
+  await ev(`(() => { for (const b of document.querySelectorAll('.category-hidden-rows .link-button')) if (b.textContent.trim() === '顯示') b.click(); document.querySelectorAll('details').forEach((d) => { d.open = true; }); return true; })()`);
+  await sleep(800);
+  texts.push(String(await ev(PAGE_TEXT)));
+  // 逐格點開說明
+  const n = await ev(`document.querySelectorAll('button.cell-button').length`);
+  for (let i = 0; i < n; i++) {
+    const t = await ev(`(() => { const b = document.querySelectorAll('button.cell-button')[${i}]; if (!b) return ''; b.click(); const p = document.querySelector('.explain-panel'); return p ? p.innerText : ''; })()`);
+    if (t) texts.push(String(t));
+  }
+  return { texts, cells: n };
+}
+
+async function scanText() {
+  const patterns = forbiddenPatterns();
+  const hits = [];
+  const dump = [];
+  const outDir = OUT ? path.dirname(path.resolve(OUT)) : null;
+  for (const r of SCAN_RECIPES) {
+    const name = r.name;
+    const formulaText = await analyzeLoaded(name);
+    const { texts: resultTexts, cells } = await collectResults();
+    await clickByText('nav.top-nav button', '優化');
+    await sleep(2500);
+    await ev(`document.querySelectorAll('details').forEach((d) => { d.open = true; })`);
+    await sleep(1500);
+    const optimizeText = String(await ev(PAGE_TEXT));
+    const pages = [['配方頁', [formulaText]], ['結果頁（含逐格說明）', resultTexts], ['優化頁', [optimizeText]]];
+    console.log(`${name}：結果頁 ${cells} 格逐一點開`);
+    for (const [pageName, list] of pages) {
+      const all = list.join('\n');
+      dump.push(`===== ${name}／${pageName} =====\n${all}`);
+      for (const p of patterns) {
+        const m = p.re.exec(all);
+        if (m) hits.push({ 配方: name, 頁: pageName, 規則: p.name, 前後文: all.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' ') });
+      }
+    }
+  }
+  if (outDir) {
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, 'scan-text-dump.txt'), dump.join('\n\n'), 'utf8');
+  }
+  for (const h of hits) console.log(`失敗  ${h.配方}／${h.頁}：${h.規則}  …${h.前後文}…`);
+  console.log(`\n內部字樣掃描：${SCAN_RECIPES.length} 個配方，${hits.length === 0 ? '全部通過' : `失敗 ${hits.length} 處`}`);
+  return hits.length === 0;
+}
+
 // ---------------------------------------------------------------- 主流程
 let exitCode = 0;
 try {
   await prepareRecipe();
+  if (SCAN) {
+    exitCode = (await scanText()) ? 0 : 1;
+    throw Object.assign(new Error('scan-done'), { scanDone: true });
+  }
   if (CURE_TEMP !== null) await applyCureTemp(CURE_TEMP);
   if (TD_LEVEL !== null) await applyTdLevel(TD_LEVEL);
   if (SHOTS && SHOT_KIND === '分解溫度') await shotSettings(SHOTS);
@@ -392,8 +510,10 @@ try {
   }
   if (failed.length > 0) exitCode = 1;
 } catch (err) {
-  console.error('腳本出錯：', err.message);
-  exitCode = 2;
+  if (!err.scanDone) {
+    console.error('腳本出錯：', err.message);
+    exitCode = 2;
+  }
 } finally {
   try {
     ws.close();

@@ -2,7 +2,7 @@
 
 訓練資料 similar_structure_training.csv（書中實測值與已算好的描述值）。核嶺迴歸：
     K ＝ 0.5·exp(−Σ((x − x′)/sd)²/20) ＋ 0.5·cos(片段計數)；片段＝Morgan 半徑 1 的環境計數（每個重原子，連接點 * 也算原子）
-目標：surface_tension＝實測 γ − Parachor γ；solubility_parameter＝實測 δ；alpha_glassy＝實測 α（1e-4/K）。
+目標：surface_tension＝實測 γ；solubility_parameter＝實測 δ；alpha_glassy＝實測 α（1e-4/K）。
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from rdkit.Chem import rdFingerprintGenerator as _rg
 
 TRAINING_FILE = "similar_structure_training.csv"
 KEYS = ("arom", "rotH", "hbdH", "ringH", "polar", "mu2V", "aV", "hbdV", "rho", "heteroH")
-LAMBDA = {"surface_tension": 0.3, "solubility_parameter": 0.2, "alpha_glassy": 0.3}
+LAMBDA = {"surface_tension": 0.1, "solubility_parameter": 0.2, "alpha_glassy": 0.3}
 _GEN = _rg.GetMorganGenerator(radius=1)
 
 

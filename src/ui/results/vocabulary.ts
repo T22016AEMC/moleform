@@ -127,7 +127,10 @@ export function unsupportedKind(reason: string): 'system' | 'none' | 'data' {
  */
 export function plainText(text: string): string {
   const internal = /(式\s*[（(]?\d|Table\s*\d|表\s*\d|\bD\d{2}\b|\.csv|任務|規則\s+[\w.+-]+|第\s*[012]\s*層|Python|MODELS\.md|Yd,1\/2|Ym\b)/;
-  let out = text;
+  // 任務 P8-53：「（規則 英數代號）」整段去掉，例如「（規則 polyamic.imidization）」
+  let out = text.replace(/\s*[（(]\s*規則\s+[A-Za-z0-9_.+-]+\s*[）)]/g, '');
+  // 「沿用規則 epoxy+pag.cationic 的…」→「沿用規則表中的…」（規則代號不給使用者看）
+  out = out.replace(/規則\s+[A-Za-z0-9_]+(?:[.+-][A-Za-z0-9_]+)+\s*的/g, '規則表中的');
   // 括號（全形與半形）內含內部字眼 → 整段括號移除
   for (let i = 0; i < 3; i++) out = out.replace(/[（(][^（）()]*[）)]/g, (m) => (internal.test(m) ? '' : m));
   out = out

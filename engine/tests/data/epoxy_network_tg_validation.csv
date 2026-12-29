@@ -1,0 +1,11 @@
+name,epoxy_smiles,epoxy_sites,hardener_smiles,hardener_active_h,literature_low_c,literature_high_c,source,review_status
+DGEBA+4_4-DDS,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,2,Nc1ccc(S(=O)(=O)c2ccc(N)cc2)cc1,4,184,222,"Plymouth 大學彙整 Table 1（pearl.plymouth.ac.uk article 1812；引 Zukas 1994、Galy 等 1986）",pending
+DGEBA+DDM,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,2,Nc1ccc(Cc2ccc(N)cc2)cc1,4,164,176,"同上 Table 1（Bellenger 等 1986、Galy 等 1986）；hal-04222577",pending
+DGEBA+IPDA,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,2,CC1(C)CC(N)CC(C)(CN)C1,4,149,156,"azom.com ArticleID 20903 Table 1；hal-04222577",pending
+DGEBA+EDA,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,2,NCCN,4,115,118,"ScienceDirect S0924013603003492；core.ac.uk 187144656（DSC 391 K）",pending
+DGEBA+D230,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,2,CC(N)COC(C)COC(C)CN,4,80,90,"hal-04222577；azom.com ArticleID 20903 Table 1",pending
+DGEBA+D400,CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1,2,CC(N)COC(C)COC(C)COC(C)COC(C)COC(C)CN,4,56,56,"azom.com ArticleID 20903 Table 1",pending
+DGEBF+D230,c1cc(OCC2CO2)ccc1Cc1ccc(OCC2CO2)cc1,2,CC(N)COC(C)COC(C)CN,4,78,78,"J. Mater. Sci. 2022，doi:10.1007/s10853-022-07372-9（CC BY 4.0）",pending
+DGEBF+D400,c1cc(OCC2CO2)ccc1Cc1ccc(OCC2CO2)cc1,2,CC(N)COC(C)COC(C)COC(C)COC(C)COC(C)CN,4,45,45,"同上 Table 1",pending
+TGMAP+D400,C(N(CC1CO1)c1cccc(OCC2CO2)c1)C1CO1,3,CC(N)COC(C)COC(C)COC(C)COC(C)COC(C)CN,4,54,54,"同上 Table 2（Araldite MY 0610）",pending
+TGDDM+4_4-DDS,C(N(CC1CO1)c1ccc(Cc2ccc(N(CC3CO3)CC3CO3)cc2)cc1)C1CO1,4,Nc1ccc(S(=O)(=O)c2ccc(N)cc2)cc1,4,241,266,"PMC11902468（3,3′／4,4′-DDS 混合系列的範圍）",pending

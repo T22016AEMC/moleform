@@ -8,6 +8,7 @@ import type { AnalysisSnapshot, AnalysisStatus } from '../results/analysis';
 import { cellText } from '../results/explain';
 import { Cell, ExplainPanel, StatusLegend } from '../results/ResultsLayout';
 import type { ResultItem } from '../results/ResultList';
+import { plainText } from '../results/vocabulary';
 import { SCAN_PROPS, SCAN_THREE_UNITS_NOTE, scanTargets } from './scanPoints';
 import { propSelected, runCopolymerScan, type ScanResult, type ScanRow } from './runScan';
 
@@ -201,7 +202,7 @@ export function CopolymerScan({ snapshot, status, active }: Props) {
           ) : done === null ? (
             <p role="status">正在掃描「{current.c.name || '（未命名）'}」的組成…</p>
           ) : 'error' in done ? (
-            <p className="error" role="alert">無法掃描：{done.error}</p>
+            <p className="error" role="alert">無法掃描：{plainText(done.error)}</p>
           ) : (
             <>
               <StatusLegend />
