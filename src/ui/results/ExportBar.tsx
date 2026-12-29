@@ -10,7 +10,15 @@ import type { PublishedResults } from './ResultsLayout';
 import './report.css';
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+// 視窗被擋住或縮小時瀏覽器不會跑 requestAnimationFrame，不能一直等：最多等 250 毫秒就繼續（列印不需要畫面可見）
+const nextFrame = () =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, 250);
+    requestAnimationFrame(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
 
 /** 等報告掛上畫面、結構圖都畫完（最多 DRAW_WAIT_MS）；回傳是否全部畫完 */
 async function waitForStructures(): Promise<boolean> {
@@ -35,6 +43,7 @@ interface Props {
 export function ExportBar({ snapshot, status, published, complete }: Props) {
   const [message, setMessage] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
   const [printing, setPrinting] = useState<{ report: ReportData; giveUp: boolean } | null>(null);
+  const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const availability = exportAvailability(status, complete, published !== null && snapshot !== null);
 
@@ -77,22 +86,43 @@ export function ExportBar({ snapshot, status, published, complete }: Props) {
     }
   }
 
-  function exportCsv() {
+  async function exportCsv() {
     if (busy.current || !availability.enabled) return;
     const report = makeReport();
     if (!report) return;
     const fileName = `${reportFileBase(report.formulationName, new Date())}.csv`;
-    downloadText(reportToCsv(report), fileName, 'text/csv;charset=utf-8');
-    setMessage({ kind: 'info', text: `已匯出 ${fileName}` });
+    const text = reportToCsv(report);
+    const bridge = window.moleformReport;
+    if (!bridge) {
+      // 瀏覽器開發環境：照舊用下載（網頁看不到使用者有沒有取消，所以只在這裡顯示「已匯出」）
+      downloadText(text, fileName, 'text/csv;charset=utf-8');
+      setMessage({ kind: 'info', text: `已匯出 ${fileName}` });
+      return;
+    }
+    busy.current = true;
+    setSaving(true);
+    setMessage(null);
+    try {
+      let result: ReportSaveResult;
+      try {
+        result = await bridge.saveCsv(fileName, text);
+      } catch (err) {
+        result = { status: 'failed', message: err instanceof Error ? err.message : '原因不明' };
+      }
+      setMessage(saveResultMessage(result));
+    } finally {
+      setSaving(false);
+      busy.current = false;
+    }
   }
 
   const title = availability.enabled ? undefined : availability.reason;
   return (
     <div className="export-bar">
-      <button type="button" className="secondary" disabled={!availability.enabled || printing !== null} title={title} onClick={() => void exportPdf()}>
+      <button type="button" className="secondary" disabled={!availability.enabled || printing !== null || saving} title={title} onClick={() => void exportPdf()}>
         匯出 PDF
       </button>
-      <button type="button" className="secondary" disabled={!availability.enabled || printing !== null} title={title} onClick={exportCsv}>
+      <button type="button" className="secondary" disabled={!availability.enabled || printing !== null || saving} title={title} onClick={() => void exportCsv()}>
         匯出 CSV
       </button>
       {message && (

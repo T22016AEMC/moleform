@@ -8,6 +8,8 @@ export interface ReportSaveResult {
 export interface MoleformReportBridge {
   /** 把目前頁面（列印樣式只顯示 .print-report）輸出成 PDF；使用者在存檔視窗選位置 */
   savePdf(fileName: string): Promise<ReportSaveResult>;
+  /** 把 CSV 文字存成檔案（任務 P9-2）；使用者在存檔視窗選位置，取消回 canceled */
+  saveCsv(fileName: string, text: string): Promise<ReportSaveResult>;
 }
 
 declare global {

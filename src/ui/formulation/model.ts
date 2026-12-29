@@ -35,8 +35,12 @@ export function pendingAmountIds(rows: readonly Row[]): Set<string> {
   return new Set(rows.filter((r) => r.amountText.trim() === '' && !r.amountTouched).map((r) => r.id));
 }
 
-/** 濾掉「尚未填用量」成分的數值錯誤（其他錯誤照常顯示） */
-export function visibleIssues<T extends { code: string; componentId?: string }>(issues: readonly T[], pending: ReadonlySet<string>): T[] {
+/**
+ * 濾掉「尚未填用量」成分的數值錯誤（其他錯誤照常顯示）。
+ * 任務 P9-2：componentCount 為 0（兩區都沒有成分）時什麼都不顯示——空白的配方頁不該出現紅字；檢查函式本身不變，有一個成分就全部照舊。
+ */
+export function visibleIssues<T extends { code: string; componentId?: string }>(issues: readonly T[], pending: ReadonlySet<string>, componentCount?: number): T[] {
+  if (componentCount === 0) return [];
   return issues.filter((i) => !(i.code === 'INVALID_AMOUNT' && i.componentId !== undefined && pending.has(i.componentId)));
 }
 

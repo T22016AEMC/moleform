@@ -10,7 +10,7 @@ const path = require('node:path');
 const { SCHEME, START_URL, PRIVILEGES, isAppUrl, makeHandler } = require('./protocol.cjs');
 const { startEngine, stopEngine, handshake, request: engineRequest } = require('./engine-host.cjs');
 const { callEngine } = require('./bridge.cjs');
-const { createSavePdfHandler } = require('./report-export.cjs');
+const { createSavePdfHandler, createSaveCsvHandler } = require('./report-export.cjs');
 const { readManifest, runtimeRoot, prepareRuntime } = require('./engine-prepare.cjs');
 
 const DIST_DIR = app.isPackaged ? path.join(process.resourcesPath, 'app-dist') : path.join(__dirname, '..', 'dist');
@@ -149,15 +149,16 @@ ipcMain.handle('moleform-engine:call', (event, p, body) => {
   return result;
 });
 // 匯出報告 PDF（任務 P9-1）：存檔視窗由使用者選位置，printToPDF 輸出；同一時間只處理一個；完整路徑不傳回網頁
-ipcMain.handle(
-  'moleform-report:save-pdf',
-  createSavePdfHandler({
-    isTrustedSender,
-    dialog,
-    fs: require('node:fs/promises'),
-    windowOf: (sender) => BrowserWindow.fromWebContents(sender) ?? undefined,
-  }),
-);
+// 匯出 CSV（任務 P9-2）：同樣由主程式存檔（取消、占用都看得到結果），與 PDF 共用「同一時間只處理一個」
+const reportSaveDeps = {
+  isTrustedSender,
+  dialog,
+  fs: require('node:fs/promises'),
+  windowOf: (sender) => BrowserWindow.fromWebContents(sender) ?? undefined,
+  lock: { busy: false },
+};
+ipcMain.handle('moleform-report:save-pdf', createSavePdfHandler(reportSaveDeps));
+ipcMain.handle('moleform-report:save-csv', createSaveCsvHandler(reportSaveDeps));
 // 狀態不等引擎啟動完成（解壓需要時間，畫面要能看到進度）：回傳目前的 engineInfo
 function publicStatus() {
   const info = engineInfo;

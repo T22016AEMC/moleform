@@ -22,5 +22,7 @@ contextBridge.exposeInMainWorld(
   Object.freeze({
     /** savePdf('MoleForm_配方_20261229-1530.pdf') → { status: 'saved' | 'canceled' | 'failed', fileName?, message? } */
     savePdf: (fileName) => ipcRenderer.invoke('moleform-report:save-pdf', fileName),
+    /** saveCsv('MoleForm_配方_20261229-1530.csv', text) → 同上（任務 P9-2；text 為字串，UTF-8 不超過 20 MB） */
+    saveCsv: (fileName, text) => ipcRenderer.invoke('moleform-report:save-csv', fileName, text),
   }),
 );

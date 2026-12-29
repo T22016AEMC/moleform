@@ -510,6 +510,7 @@ async function clickExport(label, target, waitMsg = true) {
     }
     await sleep(300);
   }
+  console.log('  （逾時）按鈕狀態：', await ev(`[...document.querySelectorAll('.export-bar button')].map((b) => b.textContent.trim() + ':' + (b.disabled ? '停用' : '可按')).join(' ') + '｜報告節點：' + !!document.querySelector('.print-report') + '｜可見性：' + document.visibilityState + '｜focus：' + document.hasFocus()`));
   return '';
 }
 const noAnimBars = `(() => { const s = document.createElement('style'); s.id = 'layout-check-static'; s.textContent = '.analyze-bar{position:static !important}'; if (!document.getElementById('layout-check-static')) document.head.append(s); return true; })()`;
@@ -587,7 +588,23 @@ async function exportAll(dir) {
   rec(`鎖解除後再匯出：${mAgain}；按鈕可按：${alive}；檔案大小 ${fs.statSync(locked).size}`);
   rec(`取消前後原檔大小 ${sizeBefore} → ${fs.statSync(base).size}`);
   const cancelCsv = await clickExport('匯出 CSV', 'cancel');
-  rec(`取消 CSV 存檔：訊息「${cancelCsv}」`);
+  rec(`取消 CSV 存檔：${cancelCsv}；按鈕可再按：${await ev(`!document.querySelector('.export-bar button').disabled`)}`);
+  // 任務 P9-2：CSV 檔案被占用
+  const lockedCsv = path.join(dir, '鎖住測試.csv');
+  fs.writeFileSync(lockedCsv, 'x');
+  const holder2 = spawn('powershell.exe', ['-NoProfile', '-Command', `$f = [System.IO.File]::Open('${lockedCsv}', 'Open', 'ReadWrite', 'None'); Start-Sleep -Seconds 600`], { stdio: 'ignore' });
+  await sleep(2500);
+  await setSaveTarget(lockedCsv);
+  await clickByText('.export-bar button', '匯出 CSV');
+  await waitFor(`!!document.querySelector('.export-message')`, 'CSV 占用的訊息', 30000);
+  rec(`CSV 檔案被占用：${await ev(EXPORT_MSG)}；按鈕可按：${await ev(`!document.querySelector('.export-bar button').disabled`)}`);
+  try {
+    spawnSync('taskkill', ['/PID', String(holder2.pid), '/T', '/F'], { stdio: 'ignore' });
+  } catch {
+    /* 已結束 */
+  }
+  await sleep(1500);
+  rec(`CSV 鎖解除後再匯出：${await clickExport('匯出 CSV', lockedCsv)}`);
   fs.writeFileSync(path.join(dir, '匯出檢查紀錄.txt'), log.join('\n'), 'utf8');
 }
 

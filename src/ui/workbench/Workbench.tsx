@@ -41,6 +41,7 @@ import { referenceChoice, referenceChoices } from '../../core/data/packingCoeffi
 import { checkField, checkFractions, checkMn, FIELD_RULES, usedInText, type FieldError, type FieldKey } from './fieldRules';
 import '../formulation/formulation.css';
 import { analysisKey, polymerLabel, specFromEdit } from '../polymer/model';
+import { analyzeBarState } from './analyzeBar';
 import { analysisInputKey, analysisStatus, defaultAnalysisSettings, legacyMaterialInputs, settingsForSave, settingsFromSaved, type AnalysisSettings, type AnalysisSnapshot } from '../results/analysis';
 import { ResultsPage, type ResultsPublished } from '../results/ResultsPage';
 import { setLatestCrosslinkResult } from '../crosslink/latestCrosslink';
@@ -539,8 +540,9 @@ export function Workbench({ storage, page, onNavigate, onOpenHelp, addRequest }:
           ...(outcome?.warnings ?? []).map((i) => ({ ...i, severity: 'warning' as const })),
         ],
         pending,
+        state.solidRows.length + state.liquidRows.length,
       ),
-    [outcome, pending],
+    [outcome, pending, state.solidRows.length, state.liquidRows.length],
   );
   // 取消所有揮發標記後，基準自動回到「全部」
   const volatileExists = hasVolatileRow(state);
@@ -624,6 +626,13 @@ export function Workbench({ storage, page, onNavigate, onOpenHelp, addRequest }:
     for (const i of issues) if (i.severity === 'error') out.push({ key: 'amount', where: '配方', message: i.message });
     return out;
   }, [settings, state.solidRows, state.liquidRows, units, mnById, issues]);
+  const analyzeBar = analyzeBarState({
+    engineBlock,
+    fieldErrors: fieldErrors.map((e) => ({ where: e.where, label: FIELD_RULES[e.key].label, message: e.message })),
+    componentCount,
+    outcomeReady: outcome !== null,
+    status,
+  });
 
   // 優化頁 B、C 的套用與復原（任務 P8-31 共同規則第 3 點）：套用＝把預覽的配方換進編輯狀態；復原＝整份換回套用前（只一步）
   const applyProposal = () => {
@@ -735,23 +744,11 @@ export function Workbench({ storage, page, onNavigate, onOpenHelp, addRequest }:
         <SelectionPanel deselected={settings.deselected} onChange={(deselected) => setSettings((x) => ({ ...x, deselected }))} />
 
         <div className="analyze-bar">
-          <button type="button" className="analyze-button" disabled={componentCount === 0 || outcome === null || fieldErrors.length > 0 || engineBlock !== null} onClick={analyze}>
+          <button type="button" className="analyze-button" disabled={analyzeBar.disabled} onClick={analyze}>
             分析
           </button>
-          <span role="status" className={fieldErrors.length > 0 || engineBlock !== null ? 'form-error' : undefined}>
-            {engineBlock !== null
-              ? `「分析」已停用：${engineBlock}`
-              : fieldErrors.length > 0
-              ? `「分析」已停用：${fieldErrors[0].where}的「${FIELD_RULES[fieldErrors[0].key].label}」——${fieldErrors[0].message}${fieldErrors.length > 1 ? `（另有 ${fieldErrors.length - 1} 欄有問題）` : ''}`
-              : componentCount === 0
-              ? '請先加入成分'
-              : outcome === null
-                ? '正在讀取成分的結構資料…'
-                : status === 'never'
-                  ? '按「分析」一次計算全部結果，結果顯示在結果頁'
-                  : status === 'stale'
-                    ? '設定在上次分析之後改過：結果頁已標「已過期」，請重新分析'
-                    : '結果頁的內容就是目前的設定'}
+          <span role="status" className={analyzeBar.isError ? 'form-error' : undefined}>
+            {analyzeBar.text}
           </span>
         </div>
       </div>
