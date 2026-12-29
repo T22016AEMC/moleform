@@ -1,0 +1,40 @@
+/* 匯出報告的列印樣式（任務 P9-1）：螢幕上不顯示；列印（printToPDF）時只顯示 .print-report。
+   顏色與尺寸一律取 theme.css 的變數。A4 直式、白底、內文 10 pt 以上；邊界與頁尾（第 X／Y 頁）由主程式的 printToPDF 設定。 */
+.print-report { display: none; }
+.export-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap-sm); }
+.export-bar button { white-space: nowrap; }
+.export-bar .export-message { font-size: var(--font-size-small); color: var(--color-text-muted); }
+.export-bar .export-message.is-error { color: var(--color-error); }
+
+@media print {
+  @page { size: A4 portrait; }
+  html { zoom: 1 !important; }
+  html, body { background: var(--color-surface) !important; margin: 0; padding: 0; }
+  body > *:not(.print-report) { display: none !important; }
+  .print-report { display: block; color: var(--color-text); background: var(--color-surface); font-family: var(--font-sans); font-size: 10pt; line-height: 1.4; }
+  .print-report h1 { font-size: 18pt; margin: 0 0 6pt; color: var(--color-heading); }
+  .print-report h2 { font-size: 13pt; margin: 14pt 0 6pt; color: var(--color-heading); break-after: avoid; }
+  .print-report h3 { font-size: 11pt; margin: 10pt 0 4pt; break-after: avoid; }
+  .print-report .report-meta { display: grid; grid-template-columns: max-content 1fr; gap: 2pt 10pt; margin: 0 0 6pt; }
+  .print-report .report-meta dt { color: var(--color-text-muted); }
+  .print-report .report-meta dd { margin: 0; }
+  .print-report .report-note { margin: 0 0 8pt; padding: 6pt 8pt; background: var(--color-tint); border: 1px solid var(--color-border-tint); }
+  .print-report .report-table { width: 100%; border-collapse: collapse; margin: 0 0 10pt; table-layout: auto; }
+  .print-report .report-table caption { text-align: left; font-weight: var(--weight-strong); padding: 0 0 3pt; break-after: avoid; }
+  .print-report .report-table thead { display: table-header-group; }
+  .print-report .report-table th, .print-report .report-table td { border: 1px solid var(--color-border-row); padding: 3pt 5pt; text-align: left; vertical-align: top; font-weight: normal; overflow-wrap: anywhere; }
+  .print-report .report-table thead th { background: var(--color-tint); font-weight: var(--weight-label); }
+  .print-report .report-table tbody th { font-weight: var(--weight-label); }
+  .print-report .report-table tr, .print-report .report-structure, .print-report .report-copolymer figure { break-inside: avoid; page-break-inside: avoid; }
+  .print-report .report-table .report-amount { white-space: nowrap; overflow-wrap: normal; }
+  .print-report .report-sub { display: block; font-size: 10pt; color: var(--color-text-muted); }
+  .print-report .report-smiles { font-family: var(--font-mono); word-break: break-all; overflow-wrap: anywhere; }
+  .print-report .report-structure { display: block; }
+  .print-report .report-structure svg { display: block; max-width: 100%; height: auto; }
+  .print-report .report-structure-empty { display: flex; align-items: center; justify-content: center; color: var(--color-text-muted); border: 1px dashed var(--color-border); }
+  .print-report .report-copolymer { display: flex; flex-wrap: wrap; gap: 4pt; }
+  .print-report .report-copolymer figure { margin: 0; }
+  .print-report .report-copolymer figcaption { text-align: center; font-size: 10pt; }
+  .print-report .report-missing { margin: 0 0 8pt; color: var(--color-text-muted); }
+  .print-report .report-detail-group { break-inside: auto; }
+}

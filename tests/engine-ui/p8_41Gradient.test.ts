@@ -5,7 +5,7 @@ import { ALLOWED_PATHS } from "../../desktop/bridge.cjs";
 import type { Component, Formulation } from "../../src/core/formulation/types";
 import { gradientItems, solutionItem as buildItem } from "../../src/ui/engine/ViscositySurfaceBlocks";
 import { emptyAndrade, solidBody, surfaceGradientRequest } from "../../src/ui/engine/viscositySurfaceRequests";
-import { cellText, explainItem } from "../../src/ui/results/explain";
+import { allExplainLines, cellText, explainItem } from "../../src/ui/results/explain";
 import { FORMULA_PLACEMENT, formulaModel } from "../../src/ui/results/layout";
 import { DEPENDS, SELECTION_ITEMS, neededItems } from "../../src/ui/results/selection";
 
@@ -80,7 +80,7 @@ describe("表面張力梯度兩列", () => {
     expect(cellText(concentration!).text).toBe("＋0.079 mN/m（非溶劑每增加 1 wt%）");
     expect(concentration?.subText).toBe("溶劑揮發後 31 → 36 mN/m");
     expect(concentration?.methodId).toBe("surface.gradient_concentration");
-    const lines = explainItem(concentration!).lines.join("\n");
+    const lines = allExplainLines(explainItem(concentration!)).join("\n");
     expect(lines).toContain("邊緣容易變厚");
     expect(lines).toContain("有加界面活性劑（流平劑）時，表面張力由它主導，這裡沒有計入");
     expect(lines).toContain("非溶劑 60 wt%");
@@ -140,7 +140,7 @@ describe("溶液黏度：液態單體", () => {
     expect(item.approx).toBe("2 – 2.6");
     expect(item.approxFactor).toBe("1.13");
     const e = explainItem(item);
-    const text = e.lines.join("\n");
+    const text = allExplainLines(e).join("\n");
     expect(text).toContain("除以 1.13 到乘以 1.13");
     expect(text).toContain("單體（Solid 區）：莫耳分率 0.301，黏度 13 mPa·s（單體文獻表的文獻值；誤差倍數 1.3）；來源：單體文獻表（DCPA）");
     expect(text).toContain("PGMEA（Liquid 區）：莫耳分率 0.699，黏度 1.1 mPa·s（溶劑資料表的文獻值；誤差倍數 1）");
@@ -150,6 +150,6 @@ describe("溶液黏度：液態單體", () => {
 
   it("有其餘固體：x、φ 照舊列出", () => {
     const item = solutionItem({ ...monomerOnly, x: 1.8, phi: 0.175, hasRemainingSolids: true });
-    expect(explainItem(item).lines.join("\n")).toContain("其餘固體：x = Σ c·[η] = 1.8；固體體積分率 φ = 0.175");
+    expect(allExplainLines(explainItem(item)).join("\n")).toContain("其餘固體：x = Σ c·[η] = 1.8；固體體積分率 φ = 0.175");
   });
 });

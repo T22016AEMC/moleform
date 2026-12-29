@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { polymerSurfaceItem } from "../../src/ui/engine/ViscositySurfaceBlocks";
 import { surfaceTensionRequest } from "../../src/ui/engine/viscositySurfaceRequests";
-import { cellText, explainItem } from "../../src/ui/results/explain";
+import { allExplainLines, cellText, explainItem } from "../../src/ui/results/explain";
 
 const q = (value: number | null, over: Record<string, unknown> = {}) => ({ value, unit: "mN/m", source: "出處 X", status: "predicted", ...over }) as never;
 
@@ -25,7 +25,7 @@ describe("聚合物的表面張力一格（任務 P8-52）", () => {
     expect(item.value).toBe(42.4);
     expect(item.methodId).toBe("surface.solid_descriptor");
     expect(cellText(item).text).toBe("42.4 ± 3.2 mN/m");
-    const lines = explainItem(item).lines.join("\n");
+    const lines = allExplainLines(explainItem(item)).join("\n");
     expect(lines).toContain("42.4 mN/m");
     expect(item.details).toContain("來源：出處 X"); // 「來源」開頭的行由說明視窗的方法欄顯示（explainItem 的通用行過濾）
     expect(lines).not.toContain("Parachor");
@@ -39,7 +39,7 @@ describe("聚合物的表面張力一格（任務 P8-52）", () => {
   });
   it("共聚物：說明寫單元組成", () => {
     const comp = { polymer: { units: [{ smiles: "A", fraction: 30 }, { smiles: "B", fraction: 70 }], fractionBasis: "wt" } } as never;
-    const lines = explainItem(polymerSurfaceItem("st-p", "表面張力— 共聚物", q(40), comp)).lines.join("\n");
+    const lines = allExplainLines(explainItem(polymerSurfaceItem("st-p", "表面張力— 共聚物", q(40), comp))).join("\n");
     expect(lines).toContain("單元組成（質量比例）：A 30；B 70");
   });
   it("算不出：整格缺值並寫原因", () => {

@@ -44,6 +44,7 @@ import { analysisKey, polymerLabel, specFromEdit } from '../polymer/model';
 import { analysisInputKey, analysisStatus, defaultAnalysisSettings, legacyMaterialInputs, settingsForSave, settingsFromSaved, type AnalysisSettings, type AnalysisSnapshot } from '../results/analysis';
 import { ResultsPage, type ResultsPublished } from '../results/ResultsPage';
 import { setLatestCrosslinkResult } from '../crosslink/latestCrosslink';
+import { demoFormulation, demoSettings, showFirstRunHint } from '../help/demo';
 import { AddComponentDialog } from './AddComponentDialog';
 import { AnalysisSettingsPanel, componentMaterialErrors, FieldNote, ScanSettingsFields, settingsFieldErrors } from './AnalysisSettingsPanel';
 import { emptyAndrade, emptyPolymerFields, type AndradeFields, type PolymerViscosityFields } from '../engine/viscositySurfaceRequests';
@@ -444,10 +445,12 @@ interface Props {
   /** 目前顯示的頁面（配方頁或結果頁；兩頁共用同一份配方與分析結果） */
   page: Page;
   onNavigate: (page: Page) => void;
+  /** 任務 P9-1：配方頁「第一次使用？」那一行的「使用說明」按鈕 */
+  onOpenHelp?: () => void;
   addRequest?: AddRequest | null;
 }
 
-export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
+export function Workbench({ storage, page, onNavigate, onOpenHelp, addRequest }: Props) {
   const [state, setStateRaw] = useState<EditorState>(emptyState);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [weights, setWeights] = useState<Record<string, number | null>>({});
@@ -653,6 +656,13 @@ export function Workbench({ storage, page, onNavigate, addRequest }: Props) {
       )}
       <div className="recipe-page" hidden={page !== 'recipe'}>
         <EnginePreparation />
+        {showFirstRunHint(state.solidRows.length, state.liquidRows.length) && (
+          <div className="first-run-hint" role="note">
+            <p>第一次使用？可以先載入示範配方，或看使用說明。</p>
+            <button type="button" onClick={() => loadFormulation(demoFormulation(), null, demoSettings())}>載入示範配方</button>
+            <button type="button" className="secondary" onClick={() => onOpenHelp?.()}>使用說明</button>
+          </div>
+        )}
         <section className="card" aria-labelledby="formulation-title">
           <h2 id="formulation-title">配方</h2>
           <div className="form-row-inline">

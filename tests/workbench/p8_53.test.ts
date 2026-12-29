@@ -1,7 +1,7 @@
 // 任務 P8-53：畫面端——完全固化 Tg 的鏈段說明、固化後密度、沒填硬化溫度的四列、沒有溶劑時不送表面張力梯度、整齊刻度、
 // 內部字樣、溶劑建議的標題、成分明細不重複列。只檢查程式與資料結構（D17）；數字是測試輸入，不是材料數據。
 import { describe, expect, it } from "vitest";
-import { niceTicks } from "../../src/ui/crosslink/Layer1Cards";
+import { niceTicks } from "../../src/ui/results/ticks";
 import { cureEntries } from "../../src/ui/crosslink/CureCard";
 import { kineticsEntries } from "../../src/ui/crosslink/kineticsItems";
 import type { CureData, CureKinetics } from "../../src/ui/engine/crosslinkEngine";
@@ -49,11 +49,11 @@ describe("完全固化 Tg 的說明（networkBase 在最外層）", () => {
     expect(lines.some((l) => l.includes("鏈段 Tg"))).toBe(false);
     expect(lines).toContain("樹脂：Tg 369.1 K（沒有做分子量修正，固化前與網路基準相同）");
   });
-  it("網路基準缺值時寫缺值原因；固化前 Tg 缺值仍列完全固化 Tg", () => {
+  it("網路基準缺值時寫缺值原因；固化前 Tg 缺值仍列完全固化 Tg（任務 P9-1：不再另寫固化前 Tg 的說明行）", () => {
     const d = cureData({ status: "missing", reason: "公開資料中沒有夠相似的結構（A＋B）", model: "m" }, "missing");
     expect(cureEntries(d)[0].item.value).toBe("173.4～187.4");
     expect(details(d)).toContain("網路基準缺值：公開資料中沒有夠相似的結構（A＋B）");
-    expect(details(d).some((l) => l.startsWith("固化前 Tg 缺值"))).toBe(true);
+    expect(details(d).some((l) => l.startsWith("固化前 Tg"))).toBe(false);
   });
 });
 

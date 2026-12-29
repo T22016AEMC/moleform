@@ -37,7 +37,7 @@ const opt = (name, fallback) => {
 };
 const WIDTHS = opt('widths', '1024,1280,1600,1920').split(',').map(Number);
 const ZOOMS = opt('zooms', '80,100,130,150').split(',').map(Number);
-const ALL_PAGES = ['配方', '結果', '優化', '資料庫', '計算方法'];
+const ALL_PAGES = ['配方', '結果', '優化', '資料庫', '計算方法', '使用說明'];
 const PAGES = opt('pages', ALL_PAGES.join(',')).split(',');
 const OUT = opt('out', null);
 const SHOTS = opt('screenshots', null);
@@ -72,6 +72,9 @@ const RECIPE = {
 // 任務 P8-53：--scan-text 把配方①②③與 DGEBA＋DDS 的配方、結果（全部展開、逐格點開說明）、優化頁的文字掃一遍，
 // 不得出現 D 加數字的決定編號、P8- 編號、「待審」、pending、反應規則代號。全部是公開代表結構（D75）。
 const SCAN = args.includes('--scan-text');
+// 任務 P9-1：--export <資料夾> 對四個公開配方匯出 PDF／CSV（字體 80、100、150 %）、試取消與檔案被鎖住，並截圖使用說明頁、空白配方頁、完全固化 Tg 說明
+const EXPORT_DIR = opt('export', null);
+const MULTI = SCAN || EXPORT_DIR !== null;
 const DGEBA = 'CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1';
 const PAA_UNIT = '[*:1]Nc1ccc(Oc2ccc(NC(=O)c3cc(C(=O)O)c(C([*:2])=O)cc3C(=O)O)cc2)cc1';
 const ACE_UNIT = '[*:1]C1C([*:2])c2cccc3cccc1c23';
@@ -112,7 +115,7 @@ const freePort = () =>
 // ---------------------------------------------------------------- 啟動與連線
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'moleform-layout-'));
 const recipeFile = path.join(tmp, 'recipe1.json');
-fs.writeFileSync(recipeFile, JSON.stringify(SCAN ? { ...RECIPE, formulations: SCAN_RECIPES } : RECIPE), 'utf8');
+fs.writeFileSync(recipeFile, JSON.stringify(MULTI ? { ...RECIPE, formulations: SCAN_RECIPES } : RECIPE), 'utf8');
 const ctrlPort = await freePort();
 const cdpPort = await freePort();
 const electron = createRequire(path.join(REPO, 'desktop', 'package.json'))('electron');
@@ -205,7 +208,7 @@ async function prepareRecipe() {
       await ev(`(() => { const i = document.querySelector('input[type=file][accept=".json"]'); if (i) i.value = ''; })()`);
     }
   }
-  if (SCAN) return; // 掃描模式：匯入後由 scanText() 逐一載入
+  if (MULTI) return; // 掃描、匯出模式：匯入後逐一載入
   await clickByText('.library-item button', '載入');
   await waitFor(`(() => { const b = document.querySelector('.analyze-button'); return !!b && !b.disabled; })()`, '「分析」按鈕可按（計算引擎就緒）');
   await ev(`document.querySelector('.analyze-button').click()`);
@@ -431,7 +434,7 @@ async function collectResults() {
   // 逐格點開說明
   const n = await ev(`document.querySelectorAll('button.cell-button').length`);
   for (let i = 0; i < n; i++) {
-    const t = await ev(`(() => { const b = document.querySelectorAll('button.cell-button')[${i}]; if (!b) return ''; b.click(); const p = document.querySelector('.explain-panel'); return p ? p.innerText : ''; })()`);
+    const t = await ev(`(() => { const b = document.querySelectorAll('button.cell-button')[${i}]; if (!b) return ''; b.click(); const p = document.querySelector('.explain-panel'); if (!p) return ''; p.querySelectorAll('details').forEach((d) => { d.open = true; }); return p.innerText; })()`);
     if (t) texts.push(String(t));
   }
   return { texts, cells: n };
@@ -462,6 +465,15 @@ async function scanText() {
       }
     }
   }
+  // 任務 P9-1：使用說明頁也掃一遍（全部展開）
+  await clickByText('nav.top-nav button', '使用說明');
+  await sleep(800);
+  const helpText = String(await ev(PAGE_TEXT));
+  dump.push(`===== 使用說明頁 =====\n${helpText}`);
+  for (const p of patterns) {
+    const m = p.re.exec(helpText);
+    if (m) hits.push({ 配方: '（無）', 頁: '使用說明頁', 規則: p.name, 前後文: helpText.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' ') });
+  }
   if (outDir) {
     fs.mkdirSync(outDir, { recursive: true });
     fs.writeFileSync(path.join(outDir, 'scan-text-dump.txt'), dump.join('\n\n'), 'utf8');
@@ -471,10 +483,122 @@ async function scanText() {
   return hits.length === 0;
 }
 
+// ---------------------------------------------------------------- 匯出檢查（任務 P9-1）
+const setSaveTarget = async (target) => (await fetch(`http://127.0.0.1:${ctrlPort}/save?path=${encodeURIComponent(target)}`)).json();
+const EXPORT_MSG = `(() => { const m = document.querySelector('.export-message'); return m ? m.textContent.trim() : ''; })()`;
+async function clickExport(label, target, waitMsg = true) {
+  // 注意：不能自己把 .export-message 從 DOM 拿掉（React 還認得它）；PDF 一開始就會清掉舊訊息，CSV 改看檔案有沒有寫出來
+  if (target !== null) await setSaveTarget(target);
+  const t0 = Date.now();
+  const ok = await clickByText('.export-bar button', label);
+  if (!ok) throw new Error(`找不到按鈕「${label}」`);
+  if (!waitMsg) return '';
+  const isCsv = label.includes('CSV');
+  while (Date.now() - t0 < 120000) {
+    if (isCsv) {
+      if (target === 'cancel') {
+        await sleep(3000);
+        return `（取消）${await ev(EXPORT_MSG)}`;
+      }
+      if (fs.existsSync(target) && fs.statSync(target).mtimeMs >= t0 && fs.statSync(target).size > 0) {
+        await sleep(300);
+        return `已寫出 ${fs.statSync(target).size} 位元組；畫面訊息「${await ev(EXPORT_MSG)}」`;
+      }
+    } else {
+      const msg = String(await ev(EXPORT_MSG));
+      if (msg) return msg;
+    }
+    await sleep(300);
+  }
+  return '';
+}
+const noAnimBars = `(() => { const s = document.createElement('style'); s.id = 'layout-check-static'; s.textContent = '.analyze-bar{position:static !important}'; if (!document.getElementById('layout-check-static')) document.head.append(s); return true; })()`;
+async function exportAll(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  const log = [];
+  const rec = (s) => {
+    console.log(s);
+    log.push(s);
+  };
+  await setWidth(1280);
+  await setZoom(100);
+  // 畫面截圖：空白配方頁（還沒載入任何配方）、使用說明頁
+  await clickByText('nav.top-nav button', '配方');
+  await sleep(800);
+  await ev(noAnimBars);
+  await shot(path.join(dir, '空白配方頁.png'));
+  await clickByText('nav.top-nav button', '使用說明');
+  await sleep(800);
+  await shot(path.join(dir, '使用說明頁.png'));
+  const names = ['配方①', '配方②', '配方③', 'DGEBA＋DDS'];
+  for (let i = 0; i < SCAN_RECIPES.length; i++) {
+    const r = SCAN_RECIPES[i];
+    await analyzeLoaded(r.name);
+    await ev(noAnimBars);
+    for (const z of [100, 80, 150]) {
+      await setZoom(z);
+      await sleep(600);
+      const sub = z === 100 ? dir : path.join(dir, `字體${z}`);
+      fs.mkdirSync(sub, { recursive: true });
+      const pdf = path.join(sub, `${names[i]}.pdf`);
+      const csv = path.join(sub, `${names[i]}.csv`);
+      const t0 = Date.now();
+      const m1 = await clickExport('匯出 PDF', pdf);
+      rec(`${names[i]} 字體${z}% PDF：${m1}（${Date.now() - t0} ms）`);
+      const m2 = await clickExport('匯出 CSV', csv);
+      await sleep(1000);
+      rec(`${names[i]} 字體${z}% CSV：${m2}`);
+    }
+    await setZoom(100);
+    if (i === SCAN_RECIPES.length - 1) {
+      // 完全固化 Tg 說明（收合、展開「計算過程」）
+      await sleep(500);
+      await ev(`(() => { const b = [...document.querySelectorAll('button.cell-button')].find((x) => /完全固化 Tg/.test((x.closest('tr') || x.closest('li') || x.closest('div.formula-row') || x.parentElement || document.body).textContent)); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true; })()`);
+      await sleep(900);
+      await shot(path.join(dir, '完全固化Tg-計算過程收合.png'));
+      await ev(`(() => { document.querySelectorAll('.explain-panel details').forEach((d) => { d.open = true; }); return true; })()`);
+      await sleep(500);
+      await shot(path.join(dir, '完全固化Tg-計算過程展開.png'));
+      fs.writeFileSync(path.join(dir, '完全固化Tg-說明文字.txt'), String(await ev(`(document.querySelector('.explain-panel') || {}).innerText || ''`)), 'utf8');
+      await ev(`(() => { const x = [...document.querySelectorAll('.explain-panel button')].find((b) => /關閉/.test(b.textContent)); if (x) x.click(); return true; })()`);
+    }
+  }
+  // 取消、檔案被鎖住（各試一次）
+  const base = path.join(dir, 'DGEBA＋DDS.pdf');
+  const sizeBefore = fs.statSync(base).size;
+  const mCancel = await clickExport('匯出 PDF', 'cancel', false);
+  await sleep(4000);
+  rec(`取消存檔：訊息「${await ev(EXPORT_MSG)}」，按鈕可再按：${await ev(`!document.querySelector('.export-bar button').disabled`)}`);
+  const locked = path.join(dir, '鎖住測試.pdf');
+  fs.writeFileSync(locked, 'x');
+  const holder = spawn('powershell.exe', ['-NoProfile', '-Command', `$f = [System.IO.File]::Open('${locked}', 'Open', 'ReadWrite', 'None'); Start-Sleep -Seconds 600`], { stdio: 'ignore' });
+  await sleep(2500);
+  const mLock = await clickExport('匯出 PDF', locked);
+  rec(`檔案被鎖住：${mLock}`);
+  const alive = await ev(`!document.querySelector('.export-bar button').disabled`);
+  try {
+    spawnSync('taskkill', ['/PID', String(holder.pid), '/T', '/F'], { stdio: 'ignore' });
+  } catch {
+    /* 已結束 */
+  }
+  await sleep(1500);
+  await sleep(500);
+  const mAgain = await clickExport('匯出 PDF', locked);
+  rec(`鎖解除後再匯出：${mAgain}；按鈕可按：${alive}；檔案大小 ${fs.statSync(locked).size}`);
+  rec(`取消前後原檔大小 ${sizeBefore} → ${fs.statSync(base).size}`);
+  const cancelCsv = await clickExport('匯出 CSV', 'cancel');
+  rec(`取消 CSV 存檔：訊息「${cancelCsv}」`);
+  fs.writeFileSync(path.join(dir, '匯出檢查紀錄.txt'), log.join('\n'), 'utf8');
+}
+
 // ---------------------------------------------------------------- 主流程
 let exitCode = 0;
 try {
   await prepareRecipe();
+  if (EXPORT_DIR) {
+    await exportAll(path.resolve(EXPORT_DIR));
+    throw Object.assign(new Error('export-done'), { scanDone: true });
+  }
   if (SCAN) {
     exitCode = (await scanText()) ? 0 : 1;
     throw Object.assign(new Error('scan-done'), { scanDone: true });

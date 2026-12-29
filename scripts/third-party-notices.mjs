@@ -4,7 +4,20 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const roots = ['openchemlib', '3dmol'];
+// 任務 P9-1：補上 @rdkit/rdkit、react、react-dom（原本漏列；它們隨網站散布）
+const roots = ['openchemlib', '3dmol', '@rdkit/rdkit', 'react', 'react-dom'];
+
+/**
+ * 套件目錄內沒有授權檔時改用的全文（任務 P9-1）。@rdkit/rdkit 2026.9.1 的套件內沒有授權檔（package.json 寫 BSD-3-Clause）；
+ * 全文取自計算引擎內 Python RDKit 2026.9.1 自帶的 rdkit/license.txt（同一個專案、同一版本），原樣複製成 scripts/licenses/rdkit-license.txt。
+ * 不用同處的 LICENSE.md（那是另一位作者的 MIT 授權）。
+ */
+const FALLBACK_LICENSES = {
+  '@rdkit/rdkit': {
+    file: resolve(root, 'scripts', 'licenses', 'rdkit-license.txt'),
+    from: '套件內沒有授權檔；以下全文取自 Python RDKit 2026.9.1 套件自帶的 rdkit/license.txt（同一個專案、同一版本）',
+  },
+};
 
 /** 依 Node 的解析規則找套件目錄：先找依賴者底下巢狀的 node_modules，再往上找。 */
 function locate(name, fromDir) {
@@ -35,7 +48,11 @@ for (const { dir, pkg } of packages) {
   const license = typeof pkg.license === 'string' ? pkg.license : JSON.stringify(pkg.licenses ?? '詳見套件聲明');
   sections.push(
     `\n${pkg.name}@${pkg.version}\n授權：${license}\n網址：${pkg.homepage ?? pkg.repository?.url ?? ''}\n` +
-      (files.length ? files.map((f) => `${f}\n${readFileSync(resolve(dir, f), 'utf8')}`).join('\n') : '（套件內沒有授權檔，授權名稱見上）'),
+      (files.length
+        ? files.map((f) => `${f}\n${readFileSync(resolve(dir, f), 'utf8')}`).join('\n')
+        : FALLBACK_LICENSES[pkg.name]
+          ? `${FALLBACK_LICENSES[pkg.name].from}\n${readFileSync(FALLBACK_LICENSES[pkg.name].file, 'utf8')}`
+          : '（套件內沒有授權檔，授權名稱見上）'),
   );
 }
 
@@ -48,6 +65,10 @@ const notices = sections.join('\n\n');
 // 建置後檢查：聲明檔必須含 thermo 與其 MIT 聲明，否則建置失敗
 for (const needle of ['thermo 0.6.1', 'Caleb Bell', 'MIT License', 'Permission is hereby granted']) {
   if (!notices.includes(needle)) throw new Error(`THIRD-PARTY-NOTICES.txt 缺少 thermo 聲明（找不到「${needle}」）`);
+}
+// 任務 P9-1：補查 @rdkit/rdkit、react、react-dom 與 RDKit 的版權人（Rational Discovery LLC）、LAMALAB 資料集
+for (const needle of ['@rdkit/rdkit@', 'react@', 'react-dom@', 'Rational Discovery LLC', 'LAMALAB']) {
+  if (!notices.includes(needle)) throw new Error(`THIRD-PARTY-NOTICES.txt 缺少「${needle}」`);
 }
 writeFileSync(resolve(root, 'dist', 'THIRD-PARTY-NOTICES.txt'), notices, 'utf8');
 console.log(`THIRD-PARTY-NOTICES.txt：${packages.map((p) => `${p.pkg.name}@${p.pkg.version}`).join('、')}`);

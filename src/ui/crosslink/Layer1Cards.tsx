@@ -34,6 +34,7 @@ import type { ResultItem } from '../results/ResultList';
 import { usePublishResults } from '../results/ResultsLayout';
 import { componentCols, type DetailEntry, type FormulaEntry, type ResultsBundle } from '../results/layout';
 import { sig } from '../results/numberFormat';
+import { niceTicks } from '../results/ticks';
 import { GEL_NOT_COMPUTED, NO_REACTION_TEXT, unsupportedKind } from '../results/vocabulary';
 import { useReportProgress } from '../results/progress';
 import { ASSUMED_LAYER1_PLACES, CONVERSION_NOTE_PLACES, withAssumption, withNote } from './assumption';
@@ -319,19 +320,6 @@ export function ScanSection({ l, s }: { l: Layer1State; s: ScanSettingsInput }) 
 const W = 640;
 const H = 300;
 const M = { left: 64, right: 16, top: 16, bottom: 44 };
-
-/** 任務 P8-53：整齊刻度。間距取 1、2、2.5、5 × 10ⁿ 中不小於 (上限−下限)/(count−1) 且最接近的；刻度是間距的整數倍並落在範圍內 */
-export function niceTicks(lo: number, hi: number, count = 5): number[] {
-  if (!(hi > lo)) return [lo];
-  const raw = (hi - lo) / (count - 1);
-  const base = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * base).find((s) => s >= raw * (1 - 1e-9)) as number;
-  const first = Math.ceil(lo / step - 1e-9);
-  const last = Math.floor(hi / step + 1e-9);
-  const out: number[] = [];
-  for (let i = first; i <= last; i += 1) out.push(Number((i * step).toPrecision(12)));
-  return out.length > 0 ? out : [lo];
-}
 
 function ScanChart({ scan, option, nameA, nameB }: { scan: ScanResult; option: (typeof SCAN_OPTIONS)[number]; nameA: string; nameB: string }) {
   const xs = scan.points.map((p) => p.ratio);

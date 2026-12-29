@@ -8,7 +8,7 @@ export function Header() {
         alt="MoleForm 化學配方物性與交聯預測"
         height={60}
       />
-      <p>建置 {__BUILD_TIME__} · {__GIT_COMMIT__}</p>
+      <p>版本 {__APP_VERSION__}</p>
     </header>
   );
 }

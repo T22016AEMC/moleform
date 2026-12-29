@@ -17,6 +17,7 @@ import { STATUS_TEXT, type AnalysisSnapshot, type AnalysisStatus } from './analy
 import { componentCols, mainCell, rowLabelOf, type DetailEntry, type DetailGroup, type FormulaEntry, type ResultsBundle } from './layout';
 import { ProgressProvider, useProgressStore } from './progress';
 import type { ResultItem } from './ResultList';
+import { ExportBar } from './ExportBar';
 import { ComponentDetails, FormulaProperties, ResultsRegistry, ResultsTap, StatusLegend, usePublishResults, type PublishedResults } from './ResultsLayout';
 import { roundToUncertainty, type CategoryId } from './vocabulary';
 import { isSelected } from './selection';
@@ -283,7 +284,8 @@ export function ResultsPage({ snapshot, status, onGoToRecipe, scanSlot = null, s
   }, [onPublished, pub, runId, complete]);
   return (
     <div className={`results-page${status === 'stale' ? ' results-stale' : ''}`} data-results-root>
-      <div className={`results-status${status === 'stale' ? ' is-stale' : ''}`} role="status">
+      <div className={`results-status${status === 'stale' ? ' is-stale' : ''}`}>
+        <div className="results-status-main" role="status">
         {status === 'never' ? (
           <p>
             <strong>{STATUS_TEXT.never}</strong>：請在配方頁設定好成分與分析設定後，按「分析」。
@@ -308,6 +310,8 @@ export function ResultsPage({ snapshot, status, onGoToRecipe, scanSlot = null, s
             {status !== 'stale' && busy && <progress max={total} value={done} aria-label="分析進度" />}
           </>
         )}
+        </div>
+        <ExportBar snapshot={snapshot} status={status} published={pub !== null && pub.runId === runId ? pub : null} complete={complete} />
       </div>
       {snapshot && (
         <ProgressProvider value={progress}>

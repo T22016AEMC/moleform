@@ -15,3 +15,12 @@ contextBridge.exposeInMainWorld(
     retry: () => ipcRenderer.invoke('moleform-engine:retry'),
   }),
 );
+
+// 任務 P9-1：匯出報告。只暴露一個函式；路徑由使用者在存檔視窗選，不經過網頁。window.moleformEngine 不變。
+contextBridge.exposeInMainWorld(
+  'moleformReport',
+  Object.freeze({
+    /** savePdf('MoleForm_配方_20261229-1530.pdf') → { status: 'saved' | 'canceled' | 'failed', fileName?, message? } */
+    savePdf: (fileName) => ipcRenderer.invoke('moleform-report:save-pdf', fileName),
+  }),
+);

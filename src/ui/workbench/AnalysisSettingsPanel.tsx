@@ -71,7 +71,7 @@ export function FieldNote({ k, error, extra }: { k: FieldKey; error?: string | n
         </p>
       )}
       <small className="field-range">
-        範圍 {r.rangeText}{r.unit && !r.unit.startsWith('依') ? ` ${r.unit}` : ''}；預設 {r.defaultText}
+        範圍 {r.rangeText}{r.unit && !r.unit.startsWith('依') ? ` ${r.unit}` : ''}；{r.defaultText.startsWith('留空') ? '' : '預設 '}{r.defaultText}
         {extra ? `。${extra}` : ''}
       </small>
       <small className="field-used-in">{usedInText(k)}</small>

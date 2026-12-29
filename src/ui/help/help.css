@@ -1,0 +1,12 @@
+.help-page h3 { margin: var(--space-gap-xl) 0 var(--space-gap-sm); color: var(--color-heading); }
+.help-page h3:first-of-type { margin-top: var(--space-gap-lg); }
+.help-page p, .help-page li { max-width: 60rem; }
+.help-page ol, .help-page ul { margin: var(--space-gap-sm) 0; padding-left: 1.5rem; }
+.help-page li { margin: 4px 0; }
+.help-page code, .help-about code { font-family: var(--font-mono); background: var(--color-tint); padding: 0 4px; border-radius: var(--radius-control); }
+.help-about dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-gap-lg); margin: var(--space-gap-sm) 0; }
+.help-about dt { color: var(--color-text-muted); }
+.help-about dd { margin: 0; font-family: var(--font-mono); }
+.help-notices { max-height: 24rem; overflow: auto; margin: var(--space-gap-sm) 0 0; padding: var(--padding-panel); border: 1px solid var(--color-border-tint); border-radius: var(--radius-panel); background: var(--color-tint-subtle); font-family: var(--font-mono); font-size: var(--font-size-small); white-space: pre-wrap; overflow-wrap: anywhere; }
+.first-run-hint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-gap); margin: 0 0 var(--space-gap-lg); padding: var(--padding-panel); border: 1px solid var(--color-border-tint); border-radius: var(--radius-panel); background: var(--color-tint); }
+.first-run-hint p { margin: 0; }

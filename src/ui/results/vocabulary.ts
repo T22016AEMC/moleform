@@ -142,8 +142,8 @@ export function plainText(text: string): string {
     .replace(/[\w-]+\.csv/g, '資料表')
     .replace(/「配方工作台」\s*/g, '配方頁的')
     .replace(/本卡/g, '目前')
-    .replace(/Solid 區/g, '固體區')
-    .replace(/Liquid 區/g, '溶劑區')
+    .replace(/\s*Solid 區\s*/g, '固體區')
+    .replace(/\s*Liquid 區\s*/g, '溶劑區')
     .replace(/\s{2,}/g, ' ')
     .replace(/[，、；]\s*([。；]|$)/g, '$1')
     .trim();

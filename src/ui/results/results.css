@@ -15,7 +15,9 @@
 .result-sub { margin: var(--space-gap) 0 0; font-size: 1rem; }
 
 /* 結果頁頁首：尚未分析／分析中／已過期 */
-.results-status { padding: var(--space-gap) var(--space-gap-lg); border-radius: var(--radius-control); border: 1px solid var(--color-border-tint); background: var(--color-tint); }
+.results-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-gap); padding: var(--space-gap) var(--space-gap-lg); border-radius: var(--radius-control); border: 1px solid var(--color-border-tint); background: var(--color-tint); }
+.results-status-main { flex: 1 1 20rem; min-width: 0; }
+.results-status .export-bar { flex: 0 0 auto; margin-left: auto; }
 .results-status.is-stale { border-color: var(--color-warn-border); background: var(--color-warn-bg); }
 .results-status.is-stale strong { color: var(--color-error); }
 .results-stale .result-block { opacity: 0.75; }
@@ -121,6 +123,8 @@
 .explain-panel dt { color: var(--color-text-muted); }
 .explain-panel dd { margin: 0; }
 .explain-panel ul { margin: 4px 0; padding-left: 1.2rem; }
+.explain-panel .explain-process { margin: var(--space-gap-sm) 0 0; }
+.explain-panel .explain-process > summary { cursor: pointer; color: var(--color-text-muted); }
 .explain-panel .unified-note { margin: var(--space-gap-sm) 0 0; color: var(--color-text-muted); }
 
 .component-details > h2 { margin-bottom: 0; }

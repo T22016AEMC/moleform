@@ -9,6 +9,7 @@ import { useReportProgress } from '../results/progress';
 import { usePublishResults } from '../results/ResultsLayout';
 import type { FormulaEntry, ResultsBundle } from '../results/layout';
 import { sig, withPm } from '../results/numberFormat';
+import { niceTicks } from '../results/ticks';
 import { computeCureViaEngine, cureBody, type CureData, type CureKinetics, type CureOutcome, type CureShrinkage, type CureTdCured, type CureTemperatureRanges } from '../engine/crosslinkEngine';
 import { NO_REACTION_TEXT, plainText, unsupportedKind } from '../results/vocabulary';
 import { SHRINKAGE_EXCLUDED_TEXT, SHRINKAGE_KIND_DIRECT, SHRINKAGE_SIGN_TEXT, TEMP_NO_RANGE_TEXT } from './cureText';
@@ -175,9 +176,6 @@ function tdMethodText(method: string | undefined): string {
   return '書的基團加成';
 }
 
-const uncText = (x: { uncertainty?: { value: number; basis?: string }; uncertaintyReason?: string }) =>
-  x.uncertainty ? `預估誤差 ±${Number(x.uncertainty.value.toPrecision(3))} K（${x.uncertainty.basis ?? '由成分誤差傳遞'}）` : x.uncertaintyReason ?? null;
-
 /** 任務 P8-18：完全固化 Tg 的網路基準（成分的無限分子量 Tg，不套用 −K/Mn）；固化前 Tg 仍用分子量修正後的成分 Tg。任務 P8-19：寡聚物系列用系列的無限分子量 Tg */
 function networkBaseLines(data: CureData): string[] {
   const nb = data.networkBase ?? (data.tg0.status === 'predicted' ? data.tg0.networkBase : undefined);
@@ -206,6 +204,27 @@ function maxConversionInfo(data: CureData): { cureTempC: number; low: number; hi
   return { cureTempC: pc.maxConversion.cureTempC, low: pc.maxConversion.high, high: pc.maxConversion.low, note: data.notes.maxConversion };
 }
 
+/**
+ * 任務 P9-1：完全固化 Tg 點開後直接顯示的三行（數字用 sig；沒有的那行省略）。
+ * 有 segments：「環氧與硬化劑接成的鏈段 Tg 為 131 °C，交聯後再提高 42–56 °C」；沒有：「交聯前的基準 Tg 為 X °C，交聯後再提高 A–B °C」。
+ */
+export function tgInfBrief(data: CureData): string[] {
+  const { tgInf, postCure } = data;
+  if (tgInf.status !== 'predicted') return [];
+  const out: string[] = [];
+  const nb = data.networkBase ?? (data.tg0.status === 'predicted' ? data.tg0.networkBase : undefined);
+  if (nb && nb.status === 'predicted') {
+    const rise = `交聯後再提高 ${sig(tgInf.deltaLowK)}–${sig(tgInf.deltaHighK)} °C`;
+    out.push(nb.segments && nb.segments.length > 0 ? `環氧與硬化劑接成的鏈段 Tg 為 ${sig(nb.tgC)} °C，${rise}` : `交聯前的基準 Tg 為 ${sig(nb.tgC)} °C，${rise}`);
+  }
+  if (postCure.status === 'predicted') {
+    const picks = [0.5, 0.8, 0.9].map((x) => postCure.table.find((r) => Math.abs(r.conversion - x) < 1e-9)).filter((r): r is NonNullable<typeof r> => r !== undefined);
+    if (picks.length > 0) out.push(`轉化率 ${picks.map((r) => `${sig(r.conversion * 100)} %`).join('、')} 時的 Tg 約 ${picks.map((r) => `${sig(r.low.tgC)}–${sig(r.high.tgC)}`).join('、')} °C`);
+    out.push(`要完全固化，硬化溫度需達 ${sig(postCure.minFullCureTemp.low.tgC)}–${sig(postCure.minFullCureTemp.high.tgC)} °C`);
+  }
+  return out;
+}
+
 export function cureEntries(data: CureData): FormulaEntry[] {
   const { tg0, mCrl, tgInf, postCure, td, notes } = data;
   const out: FormulaEntry[] = [];
@@ -221,28 +240,22 @@ export function cureEntries(data: CureData): FormulaEntry[] {
         unit: '°C',
         status: est,
         ...(tgInf.uncertainty ? { pm: String(Number(tgInf.uncertainty.value.toPrecision(3))) } : {}),
+        ...(tgInf.uncertainty?.basis ? { pmBasis: tgInf.uncertainty.basis } : {}),
         methodId: 'cure.tg_full',
         ...(curve && tg0.status === 'predicted' ? { chart: <CureCurve curve={curve} tg0C={tg0.tgC} cureTempC={postCure.status === 'predicted' ? postCure.maxConversion?.cureTempC ?? null : null} pm={tgInf.uncertainty?.value} /> } : {}),
+        // 任務 P9-1：直接顯示三行重點；其餘收進「計算過程」（只留下限、上限、網路基準、λ、M_crl 的數值與出處）
+        brief: tgInfBrief(data),
         details: [
-          tg0.status === 'predicted' ? `固化前 Tg ${sig(tg0.tgC)} °C → 完全固化 Tg ${sig(tgInf.low.tgC)}–${sig(tgInf.high.tgC)} °C` : null,
-          uncText(tgInf),
           `下限 ${round(tgInf.low.tgC, 4)} °C（${round(tgInf.low.tgK, 4)} K）；${tgInf.low.source}`,
           `上限 ${round(tgInf.high.tgC, 4)} °C（${round(tgInf.high.tgK, 4)} K）；${tgInf.high.source}`,
           ...networkBaseLines(data),
-          `書式 (6.13)；ΔTg = 完全固化 Tg − 網路基準 = ${round(tgInf.deltaLowK, 3)} 至 ${round(tgInf.deltaHighK, 3)} K`,
-          postCure.status === 'predicted' ? `完全固化所需最低溫度：${sig(postCure.minFullCureTemp.low.tgC)}–${sig(postCure.minFullCureTemp.high.tgC)} °C（T ≥ 完全固化 Tg；${notes.fullCure}）` : null,
-          ...(postCure.status === 'predicted' ? postCure.table.map((r) => `轉化率 ${sig(r.conversion * 100)}% 的 Tg：${sig(r.low.tgC)}–${sig(r.high.tgC)} °C`) : []),
-          postCure.status === 'predicted' ? `${data.models.postCure}；${notes.lambda}（λ = ${round(postCure.lambda.low, 3)}／${round(postCure.lambda.high, 3)}）` : null,
-          notes.tgInf,
-          notes.kUnit,
-          mCrl.status === 'predicted' ? `完全反應時的交聯點間分子量 M_crl = ${round(mCrl.value, 4)} g/mol（${notes.mCrl}）` : null,
-          `DiBenedetto 對照值（書式 6.14）：缺值（${data.eq614.reason}）`,
-          tg0.status === 'predicted' ? `固化前 Tg：${tg0.model}；${uncText(tg0) ?? ''}` : `固化前 Tg 缺值：${tg0.reason}`,
+          postCure.status === 'predicted' ? `λ = ${round(postCure.lambda.low, 3)}／${round(postCure.lambda.high, 3)}；${data.models.postCure}` : null,
+          mCrl.status === 'predicted' ? `完全反應時的交聯點間分子量 M_crl = ${round(mCrl.value, 4)} g/mol` : null,
         ],
       },
     });
   } else {
-    out.push({ place: 'cure-tg', item: { key: 'cure-tg', label: '完全固化 Tg', value: null, status: '缺值', reason: tgInf.reason, details: [`DiBenedetto 對照值（書式 6.14）：缺值（${data.eq614.reason}）`] } });
+    out.push({ place: 'cure-tg', item: { key: 'cure-tg', label: '完全固化 Tg', value: null, status: '缺值', reason: tgInf.reason } });
   }
   const tdRows = [
     ...(td.cured ? [`${td.cured.name}：${sig(td.cured.tdC)} °C（${round(td.cured.tdK, 4)} K，±${round(td.cured.uncertainty.value, 3)} K；${td.cured.methodLabel}）——比較時改拿這一行，不用下面各成分的值`] : []),
@@ -283,7 +296,7 @@ export function CureCurve({ curve, tg0C, cureTempC, pm }: { curve: { conversion:
   const sy = (y: number) => H - M.bottom - ((y - yMin) / (yMax - yMin)) * (H - M.top - M.bottom);
   const lo = pts.map((p) => `${sx(p.conversion).toFixed(1)},${sy(p.low.tgC).toFixed(1)}`);
   const hi = pts.map((p) => `${sx(p.conversion).toFixed(1)},${sy(p.high.tgC).toFixed(1)}`);
-  const ticks = Array.from({ length: 5 }, (_, i) => yMin + ((yMax - yMin) * i) / 4);
+  const ticks = niceTicks(yMin, yMax); // 任務 P9-1：縱軸用整齊刻度（上下限不變；溫度可以是負的）
   const fmt = (v: number) => (pm ? withPm(v, pm)?.value ?? sig(v) : sig(v));
   return (
     <figure className="cure-curve">

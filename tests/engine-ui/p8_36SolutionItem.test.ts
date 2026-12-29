@@ -1,7 +1,7 @@
 // 任務 P8-36：溶液黏度一列的顯示（兩位有效數字、倍數範圍「約 a – b」、缺值原因、最顯眼）；只檢查整理與格式，不計算物性。
 import { describe, expect, it } from "vitest";
 import { solutionItem as buildItem } from "../../src/ui/engine/ViscositySurfaceBlocks";
-import { cellText, explainItem } from "../../src/ui/results/explain";
+import { allExplainLines, cellText, explainItem } from "../../src/ui/results/explain";
 import { formulaModel } from "../../src/ui/results/layout";
 
 // 引擎回覆的最小形狀（測試只放用到的欄位）
@@ -34,9 +34,9 @@ describe("溶液黏度一列", () => {
     expect(t.word).toBe("估算值");
     const e = explainItem(item);
     expect(e.method).not.toBe("");
-    expect(e.lines.join("\n")).toContain("約 76 – 470 mPa·s");
-    expect(e.lines.join("\n")).toContain("固含量很高，為外插值");
-    expect(e.lines.join("\n")).toContain("ηs = 1.1");
+    expect(allExplainLines(e).join("\n")).toContain("約 76 – 470 mPa·s");
+    expect(allExplainLines(e).join("\n")).toContain("固含量很高，為外插值");
+    expect(allExplainLines(e).join("\n")).toContain("ηs = 1.1");
   });
 
   it("缺值：寫明原因，狀態是缺值", () => {

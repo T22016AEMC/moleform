@@ -144,6 +144,16 @@ export function ExplainPanel({ item, onClose }: { item: ResultItem; onClose: () 
           ))}
         </ul>
       )}
+      {e.process.length > 0 && (
+        <details className="explain-process">
+          <summary>計算過程</summary>
+          <ul>
+            {e.process.map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       <p className="unified-note">{e.note}</p>
     </div>
   );
