@@ -67,7 +67,7 @@ function createSavePdfHandler(deps) {
       if (!picked || picked.canceled || !picked.filePath) return { status: 'canceled' };
       const data = await event.sender.printToPDF(PDF_OPTIONS);
       await deps.fs.writeFile(picked.filePath, data);
-      return { status: 'saved', fileName: path.basename(picked.filePath) };
+      return { status: 'saved', fileName: path.win32.basename(picked.filePath) };
     } catch (err) {
       return { status: 'failed', message: failureMessage(err) };
     } finally {
