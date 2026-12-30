@@ -20,12 +20,17 @@ const pageText = (html: string) =>
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">");
 
+const P9_1_OLD_LINE = "環氧加 DETA、TETA 這類同時有一級胺和二級胺的硬化劑，以及環氧加酸酐：凝膠點和完全固化 Tg 算不出來。";
+const P10_1_NEW_LINES = ["環氧加酸酐：凝膠點和完全固化 Tg 算不出來。", "環氧同時加兩類硬化劑，例如脂肪胺加芳香胺、胺加酚：凝膠點和完全固化 Tg 算不出來。"];
+
 /** 附錄 A 的每一行 → 去掉 markdown 記號後的純文字 */
 const appendixLines = appendixA
   .split("\n")
   .slice(1)
   .map((l: string) => l.replace(/^#{1,6}\s+/, "").replace(/^- /, "").replace(/^\d+\.\s+/, "").replace(/\*\*/g, "").replace(/`/g, "").trim())
-  .filter((l: string) => l !== "" && l !== "---");
+  .filter((l: string) => l !== "" && l !== "---")
+  // 任務 P10-1：DETA、TETA 已能計算，這一條改寫成下面兩條（舊任務卡不改）
+  .flatMap((l: string) => (l === P9_1_OLD_LINE ? P10_1_NEW_LINES : [l]));
 
 describe("使用說明頁照附錄 A 原文", () => {
   const html = renderToStaticMarkup(createElement(HelpPage));
@@ -38,6 +43,10 @@ describe("使用說明頁照附錄 A 原文", () => {
       const compact = text.replace(/\n+/g, "");
       expect(compact, line).toContain(line.replace(/\s+/g, " "));
     }
+  });
+  it("任務 P10-1：DETA、TETA 不再列在「目前算不出來的」", () => {
+    expect(appendixLines).toEqual(expect.arrayContaining(P10_1_NEW_LINES));
+    expect(text).not.toContain("DETA");
   });
   it("小標題用 h3、步驟用編號清單、全部展開（沒有 details）", () => {
     for (const h of ["這個程式做什麼", "五分鐘上手", "怎麼輸入自己的配方", "怎麼看結果", "比較與優化", "匯出和備份", "目前算不出來的", "遇到問題"]) expect(html).toContain(`<h3>${h}</h3>`);

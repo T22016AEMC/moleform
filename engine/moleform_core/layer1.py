@@ -34,6 +34,10 @@ NOTE_MC_DEFINITION = "Mc 為依 Miller–Macosko 式 51 推導的質量基準定
 NOTE_M06 = "理想模型未考慮分子內環化、官能基活性差異與副反應；實際凝膠點通常比理論晚，實際交聯密度通常比理論低。"
 MESSAGE_MULTI_RULE = "目前只支援單一反應規則的第 1 層計算"
 MESSAGE_UNSUPPORTED_SYSTEM = "此體系的凝膠點與當量計算尚未支援"
+# 任務 P10-1（1.1.0）：環氧＋一級脂肪胺與環氧＋二級脂肪胺同時出現時（DETA 這類同一分子有兩種胺，或配方分別有兩種胺），
+# 都是「一個環氧開環對一個 N–H」，合成一側計算；官能度＝每分子的 N–H 總數（一級胺 2、二級胺 1），視為等活性。
+MERGED_AMINE_RULES = ("epoxy+amine.primary.aliphatic", "epoxy+amine.secondary.aliphatic")
+MERGED_AMINE_NAME = "脂肪胺（一級＋二級）"
 # P7-1A（D65）：Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐步加成；下列規則的體系不符合，第 1 層不給數值，只回報原因。
 # 規則 id → 原因。I05 起只在 Python（TypeScript 側的同一份清單已退役）。
 UNSUPPORTED_RULES: dict[str, str] = {
@@ -540,9 +544,10 @@ def prepare_layer1(
     for p in pairs:
         if p["ruleId"] in UNSUPPORTED_RULES:
             return {"ok": False, "reason": f"{MESSAGE_UNSUPPORTED_SYSTEM}：{UNSUPPORTED_RULES[p['ruleId']]}（規則 {p['ruleId']}）"}
-    if len(rule_ids) > 1:
+    merged = rule_ids == set(MERGED_AMINE_RULES)
+    if len(rule_ids) > 1 and not merged:
         return {"ok": False, "reason": MESSAGE_MULTI_RULE}
-    rule_id = pairs[0]["ruleId"]
+    rule_id = MERGED_AMINE_RULES[0] if merged else pairs[0]["ruleId"]
     first = pairs[0]
     if first["b"] is None or first["a"]["groupId"] == first["b"]["groupId"]:
         return {"ok": False, "reason": "第 1 層只支援兩類不同官能基互相反應的規則（自反應或同類官能基暫不支援）"}
@@ -575,6 +580,20 @@ def prepare_layer1(
             end_a[p["a"]["componentId"]] = {"perUnit": p["a"]["perUnit"], "perChain": p["a"]["perChain"] if p["a"]["perChain"] is not None else 0}
         if p["b"]["perUnit"] is not None:
             end_b[p["b"]["componentId"]] = {"perUnit": p["b"]["perUnit"], "perChain": p["b"]["perChain"] if p["b"]["perChain"] is not None else 0}
+    if merged:
+        # 同一成分的一級與二級胺各算一次再相加；同一官能基配到多個環氧成分時只算一次
+        f_b, end_b = {}, {}
+        counted: set[tuple[str, str]] = set()
+        for p in pairs:
+            b = p["b"]
+            id_, key = b["componentId"], (b["componentId"], b["groupId"])
+            if key in counted:
+                continue
+            counted.add(key)
+            f_b[id_] = b["f"] if id_ not in f_b else (None if b["f"] is None or f_b[id_] is None else f_b[id_] + b["f"])
+            if b["perUnit"] is not None:
+                old = end_b.get(id_, {"perUnit": 0, "perChain": 0})
+                end_b[id_] = {"perUnit": old["perUnit"] + b["perUnit"], "perChain": old["perChain"] + (b["perChain"] if b["perChain"] is not None else 0)}
     for id_ in f_a:
         if id_ in f_b:
             return {"ok": False, "reason": "同一個成分同時含兩類反應官能基，第 1 層暫不支援"}
@@ -621,8 +640,9 @@ def prepare_layer1(
         items.append(item)
     return {
         "ok": True,
-        "setup": {"nameA": first["groupAName"], "nameB": first["groupBName"], "components": components, "totalMass": total_mass},
+        "setup": {"nameA": first["groupAName"], "nameB": MERGED_AMINE_NAME if merged else first["groupBName"], "components": components, "totalMass": total_mass},
         "ruleId": rule_id,
+        **({"ruleIds": list(MERGED_AMINE_RULES)} if merged else {}),
         "solidUnit": solid_unit,
         "items": items,
         "masses": masses,

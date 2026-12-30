@@ -1366,12 +1366,12 @@
       "name": "書：固化 Tg 式",
       "formula": "Tg,crl ＝ Tg(網路基準) ＋ K_crl ÷ M_crl；K_crl 取兩個值（3.9×10⁴、5.2×10⁴）各算一次，結果寫成範圍。網路基準＝各成分無限分子量 Tg 的 Fox 混合；M_crl ＝ 完全反應時的 Mc。環氧＋胺、酚、羧酸且參與反應的成分都是小分子時：網路基準＝環氧與硬化劑接成的重複單元，用公開資料的相似結構法算 Tg（多個環氧或硬化劑時以 Fox 式合併，不參與反應的聚合物依質量分率以 Fox 式併入）",
       "ref": "van Krevelen 2009 式 6.13；Fox & Loshaek 1955 式 13-1",
-      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 6.13（書頁 149；K_crl 取 Nielsen 1969, J. Macromol. Sci. C 3, 69 與書以 Bicerano 2002 資料擬合的值）；Fox & Loshaek 1955, J. Polym. Sci. 15, 371，式 13-1（期刊頁 376）。環氧與硬化劑的鏈段 Tg：LAMALAB Curated Polymer Tg dataset（Kunchapu & Jablonka，CC BY 4.0，https://doi.org/10.5281/zenodo.15210035），與成分 Tg 的「公開資料的相似結構」同一筆。",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 6.13（書頁 149；K_crl 取 Nielsen 1969, J. Macromol. Sci. C 3, 69 與書以 Bicerano 2002 資料擬合的值）；Fox & Loshaek 1955, J. Polym. Sci. 15, 371，式 13-1（期刊頁 376）。多元脂肪胺的公開值：TETA、胺乙基哌嗪取自 Int. J. Adhes. Adhes. 2011, 31, 177（doi:10.1016/j.ijadhadh.2011.01.002）；DETA 取自 Delannoy 等 2022, Polymers 14, 4685（doi:10.3390/polym14214685）。環氧與硬化劑的鏈段 Tg：LAMALAB Curated Polymer Tg dataset（Kunchapu & Jablonka，CC BY 4.0，https://doi.org/10.5281/zenodo.15210035），與成分 Tg 的「公開資料的相似結構」同一筆。",
       "files": [
         "Fox_Loshaek_1955_J._Polym._Sci._15_371_390.pdf",
         "Nielsen_1969_J._Macromol._Sci._C_3_69_103.pdf"
       ],
-      "limit": "參考趨勢；書說高交聯度時 ΔTg 趨近定值，本模型沒有這個上限。小分子環氧體系用 10 個公開環氧網路檢驗：平均差 15 °C、最大 37 °C；環狀脂肪胺（IPDA）偏高約 20 °C，三官能環氧＋長鏈聚醚胺偏高約 37 °C；酚、羧酸沒有公開值檢驗；兩個 K_crl 算出的範圍不是誤差範圍；書中環氧以二胺或酸酐硬化時 ΔTg 約 80 K",
+      "limit": "參考趨勢；書說高交聯度時 ΔTg 趨近定值，本模型沒有這個上限。小分子環氧體系用 10 個公開環氧網路檢驗：平均差 15 °C、最大 37 °C；環狀脂肪胺（IPDA）偏高約 20 °C，三官能環氧＋長鏈聚醚胺偏高約 37 °C；酚、羧酸沒有公開值檢驗；多元脂肪胺（配 DGEBA）範圍中點與公開值：TETA 126 對 124 °C、胺乙基哌嗪 113 對 115 °C、DETA 130 對 147 °C（170 °C 後烘）；乙二胺、DETA、TETA、TEPA 之間的差距小於誤差，不能用來排高低；兩個 K_crl 算出的範圍不是誤差範圍；書中環氧以二胺或酸酐硬化時 ΔTg 約 80 K",
       "scope": "只在限量官能基 100% 反應時第 1 層已凝膠才算。多官能反應性單體或樹脂的 Tg 用同結構系列的無限分子量 Tg 計入網路基準（DGEBA 系列取苯氧樹脂 96 °C，Corres 等 2011, J. Anal. Appl. Pyrolysis 92, 407）；不屬於任何系列的不計入。環氧與硬化劑的鏈段 Tg：最相似結構的相似度低於 0.65 時缺值並寫明原因。含連接點的成分（酚醛等）參與反應時照上面的做法。書印 K_crl 單位為 K mol g⁻¹，本程式只取數字並以 g/mol 代入 M_crl；M_crl 與書的 x_crl 可能差 2 倍（推論，未驗證）。書式 6.14（DiBenedetto）需要網路的主鏈原子數，書沒有說明環氧、酚環怎麼算，因此不提供對照值。",
       "pm": {
         "source": "propagated",
@@ -1509,8 +1509,8 @@
       "files": [
         "Miller-Macosko-1976-Macromolecules-9-206.pdf"
       ],
-      "limit": "理想網路假設：同類官能基等活性、各自獨立反應、無環化、無副反應",
-      "scope": "只算單一反應規則的體系；鏈增長、自反應、多步反應、多條規則的體系不計算（顯示「不適用」）。Mc 以質量基準，固體含不參與反應與過量的成分。實際反應與這些假設的落差見已知問題 M06。",
+      "limit": "理想網路假設：同類官能基等活性、各自獨立反應、無環化、無副反應。一級與二級脂肪胺的 N–H 視為等活性；二級較慢時凝膠會晚一點：二級的速率降到一級的 0.1 倍時，DETA 由 50 % 變 53 %，TETA 由 45 % 變 48 %",
+      "scope": "只算單一反應規則的體系；鏈增長、自反應、多步反應、多條規則的體系不計算（顯示「不適用」）。例外：環氧＋一級脂肪胺與環氧＋二級脂肪胺同時出現時（DETA、TETA、TEPA、胺乙基哌嗪，或兩個成分各帶一種胺）合成一側計算，官能度＝每分子的 N–H 總數。Mc 以質量基準，固體含不參與反應與過量的成分。實際反應與這些假設的落差見已知問題 M06。",
       "pm": {
         "source": "none",
         "why": "理論模型，沒有檢驗值"

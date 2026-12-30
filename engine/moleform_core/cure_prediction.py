@@ -329,6 +329,8 @@ def segment_base(prep: Mapping[str, Any], solid: Sequence[Mapping[str, Any]], wt
     if any("*" in by_id[c["id"]]["canonicalSmiles"] for c in reacting):
         return None
     group = {"epoxy+phenol": "hydroxyl.phenolic", "epoxy+carboxylic": cs.ACID}.get(prep["ruleId"], prep["ruleId"].removeprefix("epoxy+"))
+    if prep.get("ruleIds"):  # 任務 P10-1：一級＋二級脂肪胺合併
+        group = cs.MIXED_AMINE
     side = {"A": [], "B": []}
     for c in reacting:
         side[c["side"]].append({"name": c["name"], "smiles": by_id[c["id"]]["canonicalSmiles"], "groupId": group, "equivalents": c["mass"] / c["molarMass"] * c["groupsPerMolecule"]})
@@ -597,8 +599,9 @@ def compute_cure_kinetics(
     if not prep["ok"]:
         return _kinetics_na(prep["reason"])
     rule_id = prep["ruleId"]
-    same = [p for p in result["pairs"] if p["ruleId"] == rule_id and p.get("judgement")]
-    others = sorted({p["judgement"]["reactionName"] for p in result["pairs"] if p["ruleId"] != rule_id and p.get("judgement")})
+    rule_ids = prep.get("ruleIds") or [rule_id]  # 任務 P10-1：一級＋二級脂肪胺合併時兩條規則都算主要反應
+    same = [p for p in result["pairs"] if p["ruleId"] in rule_ids and p.get("judgement")]
+    others = sorted({p["judgement"]["reactionName"] for p in result["pairs"] if p["ruleId"] not in rule_ids and p.get("judgement")})
     if not same:
         return {"status": "missing", "reason": ck.NOT_APPLICABLE_NEEDS_EA, "needs": "ea", "ruleId": rule_id}
     # 任務 P8-49 第二節 5：只有光酸、沒有強酸的配對（判定是「照光後…」）：硬化動力學不適用；凝膠點、當量、完全固化 Tg 照常計算
@@ -615,6 +618,8 @@ def compute_cure_kinetics(
         return {"status": "missing", "reason": j0["text"], "needs": "catalyst", "ruleId": rule_id, "reactionName": j0["reactionName"]}
     with_est = [p for p in same if p["judgement"].get("onsetEstimate")]
     pool = [p for p in with_est if p["judgement"]["onsetEstimate"].get("isothermalC") is not None] or with_est
+    if len(rule_ids) > 1:  # 只有其中一條規則有活化能（例如只在一條填了實測 DSC）時用那一條
+        pool = [p for p in pool if p["judgement"]["onsetEstimate"].get("eaKJMol") is not None] or pool
     chosen = min(pool, key=lambda p: p["judgement"]["onsetEstimate"].get("isothermalC") if p["judgement"]["onsetEstimate"].get("isothermalC") is not None else float("inf")) if pool else None
     j = (chosen or same[0])["judgement"]
     est = j.get("onsetEstimate")
@@ -665,6 +670,7 @@ def compute_cure_prediction(
         "supported": True,
         "networkBase": base or tg0.get("networkBase"),
         "ruleId": prep["ruleId"],
+        **({"ruleIds": prep["ruleIds"]} if prep.get("ruleIds") else {}),
         "kinetics": compute_cure_kinetics(result, prep, tg0, tg_inf, cure_temp_c),
         "tg0": tg0,
         "mCrl": m_crl,

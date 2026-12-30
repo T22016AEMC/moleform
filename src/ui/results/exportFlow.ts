@@ -38,3 +38,14 @@ export function saveResultMessage(r: ReportSaveResult): { kind: 'info' | 'error'
   if (r.status === 'canceled') return null;
   return { kind: 'error', text: `匯出失敗：${r.message ?? '原因不明'}` };
 }
+
+/** 匯出訊息只屬於匯出當時的那次分析（任務 P10-1）：重新分析後 runId 不同，就不再顯示 */
+export interface ExportMessage {
+  runId: number | null;
+  kind: 'info' | 'error';
+  text: string;
+}
+
+export function visibleExportMessage(message: ExportMessage | null, runId: number | null): ExportMessage | null {
+  return message !== null && message.runId === runId ? message : null;
+}

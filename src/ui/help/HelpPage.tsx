@@ -1,4 +1,4 @@
-// 使用說明（任務 P9-1）：文字照任務卡附錄 A 原文，不增刪改寫；小標題用 h2、h3，步驟用編號清單，全部展開、不收合。
+// 使用說明（任務 P9-1）：文字照任務卡附錄 A 原文，不增刪改寫（「目前算不出來的」第一條依任務 P10-1 改寫）；小標題用 h2、h3，步驟用編號清單，全部展開、不收合。
 // 最下方「關於 MoleForm」：版本、建置時間、提交編號、RDKit 版本；「第三方授權」按了才載入 THIRD-PARTY-NOTICES.txt。
 import { useEffect, useState } from 'react';
 import { getChemStatus, type ChemStatus } from '../../worker/client';
@@ -134,7 +134,8 @@ export function HelpPage() {
 
         <h3>目前算不出來的</h3>
         <ul>
-          <li>環氧加 DETA、TETA 這類同時有一級胺和二級胺的硬化劑，以及環氧加酸酐：凝膠點和完全固化 Tg 算不出來。</li>
+          <li>環氧加酸酐：凝膠點和完全固化 Tg 算不出來。</li>
+          <li>環氧同時加兩類硬化劑，例如脂肪胺加芳香胺、胺加酚：凝膠點和完全固化 Tg 算不出來。</li>
           <li>聚氨酯、雙馬來醯亞胺、硫醇–烯：不提供完全固化 Tg。</li>
         </ul>
 

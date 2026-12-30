@@ -602,3 +602,20 @@ Miller–Macosko 只適用「兩類官能基、單一步驟、等活性」的逐
 **D. 固化後密度（只改顯示）**：結果頁「混合密度」與「固化收縮」都有值時顯示 ρ ÷（1 − 收縮率/100），± 同倍數；`mix-density` 與 `shrinkage` 的原值不變。
 
 驗證：`engine/tests/test_p8_53.py`、`tests/workbench/p8_53.test.ts`；內部字樣掃描 `npm run verify:layout -- --scan-text`。
+
+## 環氧＋一級與二級脂肪胺合併計算（任務 P10-1；DECISIONS D93；`engine/moleform_core/layer1.py`、`cured_segment.py`、`cure_prediction.py`）
+
+適用條件：配方的反應規則剛好是 `epoxy+amine.primary.aliphatic` 與 `epoxy+amine.secondary.aliphatic` 兩條。兩種胺在同一分子（DETA、TETA、TEPA、胺乙基哌嗪）或分在兩個成分都適用。其他多規則組合照舊回報不支援。
+
+| 項目 | 做法 |
+|---|---|
+| 胺側官能度 | 每分子的 N–H 總數：一級 N 算 2、二級 N 算 1（DETA 5、TETA 6、TEPA 7、胺乙基哌嗪 3），代入原本的 Miller–Macosko 公式；多個環氧成分不重複計算同一個胺 |
+| 鏈段 | 一級與二級的 N 都是反應位點，選兩個接鏈，其餘以甲基封端；一級 N 沒接鏈的那個 H 也以甲基代表。所有選法都算，Tg 取平均 |
+| 起始溫度、活化能 | 兩條規則的資料都看；活化能取其中有值的一條。都沒有時，反應程度、凝膠時間、烤完 Tg 維持缺值；填了兩種升溫速率的實測 DSC 就能算，並使用合併後的凝膠點 |
+| 回覆欄位 | `ruleId` 維持一級胺那條；合併時另附 `ruleIds`（兩條） |
+
+N–H 視為等活性。二級的速率降到一級的 0.1 倍時（逐步積分計算），凝膠轉化率 DETA 0.500 → 0.534、TETA 0.447 → 0.476。沒有找到 DETA、TETA 的實測凝膠點，凝膠轉化率是理論值。
+
+檢驗（配 DGEBA、當量配比、100 % 反應）：TETA 114.5–136.7 °C（公開值 124）、胺乙基哌嗪 107.6–117.8 °C（115）、DETA 119.6–140.0 °C（147，170 °C 後烘）。TETA、胺乙基哌嗪：Int. J. Adhes. Adhes. 2011, 31, 177（doi:10.1016/j.ijadhadh.2011.01.002）；DETA：Delannoy 等 2022, Polymers 14, 4685（doi:10.3390/polym14214685）。乙二胺、DETA、TETA、TEPA 之間的差距小於誤差，不能用來排高低。
+
+環氧＋酸酐沒有放：用沒參與建立方法的三種酸酐檢驗（配 DGEBA），鄰苯二甲酸酐 127–148 °C（公開值 125）、琥珀酸酐 85–109（101）、伊康酸酐 100–123（81），平均差 15.4 °C，三組配對排對兩組，沒有通過標準（平均差 ≤ 15 °C、八成排對）。公開值：C. R. Chimie 2017, doi:10.1016/j.crci.2017.10.005（DSC）。

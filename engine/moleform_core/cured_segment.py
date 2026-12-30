@@ -5,6 +5,7 @@
 1. 每個成分選兩個反應位點留連接點，其餘位點以甲基封端；兩個以上選法時全部列出。
    - 環氧：開環，接在氫較多的碳，另一個碳留 OH；兩個碳相同時取標準排序較小的。
    - 一級胺：兩個氫都反應，一個接鏈、一個以甲基代表；二級胺、酚、羧酸：接在 N 或 O。
+   - 同一配方有一級與二級脂肪胺時（MIXED_AMINE，任務 P10-1）：同一分子的一級與二級 N 都是位點，各照上一行處理。
 2. 環氧單元與硬化劑單元一比一相接（兩種方向都算），各選法的 Tg 取平均；最相似結構的相似度取各選法的最大值。
 3. 多個環氧或多個硬化劑：以「當量占比 × 當量占比 × 單元質量」為權重用 Fox 式合併。
 每分子只有一個位點的成分不能成為鏈段，不計入。
@@ -21,6 +22,8 @@ from rdkit.Chem import Descriptors
 
 EPOXIDE = "ether.epoxide"
 AMINE = ("amine.primary.aliphatic", "amine.primary.aromatic", "amine.secondary.aliphatic", "amine.secondary.aromatic")
+MIXED_AMINE = "amine.aliphatic"  # 任務 P10-1：一級＋二級脂肪胺合併，不是官能基表的 id
+MIXED_AMINE_GROUPS = ("amine.primary.aliphatic", "amine.secondary.aliphatic")
 ACID = "acid.carboxylic"  # 由 reactive_motifs.csv 併入的官能基，不在 functional_groups.csv
 ACID_SMARTS = "[CX3](=[OX1])[OX2H1]"
 RULES = frozenset({f"epoxy+{g}" for g in AMINE} | {"epoxy+phenol", "epoxy+carboxylic"})
@@ -56,11 +59,12 @@ def segment_units(smiles: str, group_id: str) -> tuple[str, ...]:
     if mol is None:
         return ()
     mol = Chem.MolFromSmiles(Chem.MolToSmiles(mol, isomericSmiles=False))
-    sites = _sites(mol, group_id)
+    tagged = [(g, s) for g in (MIXED_AMINE_GROUPS if group_id == MIXED_AMINE else (group_id,)) for s in _sites(mol, g)]
+    sites = [s for _, s in tagged]
     if not 2 <= len(sites) <= MAX_SITES:
         return ()
     ranks = list(Chem.CanonicalRankAtoms(mol))
-    atoms = [_reacted_atom(mol, group_id, s, ranks) for s in sites]
+    atoms = [_reacted_atom(mol, g, s, ranks) for g, s in tagged]
     out = set()
     for chain in combinations(range(len(atoms)), 2):
         w = Chem.RWMol(mol)
@@ -68,7 +72,7 @@ def segment_units(smiles: str, group_id: str) -> tuple[str, ...]:
             if o is not None:
                 w.RemoveBond(a, o)
             w.AddBond(a, w.AddAtom(Chem.Atom(0 if k in chain else 6)), Chem.BondType.SINGLE)
-            if group_id.startswith("amine.primary"):
+            if tagged[k][0].startswith("amine.primary"):
                 w.AddBond(a, w.AddAtom(Chem.Atom(6)), Chem.BondType.SINGLE)
         m = w.GetMol()
         for a in m.GetAtoms():

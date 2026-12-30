@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { downloadText } from '../download';
 import type { AnalysisSnapshot } from './analysis';
-import { DRAW_WAIT_MS, exportAvailability, saveResultMessage, type ReportSaveResult } from './exportFlow';
+import { DRAW_WAIT_MS, exportAvailability, saveResultMessage, visibleExportMessage, type ExportMessage, type ReportSaveResult } from './exportFlow';
 import { PrintReport } from './PrintReport';
 import { buildReport, reportFileBase, reportToCsv, type ReportData } from './report';
 import type { PublishedResults } from './ResultsLayout';
@@ -41,7 +41,11 @@ interface Props {
 }
 
 export function ExportBar({ snapshot, status, published, complete }: Props) {
-  const [message, setMessage] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
+  const runId = snapshot?.runId ?? null;
+  const [stored, setStored] = useState<ExportMessage | null>(null);
+  // 訊息記住匯出當時的分析編號；重新分析後舊訊息不再顯示（任務 P10-1）
+  const setMessage = (m: { kind: 'info' | 'error'; text: string } | null) => setStored(m === null ? null : { ...m, runId });
+  const message = visibleExportMessage(stored, runId);
   const [printing, setPrinting] = useState<{ report: ReportData; giveUp: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);

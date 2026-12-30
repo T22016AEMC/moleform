@@ -1792,7 +1792,7 @@ def handle_crosslink_prepare(request: object) -> tuple[int, dict]:
         return 400, {"ok": False, "errors": ["結果不是有限數字"]}
     if not prep["ok"]:
         return 200, {"ok": False, "supported": False, "reason": prep["reason"]}
-    return 200, {"ok": True, "supported": True, **{k: prep[k] for k in ("setup", "ruleId", "solidUnit", "items", "masses")}}
+    return 200, {"ok": True, "supported": True, **{k: prep[k] for k in ("setup", "ruleId", "ruleIds", "solidUnit", "items", "masses") if k in prep}}
 
 
 def handle_crosslink_cure(request: object) -> tuple[int, dict]:
