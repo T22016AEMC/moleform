@@ -36,7 +36,7 @@ function qItem(key: string, label: string, q: Quantity | null | undefined, detai
 }
 
 /** 一批請求（鍵 → 請求）一次送出；內容不變不重送 */
-function useEngineBatch(requests: Record<string, EngineRequest | null>, ready: boolean): Record<string, EngineReply> | null {
+export function useEngineBatch(requests: Record<string, EngineRequest | null>, ready: boolean): Record<string, EngineReply> | null {
   const key = JSON.stringify(requests);
   const { bridge } = useEngineStatus();
   const [state, setState] = useState<{ key: string; replies: Record<string, EngineReply> } | null>(null);

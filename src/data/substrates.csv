@@ -1,0 +1,49 @@
+id,base_id,name,group,treatment,basis,water_deg,diiodo_deg,water_before_deg,gamma_d,gamma_p,metal,n,eps,layer_kind,layer_nm,source,optics_source,review_status,note
+si,si,矽晶圓（原生氧化層）,矽與氧化矽,none,angles,5,41.8,,,,no,1.46,3.9,oxide,1.7,使用者（清洗後水接觸角小於 10°）；二碘甲烷 41.8° 借用清洗後熱氧化層：Univ. of North Texas 學位論文 metadc12161（水與二碘甲烷接觸角）,"Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽 3.42／11.7、SiO2 1.46／3.9、Si3N4 2.05／7.5）；原生氧化層 1.7 nm：arXiv 0805.4336",Claude 2026-12-30 審核（使用者委託）,表面是原生氧化層，光學常數用 SiO2，下面是矽
+si+hmds,si,矽晶圓（原生氧化層）＋HMDS,矽與氧化矽,hmds,angles,86.22,67.88,,,,no,1.46,3.9,oxide,1.7,借用熱氧化 SiO2＋HMDS（表面同為 SiO2）：Univ. of North Texas 學位論文 metadc12161（水與二碘甲烷接觸角）,"Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽 3.42／11.7、SiO2 1.46／3.9、Si3N4 2.05／7.5）；原生氧化層 1.7 nm：arXiv 0805.4336",Claude 2026-12-30 審核（使用者委託）,
+si_bare,si_bare,矽（去氧化層）,矽與氧化矽,none,angles,89.44,40.59,,,,no,3.42,11.7,,,Univ. of North Texas 學位論文 metadc12161（水與二碘甲烷接觸角）,"Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽 3.42／11.7、SiO2 1.46／3.9、Si3N4 2.05／7.5）",Claude 2026-12-30 審核（使用者委託）,論文內文另寫二碘甲烷 49.6°
+sio2,sio2,熱氧化 SiO2,矽與氧化矽,none,angles,18.44,41.77,,,,no,1.46,3.9,oxide,100,Univ. of North Texas 學位論文 metadc12161（水與二碘甲烷接觸角）,"Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽 3.42／11.7、SiO2 1.46／3.9、Si3N4 2.05／7.5）",Claude 2026-12-30 審核（使用者委託）,清洗後
+sio2+hmds,sio2,熱氧化 SiO2＋HMDS,矽與氧化矽,hmds,angles,86.22,67.88,,,,no,1.46,3.9,oxide,100,Univ. of North Texas 學位論文 metadc12161（水與二碘甲烷接觸角）,"Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽 3.42／11.7、SiO2 1.46／3.9、Si3N4 2.05／7.5）",Claude 2026-12-30 審核（使用者委託）,清洗後再做 HMDS
+teos,teos,TEOS SiO2,矽與氧化矽,none,angles,28.69,41.97,,,,no,1.46,3.9,oxide,100,Univ. of North Texas 學位論文 metadc12161（水與二碘甲烷接觸角）,"Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽 3.42／11.7、SiO2 1.46／3.9、Si3N4 2.05／7.5）",Claude 2026-12-30 審核（使用者委託）,清洗後
+teos+hmds,teos,TEOS SiO2＋HMDS,矽與氧化矽,hmds,angles,88.25,65.1,,,,no,1.46,3.9,oxide,100,Univ. of North Texas 學位論文 metadc12161（水與二碘甲烷接觸角）,"Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽 3.42／11.7、SiO2 1.46／3.9、Si3N4 2.05／7.5）",Claude 2026-12-30 審核（使用者委託）,清洗後再做 HMDS
+siox,siox,SiOx（TEOS 電漿製程）,矽與氧化矽,none,angles,17.2,44.4,,,,no,1.46,3.9,oxide,100,doi:10.3390/ma17194694,"Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽 3.42／11.7、SiO2 1.46／3.9、Si3N4 2.05／7.5）；借用 SiO2",Claude 2026-12-30 審核（使用者委託）,
+siox+hmds,siox,SiOx（TEOS 電漿製程）＋HMDS,矽與氧化矽,hmds,angles,86.22,67.88,,,,no,1.46,3.9,oxide,100,借用熱氧化 SiO2＋HMDS（表面同為 SiO2）：Univ. of North Texas 學位論文 metadc12161（水與二碘甲烷接觸角）,"Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽 3.42／11.7、SiO2 1.46／3.9、Si3N4 2.05／7.5）；借用 SiO2",Claude 2026-12-30 審核（使用者委託）,
+sioch,sioch,SiOx（含碳，矽氧烷製程）,矽與氧化矽,none,angles,85.0,70.1,,,,no,,,oxide,100,doi:10.3390/ma17194694,,Claude 2026-12-30 審核（使用者委託）,折射率隨含碳量改變，沒有可用的值
+sio,sio,SiO（蒸鍍一氧化矽）,矽與氧化矽,none,angles,48.35,50.18,,,,no,1.965,,oxide,100,查不到量測值；假設表面氧化成 SiO2，借用熱氧化 SiO2 出廠值：Univ. of North Texas 學位論文 metadc12161（水與二碘甲烷接觸角）,"Hass & Salzberg, J. Opt. Soc. Am. 44 (1954) 181（KLA 折射率資料庫，632.8 nm）；沒有介電常數，用 n²",Claude 2026-12-30 審核（使用者委託）,假設未經驗證
+sio+hmds,sio,SiO（蒸鍍一氧化矽）＋HMDS,矽與氧化矽,hmds,angles,86.22,67.88,,,,no,1.965,,oxide,100,假設表面氧化成 SiO2，借用熱氧化 SiO2＋HMDS：Univ. of North Texas 學位論文 metadc12161（水與二碘甲烷接觸角）,"Hass & Salzberg, J. Opt. Soc. Am. 44 (1954) 181（KLA 折射率資料庫，632.8 nm）；沒有介電常數，用 n²",Claude 2026-12-30 審核（使用者委託）,假設未經驗證
+sin,sin,SiN（LPCVD）,其他介電層,none,angles,35,48,,,,no,2.05,7.5,layer,100,arXiv 2606.26838,"Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽 3.42／11.7、SiO2 1.46／3.9、Si3N4 2.05／7.5）",Claude 2026-12-30 審核（使用者委託）,清洗後；同一篇另一片水接觸角 53°
+sin+hmds,sin,SiN（LPCVD）＋HMDS,其他介電層,hmds,angles,78,54,,,,no,2.05,7.5,layer,100,arXiv 2606.26838（三甲基矽烷化，表面基團與 HMDS 相同）,"Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽 3.42／11.7、SiO2 1.46／3.9、Si3N4 2.05／7.5）",Claude 2026-12-30 審核（使用者委託）,
+sin_pecvd,sin_pecvd,SiN（PECVD）,其他介電層,none,components,,,,24,16.1,no,2.0,6.5,layer,100,doi:10.1021/acs.jpcb.7b05885,"折射率：doi:10.1021/acs.jpcb.7b05885；介電常數：ECS J. Solid State Sci. Technol. 6 (2017) N189, Table II, doi:10.1149/2.0091710jss",Claude 2026-12-30 審核（使用者委託）,
+sin_pecvd+hmds,sin_pecvd,SiN（PECVD）＋HMDS,其他介電層,hmds,none,,,,,,no,2.0,6.5,layer,100,,"折射率：doi:10.1021/acs.jpcb.7b05885；介電常數：ECS J. Solid State Sci. Technol. 6 (2017) N189, Table II, doi:10.1149/2.0091710jss",,
+al2o3,al2o3,Al2O3（ALD）,其他介電層,none,components,50.7,,,43.0,16.3,no,1.66,6.5,layer,100,doi:10.3390/coatings13040767（水 50.7°、總表面能 59.3 mN/m，換算成兩個分量）,"ECS J. Solid State Sci. Technol. 6 (2017) N189, Table II, doi:10.1149/2.0091710jss",Claude 2026-12-30 審核（使用者委託）,
+al2o3+hmds,al2o3,Al2O3（ALD）＋HMDS,其他介電層,hmds,water_hmds,82.9,,5,,,no,1.66,6.5,layer,100,doi:10.1186/1556-276X-6-487（只有水接觸角；處理前約 5°）,"ECS J. Solid State Sci. Technol. 6 (2017) N189, Table II, doi:10.1149/2.0091710jss",Claude 2026-12-30 審核（使用者委託）,
+tio2,tio2,TiO2,其他介電層,none,angles,78.5,36.2,,,,no,2.55,,layer,100,TANN 2019 論文 135,arXiv 1807.11748（濺鍍膜，500 nm）；沒有介電常數，用 n²,Claude 2026-12-30 審核（使用者委託）,
+hfo2,hfo2,HfO2（濺鍍）,其他介電層,none,water,71,,,,,no,2.09,25.0,layer,100,doi:10.3390/coatings9020106（功率 200 W，只有水接觸角）,"ECS J. Solid State Sci. Technol. 6 (2017) N189, Table II, doi:10.1149/2.0091710jss",Claude 2026-12-30 審核（使用者委託）,
+sion,sion,SiON,其他介電層,none,none,,,,,,no,,,layer,100,,,,
+sicn,sicn,SiCN,其他介電層,none,none,,,,,,no,,,layer,100,,,,
+sic,sic,SiC,其他介電層,none,none,,,,,,no,,,,,,,,
+gaas,gaas,GaAs,其他介電層,none,none,,,,,,no,,,,,,,,
+gan,gan,GaN,其他介電層,none,none,,,,,,no,,,,,,,,
+glass,glass,玻璃,其他介電層,none,none,,,,,,no,,,,,,,,
+tin,tin,TiN（清洗後）,金屬與導電層,none,water,10.5,,,,,yes,,,,,US 10941301（只有水接觸角）,,Claude 2026-12-30 審核（使用者委託）,
+tin_air,tin_air,TiN（放在空氣中）,金屬與導電層,none,angles,71,50,,,,yes,,,,,doi:10.3390/coatings10030281（電弧鍍膜）,,Claude 2026-12-30 審核（使用者委託）,
+tin+hmds,tin,TiN（清洗後）＋HMDS,金屬與導電層,hmds,water_hmds,69,,28,,,yes,,,,,US 8410296（只有水接觸角；US 10941301 只到 21.6°；處理前 28°）,,Claude 2026-12-30 審核（使用者委託）,
+co,co,Co（清洗後）,金屬與導電層,none,water,24.1,,,,,yes,,,,,US 10941301（只有水接觸角）,,Claude 2026-12-30 審核（使用者委託）,
+co_air,co_air,Co（放在空氣中）,金屬與導電層,none,water,70,,,,,yes,,,,,US 10923342（只有水接觸角）,,Claude 2026-12-30 審核（使用者委託）,
+w,w,W（清洗後）,金屬與導電層,none,water,18.2,,,,,yes,,,,,US 10941301（只有水接觸角）,,Claude 2026-12-30 審核（使用者委託）,
+w_air,w_air,W（放在空氣中）,金屬與導電層,none,water,53,,,,,yes,,,,,US 10923342（只有水接觸角）,,Claude 2026-12-30 審核（使用者委託）,
+cu_air,cu_air,Cu（放在空氣中）,金屬與導電層,none,water,75,,,,,yes,,,,,US 10923342（只有水接觸角）,,Claude 2026-12-30 審核（使用者委託）,銅線的實測分量是 25.1／0.6 mN/m（doi:10.1007/s42452-019-1828-y），與估算值差很多
+ru,ru,Ru,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+ta,ta,Ta,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+tan,tan,TaN,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+ti,ti,Ti,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+al,al,Al,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+alcu,alcu,AlCu,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+ni,ni,Ni,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+mo,mo,Mo,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+cr,cr,Cr,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+au,au,Au,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+pt,pt,Pt,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+ito,ito,ITO,金屬與導電層,none,none,,,,,,yes,,,,,,,,
+organic,organic,有機底層（BARC、SOC）,其他,none,none,,,,,,no,,,,,,,,
+custom,custom,自訂底材,其他,none,none,,,,,,no,,,,,,,,

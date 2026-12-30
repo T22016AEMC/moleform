@@ -219,6 +219,17 @@
 .field-range { display: block; color: var(--color-text); font-size: var(--font-size-small); }
 @media (max-width: 900px) { .process-grid { grid-template-columns: 1fr; } }
 
+/* 任務 P11-1：塗佈底材 */
+.coating-settings { margin-top: var(--space-gap-lg); }
+.coating-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-gap); margin: var(--space-gap) 0; align-items: start; }
+.coating-settings fieldset { border: 1px solid var(--color-border); border-radius: var(--radius-panel); padding: var(--space-gap-sm) var(--space-gap); margin: 0; min-width: 0; }
+.coating-settings legend { font-weight: 600; padding: 0 4px; }
+.coating-settings ul { list-style: none; margin: 0; padding: 0; }
+.coating-settings li { display: flex; flex-wrap: wrap; column-gap: var(--space-gap); padding: 1px 0; }
+.coating-settings .check { display: inline-flex; align-items: center; gap: var(--space-gap-sm); margin-top: 0; font-weight: normal; }
+.coating-settings .check input { width: auto; padding: 0; }
+.coating-substrate { margin-top: var(--space-gap) !important; }
+
 /* 首次啟動：解壓計算環境的進度（任務 P8-15） */
 .engine-prepare progress {
   width: 100%;

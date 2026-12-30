@@ -12,13 +12,14 @@ import type { ScanSettingsInput } from '../crosslink/Layer1Cards';
 import { SitePublisher } from '../crosslink/SiteActivityCard';
 import { enginePropertiesNotice, useEngineProperties } from '../engine/EnginePropertiesBlock';
 import { LiquidVolumePublisher, SolubilityPublisher } from '../engine/SolventBlocks';
+import { CoatingPublisher } from '../engine/CoatingBlock';
 import { SurfaceGradientPublisher, SurfacePublisher, ViscosityPublisher } from '../engine/ViscositySurfaceBlocks';
 import { STATUS_TEXT, type AnalysisSnapshot, type AnalysisStatus } from './analysis';
 import { componentCols, mainCell, rowLabelOf, type DetailEntry, type DetailGroup, type FormulaEntry, type ResultsBundle } from './layout';
 import { ProgressProvider, useProgressStore } from './progress';
 import type { ResultItem } from './ResultList';
 import { ExportBar } from './ExportBar';
-import { ComponentDetails, FormulaProperties, ResultsRegistry, ResultsTap, StatusLegend, usePublishResults, type PublishedResults } from './ResultsLayout';
+import { CoatingTable, ComponentDetails, FormulaProperties, ResultsRegistry, ResultsTap, StatusLegend, usePublishResults, type PublishedResults } from './ResultsLayout';
 import { roundToUncertainty, type CategoryId } from './vocabulary';
 import { isSelected } from './selection';
 import './results.css';
@@ -195,6 +196,11 @@ export function AnalysisResults({ snapshot, scanSlot, scanSettings, probe }: { s
     for (const c of outcome.results.liquid?.components ?? []) out[c.id] = c.massG && c.massG.value !== null ? c.massG.value : null;
     return out;
   }, [outcome]);
+  // 任務 P11-1：配方 Tg（°C），和軟烤溫度比較用；沒勾 Tg 或算不出為 null
+  const filmTgC = useMemo(() => {
+    const v = items?.thermal?.find((i) => i.key === 'mix-tg')?.value;
+    return v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v) - 273.15;
+  }, [items]);
   const [openAll, setOpenAll] = useState<{ open: boolean } | null>(null);
   const issues: (FormulationIssue & { severity: string })[] = [...outcome.errors.map((i) => ({ ...i, severity: '錯誤' })), ...outcome.warnings.map((i) => ({ ...i, severity: '警告' }))];
   const { done, total } = useProgressStore();
@@ -234,8 +240,10 @@ export function AnalysisResults({ snapshot, scanSlot, scanSettings, probe }: { s
       {isSelected(dsel, 'solvent.viscosity') && <ViscosityPublisher formulation={formulation} mnById={mnById} masses={masses} densities={densities} liquidMasses={liquidMasses} />}
       {isSelected(dsel, 'solvent.surface') && <SurfacePublisher formulation={formulation} />}
       {isSelected(dsel, 'solvent.gradient') && <SurfaceGradientPublisher formulation={formulation} masses={masses} densities={densities} />}
+      {isSelected(dsel, 'solvent.coating') && settings.coating.substrates.length > 0 && <CoatingPublisher formulation={formulation} masses={masses} densities={densities} coating={settings.coating} filmTgC={filmTgC} />}
       <ReactionCategoryContent formulation={formulation} settings={settings} scanSlot={scanSlot} scanSettings={scanSettings} />
       <FormulaProperties busy={done < total} />
+      <CoatingTable />
       <div className="results-head">
         <button type="button" className="secondary" onClick={() => setOpenAll({ open: true })}>
           成分明細全部展開

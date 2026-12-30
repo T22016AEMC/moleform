@@ -19,10 +19,14 @@ export const FORMULA_SECTIONS: readonly (readonly [FormulaSection, string])[] = 
   ['other', '反應細節'],
 ];
 
-export type DetailGroup = 'thermal' | 'solvent' | 'site' | 'other';
+export type DetailGroup = 'coating' | 'thermal' | 'solvent' | 'site' | 'other';
 
-/** 成分明細的四組（預設收合） */
+/** 塗佈預測（任務 P11-1）：列是項目、欄是底材；結果頁放在配方物性與成分明細之間，匯出時排在成分明細最前面 */
+export const COATING_TITLE = '塗佈預測';
+
+/** 成分明細的四組（預設收合），以及最前面的塗佈預測 */
 export const DETAIL_GROUPS: readonly (readonly [DetailGroup, string])[] = [
+  ['coating', COATING_TITLE],
   ['thermal', '熱性質'],
   ['solvent', '溶劑與溶解'],
   ['site', '反應位點'],

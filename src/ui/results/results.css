@@ -134,6 +134,7 @@
 .detail-table-wrap { margin: var(--space-gap) 0; }
 .detail-table-wrap h4 { margin: var(--space-gap-sm) 0 4px; font-size: 0.95rem; }
 .table-scroll { overflow-x: auto; }
+.coating-results .cell-button { white-space: nowrap; }
 .detail-table { border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 100%; }
 .detail-table th, .detail-table td { padding: 4px 10px; border-bottom: 1px solid var(--color-border-row); text-align: left; vertical-align: top; }
 .detail-table thead th { color: var(--color-text-muted); font-weight: 600; font-size: var(--font-size-small); white-space: nowrap; }

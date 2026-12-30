@@ -50,7 +50,7 @@ thiol+alkene.allyl,必需,自由基起始劑（光或熱）,,,,,,,,,,,,,,pending
 thiol+vinyl.ether,必需,自由基起始劑（光或熱）,,,,,,,,,,,,,,pending,,
 thiol+norbornene,必需,自由基起始劑（光或熱）,,,,,,,,,,,,,,pending,,
 thiol+acrylate,必需,自由基起始劑（光或熱）,,,,,,,,,,,,,,pending,,
-maleimide.homopolymerization,加速,熱自由基起始劑,,200,DSC,10,100,130,DSC,,,,,無催化：DSC 起始溫度 10 K/min；加催化：固化起始約 130 °C（升溫速率未取得，不換算）,"Chandran et al., Cure Kinetics and Activation Energy Studies of Modified Bismaleimide Resins (2012), Table 1，https://core.ac.uk/download/35356101.pdf；無催化：Polymers 2021（PMC8069175）引言；加催化：Zhu, MSU 學位論文（d.lib.msu.edu/etd/1880）摘要",pending,加催化值的體系含二烯丙基雙酚 A；原值 180 °C 與該文 5 K/min 的起始溫度相同,
+maleimide.homopolymerization,加速,熱自由基起始劑,,200,DSC,10,100,130,DSC,,,,,無催化：DSC 起始溫度 10 K/min；加催化：固化起始約 130 °C（升溫速率未取得，不換算）,"Chandran et al., Cure Kinetics and Activation Energy Studies of Modified Bismaleimide Resins (2012), Table 1，https://core.ac.uk/download/35356101.pdf；無催化：Molecules 26 (2021) 2230（doi:10.3390/molecules26082230，PMC8069175）引言；加催化：Zhu, MSU 學位論文（d.lib.msu.edu/etd/1880）摘要",pending,加催化值的體系含二烯丙基雙酚 A；原值 180 °C 與該文 5 K/min 的起始溫度相同,
 maleimide+propenyl.copolymerization,不需,,,150,DSC,10,78.2,,,,,,,未加催化劑：DSC 放熱 150–300 °C，起始溫度取 150 °C；活化能 78.2 kJ/mol；升溫速率原文未取得，以 10 °C/min 計,"4,4'-bis[2-(1-propenyl)phenoxy]benzophenone／雙馬來醯亞胺，ResearchGate 287388313",pending,升溫速率以 10 °C/min 計（估計）,
 benzoxazine+epoxy,加速,酸,,203,DSC,10,81,,,,,,,未加催化劑：苯并㗁𠯤先開環才與環氧反應，沿用開環的值,"RSC Adv. 2020, 10, 25629（BA-a／DGEBA 峰溫 254 °C）；開環的值見 benzoxazine.ring_opening",pending,沿用開環的值，沒有環氧反應的獨立量測,benzoxazine.ring_opening
 isocyanate.deblocking.oxime,不需,,,85,恆溫,,,,,,,,,沿用 reaction_rules.csv 的 temp_min_c,reaction_rules.csv 該列 source 欄,pending,,

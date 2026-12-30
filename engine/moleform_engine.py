@@ -2223,7 +2223,7 @@ def handle_liquid_volume(request: object) -> tuple[int, dict]:
 
 def _p82_table_error(e: Exception) -> tuple[int, dict] | None:
     """任務 P8-2 的資料表格式錯誤 → 500（D22：不靜默略過）；其他例外交給 _computation_error。"""
-    if type(e).__name__ in ("ParachorTableError", "ViscosityTableError", "SurfaceEnergyTableError", "SolventTableError", "YTableError"):
+    if type(e).__name__ in ("ParachorTableError", "ViscosityTableError", "SurfaceEnergyTableError", "SolventTableError", "YTableError", "SubstrateTableError"):
         return 500, {"ok": False, "errors": [f"資料表錯誤：{e}"]}
     return None
 
@@ -2263,6 +2263,24 @@ def handle_surface_gradient(request: object) -> tuple[int, dict]:
     (sg,) = mods
     try:
         result = sg.compute_surface_gradient(request)
+    except Exception as e:  # noqa: BLE001
+        return _p82_table_error(e) or _computation_error(e)
+    if not _json_safe(result):
+        return 400, {"ok": False, "errors": ["結果不是有限數字"]}
+    return 200, {"ok": True, **result}
+
+
+def handle_coating(request: object) -> tuple[int, dict]:
+    """塗佈預測（任務 P11-1）：配方在勾選的底材上的表面能、鋪展、回縮與針孔、附著（25 °C，全部是理論計算）。請求格式見 coating.compute_coating。
+    某個底材或某一項算不出時該項帶 reason；格式不合：400。"""
+    if not isinstance(request, dict):
+        return 400, {"ok": False, "errors": ["請求必須是 JSON 物件"]}
+    mods, err = _import_core("coating")
+    if err is not None:
+        return err
+    (ct,) = mods
+    try:
+        result = ct.compute_coating(request)
     except Exception as e:  # noqa: BLE001
         return _p82_table_error(e) or _computation_error(e)
     if not _json_safe(result):
@@ -2484,6 +2502,7 @@ POST_ROUTES = {
     "/viscosity": handle_viscosity,
     "/surface-tension": handle_surface_tension,
     "/surface-gradient": handle_surface_gradient,
+    "/coating": handle_coating,
     "/interfacial": handle_interfacial,
     "/wetting": handle_wetting,
     "/hsp": handle_hsp,

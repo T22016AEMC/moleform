@@ -4,6 +4,7 @@ import type { Component, Formulation } from '../../core/formulation/types';
 import { isValidDensity } from '../../core/formulation/types';
 import { copolymerVolumeFields, isPolymerSmiles, userDensityFields, type EngineRequest } from './propertyRequests';
 import type { PlannedRequest } from './solventRequests';
+import { substrateOf, type CoatingSettings } from '../workbench/coatingSettings';
 
 import type { AndradeInputs, PolymerSolutionInputs } from '../../core/formulation/types';
 
@@ -238,4 +239,61 @@ export function wettingRequest(polymer: Component | null, liquid: Component | nu
 
 export function surfaceReason(hasPolymer: boolean): string {
   return hasPolymer ? '請選一個聚合物成分' : 'Solid 區沒有聚合物成分（需要含連接點 * 的重複單元）';
+}
+
+/**
+ * 塗佈預測（POST /coating，任務 P11-1）：配方的全部成分、勾選的底材與選填的實測值。沒勾底材或沒有成分時不送。
+ * 標成「會揮發或分解」的成分不留在乾膜裡。密度不論使用者輸入或計算值，都是成分密度那一條路徑的採用值。
+ */
+export function coatingRequest(
+  formulation: Formulation,
+  masses: Readonly<Record<string, number | null | undefined>> | null,
+  densities: Readonly<Record<string, number | null | undefined>> | null,
+  coating: CoatingSettings,
+  filmTgC: number | null,
+): EngineRequest | null {
+  const list = [
+    ...formulation.solid.components.map((c) => ({ c, zone: 'solid' as const })),
+    ...formulation.liquid.components.map((c) => ({ c, zone: 'liquid' as const })),
+  ];
+  if (list.length === 0 || coating.substrates.length === 0) return null;
+  const finite = (v: number | null | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const opt = (key: string, text: string | undefined): Record<string, number> => {
+    const v = parseNumber(text ?? '');
+    return v === null ? {} : { [key]: v };
+  };
+  return {
+    path: '/coating',
+    body: {
+      components: list.map(({ c, zone }) => {
+        const polymer = isPolymerSmiles(c.canonicalSmiles);
+        return {
+          name: nameOf(c),
+          smiles: c.canonicalSmiles,
+          zone,
+          massG: finite(masses?.[c.id]),
+          density: finite(densities?.[c.id]),
+          ...(c.volatileFlag ? { volatile: true } : {}),
+          ...(polymer && (c.polymer?.units?.length ?? 0) > 1 ? { units: c.polymer!.units, ...(c.polymer!.fractionBasis ? { fractionBasis: c.polymer!.fractionBasis } : {}) } : {}),
+        };
+      }),
+      substrates: coating.substrates.map((id) => {
+        const f = coating.inputs[id];
+        const s = substrateOf(id);
+        return {
+          id,
+          ...opt('waterDeg', f?.water),
+          ...opt('diiodoDeg', f?.diiodo),
+          ...opt('solutionDeg', f?.solution),
+          ...(s?.metal ? {} : opt('refractiveIndex', f?.n)),
+          ...(s?.layerLabel ? opt('layerNm', f?.layer) : {}),
+        };
+      }),
+      ...opt('filmNm', coating.filmNmText),
+      ...opt('bakeC', coating.bakeText),
+      ...opt('filmRefractiveIndex', coating.filmNText),
+      ...opt('solutionGamma', coating.solutionGammaText),
+      ...(filmTgC !== null ? { filmTgC } : {}),
+    },
+  };
 }

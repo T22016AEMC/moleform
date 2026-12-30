@@ -1103,7 +1103,7 @@
         "source": "none",
         "why": "文獻值不附誤差"
       },
-      "priority": "小分子：文獻值 → Joback 基團貢獻。",
+      "priority": "小分子只顯示文獻熔點，沒有就不顯示。",
       "engine": [
         {
           "p": "tf",
@@ -1123,7 +1123,7 @@
         "Joback_Reid_1987_Chem._Eng._Commun._57_233_243.pdf"
       ],
       "limit": "表 III 沒有的基團算不出",
-      "scope": "只用於小分子。",
+      "scope": "只用於小分子；結果頁不顯示這個值，只在估算溶劑黏度時判斷溫度範圍。",
       "pm": {
         "source": "test_errors",
         "rows": [
@@ -2343,6 +2343,86 @@
         "why": "沒有獨立檢驗值；判斷以 γ 差 4 mN/m 為門檻，近似 Parachor 的誤差"
       },
       "priority": "結果頁「表面張力濃度梯度」一列。"
+    },
+    {
+      "id": "surface.substrate",
+      "cat": "solvent",
+      "prop": "底材表面能",
+      "name": "接觸角反算（Owens–Wendt）",
+      "formula": "γd ＝ 50.8·((1 ＋ cosθ二碘甲烷)/2)²；γp ＝ {[72.8·(1 ＋ cosθ水)/2 − (21.8·γd)^½] ÷ 51.0^½}²，括號內為負時取 0",
+      "ref": "Owens & Wendt 1969；底材的接觸角見各底材的說明",
+      "source": "Owens & Wendt 1969, J. Appl. Polym. Sci. 13, 1741；液體分量取 van Krevelen & te Nijenhuis 2009 Table 8.6（水 21.8、51.0；二碘甲烷 50.8 全部當分散）。底材數據：metadc12161（矽、熱氧化 SiO2、TEOS SiO2 與 HMDS）、arXiv 2606.26838（SiN LPCVD）、doi:10.1021/acs.jpcb.7b05885（SiN PECVD）、doi:10.3390/coatings13040767（Al2O3）、TANN 2019 論文 135（TiO2）、doi:10.3390/ma17194694（SiOx）、doi:10.3390/coatings10030281（TiN）。",
+      "limit": "表面狀態不同，表面能就不同",
+      "scope": "25 °C。矽晶圓與 SiO2 的內建值是清洗後的表面；放置後會吸附有機物，表面能下降。矽晶圓、SiOx、SiO 加 HMDS 借用熱氧化 SiO2 加 HMDS 的值，因為表面都是 SiO2。蒸鍍 SiO 沒有量測值，假設表面氧化成 SiO2，這個假設沒有驗證。沒有公開數據的底材要填水與二碘甲烷接觸角才算。",
+      "pm": {
+        "source": "none",
+        "why": "各篇論文的單次量測，沒有獨立檢驗值"
+      },
+      "priority": "使用者填的接觸角優先，其次是文獻的水與二碘甲烷接觸角（或文獻直接給的分量），只有水接觸角時用估算法。"
+    },
+    {
+      "id": "surface.substrate_water",
+      "cat": "solvent",
+      "prop": "底材表面能",
+      "name": "只有水接觸角的估算",
+      "formula": "γd 取 36.8 mN/m，γp 由水接觸角反算。HMDS 後：覆蓋率 f ＝ (cosθ前 − cosθ後) ÷ (cosθ前 − cos92.1°)，γd ＝ 36.8 − f·(36.8 − 25.7)",
+      "ref": "8 種無機底材實測的平均",
+      "source": "分散分量的平均取自 SiO2、SiN、TiO2、Si、TiN、ZrN、NbN、AlTiN 的水與二碘甲烷接觸角。底材的水接觸角：US 10941301（Co、W、TiN 清洗後）、US 10923342（Co、W、Cu 放在空氣中）、doi:10.3390/coatings9020106（HfO2）、doi:10.1186/1556-276X-6-487（Al2O3 加 HMDS）、US 8410296（TiN 加 HMDS）。",
+      "limit": "沒有純金屬的檢驗數據",
+      "scope": "檢驗時每次拿掉一種材料，用其他材料的平均去估，總表面能平均差 1.8、最大差 4.4 mN/m。已知不符：銅線實測 25.7，估算 42.8 mN/m；一篇 Al2O3 文獻合計 42.0，估算 52.0 mN/m。",
+      "pm": {
+        "source": "none",
+        "why": "檢驗結果寫在適用範圍"
+      },
+      "priority": "底材只有水接觸角時才用。"
+    },
+    {
+      "id": "wetting.coating",
+      "cat": "solvent",
+      "prop": "溶液鋪展（各種底材）",
+      "name": "Owens–Wendt",
+      "formula": "cosθ ＝ 2·[(γLd·γSd)^½ ＋ (γLp·γSp)^½] ÷ γL − 1。溶液：γL ＝ (Σφi·γi^¼)⁴；極性比例依 φi·γi 加權。成分沒有公開分量時，極性比例 ＝ [(δP² ＋ δH²) ÷ (δD² ＋ δP² ＋ δH²)]³",
+      "ref": "van Krevelen 2009 式 8.23",
+      "source": "van Krevelen & te Nijenhuis 2009 式 8.23；混合用 Macleod–Sugden 理想混合。極性比例的指數 3 由 15 種已知分量的液體擬合（van Krevelen 2009 Table 8.6 與溶劑的公開分量）。",
+      "limit": "未計入界面活性劑（流平劑）",
+      "scope": "25 °C，配方全部成分混合後的液體，靜態接觸角。cosθ ≥ 1 完全鋪展；0–90° 部分潤濕；90° 以上不潤濕。不含轉速、排風、濕度、顆粒與氣泡。極性比例的擬合平均差 0.06、最大差 0.41（苯胺）；拿掉苯胺後平均差 0.03。一般塗佈溶劑的極性比例很低，在 HMDS 表面差幾度屬於誤差範圍。",
+      "pm": {
+        "source": "none",
+        "why": "擬合結果寫在適用範圍"
+      },
+      "priority": "使用者填配方接觸角時直接顯示實測值；填溶液表面張力時只換總值，極性比例不變。"
+    },
+    {
+      "id": "coating.stability",
+      "cat": "solvent",
+      "prop": "回縮與針孔",
+      "name": "分層凡得瓦力",
+      "formula": "A ＝ ¾kT·[(ε1 − ε3)/(ε1 ＋ ε3)]·[(ε2 − ε3)/(ε2 ＋ ε3)] ＋ [3hν ÷ (8·2^½)]·(n1² − n3²)(n2² − n3²) ÷ {(n1² ＋ n3²)^½·(n2² ＋ n3²)^½·[(n1² ＋ n3²)^½ ＋ (n2² ＋ n3²)^½]}（1 空氣、2 底材、3 膜，ν ＝ 3×10¹⁵ Hz）。φ″ ＝ ρg − A表層 ÷ (2πh⁴) − (A矽 − A表層) ÷ [2π(h ＋ d)⁴]，h 為膜厚、d 為表層厚度。鋪展係數 S ＝ 乾燥附著功 − 2γ膜",
+      "ref": "Israelachvili；arXiv 0805.4336",
+      "source": "Israelachvili, Intermolecular and Surface Forces（Tabor–Winterton 近似）；分層做法與計算誤差：Jacobs, Seemann & Herminghaus, arXiv 0805.4336。光學常數：Arora, MOSFET Modeling for VLSI Simulation, Appendix A（矽、SiO2、Si3N4）；doi:10.1149/2.0091710jss Table II（Al2O3、HfO2）；arXiv 1807.11748（TiO2）；Hass & Salzberg 1954, J. Opt. Soc. Am. 44, 181（SiO）。沒有介電常數時用 n²。",
+      "limit": "金屬底材不算",
+      "scope": "判斷順序：表層 A 的絕對值小於 0.4×10⁻²⁰ J（計算誤差）時，只看 S，S 小於 0 為介穩，否則穩定；φ″ 小於 0 為不穩定；表層 A 大於 0 或 S 小於 0 為介穩；其他為穩定。介穩代表有缺陷時孔會變大，不代表一定會破；厚膜即使判為不穩定，破開也可能非常慢。乾膜的 n、ε 依體積分率加成。HMDS 只改變表面能，不另算一層。公開案例核對：聚苯乙烯在厚 SiO2 與薄氧化層矽晶圓、聚甲基丙烯酸甲酯在 SiO2 都相符；聚苯乙烯在濺鍍金不符，所以金屬不算；聚乙烯醇在 SiO2 算成介穩，實驗穩定。由穩定變不穩定的臨界厚度比文獻低約三成。",
+      "pm": {
+        "source": "none",
+        "why": "只有公開案例的定性核對，沒有誤差值"
+      },
+      "priority": "填軟烤溫度時，低於配方 Tg 會註明膜不流動。"
+    },
+    {
+      "id": "coating.adhesion",
+      "cat": "solvent",
+      "prop": "附著功（乾燥、水中）",
+      "name": "Owens–Wendt",
+      "formula": "乾燥：W ＝ 2·[(γ膜d·γ底d)^½ ＋ (γ膜p·γ底p)^½]。水中：W ＝ γ(膜,水) ＋ γ(底,水) − γ(膜,底)，γ(a,b) ＝ (γad^½ − γbd^½)² ＋ (γap^½ − γbp^½)²",
+      "ref": "van Krevelen 2009 式 8.22",
+      "source": "van Krevelen & te Nijenhuis 2009 式 8.22；水的分量 21.8、51.0 mN/m（Table 8.6）。",
+      "limit": "不含化學鍵",
+      "scope": "用來比較不同底材的高低，數字越大越不容易分離。水中附著功小於 0 時，泡水會自己分離；大於 0 不代表不會剝離：文獻的光阻在原生氧化層上算出來是正值，實驗仍然剝離（doi:10.1117/1.1861852），但和 HMDS 表面相比的高低相符。",
+      "pm": {
+        "source": "none",
+        "why": "只有公開案例的定性核對，沒有誤差值"
+      },
+      "priority": ""
     }
   ]
 }

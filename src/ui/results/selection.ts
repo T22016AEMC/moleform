@@ -18,6 +18,7 @@ export const SELECTION_ITEMS: readonly SelectionItem[] = [
   { id: 'solvent.viscosity', category: 'solvent', label: '黏度' },
   { id: 'solvent.surface', category: 'solvent', label: '表面張力與潤濕' },
   { id: 'solvent.gradient', category: 'solvent', label: '表面張力梯度' },
+  { id: 'solvent.coating', category: 'solvent', label: '塗佈預測（各種底材）' },
   { id: 'thermal.tg', category: 'thermal', label: '玻璃轉移溫度（成分、配方）' },
   { id: 'thermal.tmtb', category: 'thermal', label: '熔點、沸點' },
   { id: 'thermal.td', category: 'thermal', label: '分解溫度' },
@@ -62,6 +63,7 @@ export const DEPENDS: Readonly<Record<string, readonly string[]>> = {
   'solvent.surface': ['density.vm'],
   'solvent.gradient': ['density.density'],
   'solvent.viscosity': ['thermal.tg'],
+  'solvent.coating': ['density.density'],
 };
 
 /** 存在設定裡的形式：沒勾的項目 id（新加入的項目自動算「有勾」）；undefined＝舊配方，全勾（較久項目除外） */

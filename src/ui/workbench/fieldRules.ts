@@ -5,7 +5,8 @@
 export type FieldKey =
   | 'conversion' | 'cureTemp' | 'cureTime' | 'dscOnset' | 'dscRate' | 'dscOnset2' | 'dscRate2' | 'scanRange' | 'scanPoints' | 'rh' | 'tdLevel' | 'solubility'
   | 'viscosityTemp' | 'andradeB' | 'andradeE' | 'andradeT' | 'andradeEta' | 'mhK' | 'mhA' | 'sfB' | 'concK' | 'concC' | 'surfaceTemp'
-  | 'amount' | 'density' | 'packingK' | 'refTg' | 'refK' | 'mn' | 'pdi' | 'copolymerFractions' | 'target' | 'crystallizable' | 'componentKind';
+  | 'amount' | 'density' | 'packingK' | 'refTg' | 'refK' | 'mn' | 'pdi' | 'copolymerFractions' | 'target' | 'crystallizable' | 'componentKind'
+  | 'coatFilmNm' | 'coatBake' | 'coatFilmN' | 'coatGamma' | 'coatWater' | 'coatDiiodo' | 'coatSolution' | 'coatSubN' | 'coatLayer';
 
 export interface FieldRule {
   label: string;
@@ -64,6 +65,16 @@ export const FIELD_RULES: Record<FieldKey, FieldRule> = {
   copolymerFractions: { label: '共聚物各單元比例', unit: '%', defaultText: '必填', rangeText: '合計 100 ± 0.1 %', usedIn: ['共聚物的密度、Tg、折射率、介電常數、溶解度參數', '配方組成（mol%）'] },
   crystallizable: { label: '可結晶', unit: '', defaultText: '自動（依書的結晶條件由結構判斷）', rangeText: '自動／是／否', usedIn: ['熔點 Tm'] },
   componentKind: { label: '成分類型', unit: '', defaultText: '自動（同一種反應性官能基 ≥ 2 個且分子量 ≥ 250 g/mol＝寡聚物）', rangeText: '自動／小分子／寡聚物', usedIn: ['成分 Tg', '配方 Tg', '固化前後 Tg', '熔點、沸點'] },
+  // 任務 P11-1：塗佈預測
+  coatFilmNm: { items: ['solvent.coating'], label: '膜厚', unit: 'nm', defaultText: '100', rangeText: '1–100000', min: 1, max: 100000, tier: 'common', usedIn: ['回縮與針孔'] },
+  coatBake: { items: ['solvent.coating'], label: '軟烤溫度', unit: '°C', defaultText: '留空＝不比較軟烤溫度與 Tg', rangeText: '−50–500', min: -50, max: 500, tier: 'common', usedIn: ['回縮與針孔'] },
+  coatFilmN: { items: ['solvent.coating'], label: '乾膜折射率', unit: '', defaultText: '留空＝由成分計算', rangeText: '1–3', min: 1, max: 3, tier: 'advanced', usedIn: ['回縮與針孔'] },
+  coatGamma: { items: ['solvent.coating'], label: '溶液表面張力', unit: 'mN/m', defaultText: '留空＝由成分計算', rangeText: '5–100', min: 5, max: 100, tier: 'advanced', usedIn: ['溶液鋪展'] },
+  coatWater: { items: ['solvent.coating'], label: '水接觸角', unit: '°', defaultText: '留空＝用內建值', rangeText: '0–180', min: 0, max: 180, tier: 'advanced', usedIn: ['底材表面能', '溶液鋪展', '回縮與針孔', '附著功'] },
+  coatDiiodo: { items: ['solvent.coating'], label: '二碘甲烷接觸角', unit: '°', defaultText: '留空＝用內建值', rangeText: '0–180', min: 0, max: 180, tier: 'advanced', usedIn: ['底材表面能', '溶液鋪展', '回縮與針孔', '附著功'] },
+  coatSolution: { items: ['solvent.coating'], label: '配方接觸角', unit: '°', defaultText: '留空＝用理論值', rangeText: '0–180', min: 0, max: 180, tier: 'advanced', usedIn: ['溶液鋪展'] },
+  coatSubN: { items: ['solvent.coating'], label: '底材折射率', unit: '', defaultText: '留空＝用內建值', rangeText: '1–5', min: 1, max: 5, tier: 'advanced', usedIn: ['回縮與針孔'] },
+  coatLayer: { items: ['solvent.coating'], label: '底材表層厚度', unit: 'nm', defaultText: '留空＝用內建值', rangeText: '0–100000', min: 0, max: 100000, tier: 'advanced', usedIn: ['回縮與針孔'] },
   target: { label: '目標 Solid Content', unit: '%', defaultText: '留空＝溶劑用量手動輸入', rangeText: '大於 0、小於 100', min: 0, max: 100, exclusive: true, usedIn: ['溶劑區用量', '配方組成'] },
 };
 

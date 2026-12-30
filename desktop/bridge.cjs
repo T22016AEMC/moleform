@@ -48,6 +48,8 @@ const ALLOWED_PATHS = Object.freeze([
   '/viscosity',
   '/surface-tension',
   '/surface-gradient',
+  // P11-1：塗佈預測（各種底材的鋪展、回縮與針孔、附著）
+  '/coating',
   '/interfacial',
   '/wetting',
   // P8-8：xtb 路徑設定（選配；沒有時新方法用 RDKit 估算）

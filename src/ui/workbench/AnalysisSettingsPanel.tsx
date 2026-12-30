@@ -8,7 +8,12 @@ import { MOISTURE_RH, TD_LEVELS, tdLevelText } from '../engine/propertyRequests'
 import { emptyAndrade, emptyPolymerFields } from '../engine/viscositySurfaceRequests';
 import type { AnalysisSettings } from '../results/analysis';
 import { dscPairError, kasCheckOfFields } from '../crosslink/cureText';
-import { checkField, checkScanRange, FIELD_RULES, fieldShown, usedInText, type FieldError, type FieldKey } from './fieldRules';
+import { anglePairError, emptySubstrateInputs, substrateOf } from './coatingSettings';
+import { CoatingSection } from './CoatingSection';
+import { FieldNote } from './FieldNote';
+import { checkField, checkScanRange, fieldShown, type FieldError, type FieldKey } from './fieldRules';
+
+export { FieldNote };
 
 /** 分析設定的欄位錯誤（任務 P8-9：超出範圍時「分析」停用，並寫出是哪一欄；任務 P8-16 起只有製程條件） */
 export function settingsFieldErrors(s: AnalysisSettings): FieldError[] {
@@ -25,6 +30,23 @@ export function settingsFieldErrors(s: AnalysisSettings): FieldError[] {
   // 任務 P8-45：第二組（選填，兩格一起填）
   add('dscOnset2', '分析設定', checkField('dscOnset2', s.dscOnset2Text) ?? dscPairError(s.dscOnset2Text, s.dscRate2Text));
   add('dscRate2', '分析設定', checkField('dscRate2', s.dscRate2Text));
+  // 任務 P11-1：塗佈預測（沒勾底材就不檢查）；每種底材各自檢查
+  const c = s.coating;
+  if (c.substrates.length > 0) {
+    add('coatFilmNm', '分析設定', checkField('coatFilmNm', c.filmNmText));
+    add('coatBake', '分析設定', checkField('coatBake', c.bakeText));
+    add('coatFilmN', '分析設定', checkField('coatFilmN', c.filmNText));
+    add('coatGamma', '分析設定', checkField('coatGamma', c.solutionGammaText));
+    for (const id of c.substrates) {
+      const where = substrateOf(id)?.name ?? id;
+      const f = c.inputs[id] ?? emptySubstrateInputs;
+      add('coatWater', where, checkField('coatWater', f.water) ?? anglePairError(f));
+      add('coatDiiodo', where, checkField('coatDiiodo', f.diiodo));
+      add('coatSolution', where, checkField('coatSolution', f.solution));
+      if (!substrateOf(id)?.metal) add('coatSubN', where, checkField('coatSubN', f.n));
+      if (substrateOf(id)?.layerLabel) add('coatLayer', where, checkField('coatLayer', f.layer));
+    }
+  }
   return out;
 }
 
@@ -58,25 +80,6 @@ export function componentMaterialErrors(c: Pick<Component, 'solutionViscosity' |
   add('sfB', checkField('sfB', v.b));
   add('concK', checkField('concK', v.concK));
   return out;
-}
-
-/** 欄位下方：紅字原因（有錯時）＋灰字「用在：…」 */
-export function FieldNote({ k, error, extra }: { k: FieldKey; error?: string | null; extra?: string }) {
-  const r = FIELD_RULES[k];
-  return (
-    <>
-      {error && (
-        <p className="form-error field-error" role="alert">
-          {error}
-        </p>
-      )}
-      <small className="field-range">
-        範圍 {r.rangeText}{r.unit && !r.unit.startsWith('依') ? ` ${r.unit}` : ''}；{r.defaultText.startsWith('留空') ? '' : '預設 '}{r.defaultText}
-        {extra ? `。${extra}` : ''}
-      </small>
-      <small className="field-used-in">{usedInText(k)}</small>
-    </>
-  );
 }
 
 interface Props {
@@ -208,7 +211,7 @@ export function AnalysisSettingsPanel({ settings: s, onChange, formulation = nul
     <section className="card" aria-labelledby="analysis-settings-title" id="field-analysis-settings">
       <h2 id="analysis-settings-title">分析設定</h2>
       <p className="settings-lead">都有預設值，不填也能分析。依你的製程改這幾項，結果會更貼近實際。</p>
-      {!processShown && <p role="status">目前勾選的項目不需要額外設定。</p>}
+      {!processShown && !shown('coatFilmNm') && <p role="status">目前勾選的項目不需要額外設定。</p>}
       {processShown && (
         <div className="settings-group process-card" role="group" aria-label="製程條件">
           <h3>製程條件</h3>
@@ -277,6 +280,7 @@ export function AnalysisSettingsPanel({ settings: s, onChange, formulation = nul
           </div>
         </div>
       )}
+      {shown('coatFilmNm') && <CoatingSection coating={s.coating} onChange={(coating) => onChange({ coating })} error={(k, where = '分析設定') => errors.find((e) => e.key === k && e.where === where)?.message ?? null} />}
     </section>
   );
 }

@@ -121,9 +121,9 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   const tm = find(rows, 'tm');
   const tf = find(rows, 'tf');
   const lit = (r: PropertyRow | undefined) => r?.quantity.status === 'literature';
-  if (c.polymer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tm, { details: [...perUnit, tf && val(tf) !== null ? `小分子方法（Joback）的熔點：${fmtValue(val(tf) as number)} K` : null] }));
+  if (c.polymer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tm, { details: perUnit }));
   else if (c.oligomer) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, {}));
-  else put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, {}));
+  else if (lit(tf)) put('thermal', 'tm', rowItem(k('tm'), `熔點（Tm）— ${n}`, tf, {})); // 任務 P11-1：小分子熔點只顯示文獻值
   const tb = find(rows, 'tb');
   if (c.oligomer) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb));
   else if (c.polymer && val(tb) === null) put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, { key: 'tb', label: '', quantity: { value: null, unit: 'K', source: '—', status: 'missing' }, reason: '不適用：沸點只算小分子（含連接點 * 的重複單元不計算）' }, { details: [tb?.reason ? `原因：${tb.reason}` : null] }));

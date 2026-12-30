@@ -71,7 +71,7 @@ describe('packing_coefficient_k.csv 實際資料表', () => {
       expect(r.packingK, r.name).toBeGreaterThan(0);
       expect(r.packingK, r.name).toBeLessThan(1);
       expect(r.source, r.name).toContain(PACKING_K_SOURCE_MARK);
-      expect(r.source, r.name).toBe('使用者提供的 k／Tg 表（來源論文待補），2026-11-07');
+      expect(r.source, r.name).toBe('使用者提供的 k／Tg 表（使用者經驗係數），2026-11-07');
       expect(r.audit, r.name).toBe(PACKING_K_AUDIT);
     }
     expect(new Set(PACKING_K_ROWS.map((r) => r.name)).size).toBe(50);
@@ -177,8 +177,8 @@ describe('格式檢查的反例（缺欄位報錯，D22）', () => {
   const columnsOf = (text: string) => issuesOf(text).map((i) => i.column);
 
   it('缺出處、出處沒有寫明來源', () => {
-    expect(columnsOf(withLine(1, (l) => l.replace('使用者提供的 k／Tg 表（來源論文待補），2026-11-07', '')))).toContain('出處');
-    expect(columnsOf(withLine(1, (l) => l.replace('使用者提供的 k／Tg 表（來源論文待補），2026-11-07', '某篇論文')))).toContain('出處');
+    expect(columnsOf(withLine(1, (l) => l.replace('使用者提供的 k／Tg 表（使用者經驗係數），2026-11-07', '')))).toContain('出處');
+    expect(columnsOf(withLine(1, (l) => l.replace('使用者提供的 k／Tg 表（使用者經驗係數），2026-11-07', '某篇論文')))).toContain('出處');
   });
   it('缺稽核狀態、稽核狀態不是「待使用者審」', () => {
     expect(columnsOf(withLine(2, (l) => l.replace(',待使用者審,', ',,')))).toContain('稽核狀態');

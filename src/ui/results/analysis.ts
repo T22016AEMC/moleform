@@ -6,6 +6,7 @@ import type { Formulation, FormulationOutcome } from '../../core/formulation/typ
 import { defaultDeselected, deselectedFromSaved } from './selection';
 import { DEFAULT_RH, DEFAULT_TD_LEVEL, isTdLevel, type TdLevel } from '../engine/propertyRequests';
 import { emptyAndrade, emptyPolymerFields, type AndradeFields, type PolymerViscosityFields } from '../engine/viscositySurfaceRequests';
+import { coatingFromSaved, defaultCoating, type CoatingSettings } from '../workbench/coatingSettings';
 import { emptyGoals, goalsFromSaved, type GoalSettings } from '../optimize/goals';
 
 /**
@@ -40,6 +41,8 @@ export interface AnalysisSettings {
   deselected: string[];
   /** 優化頁 C「目標反推」的目標與調整項（任務 P8-31）：隨配方存檔，改了不會讓結果過期；舊配方沒有這個欄位＝未設 */
   goals: GoalSettings;
+  /** 塗佈預測的底材、膜的條件與選填實測值（任務 P11-1）；舊配方沒有這個欄位＝只勾矽晶圓、全部留空 */
+  coating: CoatingSettings;
 }
 
 export const defaultAnalysisSettings = (): AnalysisSettings => ({
@@ -59,6 +62,7 @@ export const defaultAnalysisSettings = (): AnalysisSettings => ({
   tdLevel: DEFAULT_TD_LEVEL,
   deselected: defaultDeselected(),
   goals: emptyGoals(),
+  coating: defaultCoating(),
 });
 
 const isRec = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -91,6 +95,7 @@ export function settingsFromSaved(raw: unknown): AnalysisSettings {
     tdLevel: isTdLevel(raw.tdLevel) ? raw.tdLevel : d.tdLevel,
     deselected: deselectedFromSaved(raw.deselected),
     goals: goalsFromSaved(raw.goals),
+    coating: coatingFromSaved(raw.coating),
   };
 }
 

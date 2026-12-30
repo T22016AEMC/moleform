@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cellText, explainItem } from './explain';
 import { useOpenMethod } from '../methods/MethodNav';
-import { COLLAPSED_SECTIONS, DETAIL_GROUPS, detailTables, formulaModel, withCuredDensity, type DetailEntry, type DetailGroup, type DetailTableModel, type FormulaEntry, type FormulaRowModel, type ResultsBundle } from './layout';
+import { COATING_TITLE, COLLAPSED_SECTIONS, DETAIL_GROUPS, detailTables, formulaModel, withCuredDensity, type DetailEntry, type DetailGroup, type DetailTableModel, type FormulaEntry, type FormulaRowModel, type ResultsBundle } from './layout';
 import type { ResultItem } from './ResultList';
 import type { StatusWord } from './vocabulary';
 import './results.css';
@@ -231,7 +231,7 @@ export function FormulaProperties({ busy }: { busy: boolean }) {
   );
 }
 
-function DetailTable({ t }: { t: DetailTableModel }) {
+function DetailTable({ t, rowHead = '物性' }: { t: DetailTableModel; rowHead?: string }) {
   const { sel, toggle, close } = useSelection();
   const [showHidden, setShowHidden] = useState(false);
   const rows = t.rows.filter((r) => showHidden || r.hidden === null);
@@ -246,7 +246,7 @@ function DetailTable({ t }: { t: DetailTableModel }) {
         <table className="detail-table">
           <thead>
             <tr>
-              <th scope="col">物性</th>
+              <th scope="col">{rowHead}</th>
               {t.cols.map((c) => (
                 <th key={c.id} scope="col">
                   {c.label}
@@ -281,13 +281,28 @@ function DetailTable({ t }: { t: DetailTableModel }) {
   );
 }
 
+/** 塗佈預測（任務 P11-1）：欄是底材，並排比較；沒有勾底材時不顯示 */
+export function CoatingTable() {
+  const { detail } = useAll();
+  const tables = useMemo(() => detailTables(detail, 'coating'), [detail]);
+  if (tables.length === 0) return null;
+  return (
+    <section className="card coating-results" aria-labelledby="coating-title">
+      <h2 id="coating-title">{COATING_TITLE}</h2>
+      {tables.map((t) => (
+        <DetailTable key={t.id} t={t} rowHead="項目" />
+      ))}
+    </section>
+  );
+}
+
 /** 下方：成分明細（四組，預設收合） */
 export function ComponentDetails({ extra, openAll }: { extra?: Partial<Record<DetailGroup, ReactNode>>; openAll: { open: boolean } | null }) {
   const { detail } = useAll();
   return (
     <section className="card component-details" aria-labelledby="component-details-title">
       <h2 id="component-details-title">成分明細</h2>
-      {DETAIL_GROUPS.map(([id, title]) => {
+      {DETAIL_GROUPS.filter(([id]) => id !== 'coating').map(([id, title]) => {
         const tables = detailTables(detail, id);
         const more = extra?.[id];
         if (tables.length === 0 && !more) return null;
