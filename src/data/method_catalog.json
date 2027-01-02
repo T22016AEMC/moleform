@@ -2342,7 +2342,7 @@
         "source": "none",
         "why": "沒有獨立檢驗值；判斷以 γ 差 4 mN/m 為門檻，近似 Parachor 的誤差"
       },
-      "priority": "結果頁「表面張力濃度梯度」一列。"
+      "priority": "結果頁「溶液表面張力」與「表面張力濃度梯度」兩列；塗佈預測用同一個 γ混。"
     },
     {
       "id": "surface.substrate",
@@ -2406,7 +2406,7 @@
         "source": "none",
         "why": "只有公開案例的定性核對，沒有誤差值"
       },
-      "priority": "填軟烤溫度時，低於配方 Tg 會註明膜不流動。"
+      "priority": "填軟烤溫度時，表格上方會註明膜會不會流動。"
     },
     {
       "id": "coating.adhesion",

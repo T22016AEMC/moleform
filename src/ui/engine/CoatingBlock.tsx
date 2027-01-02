@@ -56,7 +56,7 @@ const FILM_MEANING: Record<FilmState, string> = {
   unstable: '沒有缺陷也可能自己破；膜越厚，過程越慢',
 };
 /** 列名與順序 */
-export const COATING_ROWS = ['底材表面能', '底材表面能的分散部分', '底材表面能的極性部分', '溶液鋪展', '回縮與針孔', '乾燥附著功', '水中附著功'] as const;
+export const COATING_ROWS = ['底材表面能', '底材表面能的分散部分', '底材表面能的極性部分', '溶液鋪展', '溶液接觸角', '回縮與針孔', '乾燥附著功', '水中附著功'] as const;
 
 function surfaceStatus(s: SubstrateReply['surface']): string {
   if (s.basis === 'user') return 'user';
@@ -64,19 +64,23 @@ function surfaceStatus(s: SubstrateReply['surface']): string {
   return s.source.startsWith('查不到') || s.source.startsWith('假設') ? 'assumed' : 'literature';
 }
 
-/** 表格上方的一行：膜與溶液的表面能 */
+const bakeText = (b: NonNullable<CoatingReply['bake']>): string => `軟烤 ${sig(b.bakeC)} °C ${b.flows ? '不低於' : '低於'}配方 Tg ${sig(b.filmTgC)} °C，${b.flows ? '膜會流動' : '膜不流動，來不及回縮'}`;
+
+/** 表格上方的一行：膜與溶液的表面能、膜厚、軟烤時膜會不會流動 */
 export function coatingTitle(r: CoatingReply): string {
   const film = r.film ? `乾膜表面能 ${splitText(r.film)}` : `乾膜表面能算不出：${plainText(r.filmReason ?? '')}`;
-  const sol = r.solution ? `；溶液表面張力 ${splitText(r.solution)}` : '';
-  return `${film}${sol}；膜厚 ${sig(r.filmNm)} nm`;
+  const sol = r.solution ? `；溶液表面張力 ${splitText(r.solution)}${r.solutionGammaUser ? '，總值是你輸入的' : ''}` : '';
+  // 任務 P11-2：軟烤和配方 Tg 的比較對每種底材都一樣，寫在這裡，不在每一格重複
+  const bake = r.bake ? `；${bakeText(r.bake)}` : '';
+  return `${film}${sol}；膜厚 ${sig(r.filmNm)} nm${bake}`;
 }
 
-/** 一種底材的七格；不適用或不列的項目不在回傳裡 */
+/** 一種底材的八格；不適用或不列的項目不在回傳裡 */
 export function substrateItems(r: CoatingReply, s: SubstrateReply): Partial<Record<(typeof COATING_ROWS)[number], ResultItem>> {
   const key = (k: string) => `coat-${k}-${s.id}`;
   const miss = (k: string, label: string, reason: string): ResultItem => ({ key: key(k), label: `${label}— ${s.name}`, value: null, status: 'missing', reason: plainText(reason) });
   const out: Partial<Record<(typeof COATING_ROWS)[number], ResultItem>> = {};
-  const [TOTAL, DISP, POLAR, SPREAD, FILM, DRY, WET] = COATING_ROWS;
+  const [TOTAL, DISP, POLAR, SPREAD, ANGLE, FILM, DRY, WET] = COATING_ROWS;
   const angle = (v: number | null) => (v === null ? null : `${sig(v)}°`);
   const sf = s.surface;
   const surfaceDetails = [
@@ -92,20 +96,22 @@ export function substrateItems(r: CoatingReply, s: SubstrateReply): Partial<Reco
   }
   const sp = s.spreading;
   if (sp !== null) {
-    out[SPREAD] = isMissing(sp)
-      ? miss('spread', SPREAD, sp.reason)
-      : {
-          key: key('spread'),
-          label: `${SPREAD}— ${s.name}`,
-          value: `${SPREAD_TEXT[sp.state]}（接觸角 ${sig(sp.theta)}°）`,
-          status: sp.measured ? 'user' : 'predicted',
-          methodId: 'wetting.coating',
-          details: [
-            sp.measured ? `你輸入的接觸角；理論值 ${sp.theoryTheta === null || sp.theoryTheta === undefined ? '算不出' : `${sig(sp.theoryTheta)}°`}` : null,
-            sp.ratio !== null && sp.ratio !== undefined ? `實測與理論的附著功比例 ${sig(sp.ratio)}（只適用這種底材與表面處理）` : null,
-            r.solution ? `溶液表面張力 ${splitText(r.solution)}${r.solutionGammaUser ? '，總值是你輸入的' : ''}` : null,
-          ],
-        };
+    if (isMissing(sp)) {
+      out[SPREAD] = miss('spread', SPREAD, sp.reason);
+      out[ANGLE] = miss('angle', ANGLE, sp.reason);
+    } else {
+      const common = {
+        status: sp.measured ? 'user' : 'predicted',
+        methodId: 'wetting.coating',
+        details: [
+          sp.measured ? `你輸入的接觸角；理論值 ${sp.theoryTheta === null || sp.theoryTheta === undefined ? '算不出' : `${sig(sp.theoryTheta)}°`}` : null,
+          sp.ratio !== null && sp.ratio !== undefined ? `實測與理論的附著功比例 ${sig(sp.ratio)}（只適用這種底材與表面處理）` : null,
+          r.solution ? `溶液表面張力 ${splitText(r.solution)}${r.solutionGammaUser ? '，總值是你輸入的' : ''}` : null,
+        ],
+      };
+      out[SPREAD] = { key: key('spread'), label: `${SPREAD}— ${s.name}`, value: SPREAD_TEXT[sp.state], ...common };
+      out[ANGLE] = { key: key('angle'), label: `${ANGLE}— ${s.name}`, value: sp.theta, unit: '°', ...common };
+    }
   }
   const st = s.stability;
   if (st !== null) {
@@ -114,12 +120,12 @@ export function substrateItems(r: CoatingReply, s: SubstrateReply): Partial<Reco
       : {
           key: key('film'),
           label: `${FILM}— ${s.name}`,
-          value: `${FILM_TEXT[st.state]}${r.bake && !r.bake.flows ? '（軟烤時膜不流動）' : ''}`,
+          value: FILM_TEXT[st.state],
           status: 'predicted',
           methodId: 'coating.stability',
           brief: [
             FILM_MEANING[st.state],
-            ...(r.bake ? [`軟烤 ${sig(r.bake.bakeC)} °C ${r.bake.flows ? '不低於' : '低於'}配方 Tg ${sig(r.bake.filmTgC)} °C，${r.bake.flows ? '膜會流動，會照這個判斷發展' : '膜不流動，來不及回縮'}`] : []),
+            ...(r.bake ? [bakeText(r.bake)] : []),
           ],
           details: [
             `膜厚 ${sig(r.filmNm)} nm${st.layerNm !== null ? `；底材表層 ${sig(st.layerNm)} nm，下面是矽` : ''}`,

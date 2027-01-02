@@ -324,14 +324,16 @@ describe("結果", () => {
     expect(table.cols.map((c) => c.id)).toEqual(["si", "si+hmds", "cu_air", "gaas", "sio"]);
   });
   it("表格上方寫膜與溶液的表面能", () => {
-    expect(coatingTitle(REPLY)).toBe("乾膜表面能 41.1 mN/m（分散 29.6、極性 11.5）；溶液表面張力 28.6 mN/m（分散 26.6、極性 1.98）；膜厚 100 nm");
+    expect(coatingTitle(REPLY)).toBe("乾膜表面能 41.1 mN/m（分散 29.6、極性 11.5）；溶液表面張力 28.6 mN/m（分散 26.6、極性 1.98）；膜厚 100 nm；軟烤 90 °C 低於配方 Tg 105 °C，膜不流動，來不及回縮");
   });
   it("各格文字：理論值、實測值、金屬不適用、沒有數據為缺值", () => {
     expect(cell("底材表面能", "si")).toBe("76 mN/m");
-    expect(cell("溶液鋪展", "si")).toBe("完全鋪展（接觸角 0°）");
-    expect(cell("溶液鋪展", "si+hmds")).toBe("部分潤濕（接觸角 20°）");
-    expect(cell("回縮與針孔", "si")).toBe("穩定（軟烤時膜不流動）");
-    expect(cell("回縮與針孔", "si+hmds")).toBe("介穩（軟烤時膜不流動）");
+    expect(cell("溶液鋪展", "si")).toBe("完全鋪展");
+    expect(cell("溶液接觸角", "si")).toBe("0 °");
+    expect(cell("溶液鋪展", "si+hmds")).toBe("部分潤濕");
+    expect(cell("溶液接觸角", "si+hmds")).toBe("20 °");
+    expect(cell("回縮與針孔", "si")).toBe("穩定");
+    expect(cell("回縮與針孔", "si+hmds")).toBe("介穩");
     expect(cell("回縮與針孔", "cu_air")).toBe("—");
     expect(cell("底材表面能", "gaas")).toBe("缺值");
     expect(cell("水中附著功", "si")).toBe("10.1 mN/m");

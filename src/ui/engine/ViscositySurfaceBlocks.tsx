@@ -427,8 +427,6 @@ export function SurfacePublisher({ formulation }: { formulation: Formulation }) 
       const item: ResultItem = stReply?.quantities?.gamma ? polymerSurfaceItem(`st-${c.id}`, stLabel, stReply.quantities.gamma, c) : stReply ? surfaceItem(`st-${c.id}`, stLabel, stReply) : { key: `st-${c.id}`, label: `表面張力— ${nameOf(c)}`, value: null, status: 'missing', reason: error ?? '算不出' };
       const e = mainCell('solvent', cols, c.id, `表面張力（${SOLUTION_TEMPERATURE_C} °C）`, 40, item);
       if (e) detail.push(e);
-      // 配方本身的溶液：只有一種溶劑時，溶液表面張力就是它的值（混合溶劑的表面張力不計算）
-      if (liquids.length === 1 && c.id === liquids[0].id) formula.push({ place: 'solution-surface', item: { ...item, key: 'solution-surface', label: '溶液表面張力', details: [...(item.details ?? []), `配方的溶劑只有「${nameOf(c)}」一種，取它的表面張力`] } });
     }
     polymers.forEach((p, pi) =>
       liquids.forEach((l, li) => {
@@ -475,6 +473,28 @@ interface GradientReply {
 
 /** 正負號寫在前面的兩位有效數字（例如「＋0.079」「−0.12」） */
 const signed2 = (v: number) => `${v < 0 ? '−' : '＋'}${sig(Math.abs(v), 2)}`;
+
+/**
+ * 任務 P11-2：「溶液表面張力」＝全部成分混合後的 γ混（25 °C），和塗佈預測、表面張力濃度梯度用的是同一個值。
+ * 以前只查單一溶劑自己的表面張力，沒有計入樹脂，而且 PGMEA 這類溶劑會算不出。Liquid 區沒有成分時不顯示。
+ */
+export function solutionSurfaceItem(r: GradientReply): ResultItem {
+  const base = { key: 'solution-surface', label: '溶液表面張力', unit: 'mN/m' };
+  const g = r.gammaMix?.value;
+  if (g === null || g === undefined) return { ...base, value: null, status: 'missing', reason: plainText(r.reason ?? '算不出') };
+  return {
+    ...base,
+    value: g,
+    status: 'predicted',
+    methodId: 'surface.gradient_concentration',
+    details: [
+      '配方全部成分混合後的表面張力；沒有計入界面活性劑（流平劑）',
+      ...(r.components ?? []).map((c) => `${c.name}${c.solvent ? '（溶劑）' : ''}：體積分率 ${sig(c.volumeFraction)}，表面張力 ${sig(c.gamma)} mN/m（${c.gammaSource}）`),
+      r.skipped && r.skipped.length > 0 ? `未計入：${r.skipped.join('、')}（沒有結構）` : null,
+      TEMP_NOTE,
+    ],
+  };
+}
 
 /**
  * 任務 P8-41：表面張力梯度兩列（配方物性「溶液與塗佈」）。
@@ -539,7 +559,18 @@ export function gradientItems(r: GradientReply): { temperature: ResultItem | nul
   return { temperature, concentration };
 }
 
-export function SurfaceGradientPublisher({ formulation, masses, densities }: { formulation: Formulation; masses: Record<string, number | null> | null; densities: Record<string, number | null> | null }) {
+interface GradientProps {
+  formulation: Formulation;
+  masses: Record<string, number | null> | null;
+  densities: Record<string, number | null> | null;
+  /** 勾選「表面張力與潤濕」：發布「溶液表面張力」 */
+  surface: boolean;
+  /** 勾選「表面張力梯度」：發布兩列梯度 */
+  gradient: boolean;
+}
+
+export function SurfaceGradientPublisher({ formulation, masses, densities, surface, gradient }: GradientProps) {
+  const hasLiquid = formulation.liquid.components.length > 0;
   const { bridge, status } = useEngineStatus();
   const ready = status?.state === 'ready';
   const wait = masses !== null && densities === null; // 密度還沒算完
@@ -553,15 +584,19 @@ export function SurfaceGradientPublisher({ formulation, masses, densities }: { f
     const formula: FormulaEntry[] = [];
     if (!body) {
       const reason = error ?? '算不出';
+      if (surface && hasLiquid) formula.push({ place: 'solution-surface', item: { key: 'solution-surface', label: '溶液表面張力', value: null, status: 'missing', reason } });
+      if (!gradient) return { formula, detail: [] };
       formula.push({ place: 'surface-gradient-temp', item: { key: 'fsurf-grad-temp', label: '表面張力溫度梯度（dγ/dT）', value: null, status: 'missing', reason } });
       formula.push({ place: 'surface-gradient-conc', item: { key: 'fsurf-grad-conc', label: '表面張力濃度梯度', value: null, status: 'missing', reason } });
       return { formula, detail: [] };
     }
+    if (surface && hasLiquid) formula.push({ place: 'solution-surface', item: solutionSurfaceItem(body as unknown as GradientReply) });
+    if (!gradient) return { formula, detail: [] };
     const { temperature, concentration } = gradientItems(body as unknown as GradientReply);
     if (temperature) formula.push({ place: 'surface-gradient-temp', item: temperature });
     if (concentration) formula.push({ place: 'surface-gradient-conc', item: concentration });
     return { formula, detail: [] };
-  }, [replies, any]);
+  }, [replies, any, surface, gradient, hasLiquid]);
   usePublishResults('surface-gradient', bundle);
   return null;
 }

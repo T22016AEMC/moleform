@@ -11,6 +11,7 @@
 //   2. 導覽列所有按鈕（含字體 A−／A＋／重設）完整在視窗內：左緣 ≥ 0、右緣 ≤ 可視寬度。
 //   3. 沒有文字被 overflow:hidden／clip 截斷（內容比框寬又看不到）。
 //   4. 結果頁真的有分析結果（否則該格判定失敗，避免量到空白頁）。
+//   5. 任務 P11-2：結果頁的塗佈預測表有六欄，捲到底時最右欄完整可見、項目名稱固定在左邊。
 //
 // 字體：介面縮放只有 80–150 %、每次 10 %（zoom.ts）；「125 %」程式本身取整為 130 %，這裡直接用 130 %。
 // 視窗寬 1600、1920 超過這台螢幕（1280 CSS px）時，視窗會比螢幕大，但仍是真實視窗；實際寬度照 getContentBounds 讀回記進結果。
@@ -65,6 +66,8 @@ const RECIPE = {
         },
         liquid: { unit: 'g', components: [{ id: 'mek', name: 'MEK', canonicalSmiles: 'CCC(C)=O', category: 'Solvent', amount: 50 }] },
       },
+      // 任務 P11-2：勾六種底材，讓「塗佈預測」表寬到需要捲動
+      analysisSettings: { coating: { substrates: ['si', 'si+hmds', 'sio2', 'sio2+hmds', 'al2o3', 'cu_air'], inputs: {} } },
     },
   ],
 };
@@ -262,6 +265,18 @@ const MEASURE = `(() => {
     if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) truncated.push({ tag: el.tagName.toLowerCase(), cls: String(el.className).slice(0, 60), text: (el.textContent || '').trim().slice(0, 40), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth });
   }
   out.truncated = truncated.slice(0, 5);
+  // 任務 P11-2：塗佈預測表捲到底時，最右欄要完整看得到，項目名稱要固定在左邊
+  const ct = document.querySelector('.coating-results .table-scroll');
+  out.coating = null;
+  if (ct) {
+    const heads = [...ct.querySelectorAll('thead th')];
+    ct.scrollLeft = 99999;
+    const box = ct.getBoundingClientRect();
+    const first = heads[0].getBoundingClientRect();
+    const last = heads[heads.length - 1].getBoundingClientRect();
+    out.coating = { columns: heads.length - 1, lastOver: Math.round((last.right - box.right) * 10) / 10, firstOffset: Math.round((first.left - box.left) * 10) / 10, lastVisible: last.left >= first.right - 0.5 };
+    ct.scrollLeft = 0;
+  }
   out.resultsRows = document.body.innerText.includes('熱性質') && document.body.innerText.includes('DGEBA');
   return out;
 })()`;
@@ -292,6 +307,15 @@ function judge(page, m) {
   if (m.navOutside.length) reasons.push(`導覽列按鈕不在視窗內：${m.navOutside.join('、')}`);
   if (m.truncated.length) reasons.push(`文字被截斷：${m.truncated.map((t) => `<${t.tag}.${t.cls}>「${t.text}」${t.scrollWidth}>${t.clientWidth}`).join('；')}`);
   if (page === '結果' && !m.resultsRows) reasons.push('結果頁沒有分析結果');
+  if (page === '結果') {
+    const c = m.coating;
+    if (!c) reasons.push('結果頁沒有塗佈預測表');
+    else {
+      if (c.columns !== 6) reasons.push(`塗佈預測表有 ${c.columns} 欄，應為 6 欄`);
+      if (c.lastOver > 2 || !c.lastVisible) reasons.push(`塗佈預測表捲到底仍看不到完整的最右欄（超出 ${c.lastOver} px）`);
+      if (Math.abs(c.firstOffset) > 2) reasons.push(`塗佈預測表的項目名稱沒有固定在左邊（偏移 ${c.firstOffset} px）`);
+    }
+  }
   return reasons;
 }
 

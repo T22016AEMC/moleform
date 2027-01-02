@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { ALLOWED_PATHS } from "../../desktop/bridge.cjs";
 import type { Component, Formulation } from "../../src/core/formulation/types";
-import { gradientItems, solutionItem as buildItem } from "../../src/ui/engine/ViscositySurfaceBlocks";
+import { gradientItems, solutionItem as buildItem, solutionSurfaceItem } from "../../src/ui/engine/ViscositySurfaceBlocks";
 import { emptyAndrade, solidBody, surfaceGradientRequest } from "../../src/ui/engine/viscositySurfaceRequests";
 import { allExplainLines, cellText, explainItem } from "../../src/ui/results/explain";
 import { FORMULA_PLACEMENT, formulaModel } from "../../src/ui/results/layout";
@@ -93,6 +93,24 @@ describe("表面張力梯度兩列", () => {
     expect(missing.temperature?.value).toBeNull();
     expect(missing.temperature?.reason).toContain("「填料」沒有結構");
     expect(cellText(missing.concentration!).word).toBe("缺值");
+  });
+
+  it("溶液表面張力：取全部成分混合後的 γ混；沒有濃度梯度時也有值；算不出時寫明原因", () => {
+    const surface = (x: unknown) => solutionSurfaceItem(x as Parameters<typeof solutionSurfaceItem>[0]);
+    const item = surface(okGradient);
+    expect(item.label).toBe("溶液表面張力");
+    expect(cellText(item).text).toBe("30.6 mN/m");
+    expect(item.methodId).toBe("surface.gradient_concentration");
+    expect(allExplainLines(explainItem(item)).join("\n")).toContain("單體：體積分率 0.376，表面張力 35.9 mN/m");
+    expect(surface({ ...okGradient, status: "none", reason: "配方只有溶劑，沒有非溶劑成分：不算濃度梯度" }).value).toBe(30.56);
+    const missing = surface({ status: "missing", reason: "「樹脂」缺密度" });
+    expect(missing.value).toBeNull();
+    expect(missing.reason).toContain("「樹脂」缺密度");
+  });
+
+  it("要算哪些：只勾「表面張力與潤濕」時，成分密度也要算", () => {
+    expect(DEPENDS["solvent.surface"]).toContain("density.density");
+    expect(neededItems(SELECTION_ITEMS.map((i) => i.id).filter((id) => id !== "solvent.surface"))).toContain("density.density");
   });
 
   it("配方物性：排在溶液表面張力之後、潤濕之前", () => {

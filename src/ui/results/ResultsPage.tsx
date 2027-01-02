@@ -239,7 +239,9 @@ export function AnalysisResults({ snapshot, scanSlot, scanSettings, probe }: { s
       {isSelected(dsel, 'solvent.solubility') && <SolubilityPublisher formulation={formulation} outcome={outcome} />}
       {isSelected(dsel, 'solvent.viscosity') && <ViscosityPublisher formulation={formulation} mnById={mnById} masses={masses} densities={densities} liquidMasses={liquidMasses} />}
       {isSelected(dsel, 'solvent.surface') && <SurfacePublisher formulation={formulation} />}
-      {isSelected(dsel, 'solvent.gradient') && <SurfaceGradientPublisher formulation={formulation} masses={masses} densities={densities} />}
+      {(isSelected(dsel, 'solvent.surface') || isSelected(dsel, 'solvent.gradient')) && (
+        <SurfaceGradientPublisher formulation={formulation} masses={masses} densities={densities} surface={isSelected(dsel, 'solvent.surface')} gradient={isSelected(dsel, 'solvent.gradient')} />
+      )}
       {isSelected(dsel, 'solvent.coating') && settings.coating.substrates.length > 0 && <CoatingPublisher formulation={formulation} masses={masses} densities={densities} coating={settings.coating} filmTgC={filmTgC} />}
       <ReactionCategoryContent formulation={formulation} settings={settings} scanSlot={scanSlot} scanSettings={scanSettings} />
       <FormulaProperties busy={done < total} />

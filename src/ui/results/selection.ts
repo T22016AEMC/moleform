@@ -60,7 +60,7 @@ export const DEPENDS: Readonly<Record<string, readonly string[]>> = {
   'electrical.epsilon': ['density.density'],
   'electrical.ri': ['density.density'],
   'solvent.solubility': ['density.density'],
-  'solvent.surface': ['density.vm'],
+  'solvent.surface': ['density.vm', 'density.density'],
   'solvent.gradient': ['density.density'],
   'solvent.viscosity': ['thermal.tg'],
   'solvent.coating': ['density.density'],
