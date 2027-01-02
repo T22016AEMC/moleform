@@ -1,0 +1,2 @@
+id,unit,value,source,review_status,notes
+PX01,Si（矽）,30.3,"Quayle, Chem. Rev. 53 (1953) 439 的增量表，引自 Poling, Prausnitz & O'Connell, The Properties of Gases and Liquids 5th ed. (2001)，https://amyd.quimica.unam.mx/mod/resource/view.php?id=16032",pending,書 Table 8.1 沒有矽；三組都用這個值

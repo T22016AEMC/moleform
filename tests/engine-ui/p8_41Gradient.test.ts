@@ -34,6 +34,8 @@ describe("橋接與請求", () => {
         { name: "PGMEA", smiles: "COCC(C)OC(C)=O", zone: "liquid", massG: 60, density: null },
       ],
     });
+    const user = { ...formulation, liquid: { ...formulation.liquid, components: formulation.liquid.components.map((x) => ({ ...x, density: 0.81 })) } } as Formulation;
+    expect((surfaceGradientRequest(user, { M: 40, P: 10, S: 60 }, { M: 1.07, P: 1.17, S: 0.81 })?.body as { components: Record<string, unknown>[] }).components.some((x) => x.userDensity === 0.81)).toBe(true); // 任務 P11-5
     const none = surfaceGradientRequest(formulation, null, null);
     expect((none?.body as { components: { massG: unknown }[] }).components.every((c) => c.massG === null)).toBe(true);
     expect(surfaceGradientRequest({ ...formulation, solid: { unit: "g", components: [] }, liquid: { unit: "g", components: [] } } as unknown as Formulation, {}, {})).toBeNull();

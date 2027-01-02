@@ -1,6 +1,7 @@
 """表面張力梯度（任務 P8-41）：溫度梯度 dγ/dT 與溶劑揮發時的濃度梯度（25 °C）。直接寫在 Python（D62）。
 
 各成分的 γ（25 °C）：單體／小分子——溶劑資料表的文獻值 ＞ 單體文獻表的文獻值 ＞ Parachor 三組的平均（parachor.py）；
+含矽或硫氧雙鍵的小分子（任務 P11-5）只用實測密度（文獻值 ＞ 使用者填的 userDensity）算 Parachor，沒有實測密度就缺值；
 文獻溫度不是 25 °C 時用下面的溫度係數換算；聚合物用現有的固體表面能 γSV（interfacial.py：書 Table 8.7 ＞ 描述值估算）。
 各成分的溫度係數 dγ/dT（mN/m·K）：
 - 不含 OH：−(11/9)·γ ÷ (Tc − 298.15)（Guggenheim 式的微分，van Krevelen 2009 式 8.13）；Tc 取 Joback 式 4（viscosity.joback_critical_temperature）；
@@ -106,7 +107,10 @@ def gamma_gradient(gamma25: float, basis: Mapping[str, Any]) -> float:
     return float(basis["coefficient"])
 
 
-def small_gamma(smiles: str, density: float | None) -> dict[str, Any]:
+MEASURED_DENSITY_REASON = "結構含矽或硫氧雙鍵，要有實測密度才算得準；填寫此成分的密度（文獻或供應商資料）就能算"
+
+
+def small_gamma(smiles: str, density: float | None, user_density: float | None = None) -> dict[str, Any]:
     """小分子的 γ（原始文獻值與溫度，或 Parachor 三組的平均）。回傳 {gamma, temperatureC, source, method} 或 {reason}。"""
     sid = _sv.solvent_id_for_smiles(smiles)
     s = _sv.get_solvent(sid) if sid else None
@@ -116,16 +120,24 @@ def small_gamma(smiles: str, density: float | None) -> dict[str, Any]:
     m = _ml.lookup(smiles, "surface_tension")
     if m is not None:
         return {"gamma": m.value, "temperatureC": m.temperature_c, "source": m.label, "method": "monomer"}
-    res = _par.compute_surface_tension(smiles, REFERENCE_C, None, density, sid)
+    supplement = _par.needs_supplement(smiles)
+    if supplement:
+        from . import property_methods as pm
+
+        lit = pm.small_literature(smiles, "density")
+        density = lit[0] if lit is not None else user_density
+    res = _par.compute_surface_tension(smiles, REFERENCE_C, None, density if not supplement or density is not None else 1.0, sid, supplement)
     if res["status"] == "invalid":
         return {"reason": res["message"]}
+    if supplement and density is None and res["status"] == "ok":
+        return {"reason": MEASURED_DENSITY_REASON}
     gammas = [x["gamma"]["value"] for x in res.get("sets", []) if x["gamma"]["value"] is not None]
     if not gammas:
         why = "；".join(str(v) for v in res.get("reasons", {}).values()) or "三組的 Ps 都算不出"
         return {"reason": f"溶劑資料表與單體文獻表都沒有表面張力，Parachor 也算不出：{why}"}
     n = len(res["sets"])
     note = "" if len(gammas) == n else f"（{n} 組中只有 {len(gammas)} 組算得出）"
-    return {"gamma": sum(gammas) / len(gammas), "temperatureC": REFERENCE_C, "source": f"Parachor 三組的平均{note}（van Krevelen 2009 式 8.4、Table 8.1）", "method": "parachor"}
+    return {"gamma": sum(gammas) / len(gammas), "temperatureC": REFERENCE_C, "source": f"Parachor 三組的平均{note}（van Krevelen 2009 式 8.4、Table 8.1{'；矽或硫氧雙鍵用補充增量，密度用實測值' if supplement else ''}）", "method": "parachor"}
 
 
 def component_gamma(c: Mapping[str, Any]) -> dict[str, Any]:
@@ -148,7 +160,7 @@ def component_gamma(c: Mapping[str, Any]) -> dict[str, Any]:
         else:
             dg, basis = COEFF_DEFAULT, "聚合物：−0.11 mN/m·K"
         return {"gamma": float(g["value"]), "dgdt": dg, "gammaSource": f"固體表面能 γSV：{g['source']}", "dgdtBasis": basis, "gammaMethod": "gammaSV"}
-    got = small_gamma(smiles, _num(c.get("density")))
+    got = small_gamma(smiles, _num(c.get("density")), _num(c.get("userDensity")))
     if "reason" in got:
         return got
     basis = coefficient_basis(smiles)

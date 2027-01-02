@@ -315,7 +315,7 @@ class EngineProcessTest(unittest.TestCase):
         self.assertEqual(self.request("POST", "/joback", {"smiles": "CCCCCCCO"})[1]["quantities"]["tb"]["status"], "predicted")
         self.assertTrue(self.request("POST", "/joback", {"smiles": PS})[1]["notApplicable"])
         status, body = self.request("POST", "/dielectric", {"smiles": PS})
-        self.assertEqual((status, body["quantities"]["epsilon"]["status"], body["quantities"]["alpha"]["status"]), (200, "predicted", "predicted"))
+        self.assertEqual((status, body["quantities"]["epsilon"]["status"], body["quantities"]["alpha"]["status"]), (200, "literature", "predicted"))  # 任務 P11-5：聚苯乙烯有公開文獻值
         status, body = self.request("POST", "/tpsa-logp", {"smiles": "*CC(*)c1ccccc1O"})
         self.assertEqual((status, body["capped"], body["quantities"]["tpsa"]["unit"]), (200, True, "Å²"))
         status, body = self.request(

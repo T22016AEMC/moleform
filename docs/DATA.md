@@ -434,3 +434,11 @@ SMILES 欄（重複單元與液體結構）是依書的名稱撰寫的結構，�
 ## FAA 報告的聚合物分解溫度 td_tga_literature.csv（任務 P8-40，D80）
 
 `src/data/td_tga_literature.csv`（25 列）：Lyon & Janssens, Polymer Flammability, DOT/FAA/AR-05/14, Table A-1（https://www.fire.tc.faa.gov/pdf/05-14.pdf）。氮氣、升溫 10 K/min；`td5_c` ＝ 起始分解溫度 Td（約失重 5 %）、`td50_c` ＝ 最大失重速率溫度 Tp（約失重 50 %），單位 °C，原表平均值 ±10 °C。欄位：`id`、`polymer`、`smiles`（重複單元，公開代表結構，D75）、`td5_c`、`td50_c`、`heating_rate_k_min`、`atmosphere`、`source`、`review_status`（全部 pending）、`notes`。只用在 `engine/scripts/p8_40_td_check.py` 與測試，計算時不讀；不是使用者的量測值（D02）。內容由 `docs/tasks/P8-40-附件/` 原樣複製。
+
+## P11-5 的三張補充表（D98）
+
+既有的表要和任務附件逐位元組相同，所以新資料另外放。全部 `pending`，出處逐列寫在 `source`。
+
+- `src/data/small_molecule_supplement.csv`（5 列）：TEOS 的表面張力與密度、MTMS 的密度、環丁碸的表面張力與密度。欄位同 `monomer_literature.csv`；兩張表不可有同一個結構的同一個物性。由 `monomer_literature.lookup` 讀取。
+- `src/data/td_tga_supplement.csv`（4 列）：丁基、己基、辛基、癸基取代的加成型聚降冰片烯，失重 5 % 的溫度。欄位同 `td_tga_literature.csv`，`td50_c` 空白（文獻沒有）。
+- `src/data/parachor_supplement.csv`（1 列）：矽的 Parachor 增量。書 Table 8.1 的表（`parachor_groups.csv`）不動。

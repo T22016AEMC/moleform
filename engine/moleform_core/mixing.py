@@ -115,6 +115,8 @@ def _epsilon_full(c: Mapping[str, Any], label: str) -> tuple[float | None, str |
     if r["value"] is None:
         return None, r.get("reason") or "算不出介電常數", None
     u = r.get("uncertainty")
+    if r.get("methodLiteratureOf") == "polymer":
+        return r["value"], None, None  # 任務 P11-5：聚合物的文獻值隨頻率與樣品變化大，不能當成沒有誤差；混合值不附 ±
     return r["value"], None, (0.0 if r.get("method") == "literature" else (u or {}).get("value"))
 
 

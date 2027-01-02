@@ -3,6 +3,8 @@
 - C1　均聚物重複單元與 `td_tga_literature.csv`（FAA 報告 Table A-1，氮氣、10 K/min）的結構相同（標準化 SMILES，含連接點換寫法與切點輪轉）：
   Td95 ＝ `td5_c`、Td50 ＝ `td50_c`；Td99、Td98 以原算法（書的 Td,1/2 起點、一級反應）各級與 Td95 的差值由實測 Td95 平移；
   Td90 由實測 Td95 與 Td50 依原算法的比例內插。± 15 °C（本程式設定值）。
+  任務 P11-5：另讀 `td_tga_supplement.csv`（只有 Td95、沒有 Td50）；其他等級同 C2 的反求方式。
+  主鏈含橋環（加成型聚降冰片烯一類）而且書的基團加成算不出時，描述值估算嚴重偏高，回缺值。
 - C2　單獨的酚醛樹脂（重複單元符合 P8-42 A 節酚醛條件、不含縮水甘油基）：Td95 ＝ 265 °C（`td_phenolic_literature.csv` 中 use ＝ anchor_neat 三筆平均後取整），
   ± 50 °C；其他等級：反求使 Td95 ＝ 265 °C 的起點 T₀，再用原算法算出。
 - C3　固化後（環氧網路）：Td95 ＝ 358 °C（use ＝ anchor_cured 四筆平均後取整）；其他等級同 C2 的反求方式。
@@ -28,6 +30,7 @@ from .repeat_cut import all_cuts
 from .tables import read_data_file
 
 TGA_FILE = "td_tga_literature.csv"
+SUPPLEMENT_FILE = "td_tga_supplement.csv"
 PHENOLIC_FILE = "td_phenolic_literature.csv"
 
 PUBLIC_ERROR_K = 15.0  # C1，本程式設定值
@@ -48,6 +51,8 @@ LABEL_PHENOLIC = "酚醛公開值"
 LABEL_CURED = "環氧網路公開值"
 
 NOTE_PUBLIC = "公開實測值（FAA 報告 Table A-1，氮氣、10 K/min）；± 15 °C 是本程式設定值；Td99、Td98、Td90 由實測 Td95、Td50 依原算法的級差換算"
+NOTE_PUBLIC_TD95 = "公開實測值（氮氣、10 K/min，失重 5 %）；± 15 °C 是本程式設定值；文獻只有 Td95，其他等級由它換算"
+BRIDGED_REASON = "主鏈含橋環，書的基團表沒有涵蓋，描述值估算會嚴重偏高，算不準"
 NOTE_PHENOLIC = (
     "酚醛公開值：Td95 ＝ 265 °C（公開值 256、300、240 三筆的平均，條件不一）；± 50 °C 是本程式設定值。"
     "未固化酚醛的低分子量成分會先揮發，分子量越低、游離酚越多，實際越低。酚醛會成炭，Td50 只供參考"
@@ -84,11 +89,11 @@ def structure_keys(smiles: str) -> frozenset[str]:
 @lru_cache(maxsize=1)
 def _tga_rows() -> tuple[dict[str, Any], ...]:
     out: list[dict[str, Any]] = []
-    for r in _read(TGA_FILE):
+    for r in (*_read(TGA_FILE), *_read(SUPPLEMENT_FILE)):
         keys = structure_keys(r["smiles"])
         if not keys:
-            raise TdPublicError(f"{TGA_FILE} {r['id']}：SMILES 無法解析")
-        out.append({**r, "td5": float(r["td5_c"]), "td50": float(r["td50_c"]), "keys": keys})
+            raise TdPublicError(f"分解溫度實測表 {r['id']}：SMILES 無法解析")
+        out.append({**r, "td5": float(r["td5_c"]), "td50": float(r["td50_c"]) if r["td50_c"] != "" else None, "keys": keys})
     return tuple(out)
 
 
@@ -167,6 +172,22 @@ def _quantity(q: Mapping[str, Any], level: int, levels: Mapping[int, float], t0:
     }
 
 
+def bridged_backbone(smiles: str) -> bool:
+    """任務 P11-5：主鏈經過含橋頭原子的環（加成型聚降冰片烯一類）。側鏈的降冰片基、金剛烷基不算。"""
+    from rdkit.Chem import rdMolDescriptors
+
+    from .fill_p8_10 import _main_chain
+
+    mol = Chem.MolFromSmiles(smiles)
+    chain = None if mol is None else _main_chain(mol)
+    if not chain:
+        return False
+    heads: list[int] = []
+    rdMolDescriptors.CalcNumBridgeheadAtoms(mol, atoms=heads)
+    bridged = {i for ring in mol.GetRingInfo().AtomRings() if set(ring) & set(heads) for i in ring}
+    return bool(set(chain) & bridged)
+
+
 def td_level_for_spec(spec: Mapping[str, Any], level: int) -> dict[str, Any]:
     """分解溫度 TdX（quantity 形式）：C1（公開實測值）＞ C2（單獨的酚醛）＞ 原本的估算（`fill_p8_10.td_level_quantity`）。
     只有均聚物（單一重複單元）套用 C1、C2；共聚物維持原算法。"""
@@ -179,14 +200,19 @@ def td_level_for_spec(spec: Mapping[str, Any], level: int) -> dict[str, Any]:
         match = tga_match(smiles)
         if match is not None:
             base = fill.resolve_temperature("td", spec)
-            levels = levels_from_public(match, base["value"])
             basis = f"{match['polymer']}，{match['source']}"
+            if match["td50"] is None:
+                t0, levels = levels_from_anchor(95, match["td5"] + 273.15)
+                return _quantity(base, level, levels, t0, method=METHOD_PUBLIC, label=LABEL_PUBLIC, unc_k=PUBLIC_ERROR_K, note=NOTE_PUBLIC_TD95, basis=basis)
+            levels = levels_from_public(match, base["value"])
             return _quantity(base, level, levels, base["value"], method=METHOD_PUBLIC, label=LABEL_PUBLIC, unc_k=PUBLIC_ERROR_K, note=NOTE_PUBLIC, basis=basis)
         if ut.is_novolac_like_unit(smiles) and ut.glycidyl_count(smiles) == 0:
             target = phenolic_anchor_c() + 273.15
             t0, levels = levels_from_anchor(95, target)
             return _quantity({}, level, levels, t0, method=METHOD_PHENOLIC, label=LABEL_PHENOLIC, unc_k=PHENOLIC_ERROR_K, note=NOTE_PHENOLIC,
                              basis="未固化酚醛 3 筆公開值的平均（DOT/FAA/AR-05/14 Table A-1、ACS Omega 11(18) 26206、ResearchGate 326241893）", unit="K", status="predicted")
+    if any(bridged_backbone(s) and fill.td_uses_descriptor(s) for s, _x in units):
+        return {"value": None, "unit": "K", "source": "—", "status": "missing", "method": None, "note": "", "level": level, "reason": BRIDGED_REASON}
     return fill.td_level_quantity(fill.resolve_temperature("td", spec), level)
 
 

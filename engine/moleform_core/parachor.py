@@ -10,6 +10,8 @@
   書沒有逐一說明非酯基含氧基（羥基、醚、酮、醯胺、羧酸、碳酸酯、胺基甲酸酯）、腈、芳香環如何配對，這裡以「各原子值＋鍵與環修正」解讀，
   結果標在 notes（待使用者審）；以書 Table 8.2「From Eq. (8.5)」欄對照（見驗證檔）。
 - 缺基團（回報原因，不猜）：Table 8.1 沒有的元素（Si、P、B、金屬等）、帶電荷的原子（硝基、銨等）、含 S=O 的硫、環大於 7 員、Sugden 欄沒有 7 員環。
+- 任務 P11-5：小分子的矽與硫氧雙鍵另用補充增量（`supplement=True`，`parachor_supplement.csv`）：矽 30.3；硫氧雙鍵只算硫與氧的原子值，不加雙鍵。
+  γ 隨密度的四次方變，這類結構的估算密度誤差大，所以呼叫端（surface_gradient.small_gamma）只在有實測密度時使用。
 - V：聚合物用 vm.py 的非晶莫耳體積（298 K）；溶劑用 solvents.csv 的分子量與密度（需要有該溫度的密度，否則 missing）；使用者可輸入 volume 或 density。
 """
 
@@ -32,6 +34,9 @@ from .y_tables import _records
 
 PARACHOR_FILE = "parachor_groups.csv"
 PARACHOR_COLUMNS = ["id", "unit", "kind", "sugden", "mumford_phillips", "quayle_low", "quayle_high", "source", "review_status", "notes"]
+SUPPLEMENT_FILE = "parachor_supplement.csv"
+SUPPLEMENT_COLUMNS = ["id", "unit", "value", "source", "review_status", "notes"]
+SILICON_ROW = "PX01"
 TEMPERATURE_FILE = "surface_tension_temperature.csv"
 TEMPERATURE_COLUMNS = ["name", "repeat_unit_smiles", "gamma_0", "t_cr_k", "gamma_inf", "ks", "ke", "unit", "source", "review_status", "notes"]
 
@@ -53,6 +58,7 @@ SETS = (
 )
 ALLOWED_ELEMENTS = {6: "C", 7: "N", 8: "O", 9: "F", 16: "S", 17: "Cl", 35: "Br", 53: "I"}
 _ATOM_ROW = {6: "PC02", 7: "PC06", 8: "PC04", 9: "PC08", 16: "PC07", 17: "PC09", 35: "PC10", 53: "PC11"}
+_S_DOUBLE_O = Chem.MolFromSmarts("[#16]=[#8]")
 _RING_ROW = {3: "PC14", 4: "PC15", 5: "PC16", 6: "PC17", 7: "PC18"}
 INTERPRETATION_NOTE = (
     "書 Table 8.1 沒有逐一說明非酯基含氧基、腈、芳香環如何配對；此處以原子值加鍵與環修正解讀（酯基用 O2 且羰基不另計雙鍵），待使用者審"
@@ -129,6 +135,40 @@ def load_parachor_groups() -> dict[str, ParachorRow]:
 
 
 @lru_cache(maxsize=1)
+def load_parachor_supplement() -> dict[str, ParachorRow]:
+    """任務 P11-5：書 Table 8.1 沒有的增量（矽）；三組用同一個值。"""
+    issues: list[str] = []
+    out: dict[str, ParachorRow] = {}
+    for no, c in enumerate(_records(read_data_file(SUPPLEMENT_FILE), SUPPLEMENT_FILE, SUPPLEMENT_COLUMNS), start=2):
+        id_, unit, value, source, status, notes = c
+        where = f"{SUPPLEMENT_FILE} 第 {no} 列"
+        v = _num(value, where, issues)
+        if id_ == "" or unit == "" or source == "" or v is None or id_ in out:
+            issues.append(f"{where}：id、unit、value、source 必填，id 不可重複")
+        if status != "pending":
+            issues.append(f"{where}：review_status 必須是 pending")
+        out[id_] = ParachorRow(id_, unit, "atom", {k: v for k, _label in SETS}, source, notes)
+    if SILICON_ROW not in out:
+        issues.append(f"{SUPPLEMENT_FILE}：缺少 {SILICON_ROW}")
+    if issues:
+        raise ParachorTableError(issues)
+    return out
+
+
+def _row(rid: str) -> ParachorRow:
+    table = load_parachor_groups()
+    return table[rid] if rid in table else load_parachor_supplement()[rid]
+
+
+def needs_supplement(smiles: str) -> bool:
+    """任務 P11-5：小分子含矽或硫氧雙鍵（書 Table 8.1 沒有，要用補充增量）。"""
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None or "*" in smiles:
+        return False
+    return any(a.GetAtomicNum() == 14 for a in mol.GetAtoms()) or mol.HasSubstructMatch(_S_DOUBLE_O)
+
+
+@lru_cache(maxsize=1)
 def load_temperature_rows() -> tuple[TemperatureRow, ...]:
     issues: list[str] = []
     rows: list[TemperatureRow] = []
@@ -180,9 +220,9 @@ def _invalid(smiles: str, message: str) -> dict[str, Any]:
     return {"status": "invalid", "smiles": smiles, "message": message}
 
 
-def count_parachor_units(mol: Chem.Mol) -> dict[str, Any]:
+def count_parachor_units(mol: Chem.Mol, supplement: bool = False) -> dict[str, Any]:
     """數出 Table 8.1 各單位的個數。回傳 {counts: {row id: n}, missing: [...], notes: [...], ringSizes: {...}}。
-    counts 的鍵為資料表的 id（PC02 碳、PC03 氫、PC05 酯基 O2、PC12 雙鍵…）。"""
+    supplement：矽與硫氧雙鍵用補充增量（任務 P11-5）。counts 的鍵為資料表的 id（PC02 碳、PC03 氫、PC05 酯基 O2、PC12 雙鍵…）。"""
     g = read_graph(mol)
     n = mol.GetNumAtoms()
     dummies = [i for i in range(n) if g.z[i] == 0]
@@ -254,6 +294,10 @@ def count_parachor_units(mol: Chem.Mol) -> dict[str, Any]:
         if z == 1:
             bump("PC03")
             continue
+        if supplement and z == 14 and mol.GetAtomWithIdx(i).GetFormalCharge() == 0:
+            bump("PC03", g.h_count[i])
+            bump(SILICON_ROW)
+            continue
         if z not in ALLOWED_ELEMENTS:
             miss(i, f"Table 8.1 沒有這個元素（只有 C、H、N、O、S、F、Cl、Br、I）")
             continue
@@ -261,7 +305,7 @@ def count_parachor_units(mol: Chem.Mol) -> dict[str, Any]:
         if atom.GetFormalCharge() != 0:
             miss(i, "帶電荷的原子（硝基、銨、N-氧化物等），Table 8.1 沒有")
             continue
-        if z == 16 and any(g.z[x] == 8 and bond_order(i, x) >= 2.0 for x in adj(i)):
+        if not supplement and z == 16 and any(g.z[x] == 8 and bond_order(i, x) >= 2.0 for x in adj(i)):
             miss(i, "含 S=O 的硫（亞碸、碸、磺酸），Table 8.1 只有 –S–")
             continue
         bump("PC03", g.h_count[i])
@@ -281,6 +325,8 @@ def count_parachor_units(mol: Chem.Mol) -> dict[str, Any]:
         if order == 2.0:
             if (i in ester_atoms) or (j in ester_atoms):
                 continue
+            if supplement and {g.z[i], g.z[j]} == {8, 16}:
+                continue  # 硫氧雙鍵不加雙鍵增量
             bump("PC12")
         elif order == 3.0:
             bump("PC13")
@@ -306,15 +352,14 @@ def count_parachor_units(mol: Chem.Mol) -> dict[str, Any]:
 
 def parachor_sets(counts: Mapping[str, int]) -> dict[str, dict[str, Any]]:
     """三組（Quayle 兩端）的 Ps。某組缺任何用到的單位值（例如 Sugden 沒有 7 員環）→ 該組 value 為 None 並說明。"""
-    table = load_parachor_groups()
     out: dict[str, dict[str, Any]] = {}
     for key, label in SETS:
         total = 0.0
         reason = None
         for rid, k in counts.items():
-            v = table[rid].values[key]
+            v = _row(rid).values[key]
             if v is None:
-                reason = f"Table 8.1 的 {label} 欄沒有「{table[rid].unit}」的值"
+                reason = f"Table 8.1 的 {label} 欄沒有「{_row(rid).unit}」的值"
                 break
             total += k * v
         out[key] = {"label": label, "value": None if reason else total, "reason": reason}
@@ -378,6 +423,7 @@ def volume_for(smiles: str, mass: float | None, polymer: bool, temperature_c: fl
 
 def compute_surface_tension(
     smiles: str, temperature_c: float | None = None, volume: float | None = None, density: float | None = None, solvent_id: str | None = None,
+    supplement: bool = False,
 ) -> dict[str, Any]:
     """純液體與聚合物重複單元的表面張力（Parachor）。status：ok／missing／invalid。"""
     text = js_trim(smiles)
@@ -404,7 +450,7 @@ def compute_surface_tension(
         return _invalid(smiles, "含多個分子（以 . 分隔）；一次只算一個")
     polymer = n_dummy == 2
     mass = _vm.unit_mass_of(g)
-    counted = count_parachor_units(mol)
+    counted = count_parachor_units(mol, supplement and not polymer)
     base: dict[str, Any] = {
         "smiles": text, "polymer": polymer, "model": PARACHOR_MODEL, "confidence": "理論估算", "trend": TREND_NOTE,
         "temperatureC": temperature_c, "notes": list(counted["notes"]),
@@ -417,8 +463,7 @@ def compute_surface_tension(
         }  # fmt: skip
     sets = parachor_sets(counted["counts"])
     vol, vol_reason = volume_for(text, mass, polymer, temperature_c, volume, density, solvent_id)
-    table = load_parachor_groups()
-    groups = [{"id": rid, "unit": table[rid].unit, "count": k, "source": table[rid].source} for rid, k in sorted(counted["counts"].items())]
+    groups = [{"id": rid, "unit": _row(rid).unit, "count": k, "source": _row(rid).source} for rid, k in sorted(counted["counts"].items())]
     reasons: dict[str, str] = {}
     set_rows: list[dict[str, Any]] = []
     gammas: list[float] = []

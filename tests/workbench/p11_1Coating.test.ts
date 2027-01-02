@@ -306,6 +306,9 @@ describe("請求", () => {
       bakeC: 90,
       filmTgC: 105,
     });
+    // 任務 P11-5：使用者填的密度一起送（含矽或硫氧雙鍵的成分只用實測密度）
+    const withUser = { ...formulation, liquid: { ...formulation.liquid, components: formulation.liquid.components.map((x) => ({ ...x, density: 0.97 })) } };
+    expect((coatingRequest(withUser, { r: 10, s: 90 }, { r: 1.18, s: 0.97 }, c, 105)?.body as { components: Record<string, unknown>[] }).components.map((x) => x.userDensity)).toEqual([undefined, 0.97]);
     expect(coatingRequest(formulation, { r: 10, s: 90 }, null, c, 105, true)?.body).toMatchObject({ filmTgC: 105, filmTgUpperOnly: true });
   });
   it("沒勾底材或沒有成分時不送", () => {

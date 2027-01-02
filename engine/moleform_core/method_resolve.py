@@ -1,6 +1,6 @@
 """書的方法與新方法的取捨（任務 P8-8；D07、D08、D74 補註，D76）。
 
-- 介電常數：書（式 11.8）算得出用書，算不出時小分子依序用：實測值（溶劑資料表 ＞ 小分子實測表，approved 與 pending
+- 介電常數：聚合物重複單元與公開文獻表的結構相同時用文獻值；部分含氟的主鏈缺值（任務 P11-5）；其餘書（式 11.8）算得出用書，算不出時小分子依序用：實測值（溶劑資料表 ＞ 小分子實測表，approved 與 pending
   都可用，InChIKey 比對）＞ Bouteloup 2019 片段式模型（任務 P8-13；檢驗採用，見 `BOUTELOUP_ADOPTED`）＞ 描述值估算（含該模型沒有的極性片段時）。
 - 折射率：新方法（D07 補註 2）；小分子有文獻值時用文獻值。
 - Tg（簡易）：書的基團加成算得出用書（含 D54 校準基團；共聚物 Tg ＝ Σx·ΣYg ÷ Σx·ΣM，Yg 可加成），算不出用新方法補，標參考趨勢。
@@ -13,7 +13,11 @@
 from __future__ import annotations
 
 import math
+import re
+from functools import lru_cache
 from typing import Any, Mapping
+
+from rdkit import Chem
 
 from . import dielectric as de
 from . import dielectric_bouteloup as bt
@@ -54,6 +58,59 @@ def book_dielectric(smiles: str) -> dict[str, Any]:
     return de.compute_dielectric(smiles)  # 任務 P8-38：核心已自動選能保留最大基團的切點，不再需要 book_writing 的外層換寫法
 
 
+PARTLY_FLUORINATED_REASON = "主鏈同時有 C–F 與 C–H，極性很強；現有算法沒有算進這部分，算不準"
+
+
+@lru_cache(maxsize=1)
+def _polymer_epsilon_rows() -> tuple[dict[str, Any], ...]:
+    """任務 P11-5：polymer_dielectric_literature.csv 中「採用」＝「是」的列（同一結構只採用一列）。"""
+    import csv
+    import io
+
+    from .tables import read_data_file
+    from .td_public import structure_keys
+
+    out = []
+    for r in csv.DictReader(io.StringIO(read_data_file("polymer_dielectric_literature.csv").lstrip("\ufeff"), newline="")):
+        if r["採用"] == "是":
+            r["出處"] = re.sub(r"（DECISIONS[^）]*）", "", r["出處"])  # 內部編號不給使用者看
+            out.append({**r, "value": float(r["採用值"]), "keys": structure_keys(r["重複單元 SMILES"])})
+    return tuple(out)
+
+
+def polymer_epsilon_literature(smiles: str) -> dict[str, Any] | None:
+    from .td_public import structure_keys
+
+    keys = structure_keys(smiles)
+    r = next((x for x in _polymer_epsilon_rows() if keys & x["keys"]), None)
+    if r is None:
+        return None
+    freq = r["頻率"] if r["頻率"] not in ("", "未註明") else "文獻沒有註明頻率"
+    return {"value": r["value"], "unit": "", "source": f"文獻值：{r['出處']}", "status": "literature", "method": "literature", "methodLiteratureOf": "polymer", "note": f"文獻值：{freq}；{r['出處']}"}
+
+
+def partly_fluorinated_chain(smiles: str) -> bool:
+    """主鏈的 sp3 碳接氟，而且它自己或主鏈相鄰的碳還有氫（聚氟乙烯、聚偏二氟乙烯一類）。全氟主鏈、側鏈的 CF3、芳香環上的氟不算。"""
+    from .fill_p8_10 import _main_chain
+
+    mol = Chem.MolFromSmiles(smiles)
+    chain = None if mol is None else _main_chain(mol)
+    if not chain:
+        return False
+    atoms = [mol.GetAtomWithIdx(i) for i in chain]
+    n = len(atoms)
+
+    def sp3_c(a: Any) -> bool:
+        return a.GetAtomicNum() == 6 and not a.GetIsAromatic() and a.GetHybridization() == Chem.HybridizationType.SP3
+
+    for i, a in enumerate(atoms):
+        if not sp3_c(a) or not any(b.GetAtomicNum() == 9 for b in a.GetNeighbors()):
+            continue
+        if any(sp3_c(b) and b.GetTotalNumHs() > 0 for b in (a, atoms[i - 1], atoms[(i + 1) % n])):
+            return True
+    return False
+
+
 def resolve_epsilon(spec: Mapping[str, Any]) -> dict[str, Any]:
     parts = pm.unit_parts(spec)
     if parts is not None:
@@ -61,9 +118,16 @@ def resolve_epsilon(spec: Mapping[str, Any]) -> dict[str, Any]:
     smiles = _smiles_of(spec)
     if smiles is None:
         return {"value": None, "unit": "", "source": "—", "status": "missing", "method": None, "note": "", "reason": "沒有提供介電常數（epsilon 或 smiles）"}
+    if "*" in smiles:
+        # 任務 P11-5：重複單元與公開文獻表的結構相同時用文獻值
+        row = polymer_epsilon_literature(smiles)
+        if row is not None:
+            return row
     b = book_dielectric(smiles)
     if b["status"] == "invalid":
         raise ValueError(b["message"])
+    if "*" in smiles and partly_fluorinated_chain(smiles):
+        return {"value": None, "unit": "", "source": "—", "status": "missing", "method": None, "note": "", "reason": PARTLY_FLUORINATED_REASON}
     if b["status"] == "ok":
         note = b.get("bookWriting", {}).get("note", "") if isinstance(b.get("bookWriting"), dict) else ""
         note = "；".join(x for x in (note, pm.uncertainty_text(pm.uncertainty("book", "dielectric_constant", "book"))) if x)
@@ -295,8 +359,11 @@ def _hq(value: float | None, source: str, status: str, note: str = "", unc: dict
     return {"value": value, "unit": hsp.HSP_UNIT, "source": source, "status": "missing" if value is None else status, "method": method, "note": note, "uncertainty": unc}
 
 
+SP2008_SMALL_DELTA_D_MAX = 22.6  # MPa^½：Hansen 2007 Table A.1 檢驗用 89 個小分子中最大的 δD（1,1,2,2-四溴乙烷）；超過時不採用 SP2008 的 δD（任務 P11-5）
+
+
 def sp2008_unit(smiles: str) -> dict[str, Any]:
-    """一個成分（小分子或一種重複單元）的 SP2008 HSP。只缺 δD 時 δD 由折射率換算（使用者 2026-12-11 決定，D77）；
+    """一個成分（小分子或一種重複單元）的 SP2008 HSP。只缺 δD、或小分子的 δD 超過 22.6（任務 P11-5）時 δD 由折射率換算（使用者 2026-12-11 決定，D77）；
     δP 或 δH 算不出時整組回 missing。回傳 {status, values{d,p,hb,total}, notes, reason?, dFromN, sp}。"""
     from . import hsp_sp2008 as sp
 
@@ -312,10 +379,12 @@ def sp2008_unit(smiles: str) -> dict[str, Any]:
         status = "partial" if vals["d"] is not None else "missing"
         vals["total"] = None
         return {"status": status, "reason": why, "values": vals, "notes": notes, "dFromN": None, "sp": r}
-    if vals["d"] is None:
+    over = "*" not in smiles and vals["d"] is not None and vals["d"] > SP2008_SMALL_DELTA_D_MAX
+    if vals["d"] is None or over:
+        why_d = f"算出 {vals['d']:.1f}，超過小分子的合理範圍 {SP2008_SMALL_DELTA_D_MAX:g}" if over else r["reasons"].get("d", "缺 δD 值")
         d_from_n = pm.delta_d_from_n(smiles)
         vals["d"] = d_from_n["value"]
-        notes.append(f"δD 由折射率換算（SP2008 {r['reasons'].get('d', '缺 δD 值')}）：δD² ＝ c0 ＋ c1·(n²−1)/(n²+2)，n ＝ {d_from_n['n']:.4f}（新方法）")
+        notes.append(f"δD 由折射率換算（SP2008 {why_d}）：δD² ＝ c0 ＋ c1·(n²−1)/(n²+2)，n ＝ {d_from_n['n']:.4f}（新方法）")
     vals["total"] = math.sqrt(vals["d"] ** 2 + vals["p"] ** 2 + vals["hb"] ** 2)
     return {"status": "ok", "values": vals, "notes": notes, "dFromN": d_from_n, "sp": r}
 
@@ -362,7 +431,7 @@ def _sp_result(units: list[tuple[str, float]], small: bool) -> dict[str, Any]:
     q = {}
     for k, c in SP_KEYS.items():
         unc = _sp_uncertainty(small, c, d_from_n)
-        source = src + ("；δD 由新方法折射率換算（SP2008 缺該基團的 δD 值）" if k in ("deltaD", "delta") and d_from_n is not None else "") + ("；總 δ ＝ √(δD² ＋ δP² ＋ δH²)" if k == "delta" else "")
+        source = src + ("；δD 由新方法折射率換算（SP2008 的 δD 缺值或超出合理範圍）" if k in ("deltaD", "delta") and d_from_n is not None else "") + ("；總 δ ＝ √(δD² ＋ δP² ＋ δH²)" if k == "delta" else "")
         q[k] = _hq(vals[c], source, "predicted", "；".join(notes), unc, "sp2008")
     if d_from_n is not None and q["delta"]["uncertainty"] is None:
         q["delta"]["uncertainty"] = pm.uncertainty("small" if small else "polymer", "hsp_total", "sp2008")

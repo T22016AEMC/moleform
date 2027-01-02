@@ -523,6 +523,9 @@ def compute_td_comparison(solid: Sequence[Mapping[str, Any]], tg_inf: Mapping[st
         except ValueError as e:
             row["reason"] = str(e)
             continue
+        if q.get("value") is None:
+            row["reason"] = q.get("reason") or "算不出"
+            continue
         row.update(status="ok", tdK=q["value"], tdC=q["value"] - 273.15, reason=None, method=q["method"],
                    uncertainty=q.get("uncertainty"), note=q.get("note", ""), t0K=q["t0K"])
     ok = [r for r in rows if r["status"] == "ok"]

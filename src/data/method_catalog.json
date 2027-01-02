@@ -209,7 +209,7 @@
         "Stefanis_Panayiotou_2008_Int._J._Thermophys._29_568_585.pdf"
       ],
       "limit": "表內沒有的基團算不出；δP 或 δH 缺時 δD 照給、其餘缺值；聚合物總 δ 的預估誤差 ± 1.4 MPa^½（35 筆留一法：平均差 1.41 MPa^½，排對高低 84 %）",
-      "scope": "只缺 δD（論文表印 ***）時，δD 由折射率換算：δD² ＝ c0 ＋ c1·(n²−1)/(n²+2)，n 為描述值估算的折射率。負值取 0。",
+      "scope": "只缺 δD（論文表印 ***），或小分子的 δD 算出來超過 22.6（Hansen 2007 Table A.1 檢驗用 89 個小分子的最大值）時，δD 由折射率換算：δD² ＝ c0 ＋ c1·(n²−1)/(n²+2)，n 為描述值估算的折射率。負值取 0。",
       "pm": {
         "source": "test_errors",
         "rows": [
@@ -627,9 +627,9 @@
       "name": "文獻值（溶劑與單體表）",
       "formula": "不計算，取溶劑資料表或單體文獻表的表面張力。",
       "ref": "溶劑資料表",
-      "source": "溶劑資料表；單體文獻表。每個值標溫度與出處。",
+      "source": "溶劑資料表；單體文獻表；小分子補充表（TEOS：Jasper 1972，DOI 10.1063/1.3253106；環丁碸：DOI 10.1021/acsomega.0c04243）。每個值標溫度與出處。",
       "limit": "兩張表都沒有的改用 Parachor 法",
-      "scope": "25 °C 的文獻值。溫度不是 25 °C 時改用「文獻值換算」。",
+      "scope": "25 °C 的文獻值。環丁碸 30 °C 的文獻值有 47.95 與 35.5 mN/m 兩種，採用和 Parachor 計算值接近的 47.95。溫度不是 25 °C 時改用「文獻值換算」。",
       "pm": {
         "source": "none",
         "why": "文獻值不附誤差"
@@ -657,14 +657,14 @@
       "cat": "solvent",
       "prop": "表面張力",
       "name": "Parachor 法",
-      "formula": "γ ＝ (Ps ÷ V)⁴；Ps 為原子與結構貢獻加總。Sugden、Mumford–Phillips、Quayle 三組全部計算，取平均",
+      "formula": "γ ＝ (Ps ÷ V)⁴；Ps 為原子與結構貢獻加總。Sugden、Mumford–Phillips、Quayle 三組全部計算，取平均。矽（Table 8.1 沒有）三組都用 30.3；硫氧雙鍵只算硫與氧的原子值，不加雙鍵",
       "ref": "van Krevelen 2009 式 8.4、8.5",
-      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 8.4、8.5、Table 8.1（書頁 231）、Example 8.1（書頁 236）；Macleod 1923。",
+      "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 8.4、8.5、Table 8.1（書頁 231）、Example 8.1（書頁 236）；Macleod 1923；矽的增量：Quayle, Chem. Rev. 53 (1953) 439，引自 Poling, Prausnitz & O'Connell, The Properties of Gases and Liquids, 5th ed. (2001)。",
       "files": [
         "Macleod_1923_Trans._Faraday_Soc._19_38_41.pdf"
       ],
       "limit": "非酯基含氧基與芳香環的配對是本程式的解讀",
-      "scope": "V 取輸入的體積或密度 → 聚合物莫耳體積模組 → 溶劑資料表（M ÷ ρ）。一律 25 °C；沒有該溫度的密度時缺值。Table 8.1 沒有的元素（Si、P、B 等）、帶電荷原子、環大於 7 員算不出。",
+      "scope": "V 取輸入的體積或密度 → 聚合物莫耳體積模組 → 溶劑資料表（M ÷ ρ）。一律 25 °C；沒有該溫度的密度時缺值。含矽或硫氧雙鍵的小分子只用實測密度（文獻值或使用者填的密度），沒有就缺值：表面張力和密度的四次方成正比，這類結構的估算密度誤差大。這兩種增量對 TEOS、DMSO、硫酸二甲酯、環丁碸的文獻值，平均差約 2 mN/m。填固體的結晶密度會使結果偏高。Table 8.1 沒有的元素（P、B 等）、帶電荷原子、環大於 7 員算不出。",
       "pm": {
         "source": "test_errors",
         "rows": [
@@ -1258,7 +1258,7 @@
       "ref": "本專案（書 Table 21.1 校準）；式 21.3",
       "source": "本專案：RDKit 3D 描述值對書 Table 21.1 的 31 列擬合（起點 Td,1/2）。活化能 E ＝ T₀ − 423（kJ/mol，最小 60）取自式 21.3（第 21 章，書頁 766）；書的數據升溫速率約 3 K/min（書頁 765），換算到 TGA 常用的 10 K/min。對照資料：Lyon & Janssens, Polymer Flammability, DOT/FAA/AR-05/14, Table A-1（25 個聚合物，氮氣，10 K/min）。",
       "limit": "TdX：升溫到剩下 X % 重量時的溫度（氮氣，10 °C/min），預設 Td95；參考趨勢；誤差大",
-      "scope": "共聚物 Y ＝ T·M 可加成（各單元先合併成起點 T₀，再換算）。加最弱鍵斷鍵能的版本檢驗只進步 2 K，目前不採用。對 FAA 報告的 25 個聚合物（氮氣，10 K/min）：Td50 平均差 40 °C、Td95 平均差 40 °C，兩者都平均偏低約 15 °C；只看「Td50 換成 Td95」這一步（直接把實測 Td50 當作 10 K/min 的 Td50，活化能取 Td50 的溫度（K）減 423，只做換算的最後一步），平均差約 18 °C。預估誤差：Td50 用 54 K、其他用 50 K（對 FAA 報告比較的均方根），原 Td,1/2 的誤差較大時用較大者。高成炭材料（酚醛、聚醯亞胺）以總重算的 Td95 會比計算值高；殘留溶劑、水分與未反應小分子會讓實測 Td95、Td98 明顯偏低；空氣中測會不同。",
+      "scope": "主鏈含橋環（加成型聚降冰片烯一類）不用這個方法，顯示缺值：丁基取代的算成 534 °C，文獻是 380 °C。共聚物 Y ＝ T·M 可加成（各單元先合併成起點 T₀，再換算）。加最弱鍵斷鍵能的版本檢驗只進步 2 K，目前不採用。對 FAA 報告的 25 個聚合物（氮氣，10 K/min）：Td50 平均差 40 °C、Td95 平均差 40 °C，兩者都平均偏低約 15 °C；只看「Td50 換成 Td95」這一步（直接把實測 Td50 當作 10 K/min 的 Td50，活化能取 Td50 的溫度（K）減 423，只做換算的最後一步），平均差約 18 °C。預估誤差：Td50 用 54 K、其他用 50 K（對 FAA 報告比較的均方根），原 Td,1/2 的誤差較大時用較大者。高成炭材料（酚醛、聚醯亞胺）以總重算的 Td95 會比計算值高；殘留溶劑、水分與未反應小分子會讓實測 Td95、Td98 明顯偏低；空氣中測會不同。",
       "pm": {
         "source": "none",
         "why": "預估誤差不是平均絕對誤差：取 FAA 報告 25 個聚合物比較的均方根（Td50 與其他失重百分比各一個固定值），原模型誤差較大時用較大者；數字顯示在結果頁的數值旁，換算與比較結果見適用範圍。"
@@ -1276,9 +1276,9 @@
       "cat": "thermal",
       "prop": "分解溫度 TdX（升溫到剩下 X % 重量時的溫度）",
       "name": "公開實測值（分解溫度）",
-      "formula": "重複單元與公開實測表的結構相同時：Td95 ＝ 實測的起始分解溫度，Td50 ＝ 實測的最大失重速率溫度；Td99、Td98 以書的方法換算出的各級差距由實測 Td95 平移；Td90 依書的方法換算出的比例，在實測 Td95 與 Td50 之間內插",
+      "formula": "重複單元與公開實測表的結構相同時：Td95 ＝ 實測的起始分解溫度，Td50 ＝ 實測的最大失重速率溫度；Td99、Td98 以書的方法換算出的各級差距由實測 Td95 平移；Td90 依書的方法換算出的比例，在實測 Td95 與 Td50 之間內插。文獻只有 Td95 的聚合物，其他等級由 Td95 反求書的換算起點再算出",
       "ref": "Lyon & Janssens, Polymer Flammability, DOT/FAA/AR-05/14, Table A-1",
-      "source": "Lyon & Janssens, Polymer Flammability, DOT/FAA/AR-05/14, Table A-1（25 個聚合物，氮氣，10 K/min）。",
+      "source": "Lyon & Janssens, Polymer Flammability, DOT/FAA/AR-05/14, Table A-1（25 個聚合物，氮氣，10 K/min）；四種烷基取代的加成型聚降冰片烯（丁基、己基、辛基、癸基，失重 5 %，氮氣，10 K/min）：Wang 等, Polym. Chem. 12 (2021) 5831，DOI 10.1039/d1py01050f。",
       "limit": "± 15 °C 是本程式設定值（原表標示的平均值 ±10 °C，再留餘裕）；不同批次、分子量、升溫速率與氣氛會不同",
       "scope": "只用在均聚物，而且重複單元與表中的結構相同（含連接點的寫法與切點不同的寫法）；共聚物、表中沒有的結構仍用書的基團加成或描述值估算。",
       "pm": {
@@ -2092,6 +2092,29 @@
       ]
     },
     {
+      "id": "epsilon.literature_polymer",
+      "cat": "electrical",
+      "prop": "介電常數（ε）— 聚合物",
+      "name": "文獻值（聚合物）",
+      "formula": "不計算，取資料表的實測值。",
+      "ref": "Wang 等 2023；Luo 等 2022",
+      "source": "Wang 等, Polymers 15 (2023) 590, Table 1（1 kHz），DOI 10.3390/polym15030590；Luo 等, Advanced Science 9 (2022) 2202438（沒有註明頻率）。",
+      "limit": "只有表內的聚合物；極性高的聚合物隨頻率、結晶形態與吸濕變化大，例如 PVDF 的文獻值約 7–12",
+      "scope": "重複單元與表中的結構相同（含連接點的寫法與切點不同的寫法）時直接採用。混合值與共聚物含這種成分時不附誤差。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "聚合物的第一順位。",
+      "engine": [
+        {
+          "p": "epsilon",
+          "k": "literature",
+          "size": "polymer"
+        }
+      ]
+    },
+    {
       "id": "epsilon.book",
       "cat": "electrical",
       "prop": "介電常數（ε）— 聚合物",
@@ -2100,7 +2123,7 @@
       "ref": "van Krevelen 2009 式 11.8",
       "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 11.8、11.12 與極化基團表。",
       "limit": "只用於聚合物重複單元",
-      "scope": "V 取非晶莫耳體積。會自動選能保留完整基團的切法，結果與重複單元的寫法無關。",
+      "scope": "V 取非晶莫耳體積。主鏈同時有 C–F 與 C–H 的聚合物（聚氟乙烯一類）顯示缺值：這個式子沒有算進偶極，會嚴重偏低。會自動選能保留完整基團的切法，結果與重複單元的寫法無關。",
       "pm": {
         "source": "test_errors",
         "rows": [
@@ -2111,7 +2134,7 @@
           }
         ]
       },
-      "priority": "聚合物：書的極化基團表 → 缺基團時用描述值估算。小分子：文獻值 → Bouteloup 2019 → 描述值估算。",
+      "priority": "聚合物：文獻值 → 書的極化基團表 → 缺基團時用描述值估算。小分子：文獻值 → Bouteloup 2019 → 描述值估算。",
       "engine": [
         {
           "p": "epsilon",
@@ -2137,7 +2160,8 @@
       "engine": [
         {
           "p": "epsilon",
-          "k": "literature"
+          "k": "literature",
+          "size": "small"
         }
       ]
     },
@@ -2273,11 +2297,12 @@
         "source": "propagated",
         "from": [
           "epsilon.book",
-          "epsilon.descriptor_polymer"
+          "epsilon.descriptor_polymer",
+          "epsilon.literature_polymer"
         ],
         "note": "各單元 ± 以 Clausius–Mossotti 一階誤差傳遞：δf_i ＝ 3·δε_i÷(ε_i + 2)²，δf ＝ √Σ(φ_i·δf_i)²，δε ＝ 3·δf÷(1 − f)²；任一單元沒有 ± 時共聚物 ε 不附 ±"
       },
-      "priority": "單元數兩個以上時一律用；各單元再各自依 ε 的順序選方法（書 → 描述值估算）。",
+      "priority": "單元數兩個以上時一律用；各單元再各自依 ε 的順序選方法（文獻值 → 書 → 描述值估算）。",
       "engine": [
         {
           "p": "epsilon",

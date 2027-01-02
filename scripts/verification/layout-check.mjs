@@ -75,7 +75,7 @@ const RECIPE = {
 // 任務 P8-53：--scan-text 把配方①②③與 DGEBA＋DDS 的配方、結果（全部展開、逐格點開說明）、優化頁的文字掃一遍，
 // 不得出現 D 加數字的決定編號、P8- 編號、「待審」、pending、反應規則代號。全部是公開代表結構（D75）。
 const SCAN = args.includes('--scan-text');
-// 任務 P9-1：--export <資料夾> 對四個公開配方匯出 PDF／CSV（字體 80、100、150 %）、試取消與檔案被鎖住，並截圖使用說明頁、空白配方頁、完全固化 Tg 說明
+// 任務 P9-1：--export <資料夾> 對六個公開配方匯出 PDF／CSV（字體 80、100、150 %）、試取消與檔案被鎖住，並截圖使用說明頁、空白配方頁、完全固化 Tg 說明
 const EXPORT_DIR = opt('export', null);
 const MULTI = SCAN || EXPORT_DIR !== null;
 const DGEBA = 'CC(C)(c1ccc(OCC2CO2)cc1)c1ccc(OCC2CO2)cc1';
@@ -568,7 +568,7 @@ async function exportAll(dir) {
   await clickByText('nav.top-nav button', '使用說明');
   await sleep(800);
   await shot(path.join(dir, '使用說明頁.png'));
-  const names = ['配方①', '配方②', '配方③', 'DGEBA＋DDS'];
+  const names = ['配方①', '配方②', '配方③', 'DGEBA＋DDS', '配方⑤', '配方⑥'];
   for (let i = 0; i < SCAN_RECIPES.length; i++) {
     const r = SCAN_RECIPES[i];
     await analyzeLoaded(r.name);

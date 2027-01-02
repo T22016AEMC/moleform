@@ -201,6 +201,7 @@ export function surfaceGradientRequest(
           zone,
           massG: finite(masses?.[c.id]),
           density: finite(densities?.[c.id]),
+          ...(polymer ? {} : userDensityFields(c)),
           ...(polymer && (c.polymer?.units?.length ?? 0) > 1 ? { units: c.polymer!.units, ...(c.polymer!.fractionBasis ? { fractionBasis: c.polymer!.fractionBasis } : {}) } : {}),
         };
       }),
@@ -214,7 +215,7 @@ export type LiquidChoice = { kind: 'component'; id: string } | { kind: 'table'; 
 /** 任務 P11-3：小分子的表面張力，用和混合計算相同的端點（POST /surface-gradient）單獨問一個成分；用量不影響單一成分的值 */
 export function liquidSurfaceRequest(c: Component, density: number | null | undefined): EngineRequest | null {
   if (c.canonicalSmiles.trim() === '') return null;
-  return { path: '/surface-gradient', body: { components: [{ name: nameOf(c), smiles: c.canonicalSmiles, zone: 'liquid', massG: 1, density: typeof density === 'number' && Number.isFinite(density) ? density : null }] } };
+  return { path: '/surface-gradient', body: { components: [{ name: nameOf(c), smiles: c.canonicalSmiles, zone: 'liquid', massG: 1, density: typeof density === 'number' && Number.isFinite(density) ? density : null, ...userDensityFields(c) }] } };
 }
 
 /** 聚合物的表面張力（POST /surface-tension）：一個結構一份請求。任務 P8-52：共聚物附全部單元（引擎的聚合物 γ 依單元合併） */
@@ -237,7 +238,7 @@ export function wettingRequest(polymer: Component | null, liquid: Component | nu
           smiles: polymer.canonicalSmiles,
           ...((polymer.polymer?.units?.length ?? 0) > 1 ? { units: polymer.polymer!.units, ...(polymer.polymer!.fractionBasis ? { fractionBasis: polymer.polymer!.fractionBasis } : {}) } : {}),
         },
-        liquid: table !== null ? { materialId: table.materialId } : { smiles: (liquid as Component).canonicalSmiles, ...(typeof density === 'number' && Number.isFinite(density) ? { density } : {}) } },
+        liquid: table !== null ? { materialId: table.materialId } : { smiles: (liquid as Component).canonicalSmiles, ...(typeof density === 'number' && Number.isFinite(density) ? { density, ...userDensityFields(liquid as Component) } : {}) } },
     },
     reason: null,
   };
@@ -280,6 +281,7 @@ export function coatingRequest(
           zone,
           massG: finite(masses?.[c.id]),
           density: finite(densities?.[c.id]),
+          ...(polymer ? {} : userDensityFields(c)),
           ...(c.volatileFlag ? { volatile: true } : {}),
           ...(polymer && (c.polymer?.units?.length ?? 0) > 1 ? { units: c.polymer!.units, ...(c.polymer!.fractionBasis ? { fractionBasis: c.polymer!.fractionBasis } : {}) } : {}),
         };

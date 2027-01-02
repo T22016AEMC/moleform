@@ -54,13 +54,13 @@ def test_epsilon_is_clausius_mossotti_of_unit_homopolymers() -> None:
     assert sum(phi) == pytest.approx(1, abs=1e-12)
     assert q["value"] == pytest.approx(_cm([u["value"] for u in units], phi), rel=1e-12)
     assert body["epsilonMethod"] == "copolymerCM" and q["methodId"] == "epsilon.copolymer_cm"
-    assert [x["method"] for x in units] == ["newMethod", "book"]  # 單元各走自己的方法（均聚物的順序）
+    assert [x["method"] for x in units] == ["newMethod", "literature"]  # 單元各走自己的方法（均聚物的順序；任務 P11-5：MMA 有公開文獻值）
     # 說明欄：卡片指定的句子，列出各單元的 ε 與使用的方法
     note = body["epsilonNote"]
     assert note.startswith("共聚物：各單元分別算 ε，再依體積分率以 Clausius–Mossotti 合併")
-    assert "單元 1" in note and "單元 2" in note and "新方法" in note and "書的方法" in note
-    # 量級（不釘死 3D 描述值）：配方③的組成 ε 約 3（改前 2.5）
-    assert 2.8 <= q["value"] <= 3.2
+    assert "單元 1" in note and "單元 2" in note and "新方法" in note and "文獻值" in note
+    # 量級（不釘死 3D 描述值）：MMA 單元用文獻值 4.5 之後約 3.8
+    assert 3.5 <= q["value"] <= 4.1
     assert 0.3 < phi[0] < 0.5  # 苊烯單元體積分率約 0.39
 
 
@@ -135,7 +135,9 @@ def test_epsilon_missing_unit_names_the_unit() -> None:
 
 def test_homopolymer_and_small_molecule_epsilon_unchanged() -> None:
     mma = _eps({"smiles": MMA})
-    assert mma["epsilonMethod"] == "book" and mma["quantities"]["epsilon"]["value"] == pytest.approx(3.138309020859969, rel=1e-12)
+    assert mma["epsilonMethod"] == "literature" and mma["quantities"]["epsilon"]["value"] == 4.5  # 任務 P11-5
+    ema = _eps({"smiles": "[*:1]CC([*:2])(C)C(=O)OCC"})  # 沒有文獻值的仍用書
+    assert ema["epsilonMethod"] == "book" and ema["quantities"]["epsilon"]["value"] == pytest.approx(3.009013978005562, rel=1e-12)
     ch = _eps({"smiles": "O=C1CCCCC1"})
     assert ch["epsilonMethod"] == "literature"
     one = _eps({"smiles": MMA, "units": [{"smiles": MMA, "fraction": 100}]})  # 只有一個單元＝均聚物

@@ -1,0 +1,6 @@
+name,smiles,property,value,unit,temperature_c,used_in_fit,source,review_status,notes
+TEOS,CCO[Si](OCC)(OCC)OCC,surface_tension,21.18,mN/m,25,no,"Jasper, J. Phys. Chem. Ref. Data 1 (1972) 841，DOI 10.1063/1.3253106（經 Cheméo https://www.chemeo.com/cid/68-084-4/Silicic）",pending,γ（N/m）＝ 0.0503714 − 0.0000979·T（K），190.65–442.15 K；代入 298.15 K
+TEOS,CCO[Si](OCC)(OCC)OCC,density,0.9334,g/cm³,25,no,Cheméo，https://www.chemeo.com/cid/68-084-4/Silicic,pending,同頁另有一筆 1.032，與其他值不符，不採用
+MTMS,CO[Si](C)(OC)OC,density,0.955,g/cm³,20,no,Merck 814178 規格（20 °C／4 °C 比重 0.954–0.956），https://sigmaaldrich.com/SG/en/product/mm/814178,pending,規格範圍取中間值
+環丁碸,O=S1(=O)CCCC1,surface_tension,47.95,mN/m,30,no,"ACS Omega 2020，DOI 10.1021/acsomega.0c04243（PMC7643274）Table 7，引自 Kelayeh 等, J. Chem. Eng. Data 2011（環法）",pending,同表另一筆 35.5 mN/m 與結構計算值不符，不採用
+環丁碸,O=S1(=O)CCCC1,density,1.2630,g/cm³,30,no,ACS Omega 2020，DOI 10.1021/acsomega.0c04243（PMC7643274）Table 7,pending,

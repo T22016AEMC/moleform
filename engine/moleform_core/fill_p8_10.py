@@ -200,6 +200,11 @@ def _unit_temperature(prop: str, smiles: str) -> dict[str, Any]:
     return {"value": v, "M": f["M"], "method": "newMethod", "reason": why, "variant": nm.VARIANT, "model": nm.MODEL[prop]}
 
 
+def td_uses_descriptor(smiles: str) -> bool:
+    """任務 P11-5：這個單元的 Td 起點不是由書的基團加成算出（改用描述值估算）。"""
+    return _unit_temperature("td", smiles)["method"] != "book"
+
+
 def resolve_temperature(prop: str, spec: Mapping[str, Any]) -> dict[str, Any]:
     """Tm 或 Td,1/2（聚合物）：書 ＞ 新方法；共聚物依 Y ＝ T·M 可加成。回傳 quantity 形式＋method。"""
     from . import td as _td

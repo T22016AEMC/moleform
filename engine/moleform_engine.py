@@ -345,6 +345,8 @@ def handle_td(request: object) -> tuple[int, dict]:
         warnings.append("含書中括號值（暫定，不確定）的基團")
     quantity = {**{k: q[k] for k in ("value", "unit", "source", "status", "uncertainty", "t0K", "level", "levels") if k in q}, **(_mid("td", q["method"]) if q.get("value") is not None else {})}
     single_book = result["status"] == "ok" and ("units" not in spec or len(spec["units"]) < 2)
+    if q.get("value") is None:  # 任務 P11-5：算不準就缺值，寫明原因
+        return 200, {"ok": True, "quantity": quantity, "method": None, "methodNote": "", "tdLevel": level, "message": q.get("reason"), "warnings": [], "notes": td.TD_NOTES, "disclaimer": td.TD_DISCLAIMER}
     keys = ("polymer", "tdC", "sumYd", "unitMass", "containsTentative", "groups", "sources")
     body = {k: result[k] for k in keys} if single_book else ({"missing": result.get("missing", [])} if result["status"] == "missing" else {})
     return 200, {"ok": True, "quantity": quantity, "method": q["method"], "methodNote": q.get("note", ""), "tdLevel": level, **body, "warnings": warnings,

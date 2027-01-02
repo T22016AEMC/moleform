@@ -317,7 +317,7 @@ def _gamma_at_25(m: Mapping[str, Any]) -> dict[str, Any]:
     """任務 P11-4：呼叫端給了液體密度時，γLV 和成分明細、混合計算用同一個值（溶劑資料表 ＞ 單體文獻表 ＞ Parachor，25 °C）。"""
     from . import surface_gradient as sg
 
-    g = sg.component_gamma({"smiles": m["smiles"], "density": m["density"]})
+    g = sg.component_gamma({"smiles": m["smiles"], "density": m["density"], "userDensity": m.get("userDensity")})
     if "reason" in g:
         return _q(None, GAMMA_UNIT, "—", reason=g["reason"])
     return _q(g["gamma"], GAMMA_UNIT, g["gammaSource"], "predicted" if g["gammaMethod"] == "parachor" else "literature", temperatureC=25.0)
@@ -535,7 +535,7 @@ def compute_wetting(solid_spec: object, liquid_spec: object) -> dict[str, Any]:
     solid, liquid = resolve_material(solid_spec), resolve_material(liquid_spec)
     rho = liquid_spec.get("density") if isinstance(liquid_spec, Mapping) else None
     if isinstance(rho, (int, float)) and not isinstance(rho, bool) and math.isfinite(rho) and rho > 0 and isinstance(liquid["smiles"], str) and "*" not in liquid["smiles"]:
-        liquid = {**liquid, "density": float(rho)}
+        liquid = {**liquid, "density": float(rho), "userDensity": liquid_spec.get("userDensity")}  # type: ignore[union-attr]
     ds, dl = _describe(solid), _describe(liquid)
     g_sv_q, g_lv_q = ds["gamma"], dl["gamma"]
     reasons: list[str] = [r for r in (ds["componentsReason"], dl["componentsReason"]) if r]

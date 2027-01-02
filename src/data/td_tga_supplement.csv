@@ -1,0 +1,5 @@
+id,polymer,smiles,td5_c,td50_c,heating_rate_k_min,atmosphere,source,review_status,notes
+TS01,加成型聚（5-丁基降冰片烯）,*C1C(*)C2CC1CC2CCCC,380,,10,氮氣,"Wang 等, Polym. Chem. 12 (2021) 5831，DOI 10.1039/d1py01050f",pending,失重 5 % 的溫度；文獻沒有 Td50
+TS02,加成型聚（5-己基降冰片烯）,*C1C(*)C2CC1CC2CCCCCC,376,,10,氮氣,"Wang 等, Polym. Chem. 12 (2021) 5831，DOI 10.1039/d1py01050f",pending,失重 5 % 的溫度；文獻沒有 Td50
+TS03,加成型聚（5-辛基降冰片烯）,*C1C(*)C2CC1CC2CCCCCCCC,383,,10,氮氣,"Wang 等, Polym. Chem. 12 (2021) 5831，DOI 10.1039/d1py01050f",pending,失重 5 % 的溫度；文獻沒有 Td50
+TS04,加成型聚（5-癸基降冰片烯）,*C1C(*)C2CC1CC2CCCCCCCCCC,390,,10,氮氣,"Wang 等, Polym. Chem. 12 (2021) 5831，DOI 10.1039/d1py01050f",pending,失重 5 % 的溫度；文獻沒有 Td50

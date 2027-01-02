@@ -245,9 +245,9 @@ def test_endpoint_reports_literature_and_estimate_words():
     assert code == 200 and body["epsilonMethod"] == "bouteloup2019" and body["quantities"]["epsilon"]["status"] == "predicted"
 
 
-def test_polymer_dielectric_is_unchanged():
-    """書的方法算得出的值不能變：聚合物（含 *）走原本的路徑。"""
-    r = mr.resolve_epsilon({"smiles": "*CC(*)c1ccccc1"})
+def test_polymer_dielectric_does_not_use_the_small_molecule_model():
+    """聚合物（含 *）不走小分子的片段模型。聚（4-甲基苯乙烯）不在公開文獻表內。"""
+    r = mr.resolve_epsilon({"smiles": "*CC(*)c1ccc(C)cc1"})
     assert r["method"] in ("book", "newMethod") and r["method"] != "bouteloup2019"
 
 
