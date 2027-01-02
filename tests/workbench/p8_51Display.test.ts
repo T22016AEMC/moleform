@@ -29,7 +29,7 @@ describe("拿掉的列（整列消失）", () => {
       row("shear-modulus", 1.2, "GPa"),
       row("moisture", 1.2, "g 水／100 g"),
     ],
-    s: [row("moisture", 0.4, "g 水／100 g"), row("epsilon", 3.2, "", { epsMethod: "newMethod" })],
+    s: [row("cte-glassy-similar", null, "K⁻¹"), row("moisture", 0.4, "g 水／100 g"), row("epsilon", 3.2, "", { epsMethod: "newMethod" })],
   } as Record<string, PropertyRow[]>;
   const items = allItems(catalogItems({ components: [poly, small], byComponent, formulation: null, rh: 0.7 }));
   const keys = items.map((i) => i.key);
@@ -37,6 +37,7 @@ describe("拿掉的列（整列消失）", () => {
   it("Tg 以上的熱膨脹、體積模數 K 不顯示；Tg 以下只留一列", () => {
     expect(keys).not.toContain("p-cte-r");
     expect(keys.filter((k) => k.startsWith("p-cte"))).toEqual(["p-cte-g"]);
+    expect(keys.filter((k) => k.startsWith("s-cte"))).toEqual([]); // 任務 P11-4：小分子不適用，不列成缺值
     expect(items.find((i) => i.label.includes("體積模數"))).toBeUndefined();
   });
 
@@ -77,6 +78,14 @@ describe("點開數字的說明", () => {
     const e = explainItem({ ...item, details: ["成分：A；任務 P8-42 D 的規則", "參考趨勢，未做分子量修正", "結構對應待審", "查 functional_groups.csv", "用了成分 B"] } as ResultItem);
     for (const l of e.lines) expect(hasBanned(l)).toBe(false);
     expect(e.lines.join("｜")).toContain("用了成分 B");
+  });
+});
+
+describe("scrubText 拿掉代號（任務 P11-4）", () => {
+  it("拿掉任務編號與反應規則代號；一般文字與化學名稱不動", () => {
+    expect(scrubText("自行撰寫；P7-2（D67）單位鍵體積變化：Stansbury")).toBe("自行撰寫；單位鍵體積變化：Stansbury");
+    expect(scrubText("加催化劑的值見 melamine.methylol+hydroxyl.alcohol 的出處")).toBe("加催化劑的值見同類反應的出處");
+    expect(scrubText("PMMA；P3HT；Na+ 與 C+O；mol/kg")).toBe("PMMA；P3HT；Na+ 與 C+O；mol/kg");
   });
 });
 

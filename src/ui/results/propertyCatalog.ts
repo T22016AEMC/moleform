@@ -130,7 +130,8 @@ function componentItems(c: CatalogComponent, rows: PropertyRow[] | undefined, tg
   else put('thermal', 'tb', rowItem(k('tb'), `沸點（Tb）— ${n}`, tb, { details: firstOnly }));
   put('thermal', 'td', rowItem(k('td'), `分解溫度 ${tdLevelText(tdLevel)}— ${n}`, find(rows, 'td'), { details: perUnit }));
   // 任務 P8-51：Tg 以上的線膨脹不在結果頁顯示；Tg 以下只顯示相似結構修正的單一值
-  put('thermal', 'cte-glassy', rowItem(k('cte-g'), `線膨脹係數 CTE（Tg 以下）— ${n}`, find(rows, 'cte-glassy-similar'), { methodId: 'cte.glassy', details: perUnit }));
+  // 任務 P11-4：玻璃態熱膨脹只算聚合物；小分子與寡聚物不列（顯示「—」）
+  if (c.polymer) put('thermal', 'cte-glassy', rowItem(k('cte-g'), `線膨脹係數 CTE（Tg 以下）— ${n}`, find(rows, 'cte-glassy-similar'), { methodId: 'cte.glassy', details: perUnit }));
   put('thermal', 'fv', rowItem(k('fv'), `自由體積（Vf）— ${n}`, find(rows, 'fv'), { details: units ? [units] : [] }));
 
   // ---- 密度與體積 ----

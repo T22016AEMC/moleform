@@ -109,6 +109,7 @@ describe("表面與潤濕請求", () => {
   it("潤濕：固體用聚合物重複單元；液體用 Liquid 成分的結構，或書 Table 8.6 的 id", () => {
     const comp = formulation.liquid.components[0];
     expect(wettingRequest(polymer, comp, null).request).toEqual({ path: "/wetting", body: { solid: { smiles: "*CC(*)c1ccccc1" }, liquid: { smiles: "CC(C)=O" } } });
+    expect(wettingRequest(polymer, comp, null, 0.785).request?.body).toMatchObject({ liquid: { smiles: "CC(C)=O", density: 0.785 } }); // 任務 P11-4
     expect(wettingRequest(polymer, null, { materialId: "SE-L14" }).request?.body.liquid).toEqual({ materialId: "SE-L14" });
     expect(wettingRequest(null, comp, null).request).toBeNull();
     expect(wettingRequest(polymer, null, null).reason).toContain("請選一種液體");

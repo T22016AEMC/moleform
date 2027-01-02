@@ -264,7 +264,7 @@ def _hammett_benzene(mol: Chem.Mol, eq: dict[str, Any], center: int) -> tuple[fl
             smi = _smiles_of_fragment(frag)
             row = _match_sigma_row(frag)
             if row is None:
-                reasons.append(f"取代基 {smi}（{position}）不在 hammett_sigma 表中，不估、不內插（D66）")
+                reasons.append(f"取代基 {smi}（{position}）沒有取代基常數的文獻值，不估、不內插")
                 continue
             col, why = _hammett_sigma_for(row, position, eq["para_source"], eq["ortho_source"])
             if col is None:
@@ -298,7 +298,7 @@ def _hammett_ring(mol: Chem.Mol, eq: dict[str, Any], match: tuple[int, ...], cen
         smi = _smiles_of_fragment(frag)
         row = _match_sigma_row(frag)
         if row is None:
-            reasons.append(f"取代基 {smi}（咪唑環，σmeta）不在 hammett_sigma 表中，不估、不內插（D66）")
+            reasons.append(f"取代基 {smi}（咪唑環，σmeta）沒有取代基常數的文獻值，不估、不內插")
             continue
         if row["sigma_meta"] is None:
             reasons.append(f"取代基 {row['name_zh']}：Perrin 的表中沒有 σmeta，不補值")
@@ -348,7 +348,7 @@ def sigma_star_of(mol: Chem.Mol, atom: int, root: int) -> tuple[float | None, di
             "value": value, "base": detail["base"], "attenuationSteps": steps, "attenuatedFrom": detail["substituent"],
             "source": detail["source"] + "；衰減：Perrin 1981 正文式 4.5 書頁 37", "approx": False,
         }, None
-    return None, None, f"取代基 {smi} 不在 hammett_sigma 表中，也不是可依書式 4.5 衰減的 −CH2R，不估、不內插（D66）"
+    return None, None, f"取代基 {smi} 沒有取代基常數的文獻值，也不是可依書式 4.5 衰減的 −CH2R，不估、不內插"
 
 
 def _heavy_neighbors(mol: Chem.Mol, atom: int, exclude: set[int]) -> list[int]:
@@ -479,7 +479,7 @@ def method_error(method: str) -> dict[str, Any] | None:
         return None
     return {
         "value": float(r["mae"]), "unit": PKA_UNIT, "n": int(r["n_computed"]), "nTotal": int(r["n_total"]),
-        "text": f"± {float(r['mae']):.2f}（Perrin 1981 書中 {r['n_total']} 筆實驗 pKa 中算得出的 {r['n_computed']} 筆的平均絕對誤差；P8-14 只跑一次）",
+        "text": f"± {float(r['mae']):.2f}（Perrin 1981 書中 {r['n_total']} 筆實驗 pKa 中算得出的 {r['n_computed']} 筆的平均絕對誤差）",
     }
 
 

@@ -384,7 +384,7 @@ export function SurfacePublisher({ formulation, densities }: { formulation: Form
     const out: Record<string, EngineRequest | null> = {};
     if (wait) return out;
     for (const c of [...polymers, ...liquids]) out[`st|${c.id}`] = isPolymerSmiles(c.canonicalSmiles) ? surfaceTensionRequest(c.canonicalSmiles, c) : liquidSurfaceRequest(c, densities?.[c.id]);
-    for (const p of polymers) for (const l of liquids) out[`wet|${p.id}|${l.id}`] = wettingRequest(p, l, null).request;
+    for (const p of polymers) for (const l of liquids) out[`wet|${p.id}|${l.id}`] = wettingRequest(p, l, null, densities?.[l.id]).request;
     return out;
   }, [wait, polymers, liquids, densities]);
   const replies = useEngineBatch(requests, ready && !wait);

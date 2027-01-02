@@ -40,7 +40,8 @@ export interface CoatingReply {
   solution: Split | null;
   solutionGammaUser: boolean;
   skipped: string[];
-  bake: { bakeC: number; filmTgC: number; flows: boolean } | null;
+  /** flows = null：配方 Tg 只有上限（有成分未計入），判斷不了 */
+  bake: { bakeC: number; filmTgC: number; flows: boolean | null } | null;
   components: { name: string; solvent: boolean; inFilm: boolean; gamma: number; polarFraction: number; splitBasis: string }[];
   substrates: SubstrateReply[];
 }
@@ -64,7 +65,10 @@ function surfaceStatus(s: SubstrateReply['surface']): string {
   return s.source.startsWith('查不到') || s.source.startsWith('假設') ? 'assumed' : 'literature';
 }
 
-const bakeText = (b: NonNullable<CoatingReply['bake']>): string => `軟烤 ${sig(b.bakeC)} °C ${b.flows ? '不低於' : '低於'}配方 Tg ${sig(b.filmTgC)} °C，${b.flows ? '膜會流動' : '膜不流動，來不及回縮'}`;
+const bakeText = (b: NonNullable<CoatingReply['bake']>): string =>
+  b.flows === null
+    ? `軟烤 ${sig(b.bakeC)} °C；配方 Tg 低於 ${sig(b.filmTgC)} °C，有成分未計入，無法判斷膜會不會流動`
+    : `軟烤 ${sig(b.bakeC)} °C ${b.flows ? '不低於' : '低於'}配方 Tg ${sig(b.filmTgC)} °C，${b.flows ? '膜會流動' : '膜不流動，來不及回縮'}`;
 
 /** 表格上方的一行：膜與溶液的表面能、膜厚、軟烤時膜會不會流動 */
 export function coatingTitle(r: CoatingReply): string {
@@ -192,17 +196,19 @@ interface Props {
   densities: Record<string, number | null> | null;
   coating: CoatingSettings;
   filmTgC: number | null;
+  /** 有成分沒算進配方 Tg：filmTgC 只是上限 */
+  filmTgUpperOnly: boolean;
 }
 
-export function CoatingPublisher({ formulation, masses, densities, coating, filmTgC }: Props) {
+export function CoatingPublisher({ formulation, masses, densities, coating, filmTgC, filmTgUpperOnly }: Props) {
   const { bridge, status } = useEngineStatus();
   const ready = status?.state === 'ready';
   const wait = densities === null;
   const requests = useMemo<Record<string, EngineRequest | null>>(() => {
     const out: Record<string, EngineRequest | null> = {};
-    if (!wait) out.coating = coatingRequest(formulation, masses, densities, coating, filmTgC);
+    if (!wait) out.coating = coatingRequest(formulation, masses, densities, coating, filmTgC, filmTgUpperOnly);
     return out;
-  }, [wait, formulation, masses, densities, coating, filmTgC]);
+  }, [wait, formulation, masses, densities, coating, filmTgC, filmTgUpperOnly]);
   const any = Object.values(requests).some((r) => r !== null);
   const replies = useEngineBatch(requests, ready && !wait);
   useReportProgress('coating', engineBusy(bridge, status, wait || (any && replies === null)));

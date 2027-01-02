@@ -306,6 +306,7 @@ describe("請求", () => {
       bakeC: 90,
       filmTgC: 105,
     });
+    expect(coatingRequest(formulation, { r: 10, s: 90 }, null, c, 105, true)?.body).toMatchObject({ filmTgC: 105, filmTgUpperOnly: true });
   });
   it("沒勾底材或沒有成分時不送", () => {
     expect(coatingRequest(formulation, null, null, { ...defaultCoating(), substrates: [] }, null)).toBeNull();
@@ -325,6 +326,8 @@ describe("結果", () => {
   });
   it("表格上方寫膜與溶液的表面能", () => {
     expect(coatingTitle(REPLY)).toBe("乾膜表面能 41.1 mN/m（分散 29.6、極性 11.5）；溶液表面張力 28.6 mN/m（分散 26.6、極性 1.98）；膜厚 100 nm；軟烤 90 °C 低於配方 Tg 105 °C，膜不流動，來不及回縮");
+    // 任務 P11-4：配方 Tg 只是上限時不下結論
+    expect(coatingTitle({ ...REPLY, bake: { bakeC: 90, filmTgC: 105, flows: null } })).toContain("配方 Tg 低於 105 °C，有成分未計入，無法判斷膜會不會流動");
   });
   it("各格文字：理論值、實測值、金屬不適用、沒有數據為缺值", () => {
     expect(cell("底材表面能", "si")).toBe("76 mN/m");

@@ -258,7 +258,7 @@ def td_level_quantity(q: Mapping[str, Any], level: int) -> dict[str, Any]:
 
 
 MODULUS_NEW_METHOD_REASON = (
-    "書的 Rao、Hartmann 方法算不出（缺基團）；P8-10 的模數新方法不採用（任務 P8-11，D77 補註：校準 R² 只有 0.27、0.38，體積模數的極化率係數為負，與物理預期相反）"
+    "書的 Rao、Hartmann 方法算不出（缺基團），也沒有其他夠準的算法"
 )
 
 

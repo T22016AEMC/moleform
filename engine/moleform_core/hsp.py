@@ -424,7 +424,7 @@ def _volume(smiles: str, mass: float | None, polymer: bool, volume: float | None
         s = _sv.get_solvent(sid)
         mv = None if s is None else s.pick("molar_volume")
         if mv is not None:
-            return {"value": mv.value, "unit": "cm³/mol", "basis": f"溶劑資料表（{sid}，{mv.temperature_c} °C，由分子量與密度計算）"}, None
+            return {"value": mv.value, "unit": "cm³/mol", "basis": f"溶劑資料表（{mv.temperature_c} °C，由分子量與密度計算）"}, None
     return None, "小分子需要摩爾體積：請輸入 volume（cm³/mol）或 density（g/cm³）"
 
 

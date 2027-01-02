@@ -102,6 +102,17 @@ const SCAN_RECIPES = [
     { id: 'dgeba', name: 'DGEBA', canonicalSmiles: DGEBA, category: 'Resin', amount: 100 },
     { id: 'dds', name: '4,4′-DDS', canonicalSmiles: 'Nc1ccc(S(=O)(=O)c2ccc(N)cc2)cc1', category: 'Crosslinker', amount: 36.5 },
   ], []),
+  // 任務 P11-4：聚醯亞胺、羧酸位點、光起始劑、沒有文獻值的溶劑、沒有收縮數據的反應
+  mkRecipe('scan-5', '配方⑤多種樹脂與光起始劑', [
+    { id: 'pi', name: 'PMDA–ODA 聚醯亞胺', canonicalSmiles: '[*:1]c1ccc(Oc2ccc(N3C(=O)c4cc5C(=O)N([*:2])C(=O)c5cc4C3=O)cc2)cc1', category: 'Resin', amount: 5, polymer: { mwInput: 30000 } },
+    { id: 'pmaa', name: '聚甲基丙烯酸', canonicalSmiles: '[*:1]CC([*:2])(C)C(=O)O', category: 'Resin', amount: 5, polymer: { mwInput: 30000 } },
+    { id: 'tmpta', name: 'TMPTA', canonicalSmiles: 'C=CC(=O)OCC(CC)(COC(=O)C=C)COC(=O)C=C', category: 'Crosslinker', amount: 8 },
+    { id: 'pi907', name: '光起始劑 907', canonicalSmiles: 'CSc1ccc(C(=O)C(C)(C)N2CCOCC2)cc1', category: 'Catalyst/Initiator', amount: 0.5 },
+  ], [{ id: 'pgmea', name: 'PGMEA', canonicalSmiles: 'COCC(C)OC(C)=O', category: 'Solvent', amount: 60 }, { id: 'diglyme', name: '二乙二醇二甲醚', canonicalSmiles: 'COCCOCCOC', category: 'Solvent', amount: 20 }]),
+  mkRecipe('scan-6', '配方⑥PHS＋HMMM', [
+    { id: 'phs', name: '聚羥基苯乙烯', canonicalSmiles: '[*:1]CC([*:2])c1ccc(O)cc1', category: 'Resin', amount: 20, polymer: { mwInput: 10000 } },
+    { id: 'hmmm', name: 'HMMM', canonicalSmiles: 'COCN(COC)c1nc(N(COC)COC)nc(N(COC)COC)n1', category: 'Crosslinker', amount: 5 },
+  ], [{ id: 'pgmea', name: 'PGMEA', canonicalSmiles: 'COCC(C)OC(C)=O', category: 'Solvent', amount: 90 }]),
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -418,13 +429,15 @@ async function takeScreenshots(dir) {
 // ---------------------------------------------------------------- 內部字樣掃描（任務 P8-53）
 function forbiddenPatterns() {
   const rules = fs.readFileSync(path.join(REPO, 'src', 'data', 'reaction_rules.csv'), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).slice(1).map((l) => l.split(',')[0]).filter(Boolean);
+  const groups = ['functional_groups.csv', 'reactive_motifs.csv'].flatMap((f) => fs.readFileSync(path.join(REPO, 'src', 'data', f), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).slice(1).map((l) => l.split(',')[0]).filter((id) => id.includes('.')));
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return [
     { name: 'D 加數字的決定編號', re: /(?<![A-Za-z0-9])D\d{2,3}(?![A-Za-z0-9])/ },
-    { name: 'P8- 編號', re: /P8-\d+/ },
+    { name: '任務編號', re: /P\d+-\d+/ },
+    { name: '內部欄位名稱', re: /uncovered|hammett_sigma|bond_volume_change/ },
     { name: '待審', re: /待審/ },
     { name: 'pending', re: /pending/i },
-    ...rules.map((id) => ({ name: `反應規則代號 ${id}`, re: new RegExp(`(?<![A-Za-z0-9_.+])${esc(id)}(?![A-Za-z0-9_.+])`) })),
+    ...[...rules, ...groups].map((id) => ({ name: `反應規則或官能基代號 ${id}`, re: new RegExp(`(?<![A-Za-z0-9_.+])${esc(id)}(?![A-Za-z0-9_.+])`) })),
   ];
 }
 const PAGE_TEXT = `document.body.innerText`;
@@ -455,10 +468,10 @@ async function collectResults() {
   await ev(`(() => { for (const b of document.querySelectorAll('.category-hidden-rows .link-button')) if (b.textContent.trim() === '顯示') b.click(); document.querySelectorAll('details').forEach((d) => { d.open = true; }); return true; })()`);
   await sleep(800);
   texts.push(String(await ev(PAGE_TEXT)));
-  // 逐格點開說明
+  // 逐格點開說明。任務 P11-4：畫面上同時有三個說明框（配方物性、塗佈預測、成分明細），全部都要讀；以前只讀第一個
   const n = await ev(`document.querySelectorAll('button.cell-button').length`);
   for (let i = 0; i < n; i++) {
-    const t = await ev(`(() => { const b = document.querySelectorAll('button.cell-button')[${i}]; if (!b) return ''; b.click(); const p = document.querySelector('.explain-panel'); if (!p) return ''; p.querySelectorAll('details').forEach((d) => { d.open = true; }); return p.innerText; })()`);
+    const t = await ev(`(() => { const b = document.querySelectorAll('button.cell-button')[${i}]; if (!b) return ''; if (b.getAttribute('aria-pressed') !== 'true') b.click(); return new Promise((res) => setTimeout(() => { const ps = [...document.querySelectorAll('.explain-panel')]; ps.forEach((p) => p.querySelectorAll('details').forEach((d) => { d.open = true; })); res(ps.map((p) => p.innerText).join('\\n')); }, 20)); })()`);
     if (t) texts.push(String(t));
   }
   return { texts, cells: n };

@@ -313,13 +313,23 @@ def _liquid_volume_gg(m: Mapping[str, Any]) -> dict[str, Any]:
     return {"vl": p["vm"], "vlSource": "小分子新方法密度（M/ρ；溶劑資料表沒有密度）"}
 
 
+def _gamma_at_25(m: Mapping[str, Any]) -> dict[str, Any]:
+    """任務 P11-4：呼叫端給了液體密度時，γLV 和成分明細、混合計算用同一個值（溶劑資料表 ＞ 單體文獻表 ＞ Parachor，25 °C）。"""
+    from . import surface_gradient as sg
+
+    g = sg.component_gamma({"smiles": m["smiles"], "density": m["density"]})
+    if "reason" in g:
+        return _q(None, GAMMA_UNIT, "—", reason=g["reason"])
+    return _q(g["gamma"], GAMMA_UNIT, g["gammaSource"], "predicted" if g["gammaMethod"] == "parachor" else "literature", temperatureC=25.0)
+
+
 def gg_inputs(solid: Mapping[str, Any], liquid: Mapping[str, Any]) -> dict[str, Any]:
     """Girifalco–Good 的全部輸入；缺任何一項時回傳 {reasons: [...]}。"""
     reasons: list[str] = []
     s = _solid_gamma_gg(solid)
     if "reason" in s:
         reasons.append(s["reason"])
-    lv = _gamma_of(liquid)
+    lv = _gamma_of(liquid) if liquid.get("density") is None else _gamma_at_25(liquid)
     if lv["value"] is None:
         reasons.append(lv.get("reason") or f"「{liquid['label']}」沒有表面張力")
     l = _liquid_volume_gg(liquid)
@@ -523,6 +533,9 @@ def verdict_of(s: float, cos_t: float) -> str:
 def compute_wetting(solid_spec: object, liquid_spec: object) -> dict[str, Any]:
     """固體（聚合物）與液體：γ12（式 8.22）、cosθ 與 θ（式 8.23）、黏附張力（式 8.6）、鋪展係數 S = γLV + γSL − γSV。"""
     solid, liquid = resolve_material(solid_spec), resolve_material(liquid_spec)
+    rho = liquid_spec.get("density") if isinstance(liquid_spec, Mapping) else None
+    if isinstance(rho, (int, float)) and not isinstance(rho, bool) and math.isfinite(rho) and rho > 0 and isinstance(liquid["smiles"], str) and "*" not in liquid["smiles"]:
+        liquid = {**liquid, "density": float(rho)}
     ds, dl = _describe(solid), _describe(liquid)
     g_sv_q, g_lv_q = ds["gamma"], dl["gamma"]
     reasons: list[str] = [r for r in (ds["componentsReason"], dl["componentsReason"]) if r]

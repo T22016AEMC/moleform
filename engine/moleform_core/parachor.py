@@ -368,7 +368,7 @@ def volume_for(smiles: str, mass: float | None, polymer: bool, temperature_c: fl
             return None, f"溶劑資料表沒有 {temperature_c:g} °C 的密度（有：{temps}）；不內插、不換算，可輸入該溫度的 density"
     assert d is not None
     return {
-        "value": mw.value / d.value, "unit": "cm³/mol", "basis": f"溶劑資料表（{s.id}）：M ÷ ρ，ρ 為 {d.temperature_c:g} °C 的值", "temperatureC": d.temperature_c,
+        "value": mw.value / d.value, "unit": "cm³/mol", "basis": f"溶劑資料表：M ÷ ρ，ρ 為 {d.temperature_c:g} °C 的值", "temperatureC": d.temperature_c,
         "density": d.value, "solventId": s.id,
     }, None
 

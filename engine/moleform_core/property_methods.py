@@ -131,11 +131,11 @@ def small_literature(smiles: str, prop: str) -> tuple[float, str] | None:
             v = s.pick(key)
             if v is not None:
                 t = f"，{v.temperature_c} °C" if v.temperature_c not in (None, "") else ""
-                return float(v.value), f"溶劑資料表（{sid}）：{v.source}{t}"
+                return float(v.value), f"溶劑資料表：{v.source}{t}"
         if s is not None and prop == "solubility_parameter":
             parts = [s.pick(k) for k in ("hsp_d", "hsp_p", "hsp_h")]
             if all(p is not None for p in parts):
-                return math.sqrt(sum(float(p.value) ** 2 for p in parts)), f"溶劑資料表（{sid}）：Hansen 三分量合成 √(δD²＋δP²＋δH²)"
+                return math.sqrt(sum(float(p.value) ** 2 for p in parts)), f"溶劑資料表：Hansen 三分量合成 √(δD²＋δP²＋δH²)"
     if prop == "density":  # 任務 P8-41：單體文獻表排在溶劑資料表之後、小分子實測表之前
         from . import monomer_literature as ml
 
@@ -189,7 +189,7 @@ def small_dielectric_literature(smiles: str, target_c: float = 25.0) -> dict[str
         s = sv.get_solvent(sid)
         v = s.pick("dielectric_constant", target_c) if s is not None else None
         if v is not None:
-            return {"value": float(v.value), "temperatureC": v.temperature_c, "source": f"溶劑資料表（{sid}）：{v.source}", "reviewStatus": getattr(v, "review_status", ""),
+            return {"value": float(v.value), "temperatureC": v.temperature_c, "source": f"溶劑資料表：{v.source}", "reviewStatus": getattr(v, "review_status", ""),
                     "origin": "solvents"}  # fmt: skip
     key = _inchikey(smiles)
     rows = _small_dielectric_rows().get(key or "", [])

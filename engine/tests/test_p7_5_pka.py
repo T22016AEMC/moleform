@@ -63,7 +63,7 @@ def test_missing_when_substituent_not_in_table() -> None:
     assert len(groups) == 2
     for g in groups:
         assert g["quantity"]["status"] == "missing" and g["quantity"]["value"] is None
-        assert "不在 hammett_sigma 表" in g["reason"]
+        assert "沒有取代基常數的文獻值" in g["reason"]
 
 
 def test_missing_when_ring_system_not_covered() -> None:

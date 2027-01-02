@@ -104,12 +104,36 @@ def has_carbonate_or_urethane(smiles: str) -> bool:
     return False
 
 
-def compute_moisture(smiles: str, rh: float, crystallinity: float | None = None) -> dict[str, Any]:
+# 任務 P11-4：未涵蓋、但會吸水的原子。不列入：三級胺氮、醚與硫醚、矽氧、鹵素（吸水少，照舊以零計）
+_POLAR_UNCOVERED = [Chem.MolFromSmarts(s) for s in ("[OX1]", "[#8;!H0]", "[#7;!H0]", "[#7;+]", "[n;!$(n1cncnc1)]")]  # 三聚氰胺的三嗪環照舊以零計（任務 P8-51 已用公開值校準）
+# 照舊計算的例外：碳酸酯、胺酯（以相近基團近似）；酸酐、異氰酸酯（固化時反應掉，產物的基團另外計入）
+_POLAR_EXEMPT = [*_APPROX_SMARTS, Chem.MolFromSmarts("[CX3](=[OX1])[OX2][CX3](=[OX1])"), Chem.MolFromSmarts("[NX2]=[CX2]=[OX1]")]
+POLAR_UNCOVERED_REASON = "書的表沒有這個結構中會吸水的基團（例如醯亞胺、碸基、三級醯胺、含氮芳香環），當成零會嚴重低估，所以不列"
+# 只對小分子（固化劑）：二級胺 N–H 與碸基照舊以零計；脂肪胺、DDS 固化的環氧已和公開實測值比對過（任務 P8-51）
+_POLAR_EXEMPT_SMALL = [Chem.MolFromSmarts("[NX3;H1;!$(N-C=[O,S])]"), Chem.MolFromSmarts("[SX4](=[OX1])(=[OX1])([#6])[#6]")]
+MIXTURE_POLAR_LIMIT = 0.05
+
+
+def _has_polar_uncovered(mol: Chem.Mol, uncovered: list[dict[str, Any]]) -> bool:
+    """有會吸水的基團沒有計入（任務 P11-4）。mol 與 uncovered 的索引要是同一種寫法，所以在 compute_moisture_raw 內就先判斷。"""
+    idx = {u["index"] for u in uncovered}
+    polymer = any(a.GetAtomicNum() == 0 for a in mol.GetAtoms())
+    for q in _POLAR_EXEMPT if polymer else [*_POLAR_EXEMPT, *_POLAR_EXEMPT_SMALL]:
+        for match in mol.GetSubstructMatches(q):
+            idx -= set(match)
+    return any(a in idx for q in _POLAR_UNCOVERED for (a,) in mol.GetSubstructMatches(q))
+
+
+def compute_moisture(smiles: str, rh: float, crystallinity: float | None = None, allow_polar: bool = False) -> dict[str, Any]:
     """聚合物重複單元的吸濕量。rh、crystallinity 請先用 check_rh、check_crystallinity 檢查。status：ok／missing／invalid。
     任務 P8-38 起：先試主鏈上所有可能的切點，取能保留最大基團的一種（`repeat_cut.best_cut`），結果與重複單元的寫法無關。"""
     result = best_cut(smiles, lambda s: compute_moisture_raw(s, rh, crystallinity), key=("moisture", rh, crystallinity), score=_moisture_score)
     if isinstance(result, dict) and result.get("status") in ("ok", "missing"):
         result["approximate"] = has_carbonate_or_urethane(smiles)
+    if not allow_polar and isinstance(result, dict) and result.get("status") == "ok" and result.get("polarUncovered"):
+        keep = ("smiles", "polymer", "rh", "groups", "uncovered", "approximate")
+        why = {"id": None, "name": None, "count": 0, "polarUncovered": True, "reason": POLAR_UNCOVERED_REASON}
+        return {"status": "missing", **{k: result[k] for k in keep}, "missingValues": [why]}
     return result
 
 
@@ -182,6 +206,7 @@ def compute_moisture_raw(smiles: str, rh: float, crystallinity: float | None = N
         "unitMass": mass,
         "groups": groups,
         "uncovered": uncovered,
+        "polarUncovered": _has_polar_uncovered(mol, uncovered),
         "uncertainGroups": uncertain,
         "sources": list(dict.fromkeys(e["source"] for e in groups)),
     }
@@ -213,6 +238,7 @@ def compute_moisture_units(
     fraction_basis: str | None,
     rh: float,
     crystallinity: float | None = None,
+    allow_polar: bool = False,
 ) -> dict[str, Any]:
     """成分的吸濕量。沒有 units（或只有一個單元）＝compute_moisture（值不變）；兩個以上單元＝各單元各自算 g 水／100 g，再依質量分率加權。
 
@@ -220,7 +246,7 @@ def compute_moisture_units(
     任一單元算不出（書中空白格，或所有基團都不在 Table 18.14）：整個共聚物 status = "missing"，reason 寫明單元。
     """
     if not isinstance(units, list) or len(units) < 2:
-        return compute_moisture(smiles, rh, crystallinity)
+        return compute_moisture(smiles, rh, crystallinity, allow_polar)
     from .copolymer import analyze_polymer_units
 
     try:
@@ -234,7 +260,7 @@ def compute_moisture_units(
     rows: list[dict[str, Any]] = []
     reasons: list[str] = []
     for i, p in enumerate(parts, start=1):
-        r = compute_moisture(p["smiles"], rh, crystallinity)
+        r = compute_moisture(p["smiles"], rh, crystallinity, allow_polar)
         if r["status"] == "invalid":
             return _invalid(smiles, f"單元 {i}：{r['message']}")
         w = p["molFraction"] * p["mUnit"] / mass_total
@@ -263,7 +289,7 @@ def compute_moisture_mixture(components: list[dict[str, Any]], rh: float, crysta
     """配方（固化後膜）的吸濕量 = Σ（成分質量分率 × 成分吸濕量）。components：[{name, w, smiles | units + fractionBasis}]，w 為質量分率（會正規化）。
 
     小分子成分同樣以分子為單位用 Table 18.14 算。任一成分算不出：status = "missing"，reason 寫明成分；各成分的值照列。
-    含未涵蓋基團的成分列入 uncoveredNotes（以零計，可能偏低）。不計入硬化反應造成的基團變化。
+    含未涵蓋基團的成分列入 uncoveredNotes（以零計，可能偏低）。任務 P11-4：未涵蓋的是會吸水的基團、且該成分超過 5 wt% 時整體缺值。不計入硬化反應造成的基團變化。
     """
     if not components:
         raise ValueError("沒有成分")
@@ -287,7 +313,7 @@ def compute_moisture_mixture(components: list[dict[str, Any]], rh: float, crysta
             reasons.append(f"「{name}」沒有結構")
             rows.append(row)
             continue
-        r = compute_moisture_units(smiles, units if isinstance(units, list) else None, c.get("fractionBasis"), rh, crystallinity)
+        r = compute_moisture_units(smiles, units if isinstance(units, list) else None, c.get("fractionBasis"), rh, crystallinity, allow_polar=row["massFraction"] <= MIXTURE_POLAR_LIMIT)
         row["status"] = r["status"]
         row["uncovered"] = r.get("uncovered", [])
         row["approximate"] = bool(r.get("approximate"))

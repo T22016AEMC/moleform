@@ -364,7 +364,7 @@ def _substrate_result(item: Mapping[str, Any], film: Mapping[str, float] | None,
 
 def compute_coating(request: Mapping[str, Any]) -> dict[str, Any]:
     """請求：{"components": [{name, smiles, units?, fractionBasis?, zone, massG, density, volatile?}], "substrates": [{id, waterDeg?, diiodoDeg?, refractiveIndex?,
-    layerNm?, solutionDeg?}], "filmNm"?, "bakeC"?, "filmTgC"?, "filmRefractiveIndex"?, "solutionGamma"?}。
+    layerNm?, solutionDeg?}], "filmNm"?, "bakeC"?, "filmTgC"?, "filmTgUpperOnly"?, "filmRefractiveIndex"?, "solutionGamma"?}。
     溶劑 ＝ Liquid 區中不含（甲基）丙烯酸酯的成分；乾膜 ＝ 溶劑與標成揮發的成分以外的全部成分。"""
     comps, subs = request.get("components"), request.get("substrates")
     if not isinstance(comps, list) or not comps or len(comps) > MAX_COMPONENTS or not all(isinstance(x, Mapping) for x in comps):
@@ -403,7 +403,8 @@ def compute_coating(request: Mapping[str, Any]) -> dict[str, Any]:
         liquid = {k: v * sol_gamma / liquid["gamma"] for k, v in liquid.items()}
     return {
         "status": "ok", "filmNm": film_nm, "film": film, "filmReason": why["film"], "solution": liquid, "solutionGammaUser": sol_gamma is not None, "skipped": skipped,
-        "bake": None if bake is None or tg is None else {"bakeC": bake, "filmTgC": tg, "flows": bake >= tg},
+        # 任務 P11-4：有成分沒算進配方 Tg 時，Tg 只是上限；軟烤溫度低於上限就不能判斷（flows = None）
+        "bake": None if bake is None or tg is None else {"bakeC": bake, "filmTgC": tg, "flows": True if bake >= tg else (None if request.get("filmTgUpperOnly") is True else False)},
         "components": [{"name": r["name"], "solvent": r["solvent"], "inFilm": r["inFilm"], "gamma": r["gamma"], "polarFraction": r["x"], "gammaSource": r["gammaSource"], "splitBasis": r["splitBasis"]}
                        for r in rows if "x" in r],
         "substrates": [_substrate_result(x, film, liquid, film_nm, why) for x in subs],

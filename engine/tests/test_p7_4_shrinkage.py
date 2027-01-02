@@ -133,7 +133,7 @@ def test_reaction_without_value_is_listed_not_filled() -> None:
     assert s["status"] == "missing" and "table" not in s
     assert s["reactions"][0]["kind"] == "missing" and s["reactions"][0]["deltaV"] is None
     assert s["excluded"][0]["ruleId"] == "isocyanate+alcohol" and "沒有 bond_volume_change" in s["excluded"][0]["reason"]
-    assert "沒有單位鍵體積變化" in s["reason"] and "isocyanate+alcohol" in s["reason"]
+    assert "沒有單位鍵體積變化" in s["reason"] and "異氰酸酯基" in s["reason"] and "isocyanate+alcohol" not in s["reason"] and "bond_volume_change" not in s["reason"]
 
 
 # ---------- 單位與符號 ----------

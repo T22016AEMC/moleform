@@ -201,6 +201,7 @@ export function AnalysisResults({ snapshot, scanSlot, scanSettings, probe }: { s
     const v = items?.thermal?.find((i) => i.key === 'mix-tg')?.value;
     return v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v) - 273.15;
   }, [items]);
+  const filmTgUpperOnly = items?.thermal?.find((i) => i.key === 'mix-tg')?.belowOnly === true;
   const [openAll, setOpenAll] = useState<{ open: boolean } | null>(null);
   const issues: (FormulationIssue & { severity: string })[] = [...outcome.errors.map((i) => ({ ...i, severity: '錯誤' })), ...outcome.warnings.map((i) => ({ ...i, severity: '警告' }))];
   const { done, total } = useProgressStore();
@@ -242,7 +243,7 @@ export function AnalysisResults({ snapshot, scanSlot, scanSettings, probe }: { s
       {(isSelected(dsel, 'solvent.surface') || isSelected(dsel, 'solvent.gradient')) && (
         <SurfaceGradientPublisher formulation={formulation} masses={masses} densities={densities} surface={isSelected(dsel, 'solvent.surface')} gradient={isSelected(dsel, 'solvent.gradient')} />
       )}
-      {isSelected(dsel, 'solvent.coating') && settings.coating.substrates.length > 0 && <CoatingPublisher formulation={formulation} masses={masses} densities={densities} coating={settings.coating} filmTgC={filmTgC} />}
+      {isSelected(dsel, 'solvent.coating') && settings.coating.substrates.length > 0 && <CoatingPublisher formulation={formulation} masses={masses} densities={densities} coating={settings.coating} filmTgC={filmTgC} filmTgUpperOnly={filmTgUpperOnly} />}
       <ReactionCategoryContent formulation={formulation} settings={settings} scanSlot={scanSlot} scanSettings={scanSettings} />
       <FormulaProperties busy={done < total} />
       <CoatingTable />

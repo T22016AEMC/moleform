@@ -29,12 +29,19 @@ function cleanParens(seg: string): string {
   });
 }
 
+/** 任務 P11-4：出處文字裡的任務編號（例如「P7-2（D67）單位鍵體積變化」）與反應規則代號，只拿掉代號，句子保留 */
+function stripIds(text: string): string {
+  return text
+    .replace(/(?<![A-Za-z0-9])P(?:[6-9]|1\d)-\d{1,2}(?![A-Za-z0-9-])\s*/g, '')
+    .replace(/\s*[a-z]+(?:\.[a-z]+)*\+[a-z]+(?:\.[a-z]+)*\s*/g, '同類反應');
+}
+
 /** 一行說明；整行都是禁字內容時回傳 null */
 export function scrubText(text: string): string | null {
   const parts = splitTop(text)
     .map((seg) => (BANNED.test(seg) ? cleanParens(seg) : seg))
     .filter((seg) => seg.trim() !== '' && !BANNED.test(seg));
-  const out = parts.join('；').trim();
+  const out = stripIds(parts.join('；')).trim();
   return out === '' ? null : out;
 }
 

@@ -112,7 +112,7 @@ def small_gamma(smiles: str, density: float | None) -> dict[str, Any]:
     s = _sv.get_solvent(sid) if sid else None
     row = None if s is None else s.pick("surface_tension")
     if row is not None:
-        return {"gamma": float(row.value), "temperatureC": row.temperature_c, "source": f"溶劑資料表（{sid}）：{row.source}", "method": "solvent"}
+        return {"gamma": float(row.value), "temperatureC": row.temperature_c, "source": f"溶劑資料表：{row.source}", "method": "solvent"}
     m = _ml.lookup(smiles, "surface_tension")
     if m is not None:
         return {"gamma": m.value, "temperatureC": m.temperature_c, "source": m.label, "method": "monomer"}

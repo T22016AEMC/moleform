@@ -27,6 +27,16 @@ from rdkit.Chem import AllChem, rdDistGeom, rdFreeSASA
 
 from . import crosslink, pka, site_roles, xtb_fukui
 
+
+def _group_names() -> dict[str, str]:
+    """官能基 id → 中文名。任務 P11-4：補上由 reactive_motifs.csv 併入的官能基（例如羧酸）；光起始劑有好幾種結構，用總稱。"""
+    from . import reactive_motifs as rm
+
+    names = {x["id"]: x["name_zh"] for x in crosslink.load_functional_groups()}
+    for m in rm.load_motifs():
+        names.setdefault(m["treat_as_group"] or m["id"], m["name_zh"])
+    return {**names, "initiator.photo": "光自由基起始劑"}
+
 SASA_SEED = 42
 SASA_CONFORMERS = 10
 SASA_MMFF_ITERS = 2000
@@ -186,7 +196,7 @@ def _unit_rows(label: str | None, smiles: str, groups: Sequence[Mapping[str, Any
             timing["fukuiSeconds"] += 0.0 if fk.get("cached") else float(fk.get("seconds") or 0.0)
             timing["xtbVersion"] = fk.get("version") or timing.get("xtbVersion")  # type: ignore[assignment]
         canon = list(Chem.CanonicalRankAtoms(capped, breakTies=False))
-    names = {x["id"]: x["name_zh"] for x in crosslink.load_functional_groups()}
+    names = _group_names()
     rows: list[dict[str, Any]] = []
     for g in groups:
         for site in g["sites"]:

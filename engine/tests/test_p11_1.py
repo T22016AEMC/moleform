@@ -172,6 +172,9 @@ def test_bake_below_tg():
     assert solution([{"id": "si"}], bakeC=90, filmTgC=105)["bake"]["flows"] is False
     assert solution([{"id": "si"}], bakeC=110, filmTgC=105)["bake"]["flows"] is True
     assert solution([{"id": "si"}], bakeC=110)["bake"] is None
+    # 任務 P11-4：有成分沒算進配方 Tg → Tg 只是上限；低於上限不下結論，高於上限照樣是會流動
+    assert solution([{"id": "si"}], bakeC=90, filmTgC=105, filmTgUpperOnly=True)["bake"]["flows"] is None
+    assert solution([{"id": "si"}], bakeC=110, filmTgC=105, filmTgUpperOnly=True)["bake"]["flows"] is True
 
 
 # ---------------- 缺值與格式

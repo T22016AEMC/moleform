@@ -225,8 +225,8 @@ export function surfaceTensionRequest(smiles: string, polymer?: Pick<Component, 
   return { path: '/surface-tension', body: { smiles, temperatureC: SOLUTION_TEMPERATURE_C, ...(multi ? { units: p!.units, ...(p!.fractionBasis ? { fractionBasis: p!.fractionBasis } : {}) } : {}) } };
 }
 
-/** 潤濕（POST /wetting）：聚合物（固體）與液體；物質用 SMILES 或 surface_energy.csv 的 id，由引擎對應書的表 */
-export function wettingRequest(polymer: Component | null, liquid: Component | null, table: { materialId: string } | null): PlannedRequest {
+/** 任務 P11-4：送出液體的密度時，液體表面張力和成分明細用同一個值（25 °C）。潤濕（POST /wetting）：聚合物（固體）與液體；物質用 SMILES 或 surface_energy.csv 的 id，由引擎對應書的表 */
+export function wettingRequest(polymer: Component | null, liquid: Component | null, table: { materialId: string } | null, density?: number | null): PlannedRequest {
   if (polymer === null) return { request: null, reason: surfaceReason(false) };
   if (liquid === null && table === null) return { request: null, reason: '請選一種液體' };
   return {
@@ -237,7 +237,7 @@ export function wettingRequest(polymer: Component | null, liquid: Component | nu
           smiles: polymer.canonicalSmiles,
           ...((polymer.polymer?.units?.length ?? 0) > 1 ? { units: polymer.polymer!.units, ...(polymer.polymer!.fractionBasis ? { fractionBasis: polymer.polymer!.fractionBasis } : {}) } : {}),
         },
-        liquid: table !== null ? { materialId: table.materialId } : { smiles: (liquid as Component).canonicalSmiles } },
+        liquid: table !== null ? { materialId: table.materialId } : { smiles: (liquid as Component).canonicalSmiles, ...(typeof density === 'number' && Number.isFinite(density) ? { density } : {}) } },
     },
     reason: null,
   };
@@ -257,6 +257,7 @@ export function coatingRequest(
   densities: Readonly<Record<string, number | null | undefined>> | null,
   coating: CoatingSettings,
   filmTgC: number | null,
+  filmTgUpperOnly = false,
 ): EngineRequest | null {
   const list = [
     ...formulation.solid.components.map((c) => ({ c, zone: 'solid' as const })),
@@ -299,7 +300,7 @@ export function coatingRequest(
       ...opt('bakeC', coating.bakeText),
       ...opt('filmRefractiveIndex', coating.filmNText),
       ...opt('solutionGamma', coating.solutionGammaText),
-      ...(filmTgC !== null ? { filmTgC } : {}),
+      ...(filmTgC !== null ? { filmTgC, ...(filmTgUpperOnly ? { filmTgUpperOnly: true } : {}) } : {}),
     },
   };
 }

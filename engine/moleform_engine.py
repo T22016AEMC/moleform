@@ -390,7 +390,7 @@ def handle_moisture(request: object) -> tuple[int, dict]:
     copolymer = "units" in result
     warnings: list[str] = []
     if result["uncovered"]:
-        warnings.append(f"有 {len(result['uncovered'])} 個原子不在 Table 18.14 涵蓋的基團內，視為無貢獻（見 uncovered）")
+        warnings.append(f"有 {len(result['uncovered'])} 個原子不在 Table 18.14 涵蓋的基團內，視為無貢獻")
     if result.get("approximate"):
         warnings.append(moisture.APPROX_NOTE)
     if result["status"] == "missing":
@@ -1314,7 +1314,7 @@ def _solvent_literature_temperatures(smiles: str) -> dict:
         v = s.pick(prop)
         if v is None or v.unit != "°C":
             continue
-        out[key] = {"value": v.value + 273.15, "unit": TEMPERATURE_UNIT, "source": f"文獻值：溶劑資料表（{sid}）：{v.source}；{v.source_detail}",
+        out[key] = {"value": v.value + 273.15, "unit": TEMPERATURE_UNIT, "source": f"文獻值：溶劑資料表：{v.source}；{v.source_detail}",
                     "status": "literature", "method": "literature", **_mid(key, "literature")}
     return out
 

@@ -269,7 +269,7 @@ def compute_shrinkage(
     excluded = [r for r in reactions if r["kind"] == "missing"]
     out["excluded"] = [{"ruleId": r["ruleId"], "name": r["name"], "reason": r["reason"]} for r in excluded]
     if len(usable) == 0:
-        return {**out, "status": "missing", "reason": "所有命中的反應都沒有單位鍵體積變化：" + "；".join(f"{r['ruleId']}（{r['reason']}）" for r in excluded)}
+        return {**out, "status": "missing", "reason": "所有命中的反應都沒有單位鍵體積變化：" + "；".join(f"{r['name']}（{r['reason']}）".replace("bond_volume_change（無文獻值）", "這個數值的文獻值").replace("bond_volume_change", "這個數值") for r in excluded)}
 
     dens = formulation_density(solid, wt_pct)
     if dens["status"] != "predicted":
