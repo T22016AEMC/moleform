@@ -238,7 +238,7 @@ export function AnalysisResults({ snapshot, scanSlot, scanSettings, probe }: { s
       {isSelected(dsel, 'composition.volume') && formulation.liquid.components.length > 0 && <LiquidVolumePublisher formulation={formulation} outcome={outcome} />}
       {isSelected(dsel, 'solvent.solubility') && <SolubilityPublisher formulation={formulation} outcome={outcome} />}
       {isSelected(dsel, 'solvent.viscosity') && <ViscosityPublisher formulation={formulation} mnById={mnById} masses={masses} densities={densities} liquidMasses={liquidMasses} />}
-      {isSelected(dsel, 'solvent.surface') && <SurfacePublisher formulation={formulation} />}
+      {isSelected(dsel, 'solvent.surface') && <SurfacePublisher formulation={formulation} densities={densities} />}
       {(isSelected(dsel, 'solvent.surface') || isSelected(dsel, 'solvent.gradient')) && (
         <SurfaceGradientPublisher formulation={formulation} masses={masses} densities={densities} surface={isSelected(dsel, 'solvent.surface')} gradient={isSelected(dsel, 'solvent.gradient')} />
       )}

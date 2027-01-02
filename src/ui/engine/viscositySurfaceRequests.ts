@@ -211,7 +211,13 @@ export function surfaceGradientRequest(
 /** 液體的選擇：配方的 Liquid 成分，或書 Table 8.6 的液體（surface_energy.csv 的 id） */
 export type LiquidChoice = { kind: 'component'; id: string } | { kind: 'table'; materialId: string; smiles: string };
 
-/** 表面張力（POST /surface-tension，Parachor）：一個結構一份請求。任務 P8-52：共聚物附全部單元（引擎的聚合物 γ 依單元合併） */
+/** 任務 P11-3：小分子的表面張力，用和混合計算相同的端點（POST /surface-gradient）單獨問一個成分；用量不影響單一成分的值 */
+export function liquidSurfaceRequest(c: Component, density: number | null | undefined): EngineRequest | null {
+  if (c.canonicalSmiles.trim() === '') return null;
+  return { path: '/surface-gradient', body: { components: [{ name: nameOf(c), smiles: c.canonicalSmiles, zone: 'liquid', massG: 1, density: typeof density === 'number' && Number.isFinite(density) ? density : null }] } };
+}
+
+/** 聚合物的表面張力（POST /surface-tension）：一個結構一份請求。任務 P8-52：共聚物附全部單元（引擎的聚合物 γ 依單元合併） */
 export function surfaceTensionRequest(smiles: string, polymer?: Pick<Component, 'polymer'> | null): EngineRequest | null {
   if (smiles.trim() === '') return null;
   const p = polymer?.polymer;

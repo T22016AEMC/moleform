@@ -12,8 +12,8 @@ import { useReportProgress } from '../results/progress';
 import { plainText } from '../results/vocabulary';
 import type { EngineQuantity, EngineReply } from './engineClient';
 import { engineBusy, replyBody, useEngineStatus } from './SolventBlocks';
-import { liquidComponents, polymerMolarMass, solutionConcentration, surfaceGradientRequest, surfacePolymers, surfaceTensionRequest, viscosityRequest, wettingRequest, SOLUTION_TEMPERATURE_C } from './viscositySurfaceRequests';
-import type { EngineRequest } from './propertyRequests';
+import { liquidComponents, liquidSurfaceRequest, polymerMolarMass, solutionConcentration, surfaceGradientRequest, surfacePolymers, surfaceTensionRequest, viscosityRequest, wettingRequest, SOLUTION_TEMPERATURE_C } from './viscositySurfaceRequests';
+import { isPolymerSmiles, type EngineRequest } from './propertyRequests';
 
 type Quantity = EngineQuantity & { reason?: string; note?: string; temperatureC?: number | null };
 
@@ -283,26 +283,10 @@ export function ViscosityPublisher({ formulation, mnById, masses, densities, liq
 
 // ---------- 表面張力與潤濕 ----------
 
-interface ParachorSet {
-  key: string;
-  label: string;
-  parachor: Quantity;
-  gamma: Quantity;
-}
-
+/** POST /surface-tension：只用在聚合物（gamma：任務 P8-52） */
 interface SurfaceReply {
-  status: string;
-  /** gamma：任務 P8-52，聚合物（25 °C、沒有指定 volume 與 density）才有 */
-  quantities: { gammaMin: Quantity; gammaMax: Quantity; gamma?: Quantity };
-  sets: ParachorSet[];
-  missing: { description: string; reason: string }[];
-  reasons: Record<string, string>;
-  notes?: string[];
-  literature?: {
-    table83?: { guggenheim?: Quantity };
-    table87?: { gammaS?: Quantity; negDgammaDt?: Quantity };
-    solventTable?: { gamma?: Quantity };
-  };
+  quantities: { gamma?: Quantity };
+  reasons?: Record<string, string>;
 }
 
 interface WettingReply {
@@ -339,34 +323,23 @@ export function polymerSurfaceItem(key: string, label: string, g: Quantity, comp
   };
 }
 
-/** 表面張力一格：書的三組 Parachor 寫成範圍 */
-function surfaceItem(key: string, label: string, reply: SurfaceReply): ResultItem {
-  const lo = reply.quantities.gammaMin;
-  const hi = reply.quantities.gammaMax;
-  const both = lo.value !== null && hi.value !== null;
-  const row: Quantity = lo.value !== null ? lo : hi;
-  const lit = reply.literature;
-  const litText = (title: string, q: Quantity | undefined) => (q ? `${title}：${q.value === null ? `缺值${q.reason ? `（${q.reason}）` : ''}` : `${sig(q.value)} ${q.unit}`}${q.source && q.source !== '—' ? `；來源：${q.source}` : ''}` : null);
+/**
+ * 任務 P11-3：小分子的表面張力一格，和混合計算（溶液表面張力、塗佈預測）用同一個值：
+ * 溶劑資料表或單體文獻表的文獻值（不是 25 °C 的換算到 25 °C），都沒有才用 Parachor 三組的平均。
+ */
+export function liquidSurfaceItem(key: string, label: string, r: Pick<GradientReply, 'reason' | 'components'>): ResultItem {
+  const c = r.components?.[0];
+  if (!c) return { key, label, value: null, status: 'missing', reason: plainText(r.reason ?? '算不出') };
+  const estimated = c.gammaMethod === 'parachor';
+  const converted = !estimated && c.gammaSource.includes('以溫度係數換算到');
   return {
     key,
     label,
-    value: both ? (lo.value === hi.value ? (lo.value as number) : `${lo.value}～${hi.value}`) : row.value,
-    unit: row.unit,
-    status: row.status,
-    ...(row.value === null ? {} : { methodId: 'surface.parachor' }),
-    ...(row.value !== null && row.uncertainty ? { pm: String(Number(row.uncertainty.value.toPrecision(3))) } : {}),
-    ...(row.value === null ? { reason: [row.reason, ...Object.values(reply.reasons)].filter((x): x is string => typeof x === 'string' && x !== '').join('；') || '算不出' } : {}),
-    details: [
-      '方法：Parachor 基團加成，書的三組 Parachor 各算一次，三組結果寫成範圍',
-      TEMP_NOTE,
-      ...reply.sets.map((x) => `${x.label}：${x.gamma.value === null ? `缺值${x.gamma.reason ? `（${x.gamma.reason}）` : ''}` : `${sig(x.gamma.value)} ${x.gamma.unit}`}（Parachor ${x.parachor.value === null ? '—' : sig(x.parachor.value)}）`),
-      litText('文獻對照：Guggenheim（書 Table 8.3）', lit?.table83?.guggenheim),
-      litText('文獻對照：固體表面張力 γs（書 Table 8.7）', lit?.table87?.gammaS),
-      litText('文獻對照：−dγs/dT（書 Table 8.7）', lit?.table87?.negDgammaDt),
-      litText('文獻對照：溶劑資料表的表面張力', lit?.solventTable?.gamma),
-      reply.missing.length > 0 ? `缺基團：${reply.missing.map((m) => `${m.description}（${m.reason}）`).join('；')}` : null,
-      ...(reply.notes ?? []),
-    ],
+    value: c.gamma,
+    unit: 'mN/m',
+    status: estimated ? 'predicted' : converted ? '換算值' : 'literature',
+    methodId: estimated ? 'surface.parachor' : converted ? 'surface.literature_converted' : 'surface.literature',
+    details: [c.gammaSource, TEMP_NOTE], // 不加「來源：」開頭：說明會把那種行當成通用文字略過
   };
 }
 
@@ -401,20 +374,22 @@ function wettingItem(key: string, label: string, r: WettingReply): ResultItem {
   };
 }
 
-export function SurfacePublisher({ formulation }: { formulation: Formulation }) {
+export function SurfacePublisher({ formulation, densities }: { formulation: Formulation; densities: Record<string, number | null> | null }) {
   const { bridge, status } = useEngineStatus();
   const ready = status?.state === 'ready';
   const polymers = useMemo(() => surfacePolymers(formulation), [formulation]);
   const liquids = useMemo(() => liquidComponents(formulation), [formulation]);
+  const wait = densities === null && liquids.length > 0; // 密度還沒算完
   const requests = useMemo(() => {
     const out: Record<string, EngineRequest | null> = {};
-    for (const c of [...polymers, ...liquids]) out[`st|${c.id}`] = surfaceTensionRequest(c.canonicalSmiles, c);
+    if (wait) return out;
+    for (const c of [...polymers, ...liquids]) out[`st|${c.id}`] = isPolymerSmiles(c.canonicalSmiles) ? surfaceTensionRequest(c.canonicalSmiles, c) : liquidSurfaceRequest(c, densities?.[c.id]);
     for (const p of polymers) for (const l of liquids) out[`wet|${p.id}|${l.id}`] = wettingRequest(p, l, null).request;
     return out;
-  }, [polymers, liquids]);
-  const replies = useEngineBatch(requests, ready);
+  }, [wait, polymers, liquids, densities]);
+  const replies = useEngineBatch(requests, ready && !wait);
   const any = Object.values(requests).some((r) => r !== null);
-  useReportProgress('surface-wetting', engineBusy(bridge, status, any && replies === null));
+  useReportProgress('surface-wetting', engineBusy(bridge, status, wait || (any && replies === null)));
   const bundle = useMemo<ResultsBundle | null>(() => {
     if (replies === null || !any) return null;
     const cols = componentCols(formulation);
@@ -422,9 +397,13 @@ export function SurfacePublisher({ formulation }: { formulation: Formulation }) 
     const formula: FormulaEntry[] = [];
     for (const c of [...polymers, ...liquids]) {
       const { body, error } = replyBody(replies[`st|${c.id}`] ?? null);
-      const stReply = body as unknown as SurfaceReply | null;
-      const stLabel = `表面張力— ${nameOf(c)}`;
-      const item: ResultItem = stReply?.quantities?.gamma ? polymerSurfaceItem(`st-${c.id}`, stLabel, stReply.quantities.gamma, c) : stReply ? surfaceItem(`st-${c.id}`, stLabel, stReply) : { key: `st-${c.id}`, label: `表面張力— ${nameOf(c)}`, value: null, status: 'missing', reason: error ?? '算不出' };
+      let item: ResultItem;
+      if (!body) item = { key: `st-${c.id}`, label: `表面張力— ${nameOf(c)}`, value: null, status: 'missing', reason: error ?? '算不出' };
+      else if (!isPolymerSmiles(c.canonicalSmiles)) item = liquidSurfaceItem(`st-${c.id}`, `表面張力— ${nameOf(c)}`, body as unknown as GradientReply);
+      else {
+        const r = body as unknown as SurfaceReply;
+        item = polymerSurfaceItem(`st-${c.id}`, `表面張力— ${nameOf(c)}`, r.quantities.gamma ?? { value: null, unit: 'mN/m', source: '—', status: 'missing', reason: Object.values(r.reasons ?? {}).join('；') || '算不出' }, c);
+      }
       const e = mainCell('solvent', cols, c.id, `表面張力（${SOLUTION_TEMPERATURE_C} °C）`, 40, item);
       if (e) detail.push(e);
     }
@@ -451,6 +430,8 @@ interface GradientComponentReply {
   solvent: boolean;
   volumeFraction: number;
   gamma: number;
+  /** solvent＝溶劑資料表、monomer＝單體文獻表、parachor＝三組平均、gammaSV＝聚合物固體表面能 */
+  gammaMethod?: string;
   gammaSource: string;
   dgdt: number;
   dgdtBasis: string;

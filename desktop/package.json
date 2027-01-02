@@ -1,7 +1,7 @@
 {
   "name": "moleform-desktop",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "MoleForm 本機版（Windows 桌面）原型：以 Electron 載入現有 dist，並啟動本機 Python 引擎（任務 039，D62）",
   "author": "MoleForm",
   "main": "main.cjs",

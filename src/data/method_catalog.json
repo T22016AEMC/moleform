@@ -621,11 +621,43 @@
       ]
     },
     {
+      "id": "surface.literature",
+      "cat": "solvent",
+      "prop": "表面張力",
+      "name": "文獻值（溶劑與單體表）",
+      "formula": "不計算，取溶劑資料表或單體文獻表的表面張力。",
+      "ref": "溶劑資料表",
+      "source": "溶劑資料表；單體文獻表。每個值標溫度與出處。",
+      "limit": "兩張表都沒有的改用 Parachor 法",
+      "scope": "25 °C 的文獻值。溫度不是 25 °C 時改用「文獻值換算」。",
+      "pm": {
+        "source": "none",
+        "why": "文獻值不附誤差"
+      },
+      "priority": "溶劑資料表 → 單體文獻表 → Parachor 法。溶液表面張力與塗佈預測用同一個值。"
+    },
+    {
+      "id": "surface.literature_converted",
+      "cat": "solvent",
+      "prop": "表面張力",
+      "name": "文獻值換算到 25 °C",
+      "formula": "不含 OH：γ25 ＝ γ文獻 ÷ [1 ＋ (11/9)·(25 − T文獻) ÷ (Tc − 298.15)]；含 OH：γ25 ＝ γ文獻 − 0.083·(25 − T文獻)；Tc 算不出時 0.083 改成 0.11",
+      "ref": "溶劑資料表",
+      "source": "溶劑資料表；單體文獻表；溫度係數同「表面張力溫度係數」（van Krevelen 2009 式 8.13 的微分；Joback & Reid 1987 式 4）。",
+      "limit": "溫度係數誤差約 20 %",
+      "scope": "文獻值的溫度不是 25 °C 時使用。",
+      "pm": {
+        "source": "none",
+        "why": "以文獻值為基準換算，只含溫度係數的誤差"
+      },
+      "priority": "溶劑資料表 → 單體文獻表 → Parachor 法。溶液表面張力與塗佈預測用同一個值。"
+    },
+    {
       "id": "surface.parachor",
       "cat": "solvent",
       "prop": "表面張力",
       "name": "Parachor 法",
-      "formula": "γ ＝ (Ps ÷ V)⁴；Ps 為原子與結構貢獻加總。Sugden、Mumford–Phillips、Quayle 三組全部計算並寫成範圍",
+      "formula": "γ ＝ (Ps ÷ V)⁴；Ps 為原子與結構貢獻加總。Sugden、Mumford–Phillips、Quayle 三組全部計算，取平均",
       "ref": "van Krevelen 2009 式 8.4、8.5",
       "source": "van Krevelen & te Nijenhuis, Properties of Polymers, 4th ed. (2009), 式 8.4、8.5、Table 8.1（書頁 231）、Example 8.1（書頁 236）；Macleod 1923。",
       "files": [
@@ -643,7 +675,7 @@
           }
         ]
       },
-      "priority": ""
+      "priority": "溶劑資料表與單體文獻表都沒有表面張力時才用。"
     },
     {
       "id": "surface.solid_table",
